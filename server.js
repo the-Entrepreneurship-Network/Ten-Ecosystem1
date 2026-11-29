@@ -6791,7 +6791,7 @@ app.post("/api/hr/coordinator-applications/:id/decide", requireCoordinatorReview
     }
 });
 
-app.post("/save-test-questions", async(req,res)=>{
+app.post("/save-test-questions", requireStaffSession, async(req,res)=>{
 try{
     const { domain, questions } = req.body;
     await TestQuestion.deleteMany({ domain });
@@ -6821,7 +6821,16 @@ try{
 
 app.post("/submit-test", async(req,res)=>{
 try{
-    const { employeeId, studentName, domain, answers } = req.body;
+    // Only the signed-in student submits their own test. The Employee ID and
+    // name in the body used to decide whose score was saved, with no sign-in.
+    const student = await findSessionStudent(req);
+    if(!student) return sessionExpired(res);
+    const asked = String((req.body && req.body.employeeId) || "").trim();
+    if(asked && asked !== student.employeeId)
+        return res.status(403).json({ success:false, message:"This page is signed in as someone else. Sign in again to submit your own test." });
+    const employeeId = student.employeeId;
+    const studentName = student.name || req.body.studentName || "Student";
+    const { domain, answers } = req.body;
 
     const questions = await TestQuestion.find({ domain });
     if(questions.length === 0){
@@ -9837,8 +9846,8 @@ async function handlePdfUpload(req, res) {
     }
 }
 
-app.post("/coordinator/test/upload-pdf", upload.single("pdfFile"), handlePdfUpload);
-app.post("/coordinator/test/upload-pdf-alt", upload.single("pdf"), handlePdfUpload);
+app.post("/coordinator/test/upload-pdf", requireStaffSession, upload.single("pdfFile"), handlePdfUpload);
+app.post("/coordinator/test/upload-pdf-alt", requireStaffSession, upload.single("pdf"), handlePdfUpload);
 
 // ==================================================================
 // ============ GITHUB PUSH HELPER (fire-and-forget) ===============
