@@ -4771,7 +4771,7 @@ app.delete("/api/ecosystem/users/:id", requireHROrAdminAPI, async(req, res) => {
 
 // ================= SUBMIT TASK =================
 
-app.post("/submit-task", (req, res, next) => {
+app.post("/submit-task", requireStudentSession, (req, res, next) => {
   upload.fields([
       { name:"image", maxCount:1 },
       { name:"pdf", maxCount:1 }
@@ -4786,7 +4786,15 @@ app.post("/submit-task", (req, res, next) => {
   });
 }, async(req,res)=>{
 try{
-    const { employeeId, domain, githubLink, note, task, assignmentId } = req.body;
+    // Only the signed-in student submits their own task. The Employee ID in the
+    // form used to decide whose task it was, with no sign-in at all.
+    const student = await findSessionStudent(req);
+    if(!student) return sessionExpired(res);
+    const asked = String(req.body.employeeId || "").trim();
+    if(asked && asked !== student.employeeId)
+        return res.status(403).json({ success:false, message:"This page is signed in as someone else. Sign in again to submit your own task." });
+    const employeeId = student.employeeId;
+    const { domain, githubLink, note, task, assignmentId } = req.body;
     const image = req.files["image"] ? "/" + req.files["image"][0].path : "";
     const pdf   = req.files["pdf"]   ? "/" + req.files["pdf"][0].path   : "";
 
@@ -4815,7 +4823,6 @@ try{
       return res.json({ success: true, message: "Task has already been submitted successfully!" });
     }
 
-    const student = await Student.findOne({ employeeId });
     let internshipDuration = "1 Month";
     if(student && student.tenure){
         const t = student.tenure.toLowerCase();
@@ -5068,7 +5075,7 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
     return { success:true, message:"Status Updated Successfully" };
 }
 
-app.post("/update-status", async(req,res)=>{
+app.post("/update-status", requireStaffSession, async(req,res)=>{
 try{
     const { id, status, feedback, rating } = req.body;
     res.json(await reviewSubmission({ id, status, feedback, rating }));
@@ -7615,17 +7622,13 @@ try{
 app.delete("/submissions/:id", async(req,res)=>{
 try{
     const id = req.params.id;
-    // Body or query for the requesting student's employeeId (ownership check)
-    const requesterEmployeeId =
-        (req.body && req.body.employeeId) ||
-        (req.query && req.query.employeeId) || "";
-
-    if(!requesterEmployeeId){
-        return res.status(400).json({ success:false, message:"employeeId required to verify ownership" });
-    }
+    // Whose submission this is comes from the session: an employeeId in the
+    // body or query used to stand in as proof of ownership.
+    const me = await findSessionStudent(req);
+    if(!me) return sessionExpired(res);
     const sub = await Submission.findById(id);
     if(!sub) return res.status(404).json({ success:false, message:"Submission not found" });
-    if(sub.employeeId !== requesterEmployeeId){
+    if(sub.employeeId !== me.employeeId){
         return res.status(403).json({ success:false, message:"You can only delete your own submissions" });
     }
     if(sub.status !== "Approved" && sub.status !== "Rejected"){
@@ -9442,9 +9445,14 @@ try{
 // ==================================================================
 app.post("/submissions/bulk-delete", async(req,res)=>{
 try{
-    const { ids, employeeId } = req.body || {};
-    if(!Array.isArray(ids) || !ids.length || !employeeId)
-        return res.json({ success:false, message:"ids[] and employeeId required" });
+    // Only the signed-in student's own submissions: the employeeId in the body
+    // used to decide whose they were.
+    const me = await findSessionStudent(req);
+    if(!me) return sessionExpired(res);
+    const employeeId = me.employeeId;
+    const { ids } = req.body || {};
+    if(!Array.isArray(ids) || !ids.length)
+        return res.json({ success:false, message:"ids[] required" });
 
     const subs = await Submission.find({ _id: { $in: ids }, employeeId });
     let deleted = 0, skipped = 0;
@@ -9468,7 +9476,7 @@ try{
 // ==================================================================
 // =========== COORDINATOR: bulk approve / reject submissions =======
 // ==================================================================
-app.post("/submissions/bulk-status", async(req,res)=>{
+app.post("/submissions/bulk-status", requireStaffSession, async(req,res)=>{
 try{
     const { ids, status, feedback } = req.body || {};
     if(!Array.isArray(ids) || !ids.length || !status)
