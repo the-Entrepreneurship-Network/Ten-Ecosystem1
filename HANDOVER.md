@@ -322,6 +322,18 @@ loads.
   `X-Robots-Tag: noindex` instead. A page with neither a canonical nor
   noindex fails `tests/public/seoBasics.test.js`, so a new dashboard cannot
   reach Google by someone forgetting the tag.
+- `/internships/<slug>` (`routes/internships.js`) is one page per domain
+  offered to new interns (the selectable ones in `config/domains.js`). Only
+  the one-sentence intro per domain (`ABOUT`) is written by hand: the tasks
+  are the 3-month ladder `taskEngine.resolveTaskScope` gives a new intern, the
+  tenures and fees are read from the `stu_tenure` select in `register.html`,
+  and the certificate terms repeat the home page. A new selectable domain
+  needs an `ABOUT` line (`tests/routes/internshipPages.test.js` fails without
+  one) and then has its page, sitemap entry and course label. Apply opens
+  `/register.html?role=student&domain=…`; the visitor's source (`?ref=` or
+  google) travels with them as on every page. HR Management and Space
+  Research have no page: new interns pick HR and Space Intern, whose tasks
+  are filed under those names.
 - Hidden labels (schema.org JSON-LD): the home page names the organisation
   (logo `ten-logo.png`, LinkedIn, Instagram) and the site. `/domains` labels
   each domain offered as a Course, from `config/domains.js`, and

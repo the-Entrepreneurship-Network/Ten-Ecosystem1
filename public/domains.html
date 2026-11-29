@@ -131,6 +131,8 @@ a{color:inherit;}
   border:0; cursor:pointer; font-family:inherit;
 }
 .weeks .go:hover{background:var(--gold);}
+.weeks .more{display:inline-block; margin:16px 0 0 14px; font-size:13px; font-weight:700; color:var(--muted); text-underline-offset:4px;}
+.weeks .more:hover{color:var(--ink);}
 .card .chev{position:absolute; top:24px; right:22px; color:var(--muted); transition:transform .35s; font-size:18px;}
 .card.open .chev{transform:rotate(90deg); color:var(--gold);}
 
@@ -320,6 +322,7 @@ function render(domains){
       '<p class="meta"><em>' + (weeks.length || 6) + ' modules</em> &middot; quizzes &middot; projects &middot; certificate</p>' +
       '<div class="weeks">' + body +
         '<button class="go" type="button" data-start="' + esc(d.name) + '">Start this journey &rarr;</button>' +
+        (d.slug ? '<a class="more" href="/internships/' + esc(d.slug) + '">All about this internship &rarr;</a>' : '') +
       '</div>' +
     '</article>';
   }).join("");
