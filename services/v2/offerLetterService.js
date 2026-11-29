@@ -12,6 +12,8 @@ const {
     todayFormatted
 } = require("./pdfHelpers");
 const { buildSalutation } = require("./documentTextHelpers");
+// The rule certificates are judged by, so the letter cannot promise a different one.
+const { ATTENDANCE_THRESHOLD } = require("../../utils/attendanceUtils");
 
 /**
  * Generates an Internship Offer Letter PDF for a student.
@@ -112,7 +114,7 @@ async function generateOfferLetterPDF(data, outputPath) {
             // ── Body 2 ──
             doc.y = boxY + boxH + 15;
             doc.font("Times-Roman").fontSize(11).fillColor("#1a1a1a");
-            doc.text("During your internship, you will be expected to complete weekly tasks, engage with your assigned coordinator, and maintain a professional standard of work. Upon successful completion of all requirements and a minimum attendance of 80%, you will be eligible for a Certificate of Completion.", 50, doc.y, bodyOpts);
+            doc.text("During your internship, you will be expected to complete weekly tasks, engage with your assigned coordinator, and maintain a professional standard of work. Upon successful completion of all requirements and a minimum attendance of " + Math.round(ATTENDANCE_THRESHOLD * 100) + "%, you will be eligible for a Certificate of Completion.", 50, doc.y, bodyOpts);
 
             doc.moveDown(0.8);
             doc.text("We look forward to working with you and wish you a productive and enriching experience at TEN.", 50, doc.y, bodyOpts);
