@@ -51,6 +51,7 @@ const { getInternshipEndDate } = require('../utils/tenure');
 const { istDateKey } = require('../utils/dateKey');
 const mailer = require('../utils/mailer');
 const ai = require('./aiCoordinator');
+const growthTracking = require('./growthTracking');
 const precheck = require('./submissionPrecheck');
 
 const DAY = 24 * 3600 * 1000;
@@ -112,13 +113,19 @@ async function claim(key, student, source, kind = 'reminder') {
     }
 }
 
-/** A notification from the AI Coordinator: portal and phone, and email when `email`. */
-async function notify(student, { title, message, email }) {
+/**
+ * A notification from the AI Coordinator: portal and phone, and email when
+ * `email`. `askWhy` adds a "Tell us why" link to the email, signed for this
+ * intern (public/why.html); it is left out when SESSION_SECRET is not set.
+ */
+async function notify(student, { title, message, email, askWhy }) {
     const note = new Notification({
         title, message, type: 'info', from: ai.SENDER,
         targetType: 'student', targetEmployeeId: student.employeeId, targetDomain: student.domain || ''
     });
     if (!email) note.$locals.skipEmail = true;
+    const sig = askWhy && email && growthTracking.sign('why', student.employeeId);
+    if (sig) note.$locals.askWhyUrl = `${growthTracking.BASE}/why.html?id=${encodeURIComponent(student.employeeId)}&s=${sig}`;
     await note.save();
 }
 
@@ -149,7 +156,8 @@ async function remindInactive(now, students, atts) {
             message: 'Your TEN internship is still running. Sign in to mark today\'s attendance and keep your tasks moving: ' +
                 'the Letter of Completion needs 75% attendance' + (pct(att) ? `, and yours is ${pct(att)} so far` : '') + '. ' +
                 'Stuck on something? Message your coordinator in Messages.',
-            email: !s.emailOptOut
+            email: !s.emailOptOut,
+            askWhy: true
         });
         sent += 1;
     }
