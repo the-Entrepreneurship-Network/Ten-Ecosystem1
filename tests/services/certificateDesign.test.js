@@ -95,6 +95,20 @@ describe('the real generators write a PDF with a QR code', () => {
     });
 });
 
+describe('the offer letter', () => {
+    // It promised a certificate at 80% attendance while every certificate is
+    // judged at 75% (utils/attendanceUtils), so interns were told two numbers.
+    it('states the attendance rule certificates are actually judged by', async () => {
+        const out = path.join(os.tmpdir(), `offer-${process.pid}.pdf`);
+        await require('../../services/v2/offerLetterService').generateOfferLetterPDF(
+            { studentName: 'Riya Sharma', domain: 'Software Engineering', durationText: '3 Months', startDate: '1 Dec 2026', endDate: '28 Feb 2027' }, out);
+        const text = (await require('../../services/v2/pdfText').pdfText(fs.readFileSync(out))).replace(/\s+/g, ' ');
+        fs.unlinkSync(out);
+        expect(text).toContain('a minimum attendance of 75%');
+        expect(text).not.toContain('80%');
+    });
+});
+
 describe('the offer letter band is a colour pdfkit can read', () => {
     it('a soft tint, not an 8-digit hex (which came out bright green)', () => {
         const { tint } = require('../../services/automationCron');
