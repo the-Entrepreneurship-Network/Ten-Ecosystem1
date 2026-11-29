@@ -167,6 +167,23 @@
             ".tc-row.theirs{align-self:flex-start;align-items:flex-start;}",
             ".tc-meta{font-size:11px;color:#8aa4c8;display:flex;gap:6px;margin-bottom:3px;align-items:center;}",
             ".tc-meta b{color:#cdd9ec;font-weight:700;}",
+            // A name opens that person's profile, as in a WhatsApp group.
+            ".tc-who{background:none;border:none;padding:0;font:inherit;font-weight:700;color:#cdd9ec;cursor:pointer;text-align:left;}",
+            ".tc-who:hover{color:#f5c542;text-decoration:underline;transform:none;}",
+            ".tc-who:focus-visible,.tc-prof-x:focus-visible,.tc-pm:focus-visible{outline:2px solid #f5c542;outline-offset:2px;border-radius:4px;}",
+            ".tc-prof{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;background:#0c1220;}",
+            ".tc-prof[hidden]{display:none;}",
+            ".tc-prof-h{display:flex;align-items:center;gap:10px;padding:12px 14px;background:linear-gradient(135deg,#0d1a2e,#112240);border-bottom:1px solid rgba(245,197,66,0.15);font-weight:700;font-size:14px;color:#f5c542;}",
+            ".tc-prof-x{background:none;border:none;color:#e2eaf7;font-size:20px;cursor:pointer;padding:0 4px;line-height:1;}",
+            ".tc-prof-b{flex:1;min-height:0;overflow-y:auto;padding:22px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;}",
+            ".tc-av{width:88px;height:88px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:800;color:#0c1220;}",
+            ".tc-pn{font-size:18px;font-weight:800;margin-bottom:8px;word-break:break-word;}",
+            ".tc-ps{color:#10b981;font-size:12px;margin-top:6px;}",
+            ".tc-pd{margin-top:16px;}",
+            ".tc-f{text-align:left;border-top:1px solid rgba(255,255,255,0.06);padding:10px 2px;}",
+            ".tc-f .k{font-size:10.5px;color:#8aa4c8;text-transform:uppercase;letter-spacing:.8px;}",
+            ".tc-f .v{font-size:14px;margin-top:3px;word-break:break-word;}",
+            ".tc-pm{margin-top:16px;width:100%;background:linear-gradient(135deg,#f5c542,#c9a227);color:#0c1220;border:none;border-radius:10px;padding:11px;font-weight:800;cursor:pointer;font-family:inherit;font-size:13px;}",
             ".tc-tag{font-size:9px;font-weight:800;letter-spacing:.5px;border:1px solid;padding:1px 6px;border-radius:99px;text-transform:uppercase;}",
             ".tc-bubble{padding:8px 12px;border-radius:14px;line-height:1.4;font-size:13px;white-space:pre-wrap;word-wrap:break-word;background:rgba(99,140,210,0.13);border:1px solid rgba(99,140,210,0.2);}",
             ".tc-row.mine .tc-bubble{background:rgba(59,130,246,0.18);border-color:rgba(59,130,246,0.32);}",
@@ -289,6 +306,7 @@
         var w = winsByRoom[room];
         if (!w) { w = createWindow(room, label); winsByRoom[room] = w; loadHistory(room, w); joinRoom(room); }
         w.el.classList.add("open");
+        if (w._profEl) w._profEl.hidden = true;   // reopen on the conversation, not a profile left open
         openWin = w;
         setBadge(room, 0);
         setTimeout(function () { w.inputEl && w.inputEl.focus(); }, 50);
@@ -523,17 +541,103 @@
         setTimeout(function () { qEl.classList.remove("tc-q-missing"); }, 1200);
     }
 
+    function roleBadge(role) {
+        var tag =
+            role === "student" ? "INTERN" :
+            role === "coordinator" ? "COORDINATOR" :
+            role === "assistant" ? "AI" : "HR";
+        var color =
+            role === "student" ? "#3b82f6" :
+            role === "coordinator" ? "#10b981" :
+            role === "assistant" ? "#a78bfa" : "#f5c542";
+        return '<span class="tc-tag" style="color:' + color + ';border-color:' + color + ';">' + tag + '</span>';
+    }
+
+    function initials(name) {
+        var parts = String(name || "?").trim().split(/\s+/).filter(Boolean);
+        if (!parts.length) return "?";
+        return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
+    /** "2026-11-10" as "10 Nov 2026". A bare date is a calendar day, not midnight UTC. */
+    function dayOf(v) {
+        var d = new Date(v);
+        if (!v || isNaN(d.getTime())) return v;
+        return d.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric",
+            timeZone: /^\d{4}-\d{2}-\d{2}$/.test(v) ? "UTC" : undefined });
+    }
+
+    /** One colour per person, the same one the Messages page gives them. */
+    function tint(seed) {
+        var h = 0, s = String(seed || "?");
+        for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+        return "hsl(" + h + ",62%,64%)";
+    }
+
+    /**
+     * The profile behind a name, drawn over the conversation like WhatsApp's
+     * contact info. GET /api/chat/profile decides what this viewer may see: a
+     * student's email and phone reach staff only.
+     */
+    function showProfile(w, m) {
+        var el = w._profEl;
+        if (!el) {
+            el = w._profEl = document.createElement("div");
+            el.className = "tc-prof";
+            w.el.appendChild(el);
+        }
+        var seq = el._seq = (el._seq || 0) + 1;
+        el.innerHTML =
+            '<div class="tc-prof-h"><button type="button" class="tc-prof-x" aria-label="Back to the chat">←</button>Profile</div>' +
+            '<div class="tc-prof-b">' +
+                '<div class="tc-av" style="background:' + tint(m.senderId || m.senderName) + ';">' + escapeHtml(initials(m.senderName)) + '</div>' +
+                '<div class="tc-pn">' + escapeHtml(m.senderName) + '</div>' +
+                roleBadge(m.senderRole) +
+                '<div class="tc-pd"><div class="tc-empty">Loading…</div></div>' +
+            '</div>';
+        el.hidden = false;
+        el.querySelector(".tc-prof-x").addEventListener("click", function () { el.hidden = true; });
+
+        fetch("/api/chat/profile/" + encodeURIComponent(m.senderId), { credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (seq !== el._seq) return;   // another name was tapped meanwhile
+                if (!d || !d.success || !d.profile) throw new Error((d && d.message) || "This profile is unavailable.");
+                var p = d.profile, rows = [];
+                function add(k, v) {
+                    if (v) rows.push('<div class="tc-f"><div class="k">' + escapeHtml(k) + '</div><div class="v">' + escapeHtml(v) + '</div></div>');
+                }
+                if (p.role === "student") {
+                    var doms = p.domains && p.domains.length ? p.domains : [p.domain].filter(Boolean);
+                    add("Employee ID", p.id);
+                    add(doms.length > 1 ? "Domains" : "Domain", doms.join(" · "));
+                    add("College", p.college);
+                    add("Tenure", p.tenure);
+                    add("Joined", dayOf(p.joinedOn));
+                } else {
+                    add("Domain", p.domain);
+                }
+                add("Email", p.email);
+                add("Phone", p.phone);
+                el.querySelector(".tc-pd").innerHTML =
+                    (p.online ? '<div class="tc-ps">online</div>' : '') +
+                    rows.join("") +
+                    (isOwnMessage(m) ? '' : '<button type="button" class="tc-pm">✉ Message privately</button>');
+                var pm = el.querySelector(".tc-pm");
+                if (pm) pm.addEventListener("click", function () {
+                    el.hidden = true;
+                    openDirectMessage(m.senderId, m.senderName);
+                });
+            })
+            .catch(function (e) {
+                if (seq !== el._seq) return;
+                el.querySelector(".tc-pd").innerHTML = '<div class="tc-empty">' + escapeHtml(e.message || "Could not load this profile.") + '</div>';
+            });
+    }
+
     function appendMessage(w, m) {
         maybeAppendDateDivider(w, m.timestamp);
         var mine = isOwnMessage(m);
-        var roleTag =
-            m.senderRole === "student" ? "INTERN" :
-            m.senderRole === "coordinator" ? "COORDINATOR" :
-            m.senderRole === "assistant" ? "AI" : "HR";
-        var roleColor =
-            m.senderRole === "student" ? "#3b82f6" :
-            m.senderRole === "coordinator" ? "#10b981" :
-            m.senderRole === "assistant" ? "#a78bfa" : "#f5c542";
         var bubbleClass =
             m.senderRole === "coordinator" ? "tc-bubble coord" :
             m.senderRole === "hr" ? "tc-bubble hr" : "tc-bubble";
@@ -564,10 +668,14 @@
         var row = document.createElement("div");
         row.className = "tc-row " + (mine ? "mine" : "theirs");
         row.dataset.id = m._id;
+        // The AI assistant has no profile to open.
+        var who = m.senderRole === "assistant"
+            ? '<b>' + escapeHtml(m.senderName) + '</b>'
+            : '<button type="button" class="tc-who" title="View profile">' + escapeHtml(m.senderName) + '</button>';
         row.innerHTML =
             '<div class="tc-meta">' +
-                '<b>' + escapeHtml(m.senderName) + '</b>' +
-                '<span class="tc-tag" style="color:' + roleColor + ';border-color:' + roleColor + ';">' + roleTag + '</span>' +
+                who +
+                roleBadge(m.senderRole) +
                 '<span class="tc-time">' + escapeHtml(fmtTime(m.timestamp)) + '</span>' +
                 replyBtn +
                 safetyBtns +
@@ -576,6 +684,9 @@
             '<div class="' + bubbleClass + '">' + bubbleBody(m) + '</div>';
         var rEl = row.querySelector(".tc-reply");
         if (rEl) rEl.addEventListener("click", function () { startReply(w, m); });
+
+        var whoEl = row.querySelector(".tc-who");
+        if (whoEl) whoEl.addEventListener("click", function () { showProfile(w, m); });
 
         var qEl = row.querySelector(".tc-quote");
         if (qEl) qEl.addEventListener("click", function () {

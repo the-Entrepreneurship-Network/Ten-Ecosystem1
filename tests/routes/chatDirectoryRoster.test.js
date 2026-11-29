@@ -14,9 +14,9 @@ const chain = (rows) => {
   const q = { select: () => q, limit: () => q, lean: () => Promise.resolve(rows) };
   return q;
 };
-jest.mock('../../models/Student', () => ({ find: () => chain([]) }));
-jest.mock('../../models/Coordinator', () => ({ find: () => chain([]) }));
-jest.mock('../../models/HR', () => ({ find: () => chain([]) }));
+jest.mock('../../models/Student', () => ({ find: () => chain([]), findOne: () => chain(null) }));
+jest.mock('../../models/Coordinator', () => ({ find: () => chain([]), findOne: () => chain(null) }));
+jest.mock('../../models/HR', () => ({ find: () => chain([]), findOne: () => chain(null) }));
 jest.mock('../../models/Message', () => ({}));
 jest.mock('../../models/UserBlock', () => ({ hiddenFor: async () => new Set() }));
 jest.mock('../../models/ChatReport', () => ({}));
@@ -72,4 +72,21 @@ test('server.js hands over ids, names and domains only, never password material'
   expect(block).toMatch(/Object\.entries\(COORDINATORS\)/);
   expect(block).toMatch(/Object\.entries\(HR_ACCOUNTS\)/);
   expect(block).not.toMatch(/password/i);
+});
+
+async function profile(userId) {
+  const layer = router.stack.find((l) => l.route && l.route.path === '/profile/:userId');
+  const handlers = layer.route.stack.map((s) => s.handle);
+  let body, status = 200;
+  await handlers[handlers.length - 1](
+    { me: student, params: { userId }, app: { get: (k) => (k === 'rosterStaff' ? ROSTER : undefined) } },
+    { json: (b) => { body = b; }, status(c) { status = c; return this; } });
+  return { status, body };
+}
+
+test('General Chat: tapping a roster HR or coordinator name opens their profile', async () => {
+  expect((await profile('SRmanager@ten.com')).body.profile).toEqual(
+    { id: 'srmanager@ten.com', name: 'Sr HR Manager', role: 'hr', online: false, domain: '', email: 'srmanager@ten.com' });
+  expect((await profile('web_admin')).body.profile).toMatchObject({ role: 'coordinator', domain: 'Web Development', email: '' });
+  expect((await profile('nobody')).status).toBe(404);
 });
