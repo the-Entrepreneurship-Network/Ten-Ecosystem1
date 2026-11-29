@@ -560,5 +560,20 @@ module.exports = [
             'Please open the repository on GitHub while signed out (or in a private window) and check that it is public and ' +
             'that your files are on its main branch, then submit the task again from My Tasks. If it is rejected again for ' +
             'the same reason, reply to this email and a member of the team will look at it.'
+    },
+    {
+        key: 'resubmit-rejected-task',
+        question: 'My task was rejected. How do I submit it again with the correct link?',
+        examples: [
+            'how to resubmit rejected task', 'task rejected how to submit again', 'no option to resubmit my task',
+            'please reopen my task submission', 'i submitted the wrong github link', 'wrong repository url submitted',
+            'enable resubmission for my task', 'can i replace my github link after submission',
+            'rejected task no resubmit button', 'reset my task submission'
+        ],
+        answer: 'A rejected task can be submitted again by you. Open My Tasks on your dashboard: the rejected task shows a ' +
+            'Resubmit Task button. Click it, enter the correct link (for GitHub, a public repository) and attach your files, ' +
+            'then submit. Your new submission replaces the old one and is checked again from the start.\n\n' +
+            'If you do not see the button, refresh the page first. If it is still not there, reply to this email with the ' +
+            'name of the task and a screenshot of My Tasks.'
     }
 ];
