@@ -480,7 +480,12 @@ loads.
 - **Chat.** Domain rooms, staff rooms and DMs, with reply-to-a-message (#260),
   personal blocks, reports, admin moderation, and images under
   `uploads/chat/`. A student can also DM the AI Coordinator (§7.14), whose
-  messages carry the role `assistant` and an "AI" tag.
+  messages carry the role `assistant` and an "AI" tag. In the group chats
+  (`public/chat-widget.js`), tapping a sender's name opens their profile over
+  the conversation, as in WhatsApp, with "Message privately". It comes from
+  `GET /api/chat/profile/:id` (`routes/chatModeration.js`). That route also
+  knows the roster staff, and it shows a student's email and phone to staff
+  only.
 - **Complaints.** complaints@entrepreneurshipnetwork.net is on the landing
   page footer, the student dashboard, the registration confirmation page, and under every
   email (`utils/mailer.js` `renderEmail`, with an "auto-generated" line). Its

@@ -409,6 +409,22 @@ router.get("/profile/:userId", requireChatUser, async (req, res) => {
             } });
         }
 
+        // Roster staff have no database record (see /directory), and their
+        // names are the ones students most often tap in General Chat.
+        const lc = wanted.toLowerCase();
+        const r = (req.app.get("rosterStaff") || []).find((s) =>
+            [s.id, s.username].some((v) => String(v || "").toLowerCase() === lc));
+        if (r) {
+            return res.json({ success: true, profile: {
+                id: r.id,
+                name: r.name,
+                role: r.role,
+                online,
+                domain: r.domain || "",
+                email: String(r.id).indexOf("@") > 0 ? r.id : ""
+            } });
+        }
+
         res.status(404).json({ success: false, message: "No profile found for that person." });
     } catch (err) {
         res.status(500).json({ success: false, message: err.message });
