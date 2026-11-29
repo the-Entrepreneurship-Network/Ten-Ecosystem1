@@ -1,10 +1,10 @@
-/* Help inside every portal: an ⓘ on each card, a tour on first sign-in, and a
- * Help button that stays.
+/* Help inside every portal: one Help button that stays, and a tour on first
+ * sign-in.
  *
  * Interns kept asking what a card is for and what they should do with it.
- * Each card now answers that itself: why it is there, what you do with it,
- * and how. The words live in /js/help/<portal>.js, one file per portal; this
- * file only draws them.
+ * The Help button lists every card on the page: why it is there, what you do
+ * with it, and how, and "Show me where" takes you to it. The words live in
+ * /js/help/<portal>.js, one file per portal; this file only draws them.
  *
  *   TenHelp.init({
  *     portal: "student",               names the tour's "done" flag
@@ -14,18 +14,17 @@
  *     tour: [{ sel, text }]
  *   });
  *
- * An item with `nav: true` (a menu entry) gets no ⓘ of its own, only a place
- * in the Help list and the tour; `box` names the section it opens, which then
- * carries the ⓘ. `open`, if given, is called by the list's "Show me where" to
- * bring the card on screen (switching to its view first). `corner: "right"`
- * moves the Help button to the bottom right, for pages whose menu is on the left.
- * `when`, if given, hides the item (list and ⓘ) when it returns false.
+ * `nav: true` marks a menu entry: it is listed only if this page shows it to
+ * this person. `open`, if given, is called by "Show me where" to bring the card
+ * on screen (switching to its view first). `when`, if given, leaves the item
+ * out of the list when it returns false. `corner: "right"` moves the Help
+ * button to the bottom right, for pages whose menu is on the left.
  */
 (function (window, document) {
     "use strict";
     if (window.TenHelp) return;
 
-    var cfg = null, pop = null, popFor = null, panel = null, tourEl = null, tourSteps = [], tourAt = 0, scanQueued = false;
+    var cfg = null, panel = null, tourEl = null, tourSteps = [], tourAt = 0;
 
     function esc(v) {
         return String(v == null ? "" : v).replace(/[&<>"']/g, function (c) {
@@ -54,24 +53,8 @@
         var st = document.createElement("style");
         st.id = "th-css";
         st.textContent = [
-            // The ⓘ takes the card's own text colour, so it suits light and dark cards alike.
-            ".th-i{all:unset;box-sizing:border-box;position:absolute!important;top:8px;right:8px;z-index:3;width:24px;height:24px;border-radius:50%;",
-            "border:1.5px solid currentColor;opacity:.7;display:flex;align-items:center;justify-content:center;cursor:pointer;",
-            "font:italic 700 13px/1 Georgia,'Times New Roman',serif;background:rgba(127,127,127,.12);transition:opacity .15s,background .15s,color .15s;}",
-            ".th-i:hover,.th-i:focus-visible,.th-i.on{opacity:1;color:#0b1220;background:#f5c542;border-color:#f5c542;}",
-            ".th-i:focus-visible{outline:2px solid #f5c542;outline-offset:2px;}",
-            ".th-pop{position:fixed;z-index:99992;width:min(340px,calc(100vw - 24px));background:#0f172a;color:#e2e8f0;",
-            "border:1px solid rgba(245,197,66,.45);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:16px 16px 14px;",
-            "font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:left;}",
-            ".th-pop h3{all:unset;display:block;font-weight:800;font-size:15px;color:#f5c542;padding-right:28px;margin-bottom:8px;}",
-            ".th-pop .th-k{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#94a3b8;margin-top:10px;}",
-            ".th-pop p{margin:2px 0 0;}",
-            ".th-pop ol{margin:4px 0 0;padding-left:20px;}",
-            ".th-pop li{margin:2px 0;}",
             ".th-x{all:unset;position:absolute;top:10px;right:12px;cursor:pointer;color:#94a3b8;font-size:20px;line-height:1;padding:2px 4px;}",
             ".th-x:hover{color:#f8fafc;}.th-x:focus-visible{outline:2px solid #f5c542;}",
-            "@media (max-width:600px){.th-pop{left:0!important;right:0;bottom:0;top:auto!important;width:auto;border-radius:16px 16px 0 0;",
-            "padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;}}",
             // The Help button: bottom left, clear of the chat dock and the bell.
             ".th-help{all:unset;box-sizing:border-box;position:fixed!important;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:95;",
             "display:flex;align-items:center;gap:7px;padding:8px 14px 8px 9px;border-radius:99px;background:#0f172a;color:#f5c542;",
@@ -96,6 +79,8 @@
             ".th-row>button:hover,.th-row>button:focus-visible{background:rgba(245,197,66,.08);border-radius:8px;}",
             ".th-row .th-body{padding:0 8px 10px;font-size:13px;color:#cbd5e1;}",
             ".th-row .th-body[hidden]{display:none;}",
+            ".th-body .th-k{font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:#94a3b8;margin-top:10px;}",
+            ".th-body p{margin:2px 0 0;}.th-body ol{margin:4px 0 0;padding-left:20px;}.th-body li{margin:2px 0;}",
             ".th-go{all:unset;cursor:pointer;margin-top:8px;display:inline-block;color:#f5c542;font-weight:700;}",
             ".th-empty{color:#94a3b8;padding:14px 8px;}",
             ".th-not{margin-top:8px;color:#94a3b8;}",
@@ -120,73 +105,13 @@
         document.head.appendChild(st);
     }
 
-    /* ── ⓘ on each card ─────────────────────────────────────────────────── */
-
-    function attach() {
-        scanQueued = false;
-        cfg.items.forEach(function (item, i) {
-            var target = item.box || (item.nav ? "" : item.sel);
-            if (!target || !allowed(item)) return;
-            var els;
-            try { els = document.querySelectorAll(target); } catch (_) { return; }
-            Array.prototype.forEach.call(els, function (el) {
-                if (el.matches("button,a,input,select,textarea,[role=button]")) return;
-                if (el.querySelector(":scope > .th-i")) return;
-                if (getComputedStyle(el).position === "static") el.style.position = "relative";
-                var b = document.createElement("span");
-                b.className = "th-i";
-                b.setAttribute("role", "button");
-                b.setAttribute("tabindex", "0");
-                b.setAttribute("aria-label", "What is " + item.title + "?");
-                b.setAttribute("title", "What is this?");
-                b.dataset.th = i;
-                b.textContent = "i";
-                el.appendChild(b);
-            });
-        });
-    }
     function allowed(item) {
         try { return typeof item.when !== "function" || !!item.when(); } catch (_) { return false; }
     }
-    function queueAttach() {
-        if (scanQueued) return;
-        scanQueued = true;
-        setTimeout(attach, 250);
-    }
-
     function bodyHtml(item) {
         return (item.why ? '<div class="th-k">Why it is here</div><p>' + esc(item.why) + "</p>" : "") +
             (item.you ? '<div class="th-k">What you do</div><p>' + esc(item.you) + "</p>" : "") +
             (item.how && item.how.length ? '<div class="th-k">How</div><ol>' + item.how.map(function (s) { return "<li>" + esc(s) + "</li>"; }).join("") + "</ol>" : "");
-    }
-
-    function openPop(btn) {
-        var item = cfg.items[+btn.dataset.th];
-        if (!item) return;
-        if (popFor === btn) { closePop(); return; }
-        closePop();
-        pop = document.createElement("div");
-        pop.className = "th-pop";
-        pop.setAttribute("role", "dialog");
-        pop.setAttribute("aria-label", item.title);
-        pop.innerHTML = '<button type="button" class="th-x" aria-label="Close">×</button><h3>' + esc(item.title) + "</h3>" + bodyHtml(item);
-        document.body.appendChild(pop);
-        popFor = btn;
-        btn.classList.add("on");
-        var r = btn.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-        var left = Math.max(12, Math.min(r.right - w, window.innerWidth - w - 12));
-        var top = r.bottom + 8 + h > window.innerHeight - 8 ? Math.max(8, r.top - h - 8) : r.bottom + 8;
-        pop.style.left = left + "px";
-        pop.style.top = top + "px";
-        pop.querySelector(".th-x").addEventListener("click", closePop);
-        pop.querySelector(".th-x").focus({ preventScroll: true });
-    }
-    function closePop() {
-        if (!pop) return;
-        pop.remove();
-        pop = null;
-        if (popFor) { popFor.classList.remove("on"); try { popFor.focus({ preventScroll: true }); } catch (_) {} }
-        popFor = null;
     }
 
     /* ── Help button and list ───────────────────────────────────────────── */
@@ -226,7 +151,6 @@
     }
 
     function openPanel() {
-        closePop();
         var right = cfg.corner === "right";
         if (!panel) {
             panel = document.createElement("div");
@@ -295,14 +219,13 @@
         if (!steps.length) return false;   // nothing on screen yet: the first-visit wait tries again
         var help = document.querySelector(".th-help");
         if (help) steps.push({ el: help, title: "Help, any time",
-            text: "Forgot what something is for? Tap Help, or the small ⓘ on any card. You can take this tour again from here." });
+            text: "Forgot what something is for? Tap Help: it explains every card here and can take you to it. You can take this tour again from it too." });
         runTour(steps, !again);
         return true;
     }
 
     function runTour(steps, firstTime) {
         endTour(false);
-        closePop();
         tourSteps = steps;
         tourAt = 0;
         tourEl = document.createElement("div");
@@ -375,17 +298,12 @@
     /* ── Wiring ─────────────────────────────────────────────────────────── */
 
     function onClick(e) {
-        var b = e.target.closest && e.target.closest(".th-i");
-        if (b) { e.preventDefault(); e.stopPropagation(); openPop(b); return; }
-        if (pop && !pop.contains(e.target)) closePop();
         if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest(".th-help")) closePanel();
     }
     function onKey(e) {
-        var b = e.target.closest && e.target.closest(".th-i");
-        if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); openPop(b); return; }
-        if (e.key !== "Escape" || !(tourEl || pop || (panel && !panel.hidden))) return;
+        if (e.key !== "Escape" || !(tourEl || (panel && !panel.hidden))) return;
         e.stopPropagation();
-        if (tourEl) endTour(true); else if (pop) closePop(); else closePanel();
+        if (tourEl) endTour(true); else closePanel();
     }
 
     window.TenHelp = {
@@ -394,19 +312,11 @@
             cfg = c;
             var go = function () {
                 css();
-                attach();
                 helpButton();
-                // Cards are drawn and redrawn by the page's scripts; give new ones their ⓘ.
-                new MutationObserver(function (list) {
-                    for (var i = 0; i < list.length; i++) {
-                        var t = list[i].target;
-                        if (!(t.closest && t.closest(".th-pop,.th-panel,.th-tour"))) { queueAttach(); return; }
-                    }
-                }).observe(document.body, { childList: true, subtree: true });
-                // Capture phase: a card's own onclick must not fire when its ⓘ is tapped.
+                // A tap outside Help closes it; Esc closes Help or the tour, and nothing else.
                 document.addEventListener("click", onClick, true);
                 document.addEventListener("keydown", onKey, true);
-                window.addEventListener("resize", function () { place(); closePop(); });
+                window.addEventListener("resize", place);
                 window.addEventListener("scroll", place, true);
                 setTimeout(maybeTour, 2500);
             };

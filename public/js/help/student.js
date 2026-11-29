@@ -1,5 +1,5 @@
 /* What each part of the student dashboard is for. Drawn by /js/portal-help.js:
- * an ⓘ on each card, a tour after the first-sign-in screens, and the Help list. */
+ * the Help list and a tour after the first-sign-in screens. */
 (function () {
     function home() {
         var m = document.getElementById("sectionModal");
@@ -275,7 +275,7 @@
         tour: [
             { sel: ".hamburger-btn", title: "Menu", text: "Tap ☰ to open the menu. It lists every section, plus Notifications and Messages." },
             { sel: ".stu-topbar-actions", title: "Refresh, Profile and Logout", text: "🔄 refreshes your data, 👤 shows your Employee ID and profile, and ⏻ logs you out." },
-            { sel: ".section-cards-heading", title: "Your cards", text: "Each card below opens one part of your internship. Tap the ⓘ on any card to see what it is for." },
+            { sel: ".section-cards-heading", title: "Your cards", text: "Each card below opens one part of your internship. Help, at the bottom left, says what each one is for." },
             { sel: "[onclick=\"openSectionModal('stu-view-notice')\"]", text: "Your coordinator posts notices and the day's meeting times here. Check it every day." },
             { sel: "[onclick=\"openSectionModal('stu-view-submissions')\"]", text: "Every task you submit from this dashboard shows here, with its status and your coordinator's feedback." },
             { sel: "[onclick=\"openSectionModal('stu-view-attendance')\"]", text: "Mark attendance every working day, Monday to Saturday. You need at least 75% for your certificate." },

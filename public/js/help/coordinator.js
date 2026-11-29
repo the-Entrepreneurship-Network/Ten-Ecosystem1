@@ -1,5 +1,5 @@
 /* What each part of the coordinator dashboard is for. Drawn by /js/portal-help.js:
- * an ⓘ on each card, a tour on first sign-in, and the Help list. */
+ * the Help list and a tour on first sign-in. */
 (function () {
     function home() {
         if (document.querySelector("#coordModal.open") && window.closeCoordModal) closeCoordModal();
