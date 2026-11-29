@@ -1340,6 +1340,64 @@ rest.
   page for the marks; server-side video checking; Kokoro voices in the
   browser (a 90 MB download per student, slow on phones).
 
+### 7.16 Portal help: the ⓘ on each card, the first-sign-in tour, Help
+
+- **What people see,** in the student dashboard, coordinator dashboard, HR
+  portal and admin console:
+  - a small ⓘ in the top-right corner of each card and section. Tapping it
+    explains why the card is there, what this person does with it, and how
+    (as steps). On a phone it opens as a sheet from the bottom. It never
+    opens the card itself.
+  - on someone's first sign-in (per person, per browser), a short tour of the
+    main parts of the screen. It waits until the page's own first-visit
+    windows (onboarding questions, guidelines, payment, "turn on
+    notifications") are closed. Finish or Skip marks it seen; a reload before
+    that shows it again. Everyone already signed up sees it once, on their
+    next visit after this ships.
+  - a **Help** button (bottom left; bottom right in the admin console, whose
+    menu is on the left): the whole list for that page, a search box,
+    **Show me where** (goes to the card and points at it) and
+    **Take the tour again**. Entries for menu views a person cannot open (HR
+    levels) are not listed.
+- **Files.** `public/js/portal-help.js` draws everything and has no
+  dependencies. The words are in `public/js/help/<portal>.js`, one file per
+  portal (student, coordinator, hr, admin): each entry names a card by CSS
+  selector (`sel`) and has `title`, `why`, `you`, optional `how` steps, `open`
+  (how Show me where gets there), `nav` (a menu entry), `box` (put the ⓘ on
+  the section instead of the menu entry) and `when` (shown only if true). Both
+  scripts load with `defer` at the end of each page; these pages are
+  hand-written HTML, so nothing needs building.
+- **When you change a card, change its entry.** `tests/public/portalHelp.test.js`
+  fails when an id, class or attribute value a selector names is no longer in
+  the page, when text is missing or too long for a phone, or when the tour is
+  too short or too long. It cannot tell whether a combined selector still
+  matches the drawn page: open the portal, then use Help → Show me where on
+  each entry. "Not on your screen right now" is right for cards drawn only
+  when they apply (Certificate Ready!, a paid track's TEN Assistant, HR's
+  coordinator applications at levels 2, 5 and 8).
+- The tour flag is `localStorage` `tenHelpTour:<portal>:<user>`; nobody needs
+  to clear it, since Help → Take the tour again replays the tour.
+- **Left out on purpose, because they do not work today.** Fix the feature,
+  then add its entry:
+  - student: the "Reset Today (Re-test Lock Flow)" button, which every
+    student can see and which deletes their self-attendance for today; Share
+    Feedback, which opens an empty section;
+  - coordinator: the coding-task PDF upload and proctoring violations (their
+    routes do not exist), and the task file upload (its elements do not
+    exist);
+  - admin: Approve and Reject on Certificates (the routes do not exist);
+  - HR: LinkedIn Agent, Certificate Requests and Student Feedback, which
+    every level hides.
+
+---
+
+## 8. Data model
+
+MongoDB, through Mongoose 6. **Mongoose strict mode silently drops any field
+the schema does not declare**, both in writes and in query filters. Most
+surprising bugs in this codebase come from that, so when you write a new
+field, declare it in the schema first.
+
 ### 8.1 The collections that matter most
 
 | Model (collection) | One document is | Key facts |

@@ -19,6 +19,7 @@
  * carries the ⓘ. `open`, if given, is called by the list's "Show me where" to
  * bring the card on screen (switching to its view first). `corner: "right"`
  * moves the Help button to the bottom right, for pages whose menu is on the left.
+ * `when`, if given, hides the item (list and ⓘ) when it returns false.
  */
 (function (window, document) {
     "use strict";
@@ -37,6 +38,9 @@
         return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth &&
             getComputedStyle(el).visibility !== "hidden";
     }
+    function find(sel) {
+        try { return Array.prototype.filter.call(document.querySelectorAll(sel), visible)[0] || null; } catch (_) { return null; }
+    }
     function flagKey() {
         var who = "";
         try { who = (cfg.user && cfg.user()) || ""; } catch (_) {}
@@ -51,7 +55,7 @@
         st.id = "th-css";
         st.textContent = [
             // The ⓘ takes the card's own text colour, so it suits light and dark cards alike.
-            ".th-i{all:unset;box-sizing:border-box;position:absolute;top:8px;right:8px;z-index:3;width:24px;height:24px;border-radius:50%;",
+            ".th-i{all:unset;box-sizing:border-box;position:absolute!important;top:8px;right:8px;z-index:3;width:24px;height:24px;border-radius:50%;",
             "border:1.5px solid currentColor;opacity:.7;display:flex;align-items:center;justify-content:center;cursor:pointer;",
             "font:italic 700 13px/1 Georgia,'Times New Roman',serif;background:rgba(127,127,127,.12);transition:opacity .15s,background .15s,color .15s;}",
             ".th-i:hover,.th-i:focus-visible,.th-i.on{opacity:1;color:#0b1220;background:#f5c542;border-color:#f5c542;}",
@@ -69,7 +73,7 @@
             "@media (max-width:600px){.th-pop{left:0!important;right:0;bottom:0;top:auto!important;width:auto;border-radius:16px 16px 0 0;",
             "padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:70vh;overflow:auto;}}",
             // The Help button: bottom left, clear of the chat dock and the bell.
-            ".th-help{all:unset;box-sizing:border-box;position:fixed;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9990;",
+            ".th-help{all:unset;box-sizing:border-box;position:fixed!important;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:95;",
             "display:flex;align-items:center;gap:7px;padding:8px 14px 8px 9px;border-radius:99px;background:#0f172a;color:#f5c542;",
             "border:1px solid rgba(245,197,66,.5);box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;",
             "font:700 13px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
@@ -94,6 +98,7 @@
             ".th-row .th-body[hidden]{display:none;}",
             ".th-go{all:unset;cursor:pointer;margin-top:8px;display:inline-block;color:#f5c542;font-weight:700;}",
             ".th-empty{color:#94a3b8;padding:14px 8px;}",
+            ".th-not{margin-top:8px;color:#94a3b8;}",
             ".th-panel.th-r{left:auto;right:14px;}",
             "@media (max-width:600px){.th-panel,.th-panel.th-r{left:0;right:0;bottom:0;width:auto;max-height:80vh;border-radius:16px 16px 0 0;}",
             ".th-help{padding:8px;}.th-help .th-lab{display:none;}}",
@@ -121,7 +126,7 @@
         scanQueued = false;
         cfg.items.forEach(function (item, i) {
             var target = item.box || (item.nav ? "" : item.sel);
-            if (!target) return;
+            if (!target || !allowed(item)) return;
             var els;
             try { els = document.querySelectorAll(target); } catch (_) { return; }
             Array.prototype.forEach.call(els, function (el) {
@@ -139,6 +144,9 @@
                 el.appendChild(b);
             });
         });
+    }
+    function allowed(item) {
+        try { return typeof item.when !== "function" || !!item.when(); } catch (_) { return false; }
     }
     function queueAttach() {
         if (scanQueued) return;
@@ -198,15 +206,22 @@
     function listHtml(q) {
         q = (q || "").trim().toLowerCase();
         var rows = cfg.items.map(function (item, i) { return { item: item, i: i }; }).filter(function (r) {
-            // A menu entry this page does not have is not listed.
-            if (r.item.nav) { try { if (!document.querySelector(r.item.sel)) return false; } catch (_) { return false; } }
+            if (!allowed(r.item)) return false;
+            // A menu entry this page does not have, or hides from this user, is not listed.
+            if (r.item.nav) {
+                var el = null;
+                try { el = document.querySelector(r.item.sel); } catch (_) {}
+                if (!el || getComputedStyle(el).display === "none") return false;
+            }
             return !q || (r.item.title + " " + r.item.why + " " + r.item.you).toLowerCase().indexOf(q) !== -1;
         });
         if (!rows.length) return '<div class="th-empty">Nothing matches that. Try another word.</div>';
         return rows.map(function (r) {
             return '<div class="th-row"><button type="button" data-row="' + r.i + '" aria-expanded="false"><span>' + esc(r.item.title) +
                 '</span><span aria-hidden="true">›</span></button><div class="th-body" hidden>' + bodyHtml(r.item) +
-                '<button type="button" class="th-go" data-go="' + r.i + '">Show me where →</button></div></div>';
+                (r.item.open || r.item.nav || find(r.item.sel)
+                    ? '<button type="button" class="th-go" data-go="' + r.i + '">Show me where →</button>'
+                    : '<div class="th-not">It opens in its own window when you use it.</div>') + "</div></div>";
         }).join("");
     }
 
@@ -238,7 +253,7 @@
                     return;
                 }
                 var go = e.target.closest("[data-go]");
-                if (go) showMe(cfg.items[+go.dataset.go]);
+                if (go) showMe(+go.dataset.go);
             });
         }
         panel.querySelector(".th-list").innerHTML = listHtml(panel.querySelector(".th-search").value);
@@ -248,14 +263,22 @@
     function closePanel() { if (panel) panel.hidden = true; }
 
     /** Bring the card on screen (switching view first if the item says how) and point at it. */
-    function showMe(item) {
+    function showMe(i) {
+        var item = cfg.items[i];
         closePanel();
         try { if (typeof item.open === "function") item.open(); } catch (_) {}
         setTimeout(function () {
-            var el = null;
-            try { el = Array.prototype.filter.call(document.querySelectorAll(item.sel), visible)[0]; } catch (_) {}
-            if (!el) { alert(item.title + " is not on this screen right now. Open it from the menu."); return; }
-            runTour([{ el: el, title: item.title, text: item.you || item.why }], false);
+            var el = find(item.sel);
+            if (el) { runTour([{ el: el, title: item.title, text: item.you || item.why }], false); return; }
+            // Drawn only for some people or at some stage (a certificate that is ready, a paid track): say so where they asked.
+            openPanel();
+            var go = panel.querySelector('.th-go[data-go="' + i + '"]');
+            if (!go) return;
+            var body = go.parentNode;
+            body.hidden = false;
+            body.previousElementSibling.setAttribute("aria-expanded", "true");
+            go.outerHTML = '<div class="th-not">Not on your screen right now. It appears here once it applies to you.</div>';
+            body.scrollIntoView({ block: "nearest" });
         }, 350);
     }
 
@@ -264,8 +287,7 @@
     function startTour(again) {
         var steps = [];
         (cfg.tour || []).forEach(function (s) {
-            var el = null;
-            try { el = Array.prototype.filter.call(document.querySelectorAll(s.sel), visible)[0]; } catch (_) {}
+            var el = find(s.sel);
             if (!el) return;
             var item = cfg.items.filter(function (it) { return it.sel === s.sel; })[0];
             steps.push({ el: el, title: s.title || (item && item.title) || "", text: s.text });
@@ -388,8 +410,11 @@
                 window.addEventListener("scroll", place, true);
                 setTimeout(maybeTour, 2500);
             };
-            if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
-            else go();
+            // After every page's own DOMContentLoaded work: ten-motion.js makes each
+            // button then on the page position:relative, which would unpin Help.
+            var navEntry = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+            if (document.readyState === "complete" || (navEntry && navEntry.domContentLoadedEventEnd > 0)) setTimeout(go, 0);
+            else document.addEventListener("DOMContentLoaded", function () { setTimeout(go, 0); });
         },
         tour: function () { startTour(true); },
         // For tests.
