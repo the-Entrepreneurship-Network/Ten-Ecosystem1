@@ -1387,9 +1387,7 @@ rest.
   to clear it, since Help → Take the tour again replays the tour.
 - **Left out on purpose, because they do not work today.** Fix the feature,
   then add its entry:
-  - student: the "Reset Today (Re-test Lock Flow)" button, which every
-    student can see and which deletes their self-attendance for today; Share
-    Feedback, which opens an empty section;
+  - student: Share Feedback, which opens an empty section;
   - coordinator: the coding-task PDF upload and proctoring violations (their
     routes do not exist), and the task file upload (its elements do not
     exist);

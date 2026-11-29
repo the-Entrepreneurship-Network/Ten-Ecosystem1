@@ -7122,20 +7122,6 @@ try{
 }
 });
 
-// ---- DEV / TEST: reset today's self attendance for testing ----
-app.post("/attendance/reset-test-today", async(req,res)=>{
-    try{
-        const { employeeId } = req.body;
-        if(!employeeId) return res.json({ success:false, message:"Employee ID required" });
-        const now = new Date();
-        const dateKey = toDateKey(now);
-        await Attendance.deleteMany({ employeeId, dateKey, markedBy:"self" });
-        res.json({ success:true, message:"Today's attendance test record reset" });
-    }catch(e){
-        res.json({ success:false, message:e.message });
-    }
-});
-
 // ---- COORDINATOR: mark/update class attendance for any date ----
 app.post("/attendance/coordinator", async(req,res)=>{
 try{

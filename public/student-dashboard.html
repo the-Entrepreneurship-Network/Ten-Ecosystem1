@@ -2209,9 +2209,6 @@ body.is-premium #premiumCard { box-shadow:0 0 0 1px rgba(212,175,55,0.25), 0 14p
              these figures belong to, since the two are counted separately. -->
         <p id="attendanceDomainNote" style="display:none;font-size:12px;color:#93c5fd;margin-top:6px;padding:8px 10px;background:rgba(59,130,246,0.08);border:1px solid rgba(59,130,246,0.2);border-radius:8px;"></p>
       </div>
-      <button type="button" onclick="resetTodayAttendanceTest()" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); color: #cbd5e1; font-size: 11px; font-weight: 700; padding: 6px 14px; border-radius: 8px; cursor: pointer; transition: all 0.2s ease;">
-        🔄 Reset Today (Re-test Lock Flow)
-      </button>
     </div>
 
     <!-- Clean 2-Step Attendance Completion Card -->
@@ -3830,33 +3827,6 @@ function verifyGoogleFormCompletion() {
     color: '#f1f5f9',
     confirmButtonColor: '#10b981'
   });
-}
-
-async function resetTodayAttendanceTest() {
-  const todayKey = getTodayDateKey();
-  localStorage.removeItem('gform_completed_' + todayKey);
-  sessionStorage.removeItem('gform_opened_' + todayKey);
-  try {
-    await fetch('/attendance/reset-test-today', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ employeeId })
-    });
-  } catch(_) {}
-  
-  const btn = document.getElementById("attendanceBtn");
-  if (btn) btn.removeAttribute('data-already-marked');
-
-  Swal.fire({
-    icon: 'success',
-    title: '🔄 Reset Complete!',
-    text: 'Today\'s attendance state has been reset so you can test the 2-Step Lock & Unlock flow from scratch again.',
-    background: '#0c1220',
-    color: '#f1f5f9',
-    confirmButtonColor: '#10b981'
-  });
-
-  loadAttendance();
 }
 
 async function markSelfAttendance(){
