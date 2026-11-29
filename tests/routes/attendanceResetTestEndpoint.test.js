@@ -1,15 +1,23 @@
 'use strict';
 
-const Attendance = require('../../models/Attendance');
+/**
+ * "🔄 Reset Today (Re-test Lock Flow)" was a developer's testing button that
+ * shipped to every student. Its endpoint, POST /attendance/reset-test-today,
+ * deleted today's self-attendance for whichever Employee ID the request body
+ * named, with no sign-in check, so anyone could erase any student's
+ * attendance for the day. Both are gone; this keeps them gone.
+ */
+const fs = require('fs');
+const path = require('path');
 
-describe('Attendance Test Reset Endpoint', () => {
-  it('should construct query for resetting today self attendance', () => {
-    const employeeId = 'TEN-STU-000001';
-    const dateKey = '2026-07-29';
-    const query = { employeeId, dateKey, markedBy: 'self' };
-    
-    expect(query.markedBy).toBe('self');
-    expect(query.employeeId).toBe('TEN-STU-000001');
-    expect(query.dateKey).toBe('2026-07-29');
+const read = (p) => fs.readFileSync(path.join(__dirname, '../..', p), 'utf8');
+
+describe('the attendance reset testing tool is not on a production server', () => {
+  it('nothing answers POST /attendance/reset-test-today', () => {
+    expect(read('server.js')).not.toMatch(/reset-test-today/);
+  });
+
+  it('students are not offered the button', () => {
+    expect(read('public/student-dashboard.html')).not.toMatch(/resetTodayAttendanceTest|Re-test Lock Flow/);
   });
 });
