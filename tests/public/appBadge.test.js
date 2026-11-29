@@ -66,12 +66,48 @@ describe('while the app is open', () => {
         expect(orb).toContain('(total ? navigator.setAppBadge(total) : navigator.clearAppBadge())');
     });
 
-    it('offers notifications only in the installed app, once per device, while the browser has not been asked', () => {
-        const offer = orb.slice(orb.indexOf('function offerPush'), orb.indexOf('function onOwnPage'));
-        expect(offer).toContain("matchMedia('(display-mode: standalone)')");
-        expect(offer).toContain("Notification.permission !== 'default'");
-        expect(offer).toContain('localStorage.getItem(OFFER_KEY)');
-        expect(offer).toContain('s.serverEnabled');
+    describe('the "Turn on notifications" bar', () => {
+        // The bar's own code, run with a stand-in page: does it appear?
+        const src = orb.slice(orb.indexOf('var OFFER_KEY'), orb.indexOf('function onOwnPage'));
+        const DAY = 24 * 3600 * 1000;
+        const NOW = Date.parse('2026-11-29T10:00:00Z');
+        async function shows({ permission = 'default', stored = null, serverEnabled = true, subscribed = false } = {}) {
+            const shown = [];
+            const Notification = { permission };
+            const window = { Notification, TenPush: { status: async () => ({ serverEnabled, subscribed }) } };
+            const document = {
+                getElementById: () => null,
+                createElement: () => ({ setAttribute() {}, addEventListener() {}, style: {} }),
+                body: { appendChild: (el) => shown.push(el) }
+            };
+            const localStorage = { getItem: () => stored, setItem() {} };
+            const DateStub = { now: () => NOW };
+            // eslint-disable-next-line no-new-func
+            const offerPush = new Function('window', 'document', 'localStorage', 'Notification', 'Date', 'onOwnPage',
+                src + '; return offerPush;')(window, document, localStorage, Notification, DateStub, () => false);
+            offerPush();
+            await new Promise((r) => setTimeout(r, 0));
+            return shown.length === 1;
+        }
+
+        it('appears in the browser too, not only in the installed app', async () => {
+            expect(await shows()).toBe(true);
+            expect(src).not.toContain('display-mode: standalone');
+        });
+
+        it('after "Not now", stays away for 3 days, then asks again', async () => {
+            expect(await shows({ stored: String(NOW - 1 * DAY) })).toBe(false);
+            expect(await shows({ stored: String(NOW - 4 * DAY) })).toBe(true);
+            // Before this change "Not now" was stored as a word and meant never.
+            expect(await shows({ stored: 'later' })).toBe(true);
+        });
+
+        it('never once they have allowed or blocked, or where push cannot work', async () => {
+            expect(await shows({ permission: 'granted' })).toBe(false);
+            expect(await shows({ permission: 'denied' })).toBe(false);
+            expect(await shows({ serverEnabled: false })).toBe(false);
+            expect(await shows({ subscribed: true })).toBe(false);
+        });
     });
 
     it('never sits over the outage warning bar', () => {

@@ -81,6 +81,11 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
       .lean();
     // Where each intern stopped and the likely reason (services/internFunnel.js).
     const signals = await internFunnel.signalsFor(students);
+    // Interns with notifications on: a push subscription under their Employee
+    // ID (routes/push.js stores students under it). Deleted students' rows are
+    // not counted.
+    const subscribed = new Set(await require("../../models/PushSubscription").distinct("userId", { role: "student" }));
+    const notificationsOn = students.filter((s) => s.employeeId && subscribed.has(s.employeeId)).length;
 
     const taskGroups = await DomainTask.aggregate([
       { $group: { _id: { domain: "$domain", durationType: "$durationType" }, total: { $sum: 1 }, maxWeek: { $max: "$weekNumber" } } }
@@ -181,7 +186,7 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
       };
     });
 
-    res.json({ success: true, students: rows, funnel_steps: internFunnel.STEPS });
+    res.json({ success: true, students: rows, funnel_steps: internFunnel.STEPS, notifications_on: notificationsOn });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error" });
   }

@@ -447,9 +447,14 @@ loads.
     when it cannot ask. Android has no badge API: its launcher draws a dot or
     count from the notifications themselves. So each portal update carries its
     own tag and gets its own line, instead of replacing the last.
-  - Inside the installed app, the orb offers **Turn on notifications** once
-    per device, from a button, below `js/db-banner.js`'s warning bar. The
-    Notifications page keeps its own switch. Anyone signed in can subscribe:
+  - The orb offers **Turn on notifications** from its own bar, below
+    `js/db-banner.js`'s warning bar, in the installed app and in the browser
+    wherever push works (`TenPush.status()`; Safari on an iPhone only in the
+    installed app). The browser's own prompt follows only a press of "Turn
+    on". "Not now" asks again 3 days later; once someone allows or blocks,
+    the bar never shows again (a block can only be undone in the phone's
+    settings). HR's Internship Tracker shows how many interns have
+    notifications on. The Notifications page keeps its own switch. Anyone signed in can subscribe:
     `routes/push.js` takes the caller from `services/chatIdentity.js`, the same
     identity chat and the feed use, so a device is stored under the id pushes
     are sent to (a founder's, mentor's, investor's or contractor's email).

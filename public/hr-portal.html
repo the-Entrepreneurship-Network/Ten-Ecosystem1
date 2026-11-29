@@ -2033,7 +2033,7 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 let allStudents=[],allSubmissions=[],allTrackerStudents=[],selectedType='info',trackerFilter='all';
-let trackerSteps=[],trackerStuck='';
+let trackerSteps=[],trackerStuck='',trackerNotifOn=null;
 let selectedStudentsForDocs = [];
 
 function generateUniqueDocId(type, empId) {
@@ -2920,6 +2920,7 @@ async function loadTracker(force=false){
     const students=d1.students||[];
     const trackerRows=(d2.students||[]);
     trackerSteps=d2.funnel_steps||[];
+    trackerNotifOn=typeof d2.notifications_on==='number'?d2.notifications_on:null;
     const trackerMap=new Map(trackerRows.map(t=>[String(t.student_id),t]));
     allTrackerStudents=students.map(s=>{
       const endDate=parseTenureEndDate(s.tenure,s.joiningDate);
@@ -2956,7 +2957,8 @@ function updateTrackerStats(students){
     <div class="tr-stat" data-ts="green"><div class="tr-stat-val">${c}</div><div class="tr-stat-label">✅ Completed</div></div>
     <div class="tr-stat" data-ts="orange"><div class="tr-stat-val">${e}</div><div class="tr-stat-label">⚠️ Expiring Soon</div></div>
     <div class="tr-stat" data-ts="blue"><div class="tr-stat-val">${a}</div><div class="tr-stat-label">🔵 Active</div></div>
-    <div class="tr-stat" data-ts="gold"><div class="tr-stat-val">${students.length}</div><div class="tr-stat-label">📋 Total Interns</div></div>`;
+    <div class="tr-stat" data-ts="gold"><div class="tr-stat-val">${students.length}</div><div class="tr-stat-label">📋 Total Interns</div></div>`
+    +(trackerNotifOn===null?'':`<div class="tr-stat" data-ts="blue" title="Interns who turned on notifications on at least one device"><div class="tr-stat-val">${trackerNotifOn} <span style="font-size:14px;color:var(--muted);font-weight:600;">of ${students.length}</span></div><div class="tr-stat-label">🔔 Notifications on</div></div>`);
 }
 function trackerInDomain(list){
   const d=(document.getElementById('trackerDomain')||{}).value||'';
