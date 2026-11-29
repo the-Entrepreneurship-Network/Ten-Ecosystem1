@@ -488,6 +488,9 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
     try {
         const student = req.student;
         const { joinerType, updatedEmployeeId, joiningDate } = req.body;
+        // The card asks for its numbers each time the date changes, saving
+        // nothing, and saves once when the student confirms.
+        const preview = req.body.preview === true;
 
         /*
          * Once, and once more each time HR resets. That rule used to live
@@ -707,7 +710,8 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
                     if (updates.preportalCreditNeedsReview) {
                         return 'That start date is far enough back that it would cover your whole attendance '
                              + 'requirement on its own, so HR will confirm it before those days are counted. '
-                             + 'Your date is saved and your internship starts now — nothing is blocked.';
+                             + (preview ? 'You can still confirm it — nothing is blocked.'
+                                        : 'Your date is saved and your internship starts now — nothing is blocked.');
                     }
                     if (summary.stillNeedsByEnd <= 0) {
                         return `You have already attended the ${summary.requiredByEnd} working days your `
@@ -744,6 +748,10 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
         } else {
             updates.calculatedAttendance = 0;
             updates.attendancePercentage = 0;
+        }
+
+        if (preview) {
+            return res.json({ success: true, preview: true, student: { presentCount, totalTenureDays, daysNeededToAttendMore, progress } });
         }
 
         updates.onboardingPopupSeen = true;
