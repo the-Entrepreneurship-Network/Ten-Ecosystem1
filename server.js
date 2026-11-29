@@ -2193,7 +2193,8 @@ app.get('/sitemap.xml', async (req, res) => {
         }
     } catch (_e) { /* the list stands without the date */ }
     const pages = seo.publicPages().map((p) =>
-        p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p);
+        p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p)
+        .concat(require('./routes/internships').pages());
     res.type('application/xml').send(seo.sitemapXml(pages));
 });
 
@@ -10696,6 +10697,7 @@ app.get('/api/public/domains', async (req, res) => {
             domains: DOMAINS.filter(d => d.selectable).map(d => ({
                 name: d.name,
                 code: d.shortCode,
+                slug: require("./routes/internships").slugOf(d.name),
                 weeks: weeksByDomain[d.name] || weeksByDomain[ALIAS[d.name]] || []
             }))
         };
@@ -10762,14 +10764,18 @@ app.get('/api/public/contributors', async (req, res) => {
 app.set('clearContributorCache', () => { _contribCache = { at: 0, body: null }; });
 
 // Each domain offered to new interns is labelled for Google as a course, from
-// the same list the page's cards come from (config/domains.js).
+// the same list the page's cards come from (config/domains.js), pointing at its
+// own page under /internships.
 app.get('/domains', (req, res) => {
     const seo = require('./utils/seo');
-    const { DOMAINS } = require('./config/domains');
+    const internships = require('./routes/internships');
     const html = fs.readFileSync(path.join(__dirname, 'public', 'domains.html'), 'utf8');
-    res.set('Cache-Control', 'no-cache').type('html')
-        .send(seo.withJsonLd(html, seo.coursesLd(DOMAINS.filter((d) => d.selectable))));
+    res.set('Cache-Control', 'no-cache').type('html').send(seo.withJsonLd(html, seo.coursesLd(internships.offered()
+        .map((d) => ({ name: d.name, about: internships.ABOUT[d.name], url: internships.urlOf(d) })))));
 });
+
+// One page per internship domain: routes/internships.js.
+app.use('/internships', require('./routes/internships'));
 
 /*
  * student-journeys.html is gone; /domains replaced it.

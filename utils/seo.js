@@ -59,23 +59,25 @@ function withJsonLd(html, data) {
     return html.replace('</head>', `<script type="application/ld+json">${json}</script>\n</head>`);
 }
 
-/** Each internship domain on /domains, labelled as a course. */
+/** One internship domain, labelled as a course; `url` is its page under /internships. */
+function courseLd(d) {
+    return {
+        '@type': 'Course',
+        name: `${d.name} internship`,
+        description: d.about || `A remote ${d.name} internship with TEN (The Entrepreneurship Network): `
+            + 'real tasks released week by week, reviewed by a coordinator, ending in a verifiable certificate.',
+        provider: ORG,
+        url: d.url
+    };
+}
+
+/** Every internship domain on /domains, labelled as courses. */
 function coursesLd(domains) {
     return {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: 'TEN virtual internship domains',
-        itemListElement: domains.map((d, i) => ({
-            '@type': 'ListItem',
-            position: i + 1,
-            item: {
-                '@type': 'Course',
-                name: `${d.name} internship`,
-                description: `A remote ${d.name} internship with TEN (The Entrepreneurship Network): `
-                    + 'real tasks released week by week, reviewed by a coordinator, ending in a verifiable certificate.',
-                provider: ORG
-            }
-        }))
+        itemListElement: domains.map((d, i) => ({ '@type': 'ListItem', position: i + 1, item: courseLd(d) }))
     };
 }
 
@@ -111,4 +113,4 @@ function eventsLd(events) {
     });
 }
 
-module.exports = { SITE, PUBLIC_DIR, CANONICAL, NOINDEX, pageFiles, publicPages, sitemapXml, withJsonLd, coursesLd, eventsLd };
+module.exports = { SITE, PUBLIC_DIR, CANONICAL, NOINDEX, pageFiles, publicPages, sitemapXml, withJsonLd, courseLd, coursesLd, eventsLd };
