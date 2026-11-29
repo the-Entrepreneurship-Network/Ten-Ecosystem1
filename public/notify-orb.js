@@ -516,30 +516,42 @@
 
   /** Is the reader already looking at the thing the orb would send them to? */
   /*
-   * Inside the installed app, offer notifications once, as an app does.
+   * Offer notifications from our own bar, never the browser's prompt on load.
    *
    * A website that asks on load gets "Block", and once blocked the browser
-   * never asks again. So: only in the installed app, once per device, only
-   * when the server can actually send, and only from a button the reader
-   * presses. The Notifications page keeps its own switch for later.
+   * never asks again. So the browser's prompt only ever follows a press of
+   * "Turn on", and only while the reader has not decided (permission
+   * "default"): once they allow or block, the bar is gone for good.
+   *
+   * In the browser too, not only the installed app: Chrome on Android can
+   * notify from a tab. TenPush.status() reports where it cannot (Safari on an
+   * iPhone outside the installed app), and then the bar does not appear.
+   *
+   * "Not now" asks again 3 days later instead of never: one "Not now" on a
+   * busy first day was the end of it, and most interns never heard a buzz.
+   * The time of the last answer is kept; an older plain "later" or "on"
+   * counts as long ago.
    */
   var OFFER_KEY = 'ten-push-offer';
+  var ASK_AGAIN_MS = 3 * 24 * 60 * 60 * 1000;
   function offerPush() {
-    var installed = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    if (!installed || onOwnPage() || !window.TenPush || !('Notification' in window) || Notification.permission !== 'default') return;
-    try { if (localStorage.getItem(OFFER_KEY)) return; } catch (e) { return; }
+    if (onOwnPage() || !window.TenPush || !('Notification' in window) || Notification.permission !== 'default') return;
+    try {
+      var last = parseInt(localStorage.getItem(OFFER_KEY), 10) || 0;
+      if (Date.now() - last < ASK_AGAIN_MS) return;
+    } catch (e) { return; }
     window.TenPush.status().then(function (s) {
       if (!s.serverEnabled || s.subscribed || document.getElementById('ten-push-offer')) return;
       var bar = document.createElement('div');
       bar.id = 'ten-push-offer';
       bar.setAttribute('role', 'dialog');
       bar.setAttribute('aria-label', 'Turn on notifications');
-      bar.innerHTML = '<span>Get notified about new messages and updates on this phone.</span>' +
+      bar.innerHTML = '<span>Get notified about new messages and updates on this device.</span>' +
         '<button type="button" data-a="on">Turn on</button><button type="button" data-a="later">Not now</button>';
       bar.addEventListener('click', function (e) {
         var a = e.target && e.target.getAttribute && e.target.getAttribute('data-a');
         if (!a) return;
-        try { localStorage.setItem(OFFER_KEY, a); } catch (err) {}
+        try { localStorage.setItem(OFFER_KEY, String(Date.now())); } catch (err) {}
         if (a === 'later') { bar.remove(); return; }
         var text = bar.querySelector('span');
         text.textContent = 'Turning on\u2026';
