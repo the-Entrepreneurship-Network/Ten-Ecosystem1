@@ -46,6 +46,11 @@ test('the sitemap lists the public pages and nothing private', () => {
     expect(fs.existsSync(path.join(seo.PUBLIC_DIR, 'sitemap.xml'))).toBe(false); // a static file would answer instead
 });
 
+test('the home page keeps the Search Console verification tag in its head (removing it un-verifies the site)', () => {
+    const html = pub('index.html');
+    expect(html.slice(0, html.indexOf('</head>'))).toMatch(/<meta name="google-site-verification" content="[\w-]{20,}">/);
+});
+
 test('the home page names the organisation, logo, LinkedIn and Instagram', () => {
     const ld = JSON.parse(pub('index.html').match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const org = ld['@graph'].find((n) => n['@type'] === 'Organization');

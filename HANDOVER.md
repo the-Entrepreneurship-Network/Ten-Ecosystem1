@@ -332,6 +332,9 @@ loads.
 - Link previews: every public page has `og:*` tags pointing at
   `og-image.jpg` (the logo on 1200×630, made from `ten-logo.png`) and
   `twitter:card` `summary_large_image`; X falls back to the `og:*` tags.
+- Google Search Console is verified by the `google-site-verification` meta
+  tag in `public/index.html`. Removing it un-verifies the site, and Search
+  Console stops reporting; `seoBasics.test.js` fails if it goes.
 - A visitor from a Google search (google.*, the Google app; not Gmail) is
   recorded by `public/ref.js` as if they came with `?ref=google`, so the
   sign-up report (`/api/growth/signup-sources`) counts them as `google`.
