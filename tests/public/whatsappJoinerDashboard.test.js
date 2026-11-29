@@ -71,6 +71,14 @@ describe('the joining date question', () => {
         expect(warn).toBeGreaterThan(-1);
         expect(b).toContain('dateVal >= registeredOn');
         expect(b).toContain('if (!keep || !keep.isConfirmed) return;');
-        expect(warn).toBeLessThan(b.indexOf("fetch('/api/v2/student/complete-onboarding'"));
+        expect(warn).toBeLessThan(b.indexOf('wizardOnboardingPost('));
+    });
+
+    it('works the numbers out again each time the date changes, saving nothing until Confirm', () => {
+        expect(PAGE).toMatch(/id="wizardJoiningDateInput" oninput="wizardPreviewAttendance\(\)" onchange="wizardPreviewAttendance\(\)"/);
+        const b = fn('wizardPreviewAttendance');
+        expect(b).toContain('wizardOnboardingPost(dateVal, true)');
+        expect(b).toContain('if (mine !== _previewSeq) return;'); // an older date's answer never lands last
+        expect(fn('wizardConfirmJoiningDate')).toContain('wizardOnboardingPost(_onboardingState.joiningDate, false)');
     });
 });

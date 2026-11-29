@@ -427,7 +427,11 @@ loads.
       editor: ⋮ → "Get pre-filled link") in `FIELDS` in
       `utils/attendanceForm.js`; until then it opens blank.
   - Students who joined through WhatsApp before the portal can get credit for
-    earlier days, reviewed by HR.
+    earlier days, reviewed by HR. Their "Internship Joining Date" card shows the
+    days present and still needed for the date in the field, worked out again
+    each time the date changes (`preview: true` on
+    `POST /api/v2/student/complete-onboarding`, which saves nothing). Confirm &
+    Proceed saves that date once and opens the guidelines.
   - HR's Attendance Monitor shows the picture; the admin can recalculate.
 - **Documents and certificates:** §7.10.
 - **Notifications.**
