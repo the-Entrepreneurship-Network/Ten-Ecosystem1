@@ -53,7 +53,7 @@
             "font:italic 700 13px/1 Georgia,'Times New Roman',serif;background:rgba(127,127,127,.12);transition:opacity .15s,background .15s,color .15s;}",
             ".th-i:hover,.th-i:focus-visible,.th-i.on{opacity:1;color:#0b1220;background:#f5c542;border-color:#f5c542;}",
             ".th-i:focus-visible{outline:2px solid #f5c542;outline-offset:2px;}",
-            ".th-pop{position:fixed;z-index:2147483001;width:min(340px,calc(100vw - 24px));background:#0f172a;color:#e2e8f0;",
+            ".th-pop{position:fixed;z-index:99992;width:min(340px,calc(100vw - 24px));background:#0f172a;color:#e2e8f0;",
             "border:1px solid rgba(245,197,66,.45);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.5);padding:16px 16px 14px;",
             "font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;text-align:left;}",
             ".th-pop h3{all:unset;display:block;font-weight:800;font-size:15px;color:#f5c542;padding-right:28px;margin-bottom:8px;}",
@@ -73,7 +73,7 @@
             ".th-help .th-dot{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;",
             "font:italic 700 12px/1 Georgia,serif;}",
             ".th-help:hover{background:#f5c542;color:#0b1220;}.th-help:focus-visible{outline:2px solid #f5c542;outline-offset:3px;}",
-            ".th-panel{position:fixed;z-index:2147483000;left:14px;bottom:calc(64px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 28px));",
+            ".th-panel{position:fixed;z-index:99991;left:14px;bottom:calc(64px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 28px));",
             "max-height:min(70vh,620px);display:flex;flex-direction:column;background:#0f172a;color:#e2e8f0;border:1px solid rgba(245,197,66,.45);",
             "border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
             ".th-panel[hidden]{display:none;}",
@@ -93,7 +93,7 @@
             "@media (max-width:600px){.th-panel{left:0;right:0;bottom:0;width:auto;max-height:80vh;border-radius:16px 16px 0 0;}",
             ".th-help{padding:8px;}.th-help .th-lab{display:none;}}",
             // The tour: everything dims except the thing being explained.
-            ".th-tour{position:fixed;inset:0;z-index:2147483000;}",
+            ".th-tour{position:fixed;inset:0;z-index:99990;}",
             ".th-spot{position:fixed;border-radius:12px;box-shadow:0 0 0 9999px rgba(2,6,23,.74);transition:all .25s ease;pointer-events:none;outline:2px solid #f5c542;}",
             ".th-tip{position:fixed;width:min(340px,calc(100vw - 24px));background:#0f172a;color:#e2e8f0;border:1px solid rgba(245,197,66,.55);",
             "border-radius:14px;padding:14px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55);font:14px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
@@ -119,6 +119,7 @@
             var els;
             try { els = document.querySelectorAll(item.sel); } catch (_) { return; }
             Array.prototype.forEach.call(els, function (el) {
+                if (el.matches("button,a,input,select,textarea,[role=button]")) return;
                 if (el.querySelector(":scope > .th-i")) return;
                 if (getComputedStyle(el).position === "static") el.style.position = "relative";
                 var b = document.createElement("span");
@@ -351,7 +352,9 @@
     function onKey(e) {
         var b = e.target.closest && e.target.closest(".th-i");
         if (b && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); openPop(b); return; }
-        if (e.key === "Escape") { if (tourEl) endTour(true); else if (pop) closePop(); else closePanel(); }
+        if (e.key !== "Escape" || !(tourEl || pop || (panel && !panel.hidden))) return;
+        e.stopPropagation();
+        if (tourEl) endTour(true); else if (pop) closePop(); else closePanel();
     }
 
     window.TenHelp = {
@@ -374,7 +377,7 @@
                 document.addEventListener("keydown", onKey, true);
                 window.addEventListener("resize", function () { place(); closePop(); });
                 window.addEventListener("scroll", place, true);
-                setTimeout(maybeTour, 1200);
+                setTimeout(maybeTour, 2500);
             };
             if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", go);
             else go();
