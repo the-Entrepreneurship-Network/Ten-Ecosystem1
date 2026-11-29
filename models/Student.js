@@ -81,6 +81,14 @@ const studentsSchema = new mongoose.Schema({
     bestStreak:           { type: Number, default: 0 },
     lastAttendanceDate:   { type: Date },
     lastActiveDate:       { type: Date },
+    // Why they stopped, in their own words: answered from the link in the
+    // sign-in reminder email (public/why.html, routes/whyStopped.js). Codes are
+    // services/internFunnel.js STOP_REASONS.
+    stopReason: {
+        code: { type: String },
+        note: { type: String },
+        at:   { type: Date }
+    },
 
     /*
      * Opted out of campaign email.

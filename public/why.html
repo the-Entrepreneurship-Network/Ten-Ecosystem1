@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="/manifest.webmanifest">
+<title>Tell us why · TEN</title>
+<!--
+  Linked from the "you haven't signed in" reminder email (services/aiCoordinatorJobs.js).
+  One click records why the intern stopped (routes/whyStopped.js); HR sees it in
+  the Internship Tracker. No sign-in: the link is signed for this intern.
+-->
+<style>
+  :root { --bg:#0b1120; --card:#121a2e; --line:#243150; --text:#e8edf7; --muted:#9aa6bd; --gold:#f5c542; --ok:#34d399; --bad:#f87171; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; display:flex; align-items:center; justify-content:center; padding:24px 16px; }
+  main { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:18px; padding:28px 24px; }
+  .brand { color:var(--gold); font-weight:800; letter-spacing:.08em; font-size:12px; text-transform:uppercase; }
+  h1 { font-size:22px; margin:8px 0 6px; line-height:1.3; }
+  p { color:var(--muted); margin:0 0 18px; }
+  .choices { display:grid; gap:10px; }
+  button { font:inherit; cursor:pointer; border-radius:12px; }
+  .choice { text-align:left; padding:13px 16px; background:transparent; color:var(--text); border:1px solid var(--line); }
+  .choice:hover, .choice:focus-visible { border-color:var(--gold); outline:none; }
+  .choice:disabled { opacity:.6; cursor:default; }
+  textarea { width:100%; min-height:84px; margin:4px 0 10px; padding:10px 12px; border-radius:12px; border:1px solid var(--line); background:#0e1526; color:var(--text); font:inherit; resize:vertical; }
+  .primary { padding:11px 18px; background:var(--gold); color:#111; border:0; font-weight:700; }
+  .msg { margin-top:14px; font-size:14px; }
+  .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
+  a { color:var(--gold); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <div class="brand">The Entrepreneurship Network</div>
+
+  <section id="ask">
+    <h1>Why did you stop?</h1>
+    <p>One click. It helps us fix whatever got in your way.</p>
+    <div class="choices">
+      <button class="choice" data-code="busy">Too busy (college, exams or work)</button>
+      <button class="choice" data-code="stuck">Stuck on a task or quiz</button>
+      <button class="choice" data-code="technical">A problem with the portal</button>
+      <button class="choice" data-code="not_interested">Not interested anymore</button>
+      <button class="choice" data-code="other">Something else</button>
+    </div>
+  </section>
+
+  <section id="thanks" hidden>
+    <h1>Thank you, we've got your answer.</h1>
+    <p>Want to tell us more? This is optional.</p>
+    <label for="note" class="msg" style="display:block;margin:0 0 4px;color:var(--muted);">Anything else</label>
+    <textarea id="note" maxlength="300" placeholder="For example: the Week 2 quiz will not open"></textarea>
+    <button class="primary" id="send">Send</button>
+    <p class="msg" style="margin-top:18px;">Changed your mind? <a href="/student-login">Sign in and carry on</a>.</p>
+  </section>
+
+  <div class="msg" id="msg" role="status"></div>
+</main>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search);
+  var id = q.get('id'), s = q.get('s'), code = null;
+  var msg = document.getElementById('msg');
+  function say(text, ok) { msg.textContent = text; msg.className = 'msg ' + (ok ? 'ok' : 'bad'); }
+
+  if (!id || !s) {
+    document.querySelectorAll('.choice').forEach(function (b) { b.disabled = true; });
+    say('This link is incomplete. Please use the link in your email, or write to complaints@entrepreneurshipnetwork.net.');
+    return;
+  }
+
+  function post(note) {
+    return fetch('/api/why', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: id, s: s, code: code, note: note || '' }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }); });
+  }
+
+  document.querySelectorAll('.choice').forEach(function (b) {
+    b.addEventListener('click', function () {
+      code = b.getAttribute('data-code');
+      document.querySelectorAll('.choice').forEach(function (x) { x.disabled = true; });
+      say('');
+      post('').then(function (d) {
+        if (!d.success) {
+          document.querySelectorAll('.choice').forEach(function (x) { x.disabled = false; });
+          return say(d.message || 'Your answer could not be saved. Please try again.');
+        }
+        document.getElementById('ask').hidden = true;
+        document.getElementById('thanks').hidden = false;
+      }).catch(function () {
+        document.querySelectorAll('.choice').forEach(function (x) { x.disabled = false; });
+        say('No connection. Please try again.');
+      });
+    });
+  });
+
+  document.getElementById('send').addEventListener('click', function () {
+    var note = document.getElementById('note').value.trim();
+    if (!note) return say('Write something first, or just close this page.');
+    post(note).then(function (d) { say(d.success ? 'Sent. Thank you.' : (d.message || 'Could not send.'), d.success); })
+      .catch(function () { say('No connection. Please try again.'); });
+  });
+})();
+</script>
+</body>
+</html>

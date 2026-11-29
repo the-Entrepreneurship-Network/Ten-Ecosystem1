@@ -385,6 +385,40 @@ describe('the WhatsApp attendance figure', () => {
   });
 });
 
+/*
+ * The card shows the numbers for the date in the field, and recalculates when
+ * it changes. It used to calculate only on Confirm, which also saved the date,
+ * so a changed date kept the first date's numbers and the first date was kept.
+ */
+describe('the numbers before the date is saved', () => {
+  it('a preview saves nothing and moves nothing, follows the date, and matches the save', async () => {
+    const at = (days, extra) => post(Object.assign({ joinerType: 'whatsapp', joiningDate: iso(Date.now() - days * DAY), updatedEmployeeId: 'TEN/WEB/5555' }, extra));
+    const first = await at(30, { preview: true });
+    expect(first.status).toBe(200);
+    expect(first.body.preview).toBe(true);
+    expect(first.body.student.presentCount).toBeGreaterThan(0);
+    expect(mockState.saved).toBeNull();
+    expect(mockMoved).toEqual([]);
+    expect(mockState.session.student.employeeId).toBe('TEN/WEB/1005');
+
+    const later = await at(20, { preview: true });
+    expect(later.body.student.presentCount).toBeLessThan(first.body.student.presentCount);
+    expect(mockState.saved).toBeNull();
+
+    const saved = await at(30);
+    expect(saved.body.student.presentCount).toBe(first.body.student.presentCount);
+    expect(saved.body.student.progress.message).toBe(first.body.student.progress.message);
+    expect(mockState.saved.internshipStartDate).toBeInstanceOf(Date);
+  });
+
+  it('does not tell a held claim its date is saved before it is', async () => {
+    const res = await post({ joinerType: 'whatsapp', joiningDate: iso(Date.now() - 130 * DAY), preview: true });
+    expect(res.body.student.progress.creditHeldForReview).toBe(true);
+    expect(res.body.student.progress.message).not.toMatch(/is saved/);
+    expect(mockState.saved).toBeNull();
+  });
+});
+
 describe('a normal (non-WhatsApp) joiner', () => {
   it('is recorded without any pre-portal credit', async () => {
     const res = await post({ joinerType: 'new' });

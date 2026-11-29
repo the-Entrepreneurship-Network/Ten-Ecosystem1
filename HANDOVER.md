@@ -427,7 +427,16 @@ loads.
       editor: ⋮ → "Get pre-filled link") in `FIELDS` in
       `utils/attendanceForm.js`; until then it opens blank.
   - Students who joined through WhatsApp before the portal can get credit for
-    earlier days, reviewed by HR.
+    earlier days, reviewed by HR. Their "Internship Joining Date" card shows the
+    days present and still needed for the date in the field, worked out again
+    each time the date changes (`preview: true` on
+    `POST /api/v2/student/complete-onboarding`, which saves nothing). Confirm &
+    Proceed saves that date once and opens the guidelines.
+  - An intern who leaves these questions half-way comes back to the step they
+    left, with their answers, for 7 days: the browser keeps them under
+    `tenWizardDraft_<Employee ID>` in localStorage. That includes the
+    guidelines after Confirm, which reopen until "I Have Read & Understood".
+    "Start again" clears it and returns to the first question.
   - HR's Attendance Monitor shows the picture; the admin can recalculate.
 - **Documents and certificates:** §7.10.
 - **Notifications.**
@@ -447,9 +456,14 @@ loads.
     when it cannot ask. Android has no badge API: its launcher draws a dot or
     count from the notifications themselves. So each portal update carries its
     own tag and gets its own line, instead of replacing the last.
-  - Inside the installed app, the orb offers **Turn on notifications** once
-    per device, from a button, below `js/db-banner.js`'s warning bar. The
-    Notifications page keeps its own switch. Anyone signed in can subscribe:
+  - The orb offers **Turn on notifications** from its own bar, below
+    `js/db-banner.js`'s warning bar, in the installed app and in the browser
+    wherever push works (`TenPush.status()`; Safari on an iPhone only in the
+    installed app). The browser's own prompt follows only a press of "Turn
+    on". "Not now" asks again 3 days later; once someone allows or blocks,
+    the bar never shows again (a block can only be undone in the phone's
+    settings). HR's Internship Tracker shows how many interns have
+    notifications on. The Notifications page keeps its own switch. Anyone signed in can subscribe:
     `routes/push.js` takes the caller from `services/chatIdentity.js`, the same
     identity chat and the feed use, so a device is stored under the id pushes
     are sent to (a founder's, mentor's, investor's or contractor's email).
@@ -486,6 +500,17 @@ loads.
 From the sidebar of `hr-portal.html`:
 - Students: the full list, edit and delete; the internship tracker;
   submissions; domain analytics; attendance monitor.
+- **Where interns stop** (top of the Internship Tracker): how many interns
+  reached each step, from registered and signed in, through the documents,
+  offer letter, attendance and Task Journey weeks, to the Letter of
+  Completion. It can be filtered by domain, and "stuck here" lists the interns
+  whose first missing step it is. Their row's **Stuck at / Why** column gives
+  the likely reason from records the portal already keeps (never signed in,
+  documents rejected or waiting for HR, quiz locked, changes asked, waiting for
+  the coordinator, no activity for 14+ days…) and their own answer, if they
+  gave one (below). Logic: `services/internFunnel.js`; data:
+  `GET /api/v2/hr/internship-tracker`. Nothing new is tracked, and there is no
+  Google Analytics.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+; §17 on the name
   correction).
@@ -1150,6 +1175,11 @@ hidden from Messages.
 - **Reminders** (10:05 IST):
   - every day, to students away 3 to 13 days: portal, phone and email (not
     for `emailOptOut`). At most 300 a day; the rest wait for the next day.
+    The email adds "Not continuing? Tell us why": a link signed for that
+    intern (`SESSION_SECRET`) to `/why.html`, five one-click answers and an
+    optional note, saved on `Student.stopReason` (`POST /api/why`,
+    `routes/whyStopped.js`) and shown in the Internship Tracker. No sign-in
+    is needed; without `SESSION_SECRET` the link is left out.
   - Thursdays, an unfinished Task Journey week (portal and phone only).
   - Sundays, a weekly progress line (portal and phone only).
   - Each has a key in `AiCoordinatorLog`, so it goes once.
@@ -1233,6 +1263,13 @@ rest.
   Looking away is allowed but counted. The page sends the totals with each
   answer, and **the server refuses an answer sent without the face check**
   (`NO_FACE_CHECK`).
+  - "Looking away" is measured from the student's own position, not from fixed
+    limits. The lobby learns how they sit facing the screen (the median of
+    their last 3 seconds), and that centre is fixed when the interview starts
+    (`centre()` in `public/meeting.html`). Head and eye angles are read in the
+    frame's real proportions (`pose()`). Fixed limits on raw fractions told a
+    student holding a phone upright and below their face to "Look at the
+    camera" the whole time: a tall frame roughly halved the pitch.
 - **Warnings, three and out:** leaving the interview window (another tab
   counts at once; another window or app after 1.5 s of lost focus, so a stray
   click on the browser bar does not) and a phone or book held up to the camera

@@ -122,6 +122,22 @@ describe('the sign-in reminder', () => {
         expect(mockState.notes.filter((n) => n.targetEmployeeId === 'TEN/WEB/1001')).toHaveLength(1);
     });
 
+    it('asks why they stopped, in the email only, with a link signed for that intern', async () => {
+        const was = process.env.SESSION_SECRET;
+        process.env.SESSION_SECRET = 'test-secret';
+        let expected;
+        try {
+            await jobs.runReminders(FRIDAY);
+            expected = require('../../services/growthTracking').sign('why', 'TEN/WEB/1001');
+        } finally {
+            if (was === undefined) delete process.env.SESSION_SECRET; else process.env.SESSION_SECRET = was;
+        }
+        const [emailed, optedOut] = mockState.notes;
+        expect(emailed.$locals.askWhyUrl).toMatch(new RegExp('/why\\.html\\?id=TEN%2FWEB%2F1001&s=' + expected + '$'));
+        expect(optedOut.$locals.askWhyUrl).toBeUndefined();
+        expect(emailed.message).not.toMatch(/why\.html/);
+    });
+
     it('does nothing when switched off', async () => {
         process.env.AI_COORDINATOR = 'off';
         expect(await jobs.runReminders(FRIDAY)).toEqual({ skipped: true });

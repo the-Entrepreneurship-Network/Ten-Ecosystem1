@@ -317,7 +317,9 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   // Tune these if the report flags honest students or misses people reading
   // from a second screen; swap in a trained gaze model if tuning is not enough.
   // pauseAfterMs is how long the face may be missing before the interview pauses.
-  var ATT = { yaw: 0.30, pitchLo: 0.35, pitchHi: 1.05, iris: 0.22, awayAfterMs: 2500, pauseAfterMs: 1500, everyMs: 250 };
+  // yaw, pitch and iris are how far the head and eyes may move from where they
+  // sat while the student faced the screen in the lobby (see attentive).
+  var ATT = { yaw: 0.30, pitch: 0.26, iris: 0.22, awayAfterMs: 2500, pauseAfterMs: 1500, everyMs: 250 };
   // Phones and notes held up to the camera: MediaPipe's object detector (COCO classes),
   // twice a second during the interview. Seen for confirmMs is a warning; still there
   // repeatMs later, another. ponytail: a general detector; a phone held edge-on or
@@ -325,7 +327,7 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   var OBJ = { kinds: ['cell phone', 'book'], score: 0.5, confirmMs: 1000, repeatMs: 15000, goneMs: 2000, everyTicks: 2,
     model: 'https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite' };
   var obj = { since: 0, last: 0, warnedAt: 0, n: 0 };
-  var cam = { stream: null, detector: null, objects: null, checker: 'none', state: 'off', since: 0, good: 0, flagged: false, loop: null, error: false,
+  var cam = { stream: null, detector: null, objects: null, checker: 'none', state: 'off', since: 0, good: 0, flagged: false, loop: null, error: false, poses: [], base: null,
     t: { attentiveMs: 0, awayMs: 0, noFaceMs: 0, awayEpisodes: 0, multiFaceEpisodes: 0, cameraOffEpisodes: 0 } };
   // What the camera counted since the last answer; the server adds it to the interview's totals.
   function proctor() { return Object.assign({ checker: cam.checker }, cam.t); }
@@ -333,17 +335,56 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--line);backgroun
   // One face in view, whether or not it is looking at the camera.
   function faceSeen(state) { return state === 'ok' || state === 'away'; }
 
-  // Is this face looking at the camera? Nose against the eye line for head
-  // yaw and pitch, iris centres against the eye corners for the eyes.
-  function attentive(lm) {
+  // Where the head and eyes point: the nose against the eye line for yaw and
+  // pitch, each iris centre against its eye corners.
+  //
+  // MediaPipe gives x as a fraction of the frame's width and y of its height,
+  // and pitch divides one by the other. A phone held upright sends a tall
+  // frame, which made every pitch about half what a laptop's wide frame gives
+  // for the same head, so x is put in the units of y first.
+  function pose(lm) {
     var L = lm[33], Li = lm[133], R = lm[263], Ri = lm[362], nose = lm[1], li = lm[468], ri = lm[473];
-    if (!L || !R || !nose || !li || !ri) return true;
-    var eye = Math.hypot(R.x - L.x, R.y - L.y) || 1e-6;
-    var yaw = (nose.x - (L.x + R.x) / 2) / eye;
-    var pitch = (nose.y - (L.y + R.y) / 2) / eye;
-    var lr = (li.x - Li.x) / ((L.x - Li.x) || 1e-6), rr = (ri.x - Ri.x) / ((R.x - Ri.x) || 1e-6);
-    var iris = Math.max(Math.abs(lr - 0.5), Math.abs(rr - 0.5));
-    return Math.abs(yaw) < ATT.yaw && pitch > ATT.pitchLo && pitch < ATT.pitchHi && iris < ATT.iris;
+    if (!L || !R || !nose || !li || !ri) return null;
+    var a = cam.aspect || 4 / 3;
+    var eye = Math.hypot((R.x - L.x) * a, R.y - L.y) || 1e-6;
+    return { yaw: (nose.x - (L.x + R.x) / 2) * a / eye, pitch: (nose.y - (L.y + R.y) / 2) / eye,
+             lr: (li.x - Li.x) / ((L.x - Li.x) || 1e-6), rr: (ri.x - Ri.x) / ((R.x - Ri.x) || 1e-6) };
+  }
+  /*
+   * Measured from the student's own position, not from fixed limits.
+   *
+   * The limits assumed a webcam at eye level. A phone held below the face sees
+   * it from underneath: a student looking straight at the screen measured pitch
+   * 0.23 against the old floor of 0.35 and was told to look at the camera the
+   * whole time. A laptop beside a second monitor is the same thing sideways.
+   *
+   * So the lobby learns how this student sits facing the screen (the median of
+   * their last 3 seconds there), and that centre is fixed once the interview
+   * starts. With fewer than 4 frames seen, the centre is a webcam at eye level,
+   * where the old limits were (pitch 0.35 to 1.05 on a 4:3 frame).
+   */
+  var EYE_LEVEL = { yaw: 0, pitch: 0.52, lr: 0.5, rr: 0.5 };
+  function centre() {
+    if (cam.base) return cam.base;
+    if (cam.poses.length < 4) return EYE_LEVEL;
+    var c = {};
+    for (var k in EYE_LEVEL) {
+      var v = cam.poses.map(function (p) { return p[k]; }).sort(function (a, b) { return a - b; });
+      c[k] = v[v.length >> 1];
+    }
+    return c;
+  }
+  // Is this face turned to the screen?
+  function attentive(lm) {
+    var p = pose(lm);
+    if (!p) return true;
+    if (!cam.base) {
+      if (running && cam.poses.length >= 4) cam.base = centre();
+      else { cam.poses.push(p); if (cam.poses.length > 12) cam.poses.shift(); }
+    }
+    var c = centre();
+    return Math.abs(p.yaw - c.yaw) < ATT.yaw && Math.abs(p.pitch - c.pitch) < ATT.pitch
+      && Math.max(Math.abs(p.lr - c.lr), Math.abs(p.rr - c.rr)) < ATT.iris;
   }
   function classify(res) {
     var faces = (res && res.faceLandmarks) || [];
@@ -355,7 +396,7 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--line);backgroun
     var video = $('cam'), now = performance.now(), state;
     if (!cam.stream || !cam.stream.active || video.readyState < 2) state = 'off';
     else if (!cam.detector) state = 'nocheck';
-    else { try { state = classify(cam.detector.detectForVideo(video, now)); } catch (e) { state = 'nocheck'; } }
+    else { try { cam.aspect = video.videoWidth / video.videoHeight; state = classify(cam.detector.detectForVideo(video, now)); } catch (e) { state = 'nocheck'; } }
     if (running) {
       if (state === 'ok') cam.t.attentiveMs += ATT.everyMs;
       else if (state === 'away' || state === 'multi') cam.t.awayMs += ATT.everyMs;
@@ -773,7 +814,7 @@ select{padding:7px 10px;border-radius:8px;border:1px solid var(--line);backgroun
       .catch(function (e) { setBusy(false); status.textContent = e.message; });
   });
   function endInterview(report, line) {
-    running = false; session = null; started = false; pending = null;
+    running = false; session = null; started = false; pending = null; cam.base = null;
     if (paused) setPaused(false);
     if (clock) { clearInterval(clock); clock = null; }
     $('answer-panel').hidden = true; $('proctor').hidden = true; $('timer').textContent = '';

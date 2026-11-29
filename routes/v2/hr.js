@@ -14,6 +14,7 @@ const DomainTask = require("../../models/new/DomainTask");
 const StudentCoin = require("../../models/new/StudentCoin");
 const CoordinatorCoin = require("../../models/new/CoordinatorCoin");
 const DocumentHistory = require("../../models/DocumentHistory");
+const internFunnel = require("../../services/internFunnel");
 const MailHistory = require("../../models/MailHistory");
 const taskEngine = require("../../services/v2/taskEngine");
 const { generateDocumentNumber, normalizeDocumentNumber } = require("../../utils/documentNumber");
@@ -76,8 +77,15 @@ router.get("/dashboard-stats", requireHR, async (_req, res) => {
 router.get("/internship-tracker", requireHR, async (_req, res) => {
   try {
     const students = await Student.find()
-      .select("firstName lastName name email employeeId domain tenure joiningDate createdAt lastActiveDate v2DurationType")
+      .select("firstName lastName name email employeeId domain tenure joiningDate createdAt lastActiveDate v2DurationType joinerTypeSelected stopReason")
       .lean();
+    // Where each intern stopped and the likely reason (services/internFunnel.js).
+    const signals = await internFunnel.signalsFor(students);
+    // Interns with notifications on: a push subscription under their Employee
+    // ID (routes/push.js stores students under it). Deleted students' rows are
+    // not counted.
+    const subscribed = new Set(await require("../../models/PushSubscription").distinct("userId", { role: "student" }));
+    const notificationsOn = students.filter((s) => s.employeeId && subscribed.has(s.employeeId)).length;
 
     const taskGroups = await DomainTask.aggregate([
       { $group: { _id: { domain: "$domain", durationType: "$durationType" }, total: { $sum: 1 }, maxWeek: { $max: "$weekNumber" } } }
@@ -147,6 +155,15 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
       else if (lastActivity && new Date(lastActivity) >= fourteenDaysAgo) status = "active";
 
       const joinDate = s.joiningDate ? new Date(s.joiningDate) : s.createdAt ? new Date(s.createdAt) : null;
+      const seen = [p.maxApprovedAt, p.maxUpdatedAt, s.lastActiveDate].filter(Boolean).map((d) => new Date(d).getTime());
+      const where = internFunnel.progressOf({
+        ...(signals.get(s._id.toString()) || {}),
+        weekDone: maxWeekApproved >= 1,
+        halfDone: progressPercent >= 50,
+        allDone: completed,
+        noTasks: !totalTasks,
+        lastActivity: seen.length ? new Date(Math.max(...seen)) : null
+      }, now);
 
       return {
         student_id: s._id,
@@ -161,11 +178,15 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
         progress_percent: progressPercent,
         coins: coinMap.get(s._id.toString()) || 0,
         join_date: joinDate,
-        status
+        status,
+        steps: where.steps,
+        stuck_at: where.stuckAt,
+        reason: where.reason,
+        said: internFunnel.saidOf(s.stopReason)
       };
     });
 
-    res.json({ success: true, students: rows });
+    res.json({ success: true, students: rows, funnel_steps: internFunnel.STEPS, notifications_on: notificationsOn });
   } catch (err) {
     res.status(500).json({ success: false, message: "Server error" });
   }

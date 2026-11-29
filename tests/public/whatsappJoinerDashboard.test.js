@@ -64,6 +64,51 @@ describe('the Employee ID question', () => {
     });
 });
 
+/*
+ * Leaving the questions half-way used to lose every answer: the next sign-in
+ * began again at question one, or, after Confirm, skipped the guidelines.
+ */
+describe('where an intern left the questions', () => {
+    const helpers = () => {
+        const src = PAGE.slice(PAGE.indexOf('var WIZARD_DRAFT_DAYS'), PAGE.indexOf('function wizardResume('));
+        const store = { student: JSON.stringify({ employeeId: 'TEN/WEB/1005' }) };
+        const localStorage = {
+            getItem: (k) => (k in store ? store[k] : null),
+            setItem: (k, v) => { store[k] = String(v); },
+            removeItem: (k) => { delete store[k]; }
+        };
+        let now = Date.UTC(2026, 10, 29);
+        const D = { now: () => now };
+        const api = new Function('localStorage', 'Date', src + '; return { wizardDraft, saveWizardDraft, clearWizardDraft };')(localStorage, D);
+        return Object.assign(api, { store, later: (days) => { now += days * 864e5; } });
+    };
+
+    it('keeps each answer for 7 days, under the intern\'s own Employee ID', () => {
+        const h = helpers();
+        h.saveWizardDraft({ step: 3, joinerType: 'whatsapp' });
+        h.saveWizardDraft({ joiningDate: '2026-11-04' });
+        expect(h.wizardDraft()).toMatchObject({ step: 3, joinerType: 'whatsapp', joiningDate: '2026-11-04' });
+        expect(Object.keys(h.store)).toContain('tenWizardDraft_TEN/WEB/1005');
+        h.later(6);
+        expect(h.wizardDraft()).not.toBeNull();
+        h.later(1.1);
+        expect(h.wizardDraft()).toBeNull();
+        h.saveWizardDraft({ step: 2 });
+        h.clearWizardDraft();
+        expect(h.wizardDraft()).toBeNull();
+    });
+
+    it('records every step, reopens it, and forgets it once the guidelines are read', () => {
+        expect(fn('wizardSelectType')).toContain("saveWizardDraft({ step: type === 'new' ? 'guidelines' : 2");
+        expect(fn('wizardGoToStep3')).toContain('saveWizardDraft({ step: 3');
+        expect(fn('wizardConfirmJoiningDate')).toContain("saveWizardDraft({ step: 'guidelines'");
+        expect(fn('acknowledgeInstructions')).toContain('clearWizardDraft();');
+        expect(fn('showJoinerTypeModalIfNeeded')).toContain('if (draft) wizardResume(draft);');
+        expect(PAGE).toContain("if (left && left.step === 'guidelines' && seen.onboardingPopupSeen === true) wizardResume(left);");
+        expect(PAGE.match(/onclick="wizardStartOver\(\)"/g)).toHaveLength(2);
+    });
+});
+
 describe('the joining date question', () => {
     it('warns before saving a date that credits no WhatsApp days', () => {
         const b = fn('wizardConfirmJoiningDate');
@@ -71,6 +116,14 @@ describe('the joining date question', () => {
         expect(warn).toBeGreaterThan(-1);
         expect(b).toContain('dateVal >= registeredOn');
         expect(b).toContain('if (!keep || !keep.isConfirmed) return;');
-        expect(warn).toBeLessThan(b.indexOf("fetch('/api/v2/student/complete-onboarding'"));
+        expect(warn).toBeLessThan(b.indexOf('wizardOnboardingPost('));
+    });
+
+    it('works the numbers out again each time the date changes, saving nothing until Confirm', () => {
+        expect(PAGE).toMatch(/id="wizardJoiningDateInput" oninput="wizardPreviewAttendance\(\)" onchange="wizardPreviewAttendance\(\)"/);
+        const b = fn('wizardPreviewAttendance');
+        expect(b).toContain('wizardOnboardingPost(dateVal, true)');
+        expect(b).toContain('if (mine !== _previewSeq) return;'); // an older date's answer never lands last
+        expect(fn('wizardConfirmJoiningDate')).toContain('wizardOnboardingPost(_onboardingState.joiningDate, false)');
     });
 });
