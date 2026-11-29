@@ -306,21 +306,42 @@ loads.
 
 ### 6.5 What search engines see
 
-- `public/robots.txt` lets every crawler in and names `public/sitemap.xml`.
-  The sitemap lists the public pages only, each at its canonical URL. A new
-  public page goes in the sitemap and gets a `<link rel="canonical">` and a
-  `<meta name="description">` (50–160 characters) after its `<title>`.
-- Signed-in and staff pages (dashboards, `my-*`, `hr-*`, `ten-admin*`,
-  payment pages, `test.html`, `v2-tasks.html` and the like) carry
-  `<meta name="robots" content="noindex">`. That is deliberate: signed out,
-  they are a login form, which is all Google would index.
+- `public/robots.txt` lets every crawler in and names `/sitemap.xml`. It
+  blocks nothing, on purpose: Google never reads the noindex of a page it is
+  told not to fetch, and the public pages need `/api` to render.
+- `/sitemap.xml` is built from the pages themselves (`utils/seo.js`): every
+  page in `public/` with a `<link rel="canonical">` and no noindex. A new
+  public page needs a canonical, a `<title>` with "TEN" in it, a
+  `<meta name="description">` (50–160 characters), the link-preview tags and
+  `<script src="/ref.js" defer>`; it is in the sitemap from the next deploy.
+  The hackathon page is dated by its newest event, so Google rereads it.
+- Every other page carries `<meta name="robots" content="noindex">`:
+  dashboards, `my-*`, `hr-*`, `ten-admin*`, payment pages, every login page,
+  Founder OS, the directories and the like. Signed out, they are a login
+  form, which is all Google would index. `/api` and `/uploads` send
+  `X-Robots-Tag: noindex` instead. A page with neither a canonical nor
+  noindex fails `tests/public/seoBasics.test.js`, so a new dashboard cannot
+  reach Google by someone forgetting the tag.
+- Hidden labels (schema.org JSON-LD): the home page names the organisation
+  (logo `ten-logo.png`, LinkedIn, Instagram) and the site. `/domains` labels
+  each domain offered as a Course, from `config/domains.js`, and
+  `/hackathon-portal/` labels each published event with a start date that is
+  not cancelled or completed as an Event; server.js adds both as the page is
+  served, so they follow the data. The always-open pool has no date and so no
+  Event label. Paid internships are never labelled JobPosting.
+- Link previews: every public page has `og:*` tags pointing at
+  `og-image.jpg` (the logo on 1200×630, made from `ten-logo.png`) and
+  `twitter:card` `summary_large_image`; X falls back to the `og:*` tags.
+- A visitor from a Google search (google.*, the Google app; not Gmail) is
+  recorded by `public/ref.js` as if they came with `?ref=google`, so the
+  sign-up report (`/api/growth/signup-sources`) counts them as `google`.
 - One URL per page. Several pages are served at two addresses (`/` and
   `/index.html`, `/register` and `/register.html`, `/verify-document` and
   `verify.html`); the canonical link names the one we want (`/`,
   `/register.html`, `/verify-document`) and internal links use that one, so a
   crawler does not report two pages with the same title.
-- The job and resume portals redirect signed-out visitors to `/login.html`,
-  so they are not in the sitemap. The four single-page apps render their
+- The job and resume portals redirect signed-out visitors to `/login.html`
+  and carry noindex. The four single-page apps render their
   `<h1>` in JavaScript; Google runs it, and a `<noscript>` heading covers
   everyone else.
 - `css/mobile.css` sets every `<h1>` to 19–21px with `!important` on phones.
@@ -330,7 +351,8 @@ loads.
   Check a heading change at phone width, not only on desktop.
 - `tests/public/seoSitemap.test.js` checks that every sitemap URL is
   indexable, names itself as canonical and has a description, and that the
-  portal source and build agree on the canonical.
+  portal source and build agree on the canonical. `seoBasics.test.js` checks
+  the titles, previews, labels, noindex rule and the Google referrer.
 - A `<button>` may only hold inline content: the register role cards and the
   dashboard's onboarding buttons use `<span class="block">` where a `<div>`,
   `<h3>` or `<p>` would be invalid HTML.

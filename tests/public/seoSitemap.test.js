@@ -9,6 +9,9 @@
  * same URL. A sitemap entry whose page says "my real address is elsewhere"
  * or "do not index me" is a contradiction Search Console reports as an error.
  *
+ * The sitemap is built from the pages themselves (utils/seo.js), so these
+ * checks run on what /sitemap.xml serves.
+ *
  * The single-page portals are build output under public/<portal>/; their
  * head comes from <portal>-app/index.html, so the two must carry the same
  * canonical or the next vite build silently drops it.
@@ -19,7 +22,8 @@ const path = require('path');
 
 const pub = (f) => path.join(__dirname, '../../public', f);
 const SITE = 'https://virtualinternships.entrepreneurshipnetwork.net';
-const sitemap = fs.readFileSync(pub('sitemap.xml'), 'utf8');
+const seo = require('../../utils/seo');
+const sitemap = seo.sitemapXml(seo.publicPages());
 const urls = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
 
 /** The file express serves for a sitemap URL (see the page routes in server.js). */
