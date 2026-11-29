@@ -5935,6 +5935,7 @@ document.addEventListener('keydown', function(e) {
 
     <!-- Step 2: Employee ID Confirmation (Only for WhatsApp Joiners) -->
     <div id="wizardStep2" style="display:none;">
+      <button type="button" onclick="wizardStartOver()" style="background:none;border:none;color:#8aa4c8;font-size:12px;cursor:pointer;padding:0;margin-bottom:10px;">&larr; Start again</button>
       <div style="font-size:40px;margin-bottom:18px;text-align:center;">🪪</div>
       <h2 style="font-size:22px;font-weight:800;color:#10b981;margin-bottom:12px;text-align:center;">Employee ID Verification</h2>
       <p style="font-size:14px;color:#a2b1c6;margin-bottom:28px;line-height:1.6;text-align:center;">Do you have an existing Employee ID that was assigned to you?</p>
@@ -5961,6 +5962,7 @@ document.addEventListener('keydown', function(e) {
 
     <!-- Step 3: Internship Joining Date & Attendance (Only for WhatsApp Joiners) -->
     <div id="wizardStep3" style="display:none;">
+      <button type="button" onclick="wizardStartOver()" style="background:none;border:none;color:#8aa4c8;font-size:12px;cursor:pointer;padding:0;margin-bottom:10px;">&larr; Start again</button>
       <div style="font-size:40px;margin-bottom:18px;text-align:center;">📅</div>
       <h2 style="font-size:22px;font-weight:800;color:#D4AF37;margin-bottom:12px;text-align:center;">Internship Joining Date</h2>
       <p style="font-size:14px;color:#a2b1c6;margin-bottom:24px;line-height:1.6;text-align:center;">Please pick the day your internship actually began &mdash; not the day you got this portal. Future dates are not allowed.</p>
@@ -6018,11 +6020,15 @@ function showJoinerTypeModalIfNeeded() {
      * would have swallowed it. A student is past this only when nothing says
      * otherwise.
      */
+    var draft = wizardDraft();
     if (stu.onboardingPopupSeen === true && stu.hasSeenOnboarding !== false) {
       applyJoinerTypeUI(stu.joinerType);
       updateGoogleLinksVisibility();
       return;
     }
+    // A WhatsApp joiner's guidelines draft outlives the answers only when HR
+    // reopened them, and then the questions start again.
+    if (draft && draft.step === 'guidelines' && draft.joinerType !== 'new') { clearWizardDraft(); draft = null; }
 
     _onboardingState.updatedEmployeeId = empId;
     document.getElementById('wizardEmpIdInput').value = empId;
@@ -6032,13 +6038,74 @@ function showJoinerTypeModalIfNeeded() {
       wizard.style.display = 'flex';
       document.body.style.overflow = 'hidden';
     }
+    if (draft) wizardResume(draft);
   } catch(e) {
     console.error("Onboarding init error:", e);
   }
 }
 
+/*
+ * Where an intern left these questions, kept in this browser for 7 days.
+ *
+ * Nothing was kept. The server hears the answers only at Confirm, so leaving
+ * half-way started the next visit at the first question with every answer
+ * gone, and leaving after Confirm skipped the guidelines for good. Each step
+ * now records itself, and the next visit opens the step they left.
+ */
+var WIZARD_DRAFT_DAYS = 7;
+function wizardDraftKey() {
+  var stu = JSON.parse(localStorage.getItem('student') || '{}');
+  return 'tenWizardDraft_' + (stu.employeeId || localStorage.getItem('employeeId') || '');
+}
+function wizardDraft() {
+  try {
+    var d = JSON.parse(localStorage.getItem(wizardDraftKey()) || 'null');
+    return d && Date.now() - d.at < WIZARD_DRAFT_DAYS * 864e5 ? d : null;
+  } catch (e) { return null; }
+}
+function saveWizardDraft(changes) {
+  try { localStorage.setItem(wizardDraftKey(), JSON.stringify(Object.assign(wizardDraft() || {}, changes, { at: Date.now() }))); } catch (e) {}
+}
+function clearWizardDraft() {
+  try { localStorage.removeItem(wizardDraftKey()); } catch (e) {}
+}
+
+function wizardResume(d) {
+  _onboardingState.joinerType = d.joinerType;
+  if ('updatedEmployeeId' in d) _onboardingState.updatedEmployeeId = d.updatedEmployeeId;
+  if (d.step === 'guidelines') {
+    document.getElementById('onboardingWizardModal').style.display = 'none';
+    document.getElementById('instructionModal').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+    return;
+  }
+  document.getElementById('wizardStep1').style.display = 'none';
+  if (d.step === 3) {
+    if (d.joiningDate) document.getElementById('wizardJoiningDateInput').value = d.joiningDate;
+    wizardGoToStep3();
+  } else {
+    document.getElementById('wizardStep2').style.display = 'block';
+  }
+}
+
+/** Back to the first question, forgetting the answers, for someone who chose wrong. */
+function wizardStartOver() {
+  clearWizardDraft();
+  var stu = JSON.parse(localStorage.getItem('student') || '{}');
+  _onboardingState.joinerType = null;
+  _onboardingState.updatedEmployeeId = stu.employeeId || localStorage.getItem('employeeId') || '';
+  document.getElementById('wizardJoiningDateInput').value = '';
+  document.getElementById('wizardStep3ResultBlock').style.display = 'none';
+  document.getElementById('wizardStep2Choice').style.display = 'flex';
+  document.getElementById('wizardStep2InputBlock').style.display = 'none';
+  document.getElementById('wizardStep2').style.display = 'none';
+  document.getElementById('wizardStep3').style.display = 'none';
+  document.getElementById('wizardStep1').style.display = 'block';
+}
+
 function wizardSelectType(type) {
   _onboardingState.joinerType = type;
+  saveWizardDraft({ step: type === 'new' ? 'guidelines' : 2, joinerType: type });
   if (type === 'new') {
     // New Joiner goes directly to Step 4 (Guidelines)
     document.getElementById('onboardingWizardModal').style.display = 'none';
@@ -6216,6 +6283,7 @@ function wizardGoToStep3() {
     dateInput.removeAttribute('min');
   }
   document.getElementById('wizardStep3').style.display = 'block';
+  saveWizardDraft({ step: 3, joinerType: _onboardingState.joinerType, updatedEmployeeId: _onboardingState.updatedEmployeeId });
   wizardPreviewAttendance();
 }
 
@@ -6253,6 +6321,7 @@ function wizardPreviewAttendance() {
   _previewTimer = setTimeout(async function () {
     var block = document.getElementById('wizardStep3ResultBlock');
     var dateVal = document.getElementById('wizardJoiningDateInput').value;
+    saveWizardDraft({ joiningDate: dateVal });
     if (!dateVal) { block.style.display = 'none'; return; }
     block.style.opacity = '0.5';
     var data;
@@ -6432,10 +6501,12 @@ async function wizardConfirmJoiningDate() {
     
     _onboardingState.calculatedAttendance = data.student.calculatedAttendance;
     
+    clearWizardDraft(); // under the old ID, which the line below can change
     localStorage.setItem('student', JSON.stringify(data.student));
     if (data.student.employeeId) {
        localStorage.setItem('employeeId', data.student.employeeId);
     }
+    saveWizardDraft({ step: 'guidelines', joinerType: _onboardingState.joinerType });
 
     // The numbers were on the card while the date was being chosen
     // (wizardPreviewAttendance), so the saved date goes straight on.
@@ -6485,6 +6556,7 @@ async function acknowledgeInstructions() {
     stu.onboardingPopupSeen = true;
     localStorage.setItem('student', JSON.stringify(stu));
     localStorage.setItem('tenInstructionsSeen_' + empId, 'true');
+    clearWizardDraft();
     
     document.getElementById('instructionModal').style.display = 'none';
     document.body.style.overflow = '';
@@ -7510,6 +7582,14 @@ document.addEventListener("DOMContentLoaded", function() {
   if (typeof checkTenurePayment === 'function') {
     checkTenurePayment(false);
   }
+
+  // Their date is saved but they left before reading the guidelines, which open
+  // again until "I Have Read & Understood" (see wizardDraft). Here, because a
+  // fee still to pay stops the check above before it reaches the questions.
+  try {
+    var left = wizardDraft(), seen = JSON.parse(localStorage.getItem('student') || '{}');
+    if (left && left.step === 'guidelines' && seen.onboardingPopupSeen === true) wizardResume(left);
+  } catch(e) {}
 });
 </script>
 

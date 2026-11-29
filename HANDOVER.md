@@ -432,6 +432,11 @@ loads.
     each time the date changes (`preview: true` on
     `POST /api/v2/student/complete-onboarding`, which saves nothing). Confirm &
     Proceed saves that date once and opens the guidelines.
+  - An intern who leaves these questions half-way comes back to the step they
+    left, with their answers, for 7 days: the browser keeps them under
+    `tenWizardDraft_<Employee ID>` in localStorage. That includes the
+    guidelines after Confirm, which reopen until "I Have Read & Understood".
+    "Start again" clears it and returns to the first question.
   - HR's Attendance Monitor shows the picture; the admin can recalculate.
 - **Documents and certificates:** §7.10.
 - **Notifications.**
