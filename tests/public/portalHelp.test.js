@@ -1,12 +1,12 @@
 'use strict';
 
 /**
- * The ⓘ on every card, the first-sign-in tour and the Help list.
+ * The Help list and the first-sign-in tour.
  *
  * Each portal's words live in public/js/help/<portal>.js and point at cards by
- * CSS selector. A selector that stops matching leaves that card without its ⓘ
- * and nobody notices, so every id, class and attribute value a selector names
- * must still be in the page (or the scripts that draw its cards).
+ * CSS selector. A selector that stops matching leaves "Show me where" with
+ * nothing to show and nobody notices, so every id, class and attribute value a
+ * selector names must still be in the page (or the scripts that draw its cards).
  */
 const fs = require('fs');
 const path = require('path');
@@ -21,10 +21,6 @@ const PORTALS = {
   hr: { page: 'public/hr-portal.html', also: ['public/chat-widget.js', 'public/notify-orb.js', 'public/ten-extras.js'] },
   admin: { page: 'public/ten-admin.html', also: ['public/notify-orb.js', 'public/mobile-nav.js'] }
 };
-// The admin console's Internship Tracker arrives with its own pull request;
-// until then its menu entry is simply not listed.
-const LATER = new Set(['trackerHost', "showSection('tracker')"]);
-
 function load(portal) {
   let cfg = null;
   vm.runInNewContext(read(`public/js/help/${portal}.js`), { TenHelp: { init: (c) => { cfg = c; } } });
@@ -70,9 +66,7 @@ describe.each(Object.keys(PORTALS))('%s help', (portal) => {
   it('points only at things the page has', () => {
     const missing = [];
     for (const it of cfg.items) {
-      for (const sel of [it.sel, it.box].filter(Boolean)) {
-        for (const t of tokens(sel)) if (!LATER.has(t) && !src.includes(t)) missing.push(`${it.title}: ${t}`);
-      }
+      for (const t of tokens(it.sel)) if (!src.includes(t)) missing.push(`${it.title}: ${t}`);
     }
     expect(missing).toEqual([]);
   });

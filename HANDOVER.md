@@ -1349,14 +1349,10 @@ rest.
   page for the marks; server-side video checking; Kokoro voices in the
   browser (a 90 MB download per student, slow on phones).
 
-### 7.16 Portal help: the ⓘ on each card, the first-sign-in tour, Help
+### 7.16 Portal help: the Help button and the first-sign-in tour
 
 - **What people see,** in the student dashboard, coordinator dashboard, HR
   portal and admin console:
-  - a small ⓘ in the top-right corner of each card and section. Tapping it
-    explains why the card is there, what this person does with it, and how
-    (as steps). On a phone it opens as a sheet from the bottom. It never
-    opens the card itself.
   - on someone's first sign-in (per person, per browser), a short tour of the
     main parts of the screen. It waits until the page's own first-visit
     windows (onboarding questions, guidelines, payment, "turn on
@@ -1364,16 +1360,19 @@ rest.
     that shows it again. Everyone already signed up sees it once, on their
     next visit after this ships.
   - a **Help** button (bottom left; bottom right in the admin console, whose
-    menu is on the left): the whole list for that page, a search box,
-    **Show me where** (goes to the card and points at it) and
-    **Take the tour again**. Entries for menu views a person cannot open (HR
-    levels) are not listed.
+    menu is on the left). It lists every card on that page; opening one says
+    why the card is there, what this person does with it, and how, as steps.
+    It also has a search box, **Show me where** (goes to the card and points
+    at it) and **Take the tour again**. Entries for menu views a person cannot
+    open (HR levels) are not listed.
+  - Until 29 Nov 2026 each card also had its own small ⓘ. The owner asked
+    for just the one Help button, so cards carry nothing extra.
 - **Files.** `public/js/portal-help.js` draws everything and has no
   dependencies. The words are in `public/js/help/<portal>.js`, one file per
   portal (student, coordinator, hr, admin): each entry names a card by CSS
   selector (`sel`) and has `title`, `why`, `you`, optional `how` steps, `open`
-  (how Show me where gets there), `nav` (a menu entry), `box` (put the ⓘ on
-  the section instead of the menu entry) and `when` (shown only if true). Both
+  (how Show me where gets there), `nav` (a menu entry) and `when` (listed
+  only if true). Both
   scripts load with `defer` at the end of each page; these pages are
   hand-written HTML, so nothing needs building.
 - **When you change a card, change its entry.** `tests/public/portalHelp.test.js`
