@@ -79,15 +79,19 @@ function codeFrom(pasted, state) {
     return params.get('code');
 }
 
-async function main() {
+/**
+ * The sign-in both connect scripts share (connect-search-console.js is the
+ * other): prints the link for `account`, takes the pasted address, and returns
+ * Google's tokens for `scope`, or null when .env has no client yet.
+ */
+async function authorize(scope, account = COMPLAINTS_EMAIL) {
     const clientId = String(process.env.SUPPORT_GMAIL_CLIENT_ID || '').trim();
     const secret = String(process.env.SUPPORT_GMAIL_CLIENT_SECRET || '').trim();
     if (!clientId || !secret) {
         console.log('\nAdd these two lines to .env first (from Google Cloud → Clients → your Desktop client):\n');
         console.log('  SUPPORT_GMAIL_CLIENT_ID=...');
         console.log('  SUPPORT_GMAIL_CLIENT_SECRET=...\n');
-        process.exitCode = 1;
-        return;
+        return null;
     }
 
     const verifier = b64url(crypto.randomBytes(48));
@@ -96,17 +100,17 @@ async function main() {
         client_id: clientId,
         redirect_uri: REDIRECT,
         response_type: 'code',
-        scope: SCOPE,
+        scope,
         access_type: 'offline',
         prompt: 'consent',
-        login_hint: COMPLAINTS_EMAIL,
+        login_hint: account,
         state,
         code_challenge: b64url(crypto.createHash('sha256').update(verifier).digest()),
         code_challenge_method: 'S256'
     });
 
     console.log('\n1. Open this link in your browser:\n\n' + link + '\n');
-    console.log(`2. Sign in as ${COMPLAINTS_EMAIL} and press Allow.`);
+    console.log(`2. Sign in as ${account} and press Allow.`);
     console.log('3. The browser then shows "This site can\'t be reached". That is expected.');
     console.log(`   Copy the whole link from the address bar. It starts with ${REDIRECT}\n`);
 
@@ -129,6 +133,15 @@ async function main() {
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Content-Length': Buffer.byteLength(form) }
     }, form);
     if (!tokens.refresh_token) throw new Error('Google sent no long-term permission. Run this again; the link asks for it.');
+    return tokens;
+}
+
+async function main() {
+    const tokens = await authorize(SCOPE);
+    if (!tokens) {
+        process.exitCode = 1;
+        return;
+    }
 
     const profile = await call({
         host: 'gmail.googleapis.com', path: '/gmail/v1/users/me/profile', method: 'GET',
@@ -151,4 +164,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { codeFrom };
+module.exports = { codeFrom, authorize, call, saveToEnv };

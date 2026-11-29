@@ -2806,6 +2806,18 @@ if (process.env.CAREER_ALERTS_CRON !== 'off'
         .catch((err) => console.error('[career-alerts]', err.message)));
 }
 
+// Google's numbers for the SEO agent (services/seoSnapshot.js), Mondays at
+// 05:07 IST. Also two minutes after a start when Search Console is connected
+// and the newest snapshot is over a week old, so the first numbers arrive right
+// after connecting. SEO_SNAPSHOT_CRON=off turns it off. Worker 0 only.
+if (process.env.SEO_SNAPSHOT_CRON !== 'off'
+    && (process.env.NODE_APP_INSTANCE === undefined || process.env.NODE_APP_INSTANCE === '0')) {
+    const seo = () => require('./services/seoSnapshot');
+    cron.schedule('7 5 * * 1', () => seo().takeSnapshot()
+        .catch((err) => console.error('[seo-snapshot]', err.message)), { timezone: 'Asia/Kolkata' });
+    setTimeout(() => seo().catchUp().catch((err) => console.error('[seo-snapshot]', err.message)), 2 * 60 * 1000).unref();
+}
+
 // ======= AUTO DOCUMENT EMAIL HELPERS =======
 function tenureToDays(tenure) {
     if (!tenure) return 30;

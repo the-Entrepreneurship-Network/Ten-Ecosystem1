@@ -844,10 +844,10 @@ trackingRouter.get('/cu/:id/:sig', async (req, res) => {
 // ─── sign-ups by source ──────────────────────────────────────────────────────
 
 /*
- * The marketing agent reads the route below with SIGNUP_SOURCES_KEY, sent as
- * "Authorization: Bearer <key>". The key opens this one read-only route and
- * nothing else in Growth OS. With no key set, or one shorter than 24
- * characters, only a Growth OS session can read it.
+ * The marketing and SEO agents read the two routes below with
+ * SIGNUP_SOURCES_KEY, sent as "Authorization: Bearer <key>". The key opens
+ * these two read-only routes and nothing else in Growth OS. With no key set,
+ * or one shorter than 24 characters, only a Growth OS session can read them.
  */
 function sourcesKeyOr(signedIn) {
     return (req, res, next) => {
@@ -885,6 +885,25 @@ api.get('/signup-sources', sourcesKeyOr(requireGrowthAPI), async (req, res) => {
     } catch (err) {
         console.error('[Growth] signup-sources failed:', err.message);
         res.status(500).json({ success: false, error: 'Could not count sign-ups just now.' });
+    }
+});
+
+/**
+ * GET /api/growth/seo-weekly?weeks=1
+ *
+ * The newest weekly snapshots of Google's numbers (services/seoSnapshot.js),
+ * newest first, at most 12: Search Console totals, top queries and pages, and
+ * each sitemap page's speed on a phone. What a snapshot could not collect is
+ * in its `problems`.
+ */
+api.get('/seo-weekly', sourcesKeyOr(requireGrowthAPI), async (req, res) => {
+    const weeks = Math.min(12, Math.max(1, parseInt(req.query.weeks, 10) || 1));
+    try {
+        const snapshots = await require('../models/SeoSnapshot').find().sort({ takenAt: -1 }).limit(weeks).lean();
+        res.json({ success: true, weeks, snapshots });
+    } catch (err) {
+        console.error('[Growth] seo-weekly failed:', err.message);
+        res.status(500).json({ success: false, error: 'Could not read the SEO numbers just now.' });
     }
 });
 
