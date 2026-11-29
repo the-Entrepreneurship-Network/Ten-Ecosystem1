@@ -7108,11 +7108,16 @@ async function markSelfAttendance(student, requestedDomain){
 
 app.post("/attendance/self", async(req,res)=>{
 try{
-    const { employeeId } = req.body;
-    if(!employeeId) return res.json({ success:false, message:"Employee ID required" });
-
-    const student = await Student.findOne({ employeeId });
-    if(!student) return res.json({ success:false, message:"Student not found" });
+    // Only the signed-in student marks their own attendance. The Employee ID in
+    // the body used to decide whose it was, with no sign-in at all, so anyone
+    // could mark any student present.
+    const student = await findSessionStudent(req);
+    if(!student) return sessionExpired(res);
+    // A page left open for one account while another signed in on the same
+    // browser (a shared lab computer) must not mark the second person.
+    const asked = String((req.body && req.body.employeeId) || "").trim();
+    if(asked && asked !== student.employeeId)
+        return res.status(403).json({ success:false, message:"This page is signed in as someone else. Sign in again to mark your own attendance." });
 
     const r = await markSelfAttendance(student, req.body.domain || req.headers['x-active-domain']);
     if(r.alreadyMarked) return res.json({ success:false, alreadyMarked:true, domain: r.domain, message:"Already marked for today" });
@@ -7123,7 +7128,7 @@ try{
 });
 
 // ---- COORDINATOR: mark/update class attendance for any date ----
-app.post("/attendance/coordinator", async(req,res)=>{
+app.post("/attendance/coordinator", requireStaffSession, async(req,res)=>{
 try{
     const { employeeId, date, status, coordinatorId } = req.body;
     if(!employeeId || !date) return res.json({ success:false, message:"Employee ID and date required" });
@@ -7186,7 +7191,7 @@ try{
 });
 
 // ---- COORDINATOR: edit an existing attendance record ----
-app.put("/attendance/:id", async(req,res)=>{
+app.put("/attendance/:id", requireStaffSession, async(req,res)=>{
 try{
     const { status, coordinatorId } = req.body;
     const att = await Attendance.findById(req.params.id);
@@ -9372,7 +9377,7 @@ app.get("/my-tasks/:employeeId", async (req, res) => {
 // ==================================================================
 // ============= COORDINATOR: bulk attendance (Feature 2) ===========
 // ==================================================================
-app.post("/attendance/coordinator/bulk", async(req,res)=>{
+app.post("/attendance/coordinator/bulk", requireStaffSession, async(req,res)=>{
 try{
     const { domain, employeeIds, date, status, coordinatorId, source } = req.body || {};
     if(!domain || !Array.isArray(employeeIds) || employeeIds.length === 0 || !date)
