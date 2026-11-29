@@ -3084,9 +3084,19 @@ function renderTaskCards(tasks) {
 
   container.innerHTML = tasks.map((task) => {
     const dc = diffColors[task.difficulty] || diffColors["Beginner"];
-    const isSubmitted = task.status && task.status !== "Pending";
+    // A rejected task ("ask for changes") is submitted again: /submit-task
+    // accepts that second attempt, so the card must offer it.
+    const isRejected = task.status === "Rejected";
+    const isSubmitted = task.status && task.status !== "Pending" && !isRejected;
     let btnHtml = "";
-    if (isSubmitted) {
+    if (isRejected) {
+      btnHtml = `
+        <button class="primary-btn"
+                onclick="openSubmissionModalForTask('${task._id}','${task.title.replace(/'/g,"\\'")}')">
+          Resubmit Task →
+        </button>
+      `;
+    } else if (isSubmitted) {
       btnHtml = `
         <button class="primary-btn" disabled 
                 style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
