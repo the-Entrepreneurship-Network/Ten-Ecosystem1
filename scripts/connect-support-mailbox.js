@@ -82,15 +82,16 @@ function codeFrom(pasted, state) {
 /**
  * The sign-in both connect scripts share (connect-search-console.js is the
  * other): prints the link for `account`, takes the pasted address, and returns
- * Google's tokens for `scope`, or null when .env has no client yet.
+ * Google's tokens for `scope`, or null when .env has no client yet. `client`
+ * is the .env prefix of the Google client to sign in with.
  */
-async function authorize(scope, account = COMPLAINTS_EMAIL) {
-    const clientId = String(process.env.SUPPORT_GMAIL_CLIENT_ID || '').trim();
-    const secret = String(process.env.SUPPORT_GMAIL_CLIENT_SECRET || '').trim();
+async function authorize(scope, account = COMPLAINTS_EMAIL, client = 'SUPPORT_GMAIL') {
+    const clientId = String(process.env[client + '_CLIENT_ID'] || '').trim();
+    const secret = String(process.env[client + '_CLIENT_SECRET'] || '').trim();
     if (!clientId || !secret) {
         console.log('\nAdd these two lines to .env first (from Google Cloud → Clients → your Desktop client):\n');
-        console.log('  SUPPORT_GMAIL_CLIENT_ID=...');
-        console.log('  SUPPORT_GMAIL_CLIENT_SECRET=...\n');
+        console.log(`  ${client}_CLIENT_ID=...`);
+        console.log(`  ${client}_CLIENT_SECRET=...\n`);
         return null;
     }
 

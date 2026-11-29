@@ -6,13 +6,14 @@
  *
  *   node scripts/connect-search-console.js
  *
- * It signs in through the help desk's Google client (SUPPORT_GMAIL_CLIENT_ID
- * and _SECRET, see connect-support-mailbox.js), so:
- *   - that Cloud project also needs the "Google Search Console API" switched on;
- *   - its consent screen is Internal, so the account must be an
- *     @entrepreneurshipnetwork.net one: growth@, added first as a user on the
- *     Search Console property (Settings → Users and permissions → Add user →
- *     Restricted). The property itself belongs to a personal Gmail account.
+ * It signs in with its own Google client, SEARCH_CONSOLE_CLIENT_ID and
+ * _SECRET in .env: a "Desktop app" client in growth@'s Cloud project, with the
+ * "Google Search Console API" switched on and the consent screen set to
+ * Internal (External "in testing" would stop working after seven days). So the
+ * account must be an @entrepreneurshipnetwork.net one: growth@, added first as
+ * a user on the Search Console property (Settings → Users and permissions →
+ * Add user → Restricted). The property itself belongs to a personal Gmail
+ * account. The help desk keeps its own client, in another project.
  *
  * The same steps as the mailbox: open the link, press Allow, paste back the
  * address of the page that does not load. The result goes into .env as
@@ -27,7 +28,7 @@ const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly';
 const ACCOUNT = 'growth@entrepreneurshipnetwork.net';
 
 async function main() {
-    const tokens = await authorize(SCOPE, ACCOUNT);
+    const tokens = await authorize(SCOPE, ACCOUNT, 'SEARCH_CONSOLE');
     if (!tokens) {
         process.exitCode = 1;
         return;

@@ -354,8 +354,13 @@ loads.
   `problems`. Read with `GET /api/growth/seo-weekly?weeks=N` (newest first,
   at most 12) using the sign-up report's key, `SIGNUP_SOURCES_KEY`.
   `SEO_SNAPSHOT_CRON=off` stops it. Setup, once (₹0):
-  1. In the help desk's Google Cloud project, enable the **Google Search
-     Console API**.
+  1. At console.cloud.google.com **as growth@**, in its project (My First
+     Project, under the entrepreneurshipnetwork.net organisation): enable the
+     **Google Search Console API**, set the OAuth consent screen's audience to
+     **Internal**, and create an OAuth client of type **Desktop app**. Put its
+     id and secret in `.env` as `SEARCH_CONSOLE_CLIENT_ID` and
+     `SEARCH_CONSOLE_CLIENT_SECRET`. This is not the help desk's client; that
+     one lives in another project.
   2. In Search Console: Settings → Users and permissions → Add user →
      growth@entrepreneurshipnetwork.net, permission **Restricted**. The
      property belongs to a personal Gmail account, and the consent screen is

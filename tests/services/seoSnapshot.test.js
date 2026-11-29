@@ -66,16 +66,30 @@ test('the weekly numbers open only with the sign-up report\'s key or a Growth OS
     expect(read('routes/growth.js')).toContain("api.get('/seo-weekly', sourcesKeyOr(requireGrowthAPI),");
 });
 
-test('the Search Console sign-in reuses the help desk\'s, as growth@, asks only to read, and saves its own token', () => {
+test('the Search Console sign-in reuses the mailbox\'s steps with its own client, as growth@, asks only to read, and saves its own token', () => {
     const script = read('scripts/connect-search-console.js');
     const { SCOPE, ACCOUNT } = require('../../scripts/connect-search-console');
     expect(SCOPE).toBe('https://www.googleapis.com/auth/webmasters.readonly');
     // growth@ was added to the Search Console property; complaints@ stays the mailbox's.
     expect(ACCOUNT).toBe('growth@entrepreneurshipnetwork.net');
-    expect(script).toContain('authorize(SCOPE, ACCOUNT)');
+    expect(script).toContain("authorize(SCOPE, ACCOUNT, 'SEARCH_CONSOLE')");
     expect(read('scripts/connect-support-mailbox.js')).toContain('const tokens = await authorize(SCOPE);');
     expect(script).toContain("require('./connect-support-mailbox')");
     expect(script).toContain("saveToEnv('SEARCH_CONSOLE_REFRESH_TOKEN', tokens.refresh_token)");
     expect(script).not.toMatch(/console\.log\([^)]*refresh_token/);
     expect(typeof require('../../scripts/connect-support-mailbox').authorize).toBe('function');
+});
+
+test('the weekly job counts as connected only with Search Console\'s own client and token', () => {
+    const keep = { ...process.env };
+    try {
+        Object.assign(process.env, { SUPPORT_GMAIL_CLIENT_ID: 'a', SUPPORT_GMAIL_CLIENT_SECRET: 'b', SEARCH_CONSOLE_REFRESH_TOKEN: 'c' });
+        delete process.env.SEARCH_CONSOLE_CLIENT_ID;
+        delete process.env.SEARCH_CONSOLE_CLIENT_SECRET;
+        expect(seo.configured()).toBe(false);   // the help desk's client is not this one
+        Object.assign(process.env, { SEARCH_CONSOLE_CLIENT_ID: 'd', SEARCH_CONSOLE_CLIENT_SECRET: 'e' });
+        expect(seo.configured()).toBe(true);
+    } finally {
+        process.env = keep;
+    }
 });

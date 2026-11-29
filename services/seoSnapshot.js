@@ -10,8 +10,8 @@
  *
  * Plain https, as services/supportDesk/gmail.js does: a few REST calls do not
  * justify a Google SDK. Search Console access is a refresh token made once
- * with scripts/connect-search-console.js on the help desk's OAuth client
- * (SUPPORT_GMAIL_CLIENT_ID / _SECRET). PageSpeed needs no sign-in;
+ * with scripts/connect-search-console.js on its own OAuth client
+ * (SEARCH_CONSOLE_CLIENT_ID / _SECRET, in growth@'s Cloud project). PageSpeed needs no sign-in;
  * PAGESPEED_API_KEY only raises Google's allowance.
  *
  * Each source fails on its own: a week without Search Console still has its
@@ -25,7 +25,7 @@ const SITE_URL = 'https://virtualinternships.entrepreneurshipnetwork.net/';
 const env = (key) => String(process.env[key] || '').trim();
 
 function configured() {
-    return !!(env('SUPPORT_GMAIL_CLIENT_ID') && env('SUPPORT_GMAIL_CLIENT_SECRET') && env('SEARCH_CONSOLE_REFRESH_TOKEN'));
+    return !!(env('SEARCH_CONSOLE_CLIENT_ID') && env('SEARCH_CONSOLE_CLIENT_SECRET') && env('SEARCH_CONSOLE_REFRESH_TOKEN'));
 }
 
 function request(host, path, { method = 'GET', headers = {}, body, timeout = 30000 } = {}) {
@@ -54,8 +54,8 @@ let token = null;
 async function accessToken() {
     if (token && token.expiresAt - 60000 > Date.now()) return token.value;
     const body = querystring.stringify({
-        client_id: env('SUPPORT_GMAIL_CLIENT_ID'),
-        client_secret: env('SUPPORT_GMAIL_CLIENT_SECRET'),
+        client_id: env('SEARCH_CONSOLE_CLIENT_ID'),
+        client_secret: env('SEARCH_CONSOLE_CLIENT_SECRET'),
         refresh_token: env('SEARCH_CONSOLE_REFRESH_TOKEN'),
         grant_type: 'refresh_token'
     });
