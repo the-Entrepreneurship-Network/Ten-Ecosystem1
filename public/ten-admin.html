@@ -144,6 +144,7 @@
     <div class="nav-item" onclick="showSection('payments')" id="nav-payments">💳 Payments <span class="nav-badge" id="pendingBadge" style="display:none">0</span></div>
     <div class="nav-item" onclick="showSection('tenure-payments')" id="nav-tenure-payments">💰 Tenure Payments <span class="nav-badge" id="tenurePendingBadge" style="display:none">0</span></div>
     <div class="nav-item" onclick="showSection('students')">👨‍🎓 Students</div>
+    <div class="nav-item" onclick="showSection('tracker')">⏱️ Internship Tracker</div>
     <div class="nav-item" onclick="showSection('hr')">👔 HR & Coordinators</div>
     <div class="nav-item" onclick="showSection('certificates')">🎓 Certificates</div>
     <div class="nav-item" onclick="showSection('cert-overrides')" id="nav-cert-overrides">🛡️ Certificate Overrides <span class="nav-badge" id="overrideBadge" style="display:none">0</span></div>
@@ -219,6 +220,9 @@
     </div>
 
     <!-- STUDENTS -->
+    <!-- The HR portal's tracker, the same script and the same data (/js/intern-tracker.js). -->
+    <div class="section" id="section-tracker"><div id="trackerHost"></div></div>
+
     <div class="section" id="section-students">
       <div class="search-row">
         <input class="search-input" id="studentSearch" placeholder="Search by name, employee ID, email..." oninput="debounceStudentSearch()">
@@ -548,6 +552,7 @@
   </div>
 </div>
 
+<script src="/js/intern-tracker.js"></script>
 <script>
 const API = '/api/admin-internal';
 let currentPaymentPage = 1;
@@ -583,6 +588,7 @@ function showSection(name) {
   if (name === 'payments') loadPendingPayments();
   if (name === 'tenure-payments') loadTenurePayments();
   if (name === 'students') loadStudents();
+  if (name === 'tracker') TenTracker.mount(document.getElementById('trackerHost'), { onUnauthorized: () => { window.location.href = '/ten-admin/login'; } });
   if (name === 'hr') loadHRs();
   if (name === 'certificates') loadPendingCerts();
   if (name === 'system') loadSystemInfo();
