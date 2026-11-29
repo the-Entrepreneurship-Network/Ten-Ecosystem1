@@ -130,8 +130,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .tag-approved{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
 .tag-pending{background:rgba(245,158,11,0.12);color:var(--amber);border:1px solid rgba(245,158,11,0.2);}
 .tag-rejected{background:rgba(244,63,94,0.12);color:var(--red);border:1px solid rgba(244,63,94,0.2);}
-.tag-completed{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
-.tag-expiring{background:rgba(249,115,22,0.12);color:var(--orange);border:1px solid rgba(249,115,22,0.2);}
 .tag-active{background:rgba(59,130,246,0.12);color:var(--blue);border:1px solid rgba(59,130,246,0.2);}
 .domain-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-bottom:28px;}
 .domain-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px 22px;transition:all 0.2s;cursor:pointer;}
@@ -279,23 +277,6 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .sp-divider{height:1px;background:rgba(255,255,255,0.05);margin:2px 0;}
 .sp-btn-gold{width:100%;padding:12px;background:rgba(245,197,66,0.08);border:1px solid rgba(245,197,66,0.2);border-radius:11px;color:var(--gold);font-size:13px;font-weight:600;cursor:pointer;font-family:'Outfit',sans-serif;}
 .sp-btn-gold:hover{background:rgba(245,197,66,0.15);}
-/* TRACKER */
-.tracker-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;}
-.tracker-filter-btn{padding:8px 18px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;}
-.tracker-filter-btn.active-f{background:rgba(245,197,66,0.12);color:var(--gold);border-color:rgba(245,197,66,0.3);}
-.tracker-filter-btn.f-completed.active-f{background:rgba(16,185,129,0.12);color:var(--green);border-color:rgba(16,185,129,0.3);}
-.tracker-filter-btn.f-expiring.active-f{background:rgba(249,115,22,0.12);color:var(--orange);border-color:rgba(249,115,22,0.3);}
-.tracker-filter-btn.f-active.active-f{background:rgba(59,130,246,0.12);color:var(--blue);border-color:rgba(59,130,246,0.3);}
-.days-pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;}
-.days-pill.completed{background:rgba(16,185,129,0.12);color:var(--green);border:1px solid rgba(16,185,129,0.2);}
-.days-pill.expiring{background:rgba(249,115,22,0.12);color:var(--orange);border:1px solid rgba(249,115,22,0.2);}
-.days-pill.active{background:rgba(59,130,246,0.12);color:var(--blue);border:1px solid rgba(59,130,246,0.2);}
-.days-pill.unknown{background:rgba(106,98,85,0.2);color:var(--muted);border:1px solid rgba(106,98,85,0.3);}
-.tracker-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px;margin-bottom:24px;}
-.tr-stat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;position:relative;overflow:hidden;}
-.tr-stat::before{content:"";position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--ts),transparent);}
-.tr-stat[data-ts="green"]{--ts:var(--green);}.tr-stat[data-ts="orange"]{--ts:var(--orange);}.tr-stat[data-ts="blue"]{--ts:var(--blue);}.tr-stat[data-ts="gold"]{--ts:var(--gold);}
-.tr-stat-val{font-size:36px;font-weight:800;color:var(--ts,var(--gold));}.tr-stat-label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-top:4px;}
 /* DOCUMENTS */
 .doc-tabs{display:flex;gap:8px;margin-bottom:24px;flex-wrap:wrap;}
 .doc-tab{padding:10px 20px;border-radius:99px;border:1px solid var(--border);background:transparent;color:var(--muted);font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;}
@@ -942,33 +923,9 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     </div>
   </div>
 
-  <!-- TRACKER -->
-  <div class="view" id="view-tracker">
-    <div class="tracker-stats" id="trackerStats"><div class="loading"><div class="spinner"></div></div></div>
-    <!-- Where interns stop: each step's count from the records the portal keeps
-         (services/internFunnel.js). Click "stuck here" to list those interns. -->
-    <div class="table-wrap" style="margin-bottom:18px;">
-      <div class="table-top">
-        <span style="font-size:15px;font-weight:700;">📉 Where interns stop</span>
-        <select class="search-input" id="trackerDomain" onchange="renderTrackerAll()" style="max-width:260px;"><option value="">All domains</option></select>
-      </div>
-      <div id="trackerFunnel" style="padding:4px 18px 16px;"><div class="loading"><div class="spinner"></div></div></div>
-    </div>
-    <div class="section-header">
-      <div class="section-title">Internship Status Tracker</div>
-      <button class="send-btn" style="padding:10px 20px;font-size:13px;" onclick="loadTracker(true)">↻ Refresh</button>
-    </div>
-    <div class="tracker-filters">
-      <button class="tracker-filter-btn active-f" onclick="filterTracker('all',this)">📋 All</button>
-      <button class="tracker-filter-btn f-completed" onclick="filterTracker('completed',this)">✅ Completed</button>
-      <button class="tracker-filter-btn f-expiring" onclick="filterTracker('expiring',this)">⚠️ Expiring (&lt;7 days)</button>
-      <button class="tracker-filter-btn f-active" onclick="filterTracker('active',this)">🔵 Active</button>
-    </div>
-    <div class="table-wrap"><div style="overflow-x:auto;"><table>
-      <thead><tr><th>#</th><th>Name</th><th>Employee ID</th><th>Domain</th><th>College Name</th><th>Tenure</th><th>End Date</th><th>Status</th><th>Days Left/Since</th><th>Tasks</th><th>Progress</th><th>🪙 Coins</th><th>Stuck at / Why</th><th>Actions</th></tr></thead>
-      <tbody id="trackerTable"><tr><td colspan="14"><div class="loading"><div class="spinner"></div></div></td></tr></tbody>
-    </table></div></div>
-  </div>
+  <!-- TRACKER: drawn by /js/intern-tracker.js, which the admin portal uses too.
+       Every count is a button that lists the interns behind it. -->
+  <div class="view" id="view-tracker"><div id="trackerHost"></div></div>
 
   <!-- SUBMISSIONS -->
   <div class="view" id="view-submissions">
@@ -1722,6 +1679,7 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
   </div>
 </div>
 
+<script src="/js/intern-tracker.js"></script>
 <script>
 // ── Theme System ──
 function applyTheme(theme){document.documentElement.setAttribute('data-theme',theme);var t=document.getElementById('themeToggle');if(t)t.checked=(theme==='light');}
@@ -2032,8 +1990,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initHRActiveLevel();
 });
 
-let allStudents=[],allSubmissions=[],allTrackerStudents=[],selectedType='info',trackerFilter='all';
-let trackerSteps=[],trackerStuck='',trackerNotifOn=null;
+let allStudents=[],allSubmissions=[],allTrackerStudents=[],selectedType='info';
 let selectedStudentsForDocs = [];
 
 function generateUniqueDocId(type, empId) {
@@ -2889,138 +2846,21 @@ function sendNotificationToStudent(){
   },350);
 }
 
-/* TRACKER */
-function parseTenureEndDate(tenure,joiningDate){
-  if(!tenure)return null;
-  const rm=tenure.match(/(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})\s*[-–to]+\s*(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/i);
-  if(rm){const[,d1,m1,y1,d2,m2,y2]=rm;return new Date(parseInt(y2),parseInt(m2)-1,parseInt(d2));}
-  const mm=tenure.match(/(\d+)\s*month/i);
-  if(mm&&joiningDate){const j=new Date(joiningDate);if(!isNaN(j)){const e=new Date(j);e.setMonth(e.getMonth()+parseInt(mm[1]));return e;}}
-  const wm=tenure.match(/(\d+)\s*week/i);
-  if(wm&&joiningDate){const j=new Date(joiningDate);if(!isNaN(j)){const e=new Date(j);e.setDate(e.getDate()+parseInt(wm[1])*7);return e;}}
-  return null;
-}
-function getStudentStatus(endDate){
-  if(!endDate)return{status:'unknown',daysLeft:null};
-  const now=new Date();now.setHours(0,0,0,0);
-  const end=new Date(endDate);end.setHours(0,0,0,0);
-  const diff=Math.ceil((end-now)/(864e5));
-  if(diff<0)return{status:'completed',daysLeft:Math.abs(diff)};
-  if(diff<=7)return{status:'expiring',daysLeft:diff};
-  return{status:'active',daysLeft:diff};
-}
-async function loadTracker(force=false){
-  if(allTrackerStudents.length&&!force){updateTrackerStats(allTrackerStudents);renderTrackerAll();return;}
-  try{
-    const [r1,r2]=await Promise.all([
-      fetch('/hr/students',{headers:{Authorization:hrToken}}),
-      fetch('/api/v2/hr/internship-tracker',{headers:{Authorization:hrToken}})
-    ]);
-    const [d1,d2]=await Promise.all([r1.json(),r2.json()]);
-    const students=d1.students||[];
-    const trackerRows=(d2.students||[]);
-    trackerSteps=d2.funnel_steps||[];
-    trackerNotifOn=typeof d2.notifications_on==='number'?d2.notifications_on:null;
-    const trackerMap=new Map(trackerRows.map(t=>[String(t.student_id),t]));
-    allTrackerStudents=students.map(s=>{
-      const endDate=parseTenureEndDate(s.tenure,s.joiningDate);
-      const{status,daysLeft}=getStudentStatus(endDate);
-      const v2=trackerMap.get(String(s._id))||{};
-      return{...s,endDate,status,daysLeft,
-        tasks_completed:v2.tasks_completed||0,
-        total_tasks:v2.total_tasks||0,
-        progress_percent:v2.progress_percent||0,
-        coins:v2.coins||0,
-        current_week:v2.current_week||0,
-        steps:v2.steps||[],
-        stuck_at:v2.stuck_at||'',
-        reason:v2.reason||'',
-        said:v2.said||''
-      };
-    });
-    if(!allStudents.length)allStudents=allTrackerStudents.map(s=>({...s}));
-    const dsel=document.getElementById('trackerDomain');
-    if(dsel){
-      const keep=dsel.value;
-      const domains=[...new Set(allTrackerStudents.map(s=>s.domain).filter(Boolean))].sort();
-      dsel.innerHTML='<option value="">All domains</option>'+domains.map(d=>`<option value="${_hrEsc(d)}">${_hrEsc(d)}</option>`).join('');
-      dsel.value=domains.includes(keep)?keep:'';
+/* TRACKER: drawn by /js/intern-tracker.js, shared with the admin portal.
+ * allTrackerStudents stays the list the side panel, edit, delete and
+ * certificates read. Emptying or filtering it (after an edit or a delete)
+ * makes the next visit load the tracker afresh. */
+function loadTracker(force=false){
+  return TenTracker.mount(document.getElementById('trackerHost'),{
+    force:force||!allTrackerStudents.length||allTrackerStudents!==TenTracker.rows(),
+    headers:{Authorization:hrToken},
+    onUnauthorized:handleHRSessionExpired,
+    onLoad:rows=>{allTrackerStudents=rows;if(!allStudents.length)allStudents=allTrackerStudents.map(s=>({...s}));},
+    actions:s=>{
+      const safeN=`${s.firstName||''} ${s.lastName||''}`.trim().replace(/'/g,"\\'");
+      return`<div class="action-btns"><button class="btn-doc-hr" onclick="quickGenCerts('${s._id}')">📄 Certs</button><button class="btn-view-hr" onclick="openSidePanel('${s._id}')">👁 View</button><button class="btn-del-hr" onclick="confirmDelStudent('${s._id}','${safeN}')">🗑</button></div>`;
     }
-    updateTrackerStats(allTrackerStudents);renderTrackerAll();
-  }catch(e){ console.error('[Tracker] load error',e); }
-}
-function updateTrackerStats(students){
-  const c=students.filter(s=>s.status==='completed').length;
-  const e=students.filter(s=>s.status==='expiring').length;
-  const a=students.filter(s=>s.status==='active').length;
-  document.getElementById('trackerStats').innerHTML=`
-    <div class="tr-stat" data-ts="green"><div class="tr-stat-val">${c}</div><div class="tr-stat-label">✅ Completed</div></div>
-    <div class="tr-stat" data-ts="orange"><div class="tr-stat-val">${e}</div><div class="tr-stat-label">⚠️ Expiring Soon</div></div>
-    <div class="tr-stat" data-ts="blue"><div class="tr-stat-val">${a}</div><div class="tr-stat-label">🔵 Active</div></div>
-    <div class="tr-stat" data-ts="gold"><div class="tr-stat-val">${students.length}</div><div class="tr-stat-label">📋 Total Interns</div></div>`
-    +(trackerNotifOn===null?'':`<div class="tr-stat" data-ts="blue" title="Interns who turned on notifications on at least one device"><div class="tr-stat-val">${trackerNotifOn} <span style="font-size:14px;color:var(--muted);font-weight:600;">of ${students.length}</span></div><div class="tr-stat-label">🔔 Notifications on</div></div>`);
-}
-function trackerInDomain(list){
-  const d=(document.getElementById('trackerDomain')||{}).value||'';
-  return d?list.filter(s=>s.domain===d):list;
-}
-function renderTrackerAll(){renderTrackerFunnel();renderTracker(allTrackerStudents);}
-function setTrackerStuck(label){trackerStuck=trackerStuck===label?'':label;renderTrackerAll();}
-function renderTrackerFunnel(){
-  const box=document.getElementById('trackerFunnel');
-  if(!box)return;
-  const rows=trackerInDomain(allTrackerStudents).filter(s=>s.steps&&s.steps.length);
-  if(!rows.length||!trackerSteps.length){box.innerHTML='<p style="color:var(--muted);font-size:13px;margin:8px 0;">No interns to show.</p>';return;}
-  const total=rows.length;
-  const lines=trackerSteps.map((label,i)=>{
-    const reached=rows.filter(s=>s.steps[i]).length;
-    const stuck=rows.filter(s=>s.stuck_at===label).length;
-    const pct=Math.round(reached/total*100);
-    const on=trackerStuck===label;
-    return `<div style="display:grid;grid-template-columns:minmax(150px,200px) 1fr 120px 130px;gap:10px;align-items:center;padding:5px 0;${on?'background:rgba(245,197,66,0.08);border-radius:8px;':''}">
-      <div style="font-size:13px;font-weight:600;">${i+1}. ${_hrEsc(label)}</div>
-      <div style="height:10px;background:rgba(255,255,255,0.06);border-radius:99px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:var(--gold);border-radius:99px;"></div></div>
-      <div style="font-size:12px;color:var(--muted);">${reached} reached (${pct}%)</div>
-      <div>${stuck?`<button class="tracker-filter-btn${on?' active-f':''}" style="padding:4px 10px;font-size:12px;" onclick="setTrackerStuck('${_hrEsc(label).replace(/'/g,"\\'")}')">${stuck} stuck here</button>`:'<span style="font-size:12px;color:var(--muted);">—</span>'}</div>
-    </div>`;
-  }).join('');
-  const said={};
-  rows.forEach(s=>{if(s.said){const k=s.said.split(' · ')[0];said[k]=(said[k]||0)+1;}});
-  const saidLine=Object.keys(said).length
-    ?`<div style="margin-top:10px;font-size:13px;"><span style="color:var(--muted);">Their own answers:</span> ${Object.entries(said).sort((a,b)=>b[1]-a[1]).map(([k,n])=>`${_hrEsc(k)} <b>${n}</b>`).join(' · ')}</div>`
-    :'<div style="margin-top:10px;font-size:12px;color:var(--muted);">Their own answers appear here once interns reply to the sign-in reminder email.</div>';
-  const showing=trackerStuck?`<div style="margin-top:8px;font-size:12px;color:var(--gold);">Table shows interns stuck at "${_hrEsc(trackerStuck)}". <a href="#" onclick="setTrackerStuck(trackerStuck);return false;" style="color:var(--gold);">Show all</a></div>`:'';
-  box.innerHTML=`<div style="font-size:12px;color:var(--muted);margin:4px 0 8px;">${total} intern${total===1?'':'s'}. "Stuck here" means this is the first step they have not done.</div>`+lines+saidLine+showing;
-}
-function filterTracker(filter,btn){
-  trackerFilter=filter;
-  document.querySelectorAll('.tracker-filter-btn').forEach(b=>b.classList.remove('active-f'));
-  if(btn)btn.classList.add('active-f');
-  renderTracker(allTrackerStudents);
-}
-function renderTracker(students){
-  let filtered=trackerFilter==='all'?students:students.filter(s=>s.status===trackerFilter);
-  filtered=trackerInDomain(filtered);
-  if(trackerStuck)filtered=filtered.filter(s=>s.stuck_at===trackerStuck);
-  const tb=document.getElementById('trackerTable');
-  if(!filtered.length){tb.innerHTML='<tr><td colspan="14"><div class="empty-state"><div class="es-icon">⏱️</div><p>No students match this filter</p></div></td></tr>';return;}
-  tb.innerHTML=filtered.map((s,i)=>{
-    const sc=s.status==='completed'?'tag-completed':s.status==='expiring'?'tag-expiring':s.status==='active'?'tag-active':'';
-    const sl=s.status==='completed'?'✅ Completed':s.status==='expiring'?'⚠️ Expiring Soon':s.status==='active'?'🔵 Active':'❓ Unknown';
-    const dp=s.status==='completed'?`<span class="days-pill completed">${s.daysLeft}d ago</span>`:s.status==='expiring'?`<span class="days-pill expiring">${s.daysLeft}d left</span>`:s.status==='active'?`<span class="days-pill active">${s.daysLeft}d left</span>`:`<span class="days-pill unknown">—</span>`;
-    const es=s.endDate?s.endDate.toLocaleDateString('en-IN'):'—';
-    const safeN=`${s.firstName||''} ${s.lastName||''}`.trim().replace(/'/g,"\\'");
-    const tc=s.tasks_completed||0; const tt=s.total_tasks||0;
-    const tasksTd=tt?`${tc}/${tt}`:'<span style="color:var(--muted);font-size:11px">—</span>';
-    const pct=s.progress_percent||0;
-    const pctColor=pct>=75?'var(--green)':pct>=40?'var(--amber)':'var(--red)';
-    const progressTd=tt?`<div style="display:flex;align-items:center;gap:6px;"><div style="height:5px;width:50px;background:rgba(255,255,255,0.07);border-radius:99px;overflow:hidden;"><div style="height:100%;width:${pct}%;background:${pctColor};border-radius:99px;"></div></div><span style="font-size:12px;font-weight:700;color:${pctColor};">${pct}%</span></div>`:'<span style="color:var(--muted);font-size:11px">—</span>';
-    const coinsTd=s.coins?`<span style="color:var(--gold);font-weight:700;">🪙 ${s.coins}</span>`:'<span style="color:var(--muted);font-size:11px">0</span>';
-    const whyTd=(s.stuck_at?`<div style="font-weight:700;">${_hrEsc(s.stuck_at)}</div><div style="color:var(--muted);">${_hrEsc(s.reason)}</div>`
-      :(s.steps&&s.steps.length?'<span style="color:var(--green);">✅ All steps done</span>':'<span style="color:var(--muted);">—</span>'))
-      +(s.said?`<div style="margin-top:4px;color:var(--gold);">💬 ${_hrEsc(s.said)}</div>`:'');
-    return`<tr><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-weight:600">${s.firstName||''} ${s.lastName||''}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||''}</td><td><span class="tag tag-pending" style="font-size:11px">${s.domain||'—'}</span></td><td style="font-size:13px;color:var(--muted)">${collegeText(s)}</td><td style="font-size:13px;color:var(--muted)">${s.tenure||'—'}</td><td style="font-size:13px">${es}</td><td><span class="tag ${sc}">${sl}</span></td><td>${dp}</td><td style="font-size:13px;font-weight:600">${tasksTd}</td><td>${progressTd}</td><td>${coinsTd}</td><td style="font-size:12px;min-width:200px;max-width:280px;">${whyTd}</td><td><div class="action-btns"><button class="btn-doc-hr" onclick="quickGenCerts('${s._id}')">📄 Certs</button><button class="btn-view-hr" onclick="openSidePanel('${s._id}')">👁 View</button><button class="btn-del-hr" onclick="confirmDelStudent('${s._id}','${safeN}')">🗑</button></div></td></tr>`;
-  }).join('');
+  });
 }
 function quickGenCerts(id){
   const s=allTrackerStudents.find(x=>x._id===id);

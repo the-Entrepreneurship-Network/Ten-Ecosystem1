@@ -516,6 +516,13 @@ From the sidebar of `hr-portal.html`:
   gave one (below). Logic: `services/internFunnel.js`; data:
   `GET /api/v2/hr/internship-tracker`. Nothing new is tracked, and there is no
   Google Analytics.
+- **Every count on the Internship Tracker is a button.** Completed, Expiring
+  soon, Active, Total, Notifications on and Notifications off each list
+  exactly the interns behind the number, as does "stuck here". The domain
+  choice narrows the cards and the list together. The tracker is one script,
+  `public/js/intern-tracker.js`, which the admin portal shows too (§7.4), so
+  the two cannot disagree. "Notifications on" means a push subscription under
+  the intern's Employee ID, which the tracker API returns for each intern.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+; §17 on the name
   correction).
@@ -544,6 +551,8 @@ From the sidebar of `hr-portal.html`:
 
 - **Accounts:** students (view, edit, extend tenure, unlock after lockout,
   reset credentials, delete); HR and coordinator accounts.
+- **Internship Tracker:** the HR portal's tracker, the same script and the
+  same data (§7.2), without HR's row buttons.
 - **Payments:** the generic payments queue and Tenure Payments (approving one
   grants the paid-track bundle, §7.9).
 - **Certificates:** pending, history, overrides and revokes.

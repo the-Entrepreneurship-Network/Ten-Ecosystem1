@@ -182,7 +182,9 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
         steps: where.steps,
         stuck_at: where.stuckAt,
         reason: where.reason,
-        said: internFunnel.saidOf(s.stopReason)
+        said: internFunnel.saidOf(s.stopReason),
+        // So the tracker can list who has them on and who has not.
+        notifications_on: !!employeeId && subscribed.has(employeeId)
       };
     });
 
