@@ -1263,6 +1263,13 @@ rest.
   Looking away is allowed but counted. The page sends the totals with each
   answer, and **the server refuses an answer sent without the face check**
   (`NO_FACE_CHECK`).
+  - "Looking away" is measured from the student's own position, not from fixed
+    limits. The lobby learns how they sit facing the screen (the median of
+    their last 3 seconds), and that centre is fixed when the interview starts
+    (`centre()` in `public/meeting.html`). Head and eye angles are read in the
+    frame's real proportions (`pose()`). Fixed limits on raw fractions told a
+    student holding a phone upright and below their face to "Look at the
+    camera" the whole time: a tall frame roughly halved the pitch.
 - **Warnings, three and out:** leaving the interview window (another tab
   counts at once; another window or app after 1.5 s of lost focus, so a stray
   click on the browser bar does not) and a phone or book held up to the camera
