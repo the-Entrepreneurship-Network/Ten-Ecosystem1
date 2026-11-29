@@ -14,9 +14,11 @@
  *     tour: [{ sel, text }]
  *   });
  *
- * An item with `nav: true` (a menu entry) gets no ⓘ, only a place in the Help
- * list. `open`, if given, is called by the list's "Open" button to bring the
- * card on screen (switching to its view first).
+ * An item with `nav: true` (a menu entry) gets no ⓘ of its own, only a place
+ * in the Help list and the tour; `box` names the section it opens, which then
+ * carries the ⓘ. `open`, if given, is called by the list's "Show me where" to
+ * bring the card on screen (switching to its view first). `corner: "right"`
+ * moves the Help button to the bottom right, for pages whose menu is on the left.
  */
 (function (window, document) {
     "use strict";
@@ -32,7 +34,8 @@
     function visible(el) {
         if (!el || !el.getClientRects().length) return false;
         var r = el.getBoundingClientRect();
-        return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+        return r.width > 0 && r.height > 0 && r.right > 0 && r.left < window.innerWidth &&
+            getComputedStyle(el).visibility !== "hidden";
     }
     function flagKey() {
         var who = "";
@@ -73,6 +76,7 @@
             ".th-help .th-dot{width:20px;height:20px;border-radius:50%;border:1.5px solid currentColor;display:flex;align-items:center;justify-content:center;",
             "font:italic 700 12px/1 Georgia,serif;}",
             ".th-help:hover{background:#f5c542;color:#0b1220;}.th-help:focus-visible{outline:2px solid #f5c542;outline-offset:3px;}",
+            ".th-help.th-r{left:auto;right:14px;}",
             ".th-panel{position:fixed;z-index:99991;left:14px;bottom:calc(64px + env(safe-area-inset-bottom));width:min(380px,calc(100vw - 28px));",
             "max-height:min(70vh,620px);display:flex;flex-direction:column;background:#0f172a;color:#e2e8f0;border:1px solid rgba(245,197,66,.45);",
             "border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.55);font:14px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}",
@@ -90,7 +94,8 @@
             ".th-row .th-body[hidden]{display:none;}",
             ".th-go{all:unset;cursor:pointer;margin-top:8px;display:inline-block;color:#f5c542;font-weight:700;}",
             ".th-empty{color:#94a3b8;padding:14px 8px;}",
-            "@media (max-width:600px){.th-panel{left:0;right:0;bottom:0;width:auto;max-height:80vh;border-radius:16px 16px 0 0;}",
+            ".th-panel.th-r{left:auto;right:14px;}",
+            "@media (max-width:600px){.th-panel,.th-panel.th-r{left:0;right:0;bottom:0;width:auto;max-height:80vh;border-radius:16px 16px 0 0;}",
             ".th-help{padding:8px;}.th-help .th-lab{display:none;}}",
             // The tour: everything dims except the thing being explained.
             ".th-tour{position:fixed;inset:0;z-index:99990;}",
@@ -115,9 +120,10 @@
     function attach() {
         scanQueued = false;
         cfg.items.forEach(function (item, i) {
-            if (item.nav) return;
+            var target = item.box || (item.nav ? "" : item.sel);
+            if (!target) return;
             var els;
-            try { els = document.querySelectorAll(item.sel); } catch (_) { return; }
+            try { els = document.querySelectorAll(target); } catch (_) { return; }
             Array.prototype.forEach.call(els, function (el) {
                 if (el.matches("button,a,input,select,textarea,[role=button]")) return;
                 if (el.querySelector(":scope > .th-i")) return;
@@ -185,6 +191,7 @@
         b.setAttribute("aria-label", "Help: what each part of this page is for");
         b.innerHTML = '<span class="th-dot" aria-hidden="true">i</span><span class="th-lab">Help</span>';
         b.addEventListener("click", function () { panel && !panel.hidden ? closePanel() : openPanel(); });
+        if (cfg.corner === "right") b.classList.add("th-r");
         document.body.appendChild(b);
     }
 
@@ -205,6 +212,7 @@
 
     function openPanel() {
         closePop();
+        var right = cfg.corner === "right";
         if (!panel) {
             panel = document.createElement("div");
             panel.className = "th-panel";
@@ -215,6 +223,7 @@
                 '<button type="button" class="th-tourbtn">▶ Take the tour again</button>' +
                 '<input class="th-search" type="search" placeholder="Search: attendance, tasks, certificate…" aria-label="Search help"></div>' +
                 '<div class="th-list"></div>';
+            if (right) panel.classList.add("th-r");
             document.body.appendChild(panel);
             panel.querySelector(".th-x").addEventListener("click", closePanel);
             panel.querySelector(".th-tourbtn").addEventListener("click", function () { closePanel(); startTour(true); });
@@ -336,7 +345,7 @@
             if (tourDone()) return;
             var ready = true;
             try { ready = !cfg.ready || !!cfg.ready(); } catch (_) { ready = false; }
-            if (ready && document.visibilityState === "visible" && startTour(false)) { markTourDone(); return; }
+            if (ready && document.visibilityState === "visible" && startTour(false)) return;
             if (++tries < 900) setTimeout(wait, 1000);   // up to 15 minutes of onboarding
         })();
     }
