@@ -89,6 +89,12 @@ describe('notification → email mirror', () => {
         expect(html).toContain('&lt;script&gt;');
         expect(html).toContain('a &amp; b');
     });
+
+    it('adds "Tell us why" only to the email that asks it (the sign-in reminder)', () => {
+        const url = 'https://portal.test/why.html?id=TEN%2FWEB%2F1005&s=abc';
+        expect(buildHTML('Ana', 'Hi', 'Come back', 'info', url)).toContain('Not continuing? <a href="https://portal.test/why.html?id=TEN%2FWEB%2F1005&amp;s=abc" style="color:#cdb24a;">Tell us why</a>');
+        expect(buildHTML('Ana', 'Hi', 'Come back', 'info')).not.toContain('Tell us why');
+    });
 });
 
 describe('the mirror is hooked where every path goes through it', () => {

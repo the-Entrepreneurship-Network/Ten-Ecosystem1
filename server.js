@@ -11449,6 +11449,7 @@ try { app.use("/api/hr-dashboard", require("./routes/hrDashboardRoutes")); } cat
 try { app.use("/api/talent-network", require("./routes/talentNetwork"));   } catch(e) { console.error("[Routes] talentNetwork:", e.message); }
 try { app.use("/api/talent-profile", require("./routes/talentProfile"));   } catch(e) { console.error("[Routes] talentProfile:", e.message); }
 try { app.use("/api/founder-os", require("./routes/founderOS"));           } catch(e) { console.error("[Routes] founderOS:", e.message); }
+try { app.use("/api/why", require("./routes/whyStopped"));                  } catch(e) { console.error("[Routes] whyStopped:", e.message); }
 try { app.use("/api/community",  require("./routes/community"));           } catch(e) { console.error("[Routes] community:", e.message); }
 try { app.use("/api/notifications", require("./routes/notificationRoutes"));} catch(e) { console.error("[Routes] notificationRoutes:", e.message); }
 

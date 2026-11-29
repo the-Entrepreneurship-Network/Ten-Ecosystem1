@@ -486,6 +486,17 @@ loads.
 From the sidebar of `hr-portal.html`:
 - Students: the full list, edit and delete; the internship tracker;
   submissions; domain analytics; attendance monitor.
+- **Where interns stop** (top of the Internship Tracker): how many interns
+  reached each step, from registered and signed in, through the documents,
+  offer letter, attendance and Task Journey weeks, to the Letter of
+  Completion. It can be filtered by domain, and "stuck here" lists the interns
+  whose first missing step it is. Their row's **Stuck at / Why** column gives
+  the likely reason from records the portal already keeps (never signed in,
+  documents rejected or waiting for HR, quiz locked, changes asked, waiting for
+  the coordinator, no activity for 14+ days…) and their own answer, if they
+  gave one (below). Logic: `services/internFunnel.js`; data:
+  `GET /api/v2/hr/internship-tracker`. Nothing new is tracked, and there is no
+  Google Analytics.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+; §17 on the name
   correction).
@@ -1150,6 +1161,11 @@ hidden from Messages.
 - **Reminders** (10:05 IST):
   - every day, to students away 3 to 13 days: portal, phone and email (not
     for `emailOptOut`). At most 300 a day; the rest wait for the next day.
+    The email adds "Not continuing? Tell us why": a link signed for that
+    intern (`SESSION_SECRET`) to `/why.html`, five one-click answers and an
+    optional note, saved on `Student.stopReason` (`POST /api/why`,
+    `routes/whyStopped.js`) and shown in the Internship Tracker. No sign-in
+    is needed; without `SESSION_SECRET` the link is left out.
   - Thursdays, an unfinished Task Journey week (portal and phone only).
   - Sundays, a weekly progress line (portal and phone only).
   - Each has a key in `AiCoordinatorLog`, so it goes once.

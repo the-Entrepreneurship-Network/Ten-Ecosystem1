@@ -52,11 +52,16 @@ function getTransporter() {
  */
 const TYPE_HEADINGS = { success: '✅', warning: '⚠️', urgent: '🚨', info: '🔔' };
 
-function buildHTML(name, title, message, type) {
+function buildHTML(name, title, message, type, askWhyUrl) {
+    // The sign-in reminder asks why they stopped (services/aiCoordinatorJobs.js).
+    const askWhy = askWhyUrl
+        ? `<p style="margin:16px 0 0;font-size:13px;">Not continuing? <a href="${escapeHtml(askWhyUrl)}" style="color:#cdb24a;">Tell us why</a>. `
+          + 'It takes one click and helps us fix what got in the way.</p>'
+        : '';
     return renderEmail({
         heading: `${TYPE_HEADINGS[type] || TYPE_HEADINGS.info} ${title}`,
         name,
-        bodyHtml: `<p style="margin:0;">${escapeHtml(message)}</p>`,
+        bodyHtml: `<p style="margin:0;">${escapeHtml(message)}</p>${askWhy}`,
         cta: { label: 'Open my portal', url: PORTAL_URL + '/student-dashboard.html' }
     });
 }
@@ -87,13 +92,15 @@ async function mirror(doc) {
         const to = student && student.email;
         if (!isSendableAddress(to)) return { sent: false, reason: 'student has no usable email address' };
 
+        const askWhyUrl = doc.$locals && doc.$locals.askWhyUrl;
         await getTransporter().sendMail({
             from: EMAIL_FROM,
             to,
             subject: doc.title,
-            html: buildHTML(student.name || student.fullName, doc.title, doc.message, doc.type),
+            html: buildHTML(student.name || student.fullName, doc.title, doc.message, doc.type, askWhyUrl),
             text: `${doc.title}\n\n${doc.message}\n\nOpen your portal: `
                 + 'https://virtualinternships.entrepreneurshipnetwork.net/student-dashboard.html'
+                + (askWhyUrl ? `\n\nNot continuing? Tell us why: ${askWhyUrl}` : '')
         });
         return { sent: true };
     } catch (err) {
