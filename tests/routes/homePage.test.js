@@ -152,7 +152,7 @@ describe('the page can be shared', () => {
   });
 
   it('points the share image at something that exists', () => {
-    const m = page.match(/property="og:image"\s+content="[^"]*?(\/icons\/[^"]+)"/);
+    const m = page.match(/property="og:image"\s+content="https:\/\/[^/"]+(\/[^"]+)"/);
     expect(m).not.toBeNull();
     expect(fs.existsSync(path.join(root, 'public', m[1]))).toBe(true);
   });

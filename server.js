@@ -1718,6 +1718,12 @@ app.use(express.json());
 // 'employeeId' of 'req.body'" and answered 500. Every handler gets an object instead.
 app.use((req, res, next) => { if (req.body === undefined) req.body = {}; next(); });
 
+// Google may fetch /api and /uploads (public pages draw their content from the
+// API, and robots.txt must not block what a page needs to render) but must not
+// list them. Private pages say so with <meta name="robots" content="noindex">;
+// JSON and files have no <head>, so they say it in a header.
+app.use(['/api', '/uploads'], (req, res, next) => { res.set('X-Robots-Tag', 'noindex'); next(); });
+
 const session = require('express-session');
 
 /*
@@ -2169,6 +2175,53 @@ app.use((req, res, next) => {
         if (!up && req.path.startsWith('/api/')) dbHealth.noteFallbackUse();
     } catch (_e) { /* never break a request over a header */ }
     next();
+});
+
+/*
+ * The page list for Google, built from the pages themselves (utils/seo.js):
+ * every page with a canonical address and no noindex. The hackathon page is
+ * dated by its newest event, so a new hackathon gets it read again.
+ */
+app.get('/sitemap.xml', async (req, res) => {
+    const seo = require('./utils/seo');
+    let newest = null;
+    try {
+        if (mongoose.connection.readyState === 1) {
+            const h = await require('./models/Hackathon').findOne({ published: true })
+                .sort({ updatedAt: -1 }).select('updatedAt').maxTimeMS(2000).lean();
+            newest = h && h.updatedAt;
+        }
+    } catch (_e) { /* the list stands without the date */ }
+    const pages = seo.publicPages().map((p) =>
+        p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p);
+    res.type('application/xml').send(seo.sitemapXml(pages));
+});
+
+/*
+ * The hackathon page with each dated, open event labelled for Google. The
+ * page is a built React app; the label is added here, as it is served, so a
+ * new event is labelled without a rebuild. No database, or a slow one, serves
+ * the page as it is rather than making the visitor wait.
+ */
+app.get(['/hackathon-portal/', '/hackathon-portal/index.html'], async (req, res, next) => {
+    // Without the slash the page's ./assets links break; express.static adds it.
+    if (!/\/(index\.html)?$/.test(req.path)) return next();
+    const seo = require('./utils/seo');
+    let html;
+    try {
+        html = fs.readFileSync(path.join(__dirname, 'public', 'hackathon-portal', 'index.html'), 'utf8');
+    } catch (_e) { return next(); }
+    try {
+        if (mongoose.connection.readyState === 1) {
+            const events = await require('./models/Hackathon')
+                .find({ published: true, status: { $nin: ['cancelled', 'completed'] }, startsAt: { $ne: null } })
+                .sort({ startsAt: 1 }).limit(50).maxTimeMS(2000).lean();
+            if (events.length) html = seo.withJsonLd(html, seo.eventsLd(events));
+        }
+    } catch (err) {
+        console.error('[seo] hackathon labels skipped:', err.message);
+    }
+    res.set('Cache-Control', 'no-cache').type('html').send(html);
 });
 
 app.use(express.static("public", {
@@ -10708,8 +10761,14 @@ app.get('/api/public/contributors', async (req, res) => {
 /** HR posting a contributor must clear the cache, or it takes 5 minutes to show. */
 app.set('clearContributorCache', () => { _contribCache = { at: 0, body: null }; });
 
+// Each domain offered to new interns is labelled for Google as a course, from
+// the same list the page's cards come from (config/domains.js).
 app.get('/domains', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'domains.html'));
+    const seo = require('./utils/seo');
+    const { DOMAINS } = require('./config/domains');
+    const html = fs.readFileSync(path.join(__dirname, 'public', 'domains.html'), 'utf8');
+    res.set('Cache-Control', 'no-cache').type('html')
+        .send(seo.withJsonLd(html, seo.coursesLd(DOMAINS.filter((d) => d.selectable))));
 });
 
 /*

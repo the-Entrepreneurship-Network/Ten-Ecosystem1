@@ -1,4 +1,8 @@
 User-agent: *
 Allow: /
 
+# Private pages are kept out of Google by a noindex tag (a header on /api and
+# /uploads), not by Disallow lines here: Google never reads the tag on a page it
+# is told not to fetch, so a page blocked here can still be listed.
+
 Sitemap: https://virtualinternships.entrepreneurshipnetwork.net/sitemap.xml
