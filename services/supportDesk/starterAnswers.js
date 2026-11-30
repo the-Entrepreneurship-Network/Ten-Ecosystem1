@@ -505,6 +505,21 @@ module.exports = [
         answer: "It's a virtual internship: everything happens online through the portal, and you work from home."
     },
     {
+        key: 'interview',
+        question: 'Is there an interview for the internship?',
+        examples: [
+            'will there be an interview', 'is there any interview', 'do i have to give an interview',
+            'when is my interview', 'interview kab hoga', 'is there a selection round',
+            'how does the internship work and is there an interview', 'i did not understand how the internship works'
+        ],
+        answer: 'There is no interview. You join by registering at {{registerUrl}}, and your Employee ID is created ' +
+            'straight away and sent in your welcome email.\n\n' +
+            'It is a virtual internship, done fully online. After you register, sign in at {{loginUrl}}. On your ' +
+            "dashboard, mark your attendance every day from Monday to Saturday, and each week open 🪙 Task Journey to " +
+            'watch the video and pass the quiz. Upload your address proof and marksheet under My Documents so your ' +
+            'offer letter can be issued.'
+    },
+    {
         key: 'qr-attendance',
         question: 'How do I mark attendance with the meeting QR code?',
         examples: [
