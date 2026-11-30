@@ -11921,7 +11921,7 @@ app.post("/api/v2/coordinator/check-domain", async (req, res) => {
 app.post("/api/v2/coordinator/register", async (req, res) => {
     try {
         const { username, email, password, name, domain, resumePdf, experience } = req.body;
-        if (!username || !email || !password || !name || !domain) {
+        if (![username, email, password, name, domain].every(v => typeof v === "string" && v.trim())) {
             return res.json({ success: false, message: "Missing required fields." });
         }
 
@@ -11942,39 +11942,30 @@ app.post("/api/v2/coordinator/register", async (req, res) => {
             password: hashedPassword,
             name,
             domain,
-            resumePdf: resumePdf || "",
-            experience: experience || "",
-            verificationStatus: "approved"
+            // Only a file this server stored from /api/v2/upload-resume; HR opens it as a link.
+            resumePdf: /^\/uploads\/documents\/[\w.-]+$/.test(resumePdf || "") ? resumePdf : "",
+            experience: typeof experience === "string" ? experience : "",
+            // HR approves it (Coordinator applications in the HR portal). Registering
+            // never grants the role: /coordinator-login refuses until it is approved.
+            verificationStatus: "pending"
         });
 
         await newCoord.save();
         await sendRegistrationWelcome({ name, email: email.toLowerCase(), role: "coordinator", domain });
-        return res.json({ success: true, message: "Coordinator account created and approved successfully." });
+        return res.json({ success: true, message: "Application received. HR will review it, and you can sign in once it is approved." });
     } catch (err) {
         console.error(err);
         res.json({ success: false, message: "Server error in coordinator registration." });
     }
 });
 
-app.post("/api/v2/coordinator/auto-approve", async (req, res) => {
+// The HR portal's legacy "Coordinator onboarding" panel. Same reviewer rule as
+// /api/hr/coordinator-applications, and only the fields the panel shows —
+// never the password hash or reset token.
+app.get("/api/v2/coordinator/pending", requireCoordinatorReviewer, async (req, res) => {
     try {
-        const { identifier } = req.body;
-        if (!identifier) return res.json({ success: false, message: "Identifier required" });
-
-        const q = identifier.indexOf("@") !== -1
-            ? { email: identifier.toLowerCase() }
-            : { $or: [{ username: identifier }, { email: identifier.toLowerCase() }] };
-
-        await Coordinator.updateMany(q, { $set: { verificationStatus: "approved" } });
-        return res.json({ success: true, message: "Account approved! You can log in now." });
-    } catch (err) {
-        res.json({ success: false, message: err.message });
-    }
-});
-
-app.get("/api/v2/coordinator/pending", async (req, res) => {
-    try {
-        const pending = await Coordinator.find({ verificationStatus: "pending" });
+        const pending = await Coordinator.find({ verificationStatus: "pending" })
+            .select("username name domain experience resumePdf createdAt");
         return res.json({ success: true, pending });
     } catch (err) {
         console.error(err);
@@ -11982,7 +11973,7 @@ app.get("/api/v2/coordinator/pending", async (req, res) => {
     }
 });
 
-app.post("/api/v2/coordinator/approve", async (req, res) => {
+app.post("/api/v2/coordinator/approve", requireCoordinatorReviewer, async (req, res) => {
     try {
         const { id, action } = req.body; // action: 'approve' or 'reject'
         if (!id || !action) {

@@ -1891,17 +1891,20 @@ async function loadPendingCoordinatorsList() {
       countBadge.textContent = data.pending.length;
       tbody.innerHTML = '';
       
+      // Every field here was typed by an applicant who has no account yet.
+      const e = (s) => String(s ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
       data.pending.forEach(c => {
-         const resumePath = c.resumePdf || '';
-         const resumeBtn = resumePath 
+         c._id = /^[a-f0-9]{24}$/i.test(c._id) ? c._id : '';
+         const resumePath = /^\/uploads\/documents\/[\w.-]+$/.test(c.resumePdf || '') ? c.resumePdf : '';
+         const resumeBtn = resumePath
            ? `<a href="${resumePath}" target="_blank" style="padding:6px 12px; font-weight:700; font-size:12px; background:rgba(212,175,55,0.08); border:1px solid rgba(212,175,55,0.4); color:var(--ten-gold); border-radius:6px; text-decoration:none;"><i class="fa-solid fa-file-pdf"></i> View Resume</a>`
            : `<span style="color:#6a6255;">None</span>`;
 
          tbody.innerHTML += `
            <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
-             <td style="font-weight:700; color:#fff;">${c.name} <div style="font-size:11px; font-weight:normal; color:#94a3b8; font-family:var(--ten-font-mono);">@${c.username}</div></td>
-             <td><span style="font-weight:600; color:var(--ten-gold); font-size:13px;">${c.domain}</span></td>
-             <td style="max-width:200px; font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${c.experience || 'None'}">${c.experience || 'No description provided.'}</td>
+             <td style="font-weight:700; color:#fff;">${e(c.name)} <div style="font-size:11px; font-weight:normal; color:#94a3b8; font-family:var(--ten-font-mono);">@${e(c.username)}</div></td>
+             <td><span style="font-weight:600; color:var(--ten-gold); font-size:13px;">${e(c.domain)}</span></td>
+             <td style="max-width:200px; font-size:13px; color:#94a3b8; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;" title="${e(c.experience || 'None')}">${e(c.experience || 'No description provided.')}</td>
              <td>${resumeBtn}</td>
              <td style="text-align:right;">
                <div style="display:inline-flex; gap:8px;">
