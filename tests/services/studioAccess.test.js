@@ -152,6 +152,13 @@ describe('pay after completion', () => {
     expect(feeDue).toBeNull();
   });
 
+  it('is not cleared by paying for a different, cheaper product', async () => {
+    const single = studioPricing.PORTALS.find((p) => studioPricing.unlocksFor(p).length === 1 && studioPricing.getProduct(p));
+    rows([...deferred, { purpose: 'studio_' + single, status: 'success', metadata: {} }]);
+    const { feeDue } = await getStudioAccess(student());
+    expect(feeDue).toMatchObject({ product: 'combo' });
+  });
+
   it('stops asking once the fee is settled', async () => {
     rows([...deferred, { purpose: 'studio_combo', status: 'success', metadata: {} }]);
     const { portals, feeDue } = await getStudioAccess(student());

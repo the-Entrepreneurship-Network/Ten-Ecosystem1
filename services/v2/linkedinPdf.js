@@ -41,13 +41,17 @@ const looksLikeName = (l) => !!l && l.length <= 50 && !/\d|@|\||\bat\b/.test(l) 
 /** Wrapped text back into paragraphs: a bullet or a finished sentence starts a new one. */
 function paragraphs(lines) {
     const out = [];
+    let last = '';
     lines.forEach((l) => {
         const text = l.replace(BULLET, '');
         if (!text) return;
-        if (!out.length || BULLET.test(l) || /[.!?:]$/.test(out[out.length - 1])) out.push(text);
-        else out[out.length - 1] += ` ${text}`;
+        /* Whether a paragraph has ended is read from the line added last. Testing
+           the whole paragraph each time made a long one cost quadratic time. */
+        if (!out.length || BULLET.test(l) || /[.!?:]$/.test(last)) out.push([text]);
+        else out[out.length - 1].push(text);
+        last = text;
     });
-    return out;
+    return out.map((parts) => parts.join(' '));
 }
 
 /** The Contact block: email, phone, profile and site links, with wrapped lines put back together. */
@@ -62,7 +66,8 @@ function contactOf(lines) {
             continue;
         }
         if (/linkedin\.com\/|www\.|https?:\/\//i.test(l) || (/-$/.test(l) && !LABEL.test(l))) {
-            while (!LABEL.test(l) && i + 1 < lines.length && !/\s/.test(lines[i + 1].replace(LABEL, ''))) { l += lines[i + 1]; i += 1; }
+            /* The label is at the end, so only the end is tested: the whole growing link each time was quadratic. */
+            while (!LABEL.test(l.slice(-40)) && i + 1 < lines.length && !/\s/.test(lines[i + 1].replace(LABEL, ''))) { l += lines[i + 1]; i += 1; }
             out.links.push(l.replace(LABEL, '').replace(/^https?:\/\//, '').replace(/^www\./, ''));
             continue;
         }
@@ -135,9 +140,12 @@ function educationOf(lines) {
 }
 
 /** The whole profile as resume text, or null when this is not LinkedIn's export. */
+/* LinkedIn's export is a few pages. Anything far longer is not one, and is kept as it is. */
+const MAX_CHARS = 60000;
+
 function convert(text) {
     const raw = String(text || '');
-    if (!/linkedin\.com\/in\//i.test(raw)) return null;
+    if (raw.length > MAX_CHARS || !/linkedin\.com\/in\//i.test(raw)) return null;
     const L = raw.split('\n').map((l) => l.trim()).filter((l) => l && !PAGE.test(l));
     if (L.indexOf('Contact') < 0 || !raw.split('\n').some((l) => PAGE.test(l.trim()))) return null;
 

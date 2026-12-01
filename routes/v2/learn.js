@@ -95,6 +95,29 @@ router.post('/signup', async (req, res) => {
             });
         }
 
+        /*
+         * An internship account already uses this address: only its owner may
+         * open a learner account on it. Nothing here proves an address belongs
+         * to whoever types it, and the Studio, sign-in and chat then treat the
+         * learner as that intern — their paid access included. The intern's
+         * own password is the proof.
+         */
+        const Student = require('../../models/Student');
+        const sameAddress = new RegExp('^\\s*' + email.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i');
+        const interns = await Student.find({ email: sameAddress }).select('password').lean();
+        if (interns.length) {
+            let owner = false;
+            for (const s of interns) {
+                try { if (await bcrypt.compare(password, s.password || '')) { owner = true; break; } } catch (_) { /* not a hash */ }
+            }
+            if (!owner) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'This address belongs to an internship account. Use the same password as on the internship portal.'
+                });
+            }
+        }
+
         const user = await EcosystemUser.create({
             role: 'learner',
             fullName: name,

@@ -20,7 +20,9 @@
 
 const https = require('https');
 const http = require('http');
+const net = require('net');
 const { URL } = require('url');
+const { isPublicAddress, guardedLookup } = require('../../utils/publicAddress');
 
 const MAX_REDIRECTS = 5;
 
@@ -50,6 +52,17 @@ function request(url, options, redirectsLeft) {
     let parsed;
     try { parsed = new URL(url); } catch (e) { reject(new Error('bad url')); return; }
 
+    /* `untrusted`: an address a student, a board or a page chose. Every hop,
+       redirects included, must be a public web address, and the connection
+       goes to the address that was checked. */
+    if (opts.untrusted) {
+      const host = parsed.hostname.replace(/^\[|\]$/g, '');
+      if (!/^https?:$/.test(parsed.protocol) || (net.isIP(host) && !isPublicAddress(host))) {
+        reject(Object.assign(new Error('blocked address'), { code: 'EBLOCKED' }));
+        return;
+      }
+    }
+
     /* Every exit from this request goes through settle(), so the deadline
        timer below is always cleared — whichever way the request ends. */
     let hard = null;
@@ -62,6 +75,7 @@ function request(url, options, redirectsLeft) {
       path: parsed.pathname + parsed.search,
       method: opts.method || 'GET',
       headers: opts.headers || {},
+      lookup: opts.untrusted ? guardedLookup : undefined,
     }, (res) => {
       const status = res.statusCode;
 
@@ -139,7 +153,9 @@ function request(url, options, redirectsLeft) {
 async function httpFetch(url, options) {
   const opts = options || {};
 
-  if (typeof globalThis.fetch === 'function') {
+  /* The platform's fetch follows redirects where nothing can check them, so an
+     untrusted address always takes the path below. */
+  if (typeof globalThis.fetch === 'function' && !opts.untrusted) {
     const init = {
       method: opts.method || 'GET',
       headers: opts.headers,
