@@ -26,7 +26,7 @@ jobs:
     environment: production
     steps:
       - name: Run on the server
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262  # v1.0.3, pinned to the commit the tag points to
         env:
           OPS_ACTION: ${{ inputs.action }}
         with:
