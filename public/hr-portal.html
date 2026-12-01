@@ -2939,7 +2939,7 @@ function notifItemHTML(n,showDelete=false){
   return`<div class="notif-item" id="ni-${n._id}"><div class="notif-dot nd-${n.type||'info'}"></div><div class="notif-content"><div class="notif-title-row"><span class="notif-ntitle">${n.title}</span><span class="notif-target-tag">${tl[n.targetType]||n.targetType}</span></div><div class="notif-msg">${n.message}</div><div class="notif-time">${new Date(n.createdAt).toLocaleString('en-IN')}</div></div>${showDelete?`<button class="notif-delete" onclick="deleteNotif('${n._id}')">🗑</button>`:''}</div>`;
 }
 async function deleteNotif(id){const r=await fetch(`/hr/notifications/${id}`,{method:'DELETE',headers:{Authorization:hrToken}});const d=await r.json();if(d.success)document.getElementById('ni-'+id)?.remove();}
-function doLogout(){Swal.fire({title:'Sign out?',icon:'question',showCancelButton:true,confirmButtonText:'Yes, sign out',background:'#0c1220',color:'#f0eee8',confirmButtonColor:'#f5c542'}).then(r=>{if(r.isConfirmed){sessionStorage.removeItem('hrUser');window.location.href='/hr-login';}});}
+function doLogout(){Swal.fire({title:'Sign out?',icon:'question',showCancelButton:true,confirmButtonText:'Yes, sign out',background:'#0c1220',color:'#f0eee8',confirmButtonColor:'#f5c542'}).then(r=>{if(r.isConfirmed){sessionStorage.removeItem('hrUser');fetch('/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{}).then(()=>{window.location.href='/hr-login';});}});}
 
 let pendingDelId=null;
 async function openEditStudent(id){
@@ -5051,7 +5051,7 @@ loadOverview();
 <script src="/session-timeout.js"></script>
 <script>
 (function(){
-  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/hr-login" });
+  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/hr-login", endServerSession: true });
 })();
 </script>
 <script>

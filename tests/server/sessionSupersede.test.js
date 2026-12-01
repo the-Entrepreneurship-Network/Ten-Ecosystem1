@@ -101,7 +101,7 @@ describe('HR, coordinators and founders on the same browser as a student', () =>
     // The HR page sends "Bearer hr_…". Checked against the student, it refused
     // every HR request and the HR portal signed HR out the moment it opened.
     const c = sessionCredentials({ headers: { authorization: 'Bearer hr_hrdirector' }, session: SHARED });
-    expect(c).toEqual({ clientToken: FRESH, userId: 'stu1' });
+    expect(c).toEqual({ clientToken: FRESH, userId: 'stu1', ecoId: undefined });
     expect(sessionIsSuperseded(c.clientToken, [FRESH])).toBe(false);
   });
 
@@ -110,9 +110,17 @@ describe('HR, coordinators and founders on the same browser as a student', () =>
     expect(sessionIsSuperseded(c.clientToken, [FRESH])).toBe(true);
   });
 
-  it('uses a header token only with the x-user-id it belongs to', () => {
+  it('takes identity and token from the session only, never from headers', () => {
+    // A header pair (x-user-id + token) used to replace the session's, so a
+    // replaced session passed with one invented header. No page sends it.
     expect(sessionCredentials({ headers: { 'x-user-id': 'u9', 'x-session-token': STALE }, session: SHARED }))
-      .toEqual({ clientToken: STALE, userId: 'u9' });
+      .toEqual({ clientToken: FRESH, userId: 'stu1', ecoId: undefined });
+  });
+
+  it("checks a student's own EcosystemUser, not another role's", () => {
+    const eco = { ...SHARED, ecosystemUserId: 'eco1', ecosystemUserRole: 'student' };
+    expect(sessionCredentials({ headers: {}, session: eco }).ecoId).toBe('eco1');
+    expect(sessionCredentials({ headers: {}, session: { ...eco, ecosystemUserRole: 'founder' } }).ecoId).toBeUndefined();
   });
 
   it('a founder signing in does not overwrite the student\'s token', () => {

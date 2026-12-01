@@ -90,8 +90,8 @@ jest.mock('../../models/Student', () => ({
  * threw and the route answered 500. The gap was here, not in the route.
  */
 jest.mock('../../models/EcosystemUser', () => ({
-  updateMany: async (filter) => {
-    mockState.ecoUpdates.push(filter);
+  updateMany: async (filter, update) => {
+    mockState.ecoUpdates.push({ ...filter, $update: update });
     return { modifiedCount: 1 };
   }
 }), { virtual: false });
@@ -164,7 +164,12 @@ describe('the admin sets a working password', () => {
       .post('/api/admin/students/stud1/reset-credentials')
       .send({ newPassword: 'TempPass2026' });
 
-    expect(mockState.student.activeSessionToken).toBeNull();
+    // A fresh token no session holds, not null: the single-session check reads
+    // "no token on record" as "nothing replaced this session", so null left
+    // every old session signed in. The email sign-in's record gets it too.
+    const token = mockState.student.activeSessionToken;
+    expect(token).toMatch(/^revoked_[a-f0-9]{48}$/);
+    expect(mockState.ecoUpdates.some((u) => u.$update && u.$update.$set && u.$update.$set.activeSessionToken === token)).toBe(true);
     expect(mockState.student.passwordResetToken).toBeNull();
   });
 

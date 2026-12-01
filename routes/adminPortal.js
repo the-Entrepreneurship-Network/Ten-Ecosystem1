@@ -973,8 +973,15 @@ async function resetStudentCredentials(req, res) {
 
     // Any session opened with the old credentials ends here. If the reason for
     // the reset was somebody else in the account, leaving their session alive
-    // would defeat the whole exercise.
-    student.activeSessionToken = null;
+    // would defeat the whole exercise. A fresh token no session holds, not null:
+    // the single-session check reads "no token on record" as "nothing replaced
+    // this session", so null left every old session signed in.
+    const revoked = 'revoked_' + require('crypto').randomBytes(24).toString('hex');
+    student.activeSessionToken = revoked;
+    for (const email of new Set([oldState.email, student.email].filter(Boolean))) {
+      const rx = new RegExp('^\\s*' + String(email).replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i');
+      await require('../models/EcosystemUser').updateMany({ email: rx, role: 'student' }, { $set: { activeSessionToken: revoked } });
+    }
     // A pending reset link issued under the old email must not still work.
     student.passwordResetToken = null;
     student.passwordResetExpiry = null;

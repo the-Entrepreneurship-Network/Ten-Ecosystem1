@@ -1582,6 +1582,10 @@ function sessionEmployeeId(req) {
  * records _id and email, and the shared resolver uses all three.
  */
 async function requireStudentSession(req, res, next) {
+    // The /api guard (verifySingleSession) never sees the routes outside /api,
+    // so a replaced, reset or removed session is refused here as well.
+    const refused = await studentSessionRefusal(req);
+    if (refused) return res.status(401).json({ success: false, ...refused });
     if (sessionEmployeeId(req)) return next();
 
     try {
@@ -1978,6 +1982,46 @@ sessionOptions.store = new FallbackStore();
 // never by what the socket claims about itself.
 const sessionMiddleware = session(sessionOptions);
 app.use(sessionMiddleware);
+
+// A staff or partner session ends when its account is deleted, reset, replaced,
+// suspended or rejected — see middleware/sessionRevalidate.js.
+{
+    const PROFILE = { founder: "FounderProfile", mentor: "MentorProfile", investor: "InvestorProfile", contractor: "ContractorProfile" };
+    const own = (map, key) => !!key && Object.prototype.hasOwnProperty.call(map, key);
+    app.use(require("./middleware/sessionRevalidate").sessionRevalidate({
+        HR, Coordinator,
+        EcosystemUser: require("./models/EcosystemUser"),
+        profileModel: (role) => (PROFILE[role] ? require("./models/" + PROFILE[role]) : null),
+        isLegacyHR: (u) => own(HR_ACCOUNTS, u),
+        isLegacyCoordinator: (u) => own(COORDINATORS, u),
+        attachEcosystemUser: require("./middleware/roleGuard").attachEcosystemUser
+    }));
+}
+
+/**
+ * A new session id at sign-in, keeping what the session already held.
+ *
+ * The sign-in routes wrote the new identity onto whatever session id arrived
+ * with the request, so an id known before sign-in (a planted cookie) became an
+ * authenticated one. The admin and growth sign-ins already regenerate; these
+ * now do too.
+ */
+function rotateSession(req) {
+    return new Promise((resolve) => {
+        if (!req.session || typeof req.session.regenerate !== "function") return resolve();
+        const keep = { ...req.session };
+        const lifetime = req.session.cookie && req.session.cookie.originalMaxAge;
+        delete keep.cookie;
+        req.session.regenerate((err) => {
+            if (!err) {
+                Object.assign(req.session, keep);
+                if (lifetime) req.session.cookie.maxAge = lifetime;   // a signed-in student keeps their day
+            }
+            resolve();
+        });
+    });
+}
+const { passwordTag } = require("./middleware/sessionRevalidate");
 
 // Put the signed-in ecosystem user on req.user, for every request.
 //
@@ -4162,6 +4206,7 @@ try{
                 domain: ""
             };
 
+            await rotateSession(req);
             if (user.role === 'student') {
                 // Minimal identity only — see establishStudentSession. Assigning
                 // the whole Student document here put its base64 PDFs into the
@@ -4193,6 +4238,8 @@ try{
             // notification feed identify this account by email and name.
             req.session.ecosystemUserEmail = user.email;
             req.session.ecosystemUserName = user.fullName || '';
+            // Ends this session if the password changes (sessionRevalidate).
+            req.session.ecosystemPv = passwordTag(user.password);
             // The session's token guards the student signed in here
             // (verifySingleSession). A founder's token written over it, in a
             // browser where a student was signed in too, made every request
@@ -4274,6 +4321,7 @@ try{
                 responseStudent.activeSessionToken = sessionToken;
 
                 // The session holds identity, not a copy of the record.
+                await rotateSession(req);
                 establishStudentSession(req, responseStudent);
                 req.session.sessionToken = sessionToken;
 
@@ -4378,6 +4426,7 @@ try{
         responseStudent.domains = student.domains || [student.domain];
         responseStudent.activeSessionToken = sessionToken;
 
+        await rotateSession(req);
         establishStudentSession(req, responseStudent);
         req.session.sessionToken = sessionToken;
 
@@ -4437,43 +4486,46 @@ function sessionIsSuperseded(clientToken, knownTokens) {
 }
 
 /**
- * Which token to check, against which account.
- *
- * Both come from the same place: the session's own token for the session's
- * student, or a header token for the x-user-id sent beside it.
+ * Which token to check, against which account: the session's own, only.
  *
  * The token used to come from any Authorization header while the account came
  * from the session. One browser holds one session for every portal, so HR's
  * own header ("Bearer hr_…") was compared with the student signed in on
  * another tab: every HR request answered 401 SESSION_SUPERSEDED, and the HR
- * portal signed HR out the moment it opened.
+ * portal signed HR out the moment it opened. A header pair (x-user-id plus a
+ * token) was also accepted in place of the session's, which let a replaced
+ * session through with one invented header; no page sends it.
  *
- * @returns {{clientToken: (string|undefined), userId: (string|undefined)}}
+ * @returns {{clientToken: (string|undefined), userId: (string|undefined), ecoId: (string|undefined)}}
  */
 function sessionCredentials(req) {
-    const headerUserId = req.headers['x-user-id'];
-    if (headerUserId) {
-        return {
-            clientToken: req.headers['x-session-token'] || String(req.headers['authorization'] || '').replace('Bearer ', ''),
-            userId: headerUserId
-        };
-    }
     const s = req.session || {};
-    return { clientToken: s.sessionToken, userId: (s.student && s.student._id) || (s.user && s.user._id) };
+    return {
+        clientToken: s.sessionToken,
+        userId: (s.student && s.student._id) || (s.user && s.user._id),
+        // The student's own EcosystemUser, when they signed in by email.
+        ecoId: s.ecosystemUserRole === 'student' ? s.ecosystemUserId : undefined
+    };
 }
 
-async function verifySingleSession(req, res, next) {
-    try {
-        const { clientToken, userId } = sessionCredentials(req);
-
-        if (!clientToken || !userId) {
-            return next();
-        }
+/**
+ * Why this request's student session must end, or null when it may go on.
+ *
+ * A session ends when another sign-in replaced it, when an admin reset the
+ * account's credentials (that rotates the token), when the account is gone, or
+ * when HR suspended it. A database error ends nothing. Asked once per request:
+ * /api routes guarded by requireStudentSession reach it twice.
+ */
+function studentSessionRefusal(req) {
+    if (req._studentRefusal) return req._studentRefusal;
+    req._studentRefusal = (async () => {
+        const { clientToken, userId, ecoId } = sessionCredentials(req);
+        if (!clientToken || !userId) return null;
 
         const EcosystemUser = require('./models/EcosystemUser');
         const Student = require('./models/Student');
 
-        // Both records are consulted, and a match on EITHER one is enough.
+        // Both records are consulted, and a token match on EITHER one is enough.
         //
         // This used to check EcosystemUser first and fall back to Student only
         // when no EcosystemUser existed with that id. A student signing in by
@@ -4483,28 +4535,37 @@ async function verifySingleSession(req, res, next) {
         // whatever the Student row happened to hold. Every /api call answered
         // 401, and the portal reads a 401 as a sign-out, so the student was
         // returned to the login page on every attempt and could never get in.
-        //
-        // Login now writes the token to both records, and this accepts either,
-        // so the guard can only fire on a genuinely superseded session.
-        const [dbUser, dbStudent] = await Promise.all([
-            EcosystemUser.findById(userId).select('activeSessionToken').lean().catch(() => null),
-            Student.findById(userId).select('activeSessionToken').lean().catch(() => null)
-        ]);
-
-        const knownTokens = [dbUser && dbUser.activeSessionToken, dbStudent && dbStudent.activeSessionToken];
-
-        if (sessionIsSuperseded(clientToken, knownTokens)) {
-            return res.status(401).json({
-                success: false,
-                code: "SESSION_SUPERSEDED",
-                message: "Your account was logged in from another device or browser. Concurrent logins are restricted for security."
-            });
+        let dbUser, dbStudent;
+        try {
+            [dbUser, dbStudent] = await Promise.all([
+                EcosystemUser.findById(ecoId || userId).select('activeSessionToken isActive').lean(),
+                Student.findById(userId).select('activeSessionToken').lean()
+            ]);
+        } catch (err) {
+            return null;
         }
 
-        next();
-    } catch (err) {
-        next();
-    }
+        if (!dbUser && !dbStudent) {
+            return { code: "ACCOUNT_REMOVED", message: "This account no longer exists. Please contact support." };
+        }
+        if (dbUser && dbUser.isActive === false) {
+            return { code: "ACCOUNT_SUSPENDED", message: "Your account has been Suspended by HR. Please contact support." };
+        }
+        if (sessionIsSuperseded(clientToken, [dbUser && dbUser.activeSessionToken, dbStudent && dbStudent.activeSessionToken])) {
+            return {
+                code: "SESSION_SUPERSEDED",
+                message: "Your account was logged in from another device or browser. Concurrent logins are restricted for security."
+            };
+        }
+        return null;
+    })();
+    return req._studentRefusal;
+}
+
+async function verifySingleSession(req, res, next) {
+    const refused = await studentSessionRefusal(req);
+    if (refused) return res.status(401).json({ success: false, ...refused });
+    next();
 }
 
 app.use('/api', verifySingleSession);
@@ -5509,7 +5570,8 @@ try{
                 level:    dbHR.level || 1
             };
             loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
-            if (req.session) req.session.hr = hrIdentity;
+            await rotateSession(req);
+            if (req.session) req.session.hr = { ...hrIdentity, pv: passwordTag(dbHR.password) };
             return res.json({ success:true, hr: hrIdentity });
         }
         // Also allow legacy hardcoded entries that have an email assigned
@@ -5527,6 +5589,7 @@ try{
             }
             const hrIdentity = { username:u, email:v.email, name:v.name, role:"hr", level: v.level || 1 };
             loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
+            await rotateSession(req);
             if (req.session) req.session.hr = hrIdentity;
             return res.json({ success:true, hr: hrIdentity });
         }
@@ -5540,6 +5603,7 @@ try{
     }
     const hrIdentity = { username: identifier, email: hr.email || "", name:hr.name, role:"hr", level: hr.level || 1 };
     loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
+    await rotateSession(req);
     if (req.session) req.session.hr = hrIdentity;
     res.json({ success:true, hr: hrIdentity });
 }catch(error){
@@ -6183,6 +6247,7 @@ try{
 
     // Establish the server-side session. Every downstream handler derives the
     // acting student from here, never from a request header or body.
+    await rotateSession(req);
     establishStudentSession(req, student);
 
     // Mint the single-session token here too, and store it on the record AND
@@ -6633,6 +6698,7 @@ try{
         // every id they may already appear as in a conversation's room name.
         const coordIdentity = { username:identifier, email: legacy.email || "", name: legacy.name || identifier, domain:legacy.domain };
         loginEvents.record(req, { userType: "coordinator", userId: coordIdentity.username, label: coordIdentity.name, email: coordIdentity.email, domain: coordIdentity.domain, portal: "/coordinator-login" });
+        await rotateSession(req);
         if (req.session) req.session.coordinator = coordIdentity;
         return res.json({ success:true, coordinator: coordIdentity });
     }
@@ -6695,7 +6761,8 @@ try{
                 domain:   dbCoord.domain
             };
             loginEvents.record(req, { userType: "coordinator", userId: coordIdentity.username, label: coordIdentity.name, email: coordIdentity.email, domain: coordIdentity.domain, portal: "/coordinator-login" });
-            if (req.session) req.session.coordinator = coordIdentity;
+            await rotateSession(req);
+            if (req.session) req.session.coordinator = { ...coordIdentity, pv: passwordTag(dbCoord.password) };
             return res.json({ success:true, coordinator: coordIdentity });
         } else {
             return await recordFailedAttempt(res, dbCoord, Coordinator, "Invalid Username or Password");
