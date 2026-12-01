@@ -2907,7 +2907,14 @@ async function runAutoDocumentCheck() {
                 continue;
             }
 
-            await sendAutoDocumentsToStudent(student, 'all', "System Automation");
+            // The offer letter always; the completion and recommendation letters
+            // only when the certificate rules allow (services/certificateEligibility.js),
+            // as the student portal and HR apply them. All three used to go to
+            // every student whose dates had passed.
+            const policy = await require("./services/certificateEligibility").evaluate(student);
+            await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
+            if (policy.LOC.eligible) await sendAutoDocumentsToStudent(student, 'loc', "System Automation");
+            if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
             await markAutoDocumentsSent(student._id);
             count++;
             await new Promise(r => setTimeout(r, 2000));

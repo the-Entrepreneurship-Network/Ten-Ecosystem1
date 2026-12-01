@@ -654,10 +654,15 @@ async function autoGenerateCertificates(certReq) {
             streak:         student.currentStreak          || 0
         };
 
+        // The rules the student portal and HR apply (services/certificateEligibility.js).
+        // This used its own thresholds, and `starPerformance: true` issued a
+        // Star Performer certificate to every student whose request passed its
+        // deadlines, though STAR is only for a contribution HR has accepted.
+        const policy = await require("./certificateEligibility").evaluate(student);
         const eligibility = {
-            loc:             stats.attendance >= 75,
-            lor:             stats.attendance >= 75 && stats.performance >= 70,
-            starPerformance: true
+            loc:             policy.LOC.eligible,
+            lor:             policy.LOR.eligible,
+            starPerformance: policy.STAR.eligible
         };
 
         const starInfo = getStarGrade(stats);
@@ -682,7 +687,7 @@ async function autoGenerateCertificates(certReq) {
             earnedList.push("Letter of Completion (LOC) — for maintaining 75%+ attendance");
             sentDocuments.push({ documentType: "Letter of Completion", documentKey: "loc", documentNumber: locNumber });
         } else {
-            missedList.push(`Letter of Completion — requires 75% attendance (you have ${stats.attendance}%)`);
+            missedList.push(`Letter of Completion — ${policy.LOC.reason}`);
         }
 
         // Generate LOR
@@ -694,21 +699,25 @@ async function autoGenerateCertificates(certReq) {
             earnedList.push("Letter of Recommendation (LOR) — for 75%+ attendance and 70%+ performance");
             sentDocuments.push({ documentType: "Letter of Recommendation", documentKey: "lor", documentNumber: lorNumber });
         } else {
-            missedList.push(`Letter of Recommendation — requires 75% attendance and 70% performance`);
+            missedList.push(`Letter of Recommendation — ${policy.LOR.reason}`);
         }
 
-        // Generate Star Performance
-        const starNumber = generateDocumentNumber("star");
-        starInfo.documentNumber = starNumber;
-        const starPath = path.join(certificatesDir, `${student.employeeId || student._id}_star.pdf`.replace(/\//g, "-"));
-        await generateStarPDF(student, stats, starInfo, starPath);
-        attachments.push({ filename: "Star_Performance_Certificate.pdf", path: starPath });
-        earnedList.push(`Star Performance Certificate — ${starInfo.grade} ${starInfo.label}`);
-        sentDocuments.push({ documentType: "Star Performer Certificate", documentKey: "star", documentNumber: starNumber });
+        // Generate Star Performance — only for a contribution HR accepted
+        if (eligibility.starPerformance) {
+            const starNumber = generateDocumentNumber("star");
+            starInfo.documentNumber = starNumber;
+            const starPath = path.join(certificatesDir, `${student.employeeId || student._id}_star.pdf`.replace(/\//g, "-"));
+            await generateStarPDF(student, stats, starInfo, starPath);
+            attachments.push({ filename: "Star_Performance_Certificate.pdf", path: starPath });
+            earnedList.push(`Star Performance Certificate — ${starInfo.grade} ${starInfo.label}`);
+            sentDocuments.push({ documentType: "Star Performer Certificate", documentKey: "star", documentNumber: starNumber });
+        } else {
+            missedList.push(`Star Performance Certificate — ${policy.STAR.reason}`);
+        }
 
-        // Send consolidated email
-        let certMailStatus = "sent";
-        try {
+        // Send consolidated email — only when there is something to attach
+        let certMailStatus = attachments.length ? "sent" : "not_sent";
+        if (attachments.length) try {
             const transporter = createTransporter();
             const earnedHtml  = earnedList.map(e => `<li>✅ ${e}</li>`).join("");
             const missedHtml  = missedList.map(m => `<li>❌ ${m}</li>`).join("");
@@ -756,7 +765,9 @@ async function autoGenerateCertificates(certReq) {
         await Notification.notifyStudent(student, {
             email: false,   // the certificates were just emailed, attached
             title: "🏅 Your Internship Certificates Are Ready!",
-            message: `Congratulations ${student.name || "Intern"} on completing your ${student.domain || ""} internship! Earned: ${earnedList.join("; ")}.${missedList.length ? ` Not earned: ${missedList.join("; ")}.` : ""} The certificates have been emailed to you and are available in the Student Portal.`,
+            message: earnedList.length
+                ? `Congratulations ${student.name || "Intern"} on completing your ${student.domain || ""} internship! Earned: ${earnedList.join("; ")}.${missedList.length ? ` Not earned: ${missedList.join("; ")}.` : ""} The certificates have been emailed to you and are available in the Student Portal.`
+                : `Your ${student.domain || ""} internship has ended. Not earned yet: ${missedList.join("; ")}.`,
             type: "success"
         });
 
