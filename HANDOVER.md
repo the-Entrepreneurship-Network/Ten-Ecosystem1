@@ -1174,15 +1174,19 @@ hidden from Messages.
     it never signs as a person or says it is one. `NAME` ("TEN AI
     Coordinator") stays where staff read it: the approver on a certificate,
     the coordinators' summaries.
-    - Approved: every check passed, the AI read it (`by: "ai"`) and neither
-      said the work is something else nor asked for changes, and the link
-      opened or the repository is public and not empty. Feedback is the AI's.
+    - Approved: every check passed, the AI read it (`by: "ai"`), the work is a
+      public, non-empty GitHub repository whose files it saw, and it answered
+      exactly `match` "yes"/"partly" with `decision` "approve". Feedback is the
+      AI's. Any other wording ("disapprove", "No.") counts as no answer.
     - Asked for changes (`Rejected`, which the student can resubmit): a check
       failed, or the AI said the work is not the task or asked for changes.
       The status follows the AI's own decision, so an approval never carries
       "add this and submit it again". Feedback says what to fix.
     - Otherwise it waits for a person and is tried again next run: no
-      pre-check, the AI did not read it, or the link could not be checked.
+      pre-check, the AI did not read it, the link could not be checked, no
+      clear answer, or a link that only opens (a deployed site, Drive, Figma):
+      the AI saw the student's title and note, not the work, so a coordinator
+      decides it, with the AI's draft ready.
       Older than 60 days: pre-checked, never decided. The daily report counts
       each of these.
     - Not final. A student's hand-in or resubmission is decided right after
@@ -1203,11 +1207,19 @@ hidden from Messages.
       HR returned once, or who is not yet eligible, waits for a person; a
       coordinator can revoke the AI's approval from the Students tab.
     - Pacing: 10 seconds apart, 2.5 minutes after a GitHub repository without
-      `GITHUB_TOKEN`. At most 150 new pre-checks a day, because Gemini's free
-      quota is shared with the exam papers and the Interview Room; a decision on a fresh
-      check costs nothing. A student's own hand-in is checked whatever the
-      count. **`AI_COORDINATOR_REVIEW=off`** keeps the pre-checks and leaves
+      `GITHUB_TOKEN`. At most 150 AI pre-checks a day, and 10 of one
+      student's work, whoever asks (a hand-in, this run, a coordinator's
+      "check again"), because Gemini's free quota is shared with the exam
+      papers and the Interview Room; a decision on a fresh check costs nothing.
+      Past either, the rules check the work and it waits for a person. A place
+      is held from before the AI is asked until the check is logged
+      (`reserveAiCheck` in `services/submissionPrecheck.js`), so a burst of
+      hand-ins cannot all pass the count; checks the rules made are not
+      counted. **`AI_COORDINATOR_REVIEW=off`** keeps the pre-checks and leaves
       every decision to a person.
+    - A private repository the server's `GITHUB_TOKEN` can read is reported as
+      private and nothing more: its description, files and README never reach
+      the AI or the feedback.
 - **Which AI reviews (admin portal, "Coordinator AI"):** Gemini (free, the
   default) or Claude (paid), stored in `models/InterviewSetting.js` beside the
   Interview Room's (`_id: "coordinator"`), read and saved through `GET/POST
@@ -1217,10 +1229,12 @@ hidden from Messages.
   its cost per review (estimates in `REVIEW_COST_INR`: about 2,000 tokens in
   and 800 out; Haiku 5.5 about ₹0.10, Sonnet 5.5 about ₹1.20, Opus 5.5 about
   ₹2.50), and a **monthly limit on Claude reviews** (default 500, so at most
-  about ₹600 a month on Sonnet) is counted from `AiCoordinatorLog`
-  (`kind: "precheck"`, `engine: "claude"`). Past it, without the key, or when
-  Claude fails on a submission, Gemini reviews; a count that cannot be read
-  counts as the limit reached. Anthropic's console shows the real spend.
+  about ₹600 a month on Sonnet) is counted in the same document
+  (`claudeMonth`, `claudeUsed`): one is taken before each request, in one
+  conditional update, and kept whatever happens to it, so a burst or failed
+  requests cannot run past it. Past it, without the key, or when Claude fails
+  on a submission, Gemini reviews; a count that cannot be taken counts as the
+  limit reached. Anthropic's console shows the real spend.
   Check it against the ₹3,000 ceiling together with the Interview Room's
   Claude limit.
 - **Reminders** (10:05 IST):

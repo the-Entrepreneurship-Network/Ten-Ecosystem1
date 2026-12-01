@@ -27,7 +27,8 @@ const aiCoordinatorLogSchema = new mongoose.Schema({
     source:     { type: String, default: "" },
     reason:     { type: String, default: "" },
     // precheck: the AI that answered (gemini | claude; empty when none did).
-    // Claude's reviews are counted from it against the admin portal's monthly limit.
+    // Today's AI pre-checks are counted from it against the daily limits
+    // (services/submissionPrecheck.js); Claude's monthly limit has its own count.
     engine:     { type: String, default: "" },
     createdAt:  { type: Date, default: Date.now }
 });
