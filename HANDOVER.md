@@ -315,6 +315,7 @@ loads.
   `<meta name="description">` (50–160 characters), the link-preview tags and
   `<script src="/ref.js" defer>`; it is in the sitemap from the next deploy.
   The hackathon page is dated by its newest event, so Google rereads it.
+  The built sitemap is kept in memory for 10 minutes (`SITEMAP_TTL_MS`).
 - Every other page carries `<meta name="robots" content="noindex">`:
   dashboards, `my-*`, `hr-*`, `ten-admin*`, payment pages, every login page,
   Founder OS, the directories and the like. Signed out, they are a login

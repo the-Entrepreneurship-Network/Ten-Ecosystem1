@@ -2073,7 +2073,10 @@ app.get("/manifest-notifications.webmanifest", (req, res) => {
 });
 
 // Custom route to serve the logo with the correct JPEG Content-Type since the file has a .png extension but is actually a JPEG (JFIF format)
-app.get(/.*ten-logo\.png$/, (req, res) => {
+// Every GET is tested against this pattern. It began with ".*", which made
+// that test take time growing with the square of the path's length: a long
+// address held the one Node process for a fifth of a second.
+app.get(/ten-logo\.png$/, (req, res) => {
     res.setHeader("Content-Type", "image/jpeg");
     res.sendFile(path.join(__dirname, "public", "ten-logo.png"));
 });
@@ -2182,7 +2185,12 @@ app.use((req, res, next) => {
  * every page with a canonical address and no noindex. The hackathon page is
  * dated by its newest event, so a new hackathon gets it read again.
  */
+// Built at most once every 10 minutes: it reads every page in public/, and
+// answered anyone, as often as they asked, on the one Node process.
+const SITEMAP_TTL_MS = 10 * 60 * 1000;
+let sitemapBuilt = { at: 0, xml: '' };
 app.get('/sitemap.xml', async (req, res) => {
+    if (sitemapBuilt.xml && Date.now() - sitemapBuilt.at < SITEMAP_TTL_MS) return res.type('application/xml').send(sitemapBuilt.xml);
     const seo = require('./utils/seo');
     let newest = null;
     try {
@@ -2195,7 +2203,8 @@ app.get('/sitemap.xml', async (req, res) => {
     const pages = seo.publicPages().map((p) =>
         p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p)
         .concat(require('./routes/internships').pages());
-    res.type('application/xml').send(seo.sitemapXml(pages));
+    sitemapBuilt = { at: Date.now(), xml: seo.sitemapXml(pages) };
+    res.type('application/xml').send(sitemapBuilt.xml);
 });
 
 /*
@@ -11585,9 +11594,12 @@ const adminPortalRoutes = require('./routes/adminPortal');
 // URL Cleanup middleware for copy-pasted URLs with trailing quotes, brackets, or braces
 app.use((req, res, next) => {
     if (req.path && req.path.startsWith('/ten-admin')) {
-        let cleanPath = req.path;
-        // Strip trailing double-quotes, single-quotes, curly braces, square brackets, parentheses, backslashes, percent signs
-        cleanPath = cleanPath.replace(/["'\}\]\\\)\s%]+$/, '');
+        // Strip trailing double-quotes, single-quotes, curly braces, square brackets, parentheses,
+        // backslashes, whitespace and percent signs. A loop, not /[...]+$/: on a long run of them
+        // followed by anything else, that regex took time growing with the square of the length.
+        let end = req.path.length;
+        while (end > 0 && /["'}\])\\\s%]/.test(req.path[end - 1])) end--;
+        const cleanPath = req.path.slice(0, end);
         if (cleanPath !== req.path) {
             console.log(`[RouteCleanup] Redirecting from dirty path "${req.path}" to clean path "${cleanPath}"`);
             return res.redirect(cleanPath);
