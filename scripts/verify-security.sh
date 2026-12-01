@@ -8,16 +8,24 @@
 #   Usage:  BASE=http://localhost:5000 bash scripts/verify-security.sh
 #
 # Requires a seeded student — see scripts/seed-dev-student.js.
+#
+# The HR checks sign in to a real HR account, so its credentials are never
+# written here: set HR_EMAIL and HR_PASSWORD (and HR_LEVEL, the level that
+# account should report — 7 for hrdirector@ten.com). Without them those checks
+# are skipped, not failed.
 
 set -uo pipefail
 
 BASE="${BASE:-http://localhost:5000}"
 EMP="${EMP:-TEN/WEB/1001}"
 PASS="${PASS:-TestPass!2026}"
+HR_EMAIL="${HR_EMAIL:-}"
+HR_PASSWORD="${HR_PASSWORD:-}"
+HR_LEVEL="${HR_LEVEL:-}"
 JAR="$(mktemp)"
 trap 'rm -f "$JAR"' EXIT
 
-pass=0; fail=0
+pass=0; fail=0; skipped=0
 
 # check <description> <expected> <actual>
 check() {
@@ -28,6 +36,20 @@ check() {
     printf '  \033[31mFAIL\033[0m  %-58s expected %s, got %s\n' "$1" "$2" "$3"
     fail=$((fail + 1))
   fi
+}
+
+# skip <description> <what would run it>
+skip() {
+  printf '  \033[33mSKIP\033[0m  %-58s %s\n' "$1" "$2"
+  skipped=$((skipped + 1))
+}
+
+# A JSON string literal for $1, so a password with " or \ in it survives.
+json_string() {
+  local s=$1
+  s=${s//\\/\\\\}; s=${s//\"/\\\"}
+  s=${s//$'\n'/\\n}; s=${s//$'\r'/\\r}; s=${s//$'\t'/\\t}
+  printf '"%s"' "$s"
 }
 
 code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
@@ -106,13 +128,23 @@ check 'xterm fit addon is self-hosted' 200 "$(code "$BASE/vendor/xterm-addon-fit
 check 'unknown document verifies as not-found' 404 "$(code "$BASE/api/verify-document/TEN-OL-2026-ABCDEF")"
 check 'malformed document number does not 500' 404 "$(code "$BASE/api/verify-document/%3Cscript%3E")"
 
-HRJAR="$(mktemp)"
-HRLOGIN=$(curl -s -c "$HRJAR" -X POST "$BASE/hr-login" -H 'Content-Type: application/json' \
-  -d '{"email":"hrdirector@ten.com","password":"TEN@HRDir2026"}')
-check 'HR login with env credentials' 1 "$(echo "$HRLOGIN" | grep -c '"success":true' || true)"
-check 'HR level preserved (7)' 1 "$(echo "$HRLOGIN" | grep -c '"level":7' || true)"
-check 'HR can list students with a session' 200 "$(code -b "$HRJAR" "$BASE/hr/students")"
-rm -f "$HRJAR"
+if [ -n "$HR_EMAIL" ] && [ -n "$HR_PASSWORD" ]; then
+  HRJAR="$(mktemp)"
+  # The body goes in on stdin (printf is a builtin), so the password is not in
+  # any process's argument list.
+  HRLOGIN=$(printf '{"email":%s,"password":%s}' "$(json_string "$HR_EMAIL")" "$(json_string "$HR_PASSWORD")" |
+    curl -s -c "$HRJAR" -X POST "$BASE/hr-login" -H 'Content-Type: application/json' --data-binary @-)
+  check 'HR login with env credentials' 1 "$(echo "$HRLOGIN" | grep -c '"success":true' || true)"
+  if [ -n "$HR_LEVEL" ]; then
+    check "HR level preserved ($HR_LEVEL)" 1 "$(echo "$HRLOGIN" | grep -cF "\"level\":$HR_LEVEL" || true)"
+  else
+    skip 'HR level preserved' 'set HR_LEVEL to check it'
+  fi
+  check 'HR can list students with a session' 200 "$(code -b "$HRJAR" "$BASE/hr/students")"
+  rm -f "$HRJAR"
+else
+  skip 'HR login, level and session checks' 'set HR_EMAIL and HR_PASSWORD to run them'
+fi
 
 # ─────────────────────────────────────────────────────────────────────────────
 section 'Pull-request validation (Star Performer tech track)'
@@ -129,5 +161,5 @@ check 'rejects a non-PR repo URL'      0 "$(star 'https://github.com/growth-eng/
 check 'accepts a valid official PR'    1 "$(star 'https://github.com/growth-eng/Ten-Ecosystem1/pull/42')"
 
 # ─────────────────────────────────────────────────────────────────────────────
-printf '\n\033[1mTotal: %d passed, %d failed\033[0m\n' "$pass" "$fail"
+printf '\n\033[1mTotal: %d passed, %d failed, %d skipped\033[0m\n' "$pass" "$fail" "$skipped"
 [ "$fail" -eq 0 ]

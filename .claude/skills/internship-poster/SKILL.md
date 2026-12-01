@@ -412,11 +412,21 @@ var ICONS = {
 };
 
 function svg(name, color, size){
-  var p = ICONS[name] || ICONS.briefcase;
-  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+
+  var p = Object.prototype.hasOwnProperty.call(ICONS, name) ? ICONS[name] : ICONS.briefcase;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+esc(color)+
          '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
 }
-function esc(s){ return (s==null?'':String(s)); }
+/* Job files carry text copied from other people's postings, and everything
+   below is joined into one string for innerHTML. So every field is text:
+   esc() makes a "<" in it show as "<", in element content or in a quoted
+   attribute, instead of becoming markup. */
+function esc(s){
+  return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+/* headline.blurb, hero.caption and footer.left take <em> and <b> highlights.
+   Exactly those tags, bare, are let back through; everything else stays text. */
+function rich(s){ return esc(s).replace(/&lt;(\/?)(em|b)&gt;/gi, '<$1$2>'); }
 
 var b = DATA.brand || {};
 var r = document.documentElement.style;
@@ -439,12 +449,12 @@ out.push(
    '<div class="hero-media">', hero.image ? '<img src="'+esc(hero.image)+'">' : '', '</div>',
    '<div class="wedge"></div>',
    hero.accent_note ? '<div class="accent-note">'+esc(hero.accent_note).replace(/\n/g,'<br>')+'<span class="u"></span></div>' : '',
-   hero.caption ? '<div class="hero-cap">'+hero.caption+'</div>' : '',
+   hero.caption ? '<div class="hero-cap">'+rich(hero.caption)+'</div>' : '',
    '<div class="hero-left">',
      '<div class="brandrow">', logo, tag, '</div>',
      '<h1>', esc(h.lead || ((h.company_display||'')+' IS')), '<span class="hl">', esc(h.verb || 'HIRING!'), '</span></h1>',
      h.role ? '<div class="rolebadge">'+esc(h.role)+'</div>' : '',
-     h.blurb ? '<div class="blurb">'+h.blurb+'</div>' : '',
+     h.blurb ? '<div class="blurb">'+rich(h.blurb)+'</div>' : '',
    '</div>',
  '</div>'
 );
@@ -454,7 +464,7 @@ var facts = DATA.facts || [];
 out.push('<div class="card facts">');
 facts.forEach(function(f){
   out.push('<div class="fact"><div class="ic">'+svg(f.icon,P,30)+'</div>',
-           '<div class="lb">'+esc(f.label).toUpperCase()+'</div>',
+           '<div class="lb">'+esc(f.label==null?'':String(f.label).toUpperCase())+'</div>',
            '<div class="vl">'+esc(f.value).replace(/\n/g,'<br>')+'</div></div>');
 });
 out.push('</div>');
@@ -500,7 +510,7 @@ out.push('<div class="cta">',
 /* FOOTER */
 var f = DATA.footer || {};
 out.push('<div class="foot">',
-  '<div class="fl">'+svg('megaphone',A,40)+'<p>'+(f.left||'')+'</p></div>',
+  '<div class="fl">'+svg('megaphone',A,40)+'<p>'+rich(f.left)+'</p></div>',
   '<div class="fr">'+svg('avatar',A,44)+'<div>',
     '<div class="lb">'+esc(f.follow_label || 'FOLLOW')+'</div>',
     '<div class="nm">'+esc(f.follow_name || '')+'</div>',
@@ -650,6 +660,20 @@ def resolve_assets(data, base):
     return data
 
 
+def embed(template, data):
+    """The template with the job data in place of __POSTER_DATA__.
+
+    The data lands inside the template's inline <script>, and the HTML parser
+    ends that element at the first "</script" it meets, inside a string or not:
+    a job field containing one cut the script short and made the rest of the
+    field page markup. JSON may write "<" as \\u003c, which reads back as the
+    same character, so with <, > and & escaped no value can close the script.
+    """
+    payload = (json.dumps(data, ensure_ascii=False)
+               .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+    return template.replace("__POSTER_DATA__", payload)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Render a hiring poster to PNG.")
     ap.add_argument("job", help="path to the job JSON file")
@@ -673,8 +697,7 @@ def main():
     size = data.get("size") or {}
     width, height = int(size.get("w", args.width)), int(size.get("h", args.height))
 
-    html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__POSTER_DATA__", json.dumps(data, ensure_ascii=False))
+    html = embed(TEMPLATE.read_text(encoding="utf-8"), data)
     html = html.replace("width:1080px; height:1350px", f"width:{width}px; height:{height}px")
 
     out = Path(args.out).resolve()
