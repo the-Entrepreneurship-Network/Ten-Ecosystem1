@@ -1650,6 +1650,53 @@ function requireStaffSession(req, res, next) {
     return res.status(401).json({ success: false, message: "Staff sign-in required." });
 }
 
+/** HR and admins act on any domain; a coordinator only on their own. */
+function staffMayUseDomain(req, domain) {
+    const s = req.session || {};
+    if (s.hr || s.adminUser) return true;
+    if (!s.coordinator) return false;
+    const { domainKey } = require("./utils/attendanceDomain");
+    const mine = domainKey(s.coordinator.domain);
+    return !!mine && mine === domainKey(domain);
+}
+
+/** Guard for staff routes that name a domain; `pick` reads it from the request. */
+function requireStaffForDomain(pick) {
+    return (req, res, next) => {
+        const s = req.session || {};
+        if (!(s.coordinator || s.hr || s.adminUser)) {
+            return res.status(401).json({ success: false, message: "Staff sign-in required." });
+        }
+        if (staffMayUseDomain(req, pick(req))) return next();
+        return res.status(403).json({ success: false, message: "That is not your domain." });
+    };
+}
+const paramDomain = (req) => { try { return decodeURIComponent(req.params.domain || ""); } catch (_) { return ""; } };
+const bodyDomain = (req) => (req.body && typeof req.body.domain === "string" ? req.body.domain : "");
+
+/**
+ * Routes with a student's employee ID in the path: that student (either
+ * domain of a two-domain account) or staff. They used to answer anyone.
+ */
+function requireSelfOrStaff(req, res, next) {
+    const s = req.session || {};
+    if (s.hr || s.adminUser || s.coordinator) return next();
+    const mine = sessionEmployeeId(req);
+    if (!mine) return sessionExpired(res);
+    const asked = String((req.params && req.params.employeeId) || (req.query && req.query.employeeId) || "");
+    if (asked === mine) return next();
+    const refuse = () => res.status(403).json({ success: false, message: "That is not your record." });
+    Student.findOne({ employeeId: mine }).select("linkedDomains email").lean()
+        .then(async (me) => {
+            if (me && (me.linkedDomains || []).some((l) => l && l.employeeId === asked)) return next();
+            // The other domain's row, before linkedDomains was filled in, shares the email.
+            const email = me && String(me.email || "").trim().toLowerCase();
+            if (email && await Student.exists({ employeeId: asked, email })) return next();
+            return refuse();
+        })
+        .catch(refuse);
+}
+
 const app = express();
 
 /*
@@ -4969,7 +5016,7 @@ try{
 
 // ================= STUDENT SUBMISSIONS =================
 
-app.get("/student-submissions/:employeeId", async(req,res)=>{
+app.get("/student-submissions/:employeeId", requireSelfOrStaff, async(req,res)=>{
 try{
     const employeeId = decodeURIComponent(req.params.employeeId);
     const submissions = await Submission.find({ employeeId }).sort({ submittedAt:-1 });
@@ -4982,7 +5029,7 @@ try{
 
 // ================= COORDINATOR DOMAIN SUBMISSIONS =================
 
-app.get("/all-submissions/:domain", async(req,res)=>{
+app.get("/all-submissions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const submissions = await Submission.find({ domain }).sort({ submittedAt:-1 }).lean();
@@ -5141,63 +5188,6 @@ try{
 
 // ================= ATTENDANCE =================
 
-app.post("/give-attendance", async(req,res)=>{
-try{
-    const { employeeId } = req.body;
-    const submission = await Submission.findOne({ employeeId }).sort({ submittedAt:-1 });
-
-    if(!submission){ return res.json({ success:false, message:"Submit task first" }); }
-    if(submission.status === "Pending"){ return res.json({ success:false, message:"Coordinator has not responded yet" }); }
-    if(submission.status === "Rejected"){ return res.json({ success:false, message:"Your task was rejected. Please resubmit." }); }
-    if(submission.attendanceGiven){ return res.json({ success:false, message:"Attendance already submitted for today" }); }
-
-    submission.attendanceGiven = true;
-    submission.attendanceCount += 1;
-    submission.meetingsJoined += 1;
-
-    const dur = submission.internshipDuration;
-    const ma = submission.monthlyAttendance;
-
-    if(dur === "1 Month"){
-        ma.month1 = Math.min(ma.month1 + 1, 20);
-    }
-    else if(dur === "3 Months"){
-        if(ma.month1 < 20){ ma.month1 += 1; }
-        else if(ma.month2 < 20){ ma.month2 += 1; }
-        else if(ma.month3 < 20){ ma.month3 += 1; }
-    }
-    else if(dur === "6 Months"){
-        if(ma.month1 < 20){ ma.month1 += 1; }
-        else if(ma.month2 < 20){ ma.month2 += 1; }
-        else if(ma.month3 < 20){ ma.month3 += 1; }
-        else if(ma.month4 < 20){ ma.month4 += 1; }
-        else if(ma.month5 < 20){ ma.month5 += 1; }
-        else if(ma.month6 < 20){ ma.month6 += 1; }
-    }
-
-    submission.monthlyAttendance = ma;
-    await submission.save();
-    await Student.findOneAndUpdate({ employeeId }, { lastActiveDate: new Date() });
-
-    let totalDays = 20;
-    let requiredDays = 15;
-    if(dur === "3 Months"){ totalDays=60; requiredDays=45; }
-    if(dur === "6 Months"){ totalDays=120; requiredDays=90; }
-
-    const count = submission.attendanceCount;
-    let thresholdMsg = "";
-    if(count < requiredDays){
-        thresholdMsg = `${requiredDays - count} more days needed to reach 75% attendance.`;
-    } else {
-        thresholdMsg = "✅ You have met the 75% attendance requirement!";
-    }
-
-    res.json({ success:true, message:"Attendance Submitted", thresholdMsg, attendanceCount: count });
-}catch(error){
-    console.log(error);
-    res.json({ success:false, message:"Attendance Failed" });
-}
-});
 
 // ================= SSE SYSTEM (Notifications + Notice) =================
 
@@ -5270,7 +5260,7 @@ app.get("/coord-events/:domain", (req,res)=>{
 
 // ================= NOTICE SSE (legacy kept for compat) =================
 
-app.get("/notice-events/:domain", (req,res)=>{
+app.get("/notice-events/:domain", requireStaffForDomain(paramDomain), (req,res)=>{
     const domain = decodeURIComponent(req.params.domain);
     res.setHeader("Content-Type","text/event-stream");
     res.setHeader("Cache-Control","no-cache");
@@ -5285,7 +5275,7 @@ app.get("/notice-events/:domain", (req,res)=>{
 
 // ================= UPDATE NOTICE =================
 
-app.post("/update-notice", async(req,res)=>{
+app.post("/update-notice", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, morningMeeting, eveningMeeting, meetingLink, importantNotice } = req.body;
     const fs = require("fs");
@@ -5384,33 +5374,10 @@ try{
 
 // ================= NOTIFICATIONS - GET FOR STUDENT =================
 
-app.get("/notifications/student/:employeeId", async(req,res)=>{
-try{
-    const { employeeId } = req.params;
-    const student = await Student.findOne({ employeeId });
-    const domain = student ? student.domain : "";
-    
-    const notifs = await Notification.find({
-        $or: [
-            { targetType: "all" },
-            { targetType: "domain", targetDomain: domain },
-            { targetType: "student", targetEmployeeId: employeeId }
-        ]
-    }).sort({ createdAt:-1 }).limit(50);
-    
-    // Mark unread count
-    const unread = notifs.filter(n => !n.readBy.includes(employeeId)).length;
-    
-    res.json({ success:true, notifications:notifs, unread });
-}catch(error){
-    console.log(error);
-    res.json({ success:false, notifications:[], unread:0 });
-}
-});
 
 // ================= NOTIFICATIONS - GET FOR COORDINATOR =================
 
-app.get("/notifications/coordinator/:domain", async(req,res)=>{
+app.get("/notifications/coordinator/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     
@@ -5465,7 +5432,12 @@ try{
 
 app.post("/notifications/mark-read", async(req,res)=>{
 try{
-    const { notifId, readerId } = req.body;
+    // The reader is whoever is signed in, as in mark-all-read — never a body field.
+    const readerId = sessionEmployeeId(req)
+        || (req.session && req.session.coordinator && `coord:${req.session.coordinator.domain}`)
+        || "";
+    if(!readerId) return res.status(401).json({ success:false, message:"Please sign in." });
+    const { notifId } = req.body;
     await Notification.findByIdAndUpdate(notifId, {
         $addToSet: { readBy: readerId }
     });
@@ -5550,7 +5522,7 @@ try{
 
 // ================= HR - SEND NOTIFICATION =================
 
-app.post("/hr/send-notification", async(req,res)=>{
+app.post("/hr/send-notification", requireHROrAdminAPI, async(req,res)=>{
 try{
     const { title, message, type, targetType, targetDomain, targetEmployeeId, targetUsername } = req.body;
     
@@ -6467,153 +6439,10 @@ async function calculateAttendanceStats(employeeId) {
 }
 
 // ── MARK OWN ATTENDANCE (student clicks button) ──
-app.post("/mark-attendance", async (req, res) => {
-  try {
-    const { employeeId } = req.body;
-    if (!employeeId) return res.json({ success: false, message: "Employee ID required" });
-
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    // Shared IST day key — the cron job used a UTC key, so the two disagreed
-    // about which day it was after 18:30 UTC.
-    const today = istDateKey();
-
-    // Check if already marked today
-    const existing = await Attendance.findOne({
-      employeeId,
-      dateKey: today,
-      markedBy: "self"
-    });
-
-    if (existing) {
-      return res.json({
-        success: false,
-        message: "Attendance already marked for today",
-        alreadyMarked: true
-      });
-    }
-
-    // Save attendance
-    // `date: now` used to sit here and `now` was never declared in this
-    // handler, so every call threw a ReferenceError and answered
-    // {success:false, message:"Server error"} — this endpoint has never once
-    // recorded attendance.
-    await Attendance.create({
-      studentId: student._id,
-      employeeId,
-      domain: attendanceDomain.domainForWrite(student, req.body.domain),
-      date: new Date(),
-      dateKey: today,
-      status: "Present",
-      markedBy: "self"
-    });
-
-    await Student.findOneAndUpdate({ employeeId }, { lastActiveDate: new Date() });
-    await bumpStreakAndMilestones(student);
-    await checkCertificateEligibility(employeeId);
-    await recomputeBadgesFor(employeeId);
-
-    // Calculate and return updated stats
-    const stats = await calculateAttendanceStats(employeeId);
-    res.json({ success: true, stats });
-
-  } catch (err) {
-    if (err.code === 11000) {
-      return res.json({
-        success: false,
-        message: "Attendance already marked for today",
-        alreadyMarked: true
-      });
-    }
-    console.log(err);
-    res.json({ success: false, message: "Server error" });
-  }
-});
 
 // ── GET ATTENDANCE STATS ──
-app.get("/attendance-stats/:employeeId", async (req, res) => {
-  try {
-    const employeeId = decodeURIComponent(req.params.employeeId);
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    // This endpoint used to run two different calculators and merge their
-    // output, so `percentage` (elapsed calendar days, Sundays counted) could
-    // contradict `selfPct`/`coordPct` (full tenure, Sundays counted) inside a
-    // single response. There is one calculation now.
-    const stats = await calculateAttendanceStats(employeeId);
-    if (!stats) return res.json({ success: false, message: "Student not found" });
-
-    const payload = {
-      ...stats,
-      percentage: stats.combinedPct,
-      presentDays: stats.combinedCount,
-      absentDays: Math.max(0, stats.totalDays - stats.combinedCount),
-      requiredDays: stats.minDays,
-      selfPresentDays: stats.selfCount,
-      coordinatorPresentDays: stats.coordCount,
-      combinedPresentDays: stats.combinedCount
-    };
-
-    return res.json({
-      success: true,
-      stats: payload,
-      ...payload
-    });
-  } catch (err) {
-    console.log(err);
-    res.json({ success: false });
-  }
-});
 
 // ── COORDINATOR MARKS ATTENDANCE FOR STUDENT ──
-app.post("/coordinator-mark-attendance", async (req, res) => {
-  try {
-    const { employeeId, date } = req.body;
-    const markDate = date || new Date().toISOString().split("T")[0];
-    const d = new Date(markDate);
-    const dateKey = markDate;
-
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    const existing = await Attendance.findOne({
-      employeeId,
-      dateKey,
-      markedBy: "coordinator"
-    });
-
-    if (existing) {
-      return res.json({
-        success: false,
-        message: "Already marked for this date"
-      });
-    }
-
-    await Attendance.create({
-      studentId: student._id,
-      employeeId,
-      domain: student.domain,
-      date: d,
-      dateKey,
-      status: "Present",
-      markedBy: "coordinator"
-    });
-
-    const stats = await calculateAttendanceStats(employeeId);
-    res.json({ success: true, stats });
-
-  } catch (err) {
-    if (err.code === 11000) {
-      return res.json({
-        success: false,
-        message: "Already marked"
-      });
-    }
-    res.json({ success: false });
-  }
-});
 
 // ================= COORDINATOR LOGIN =================
 
@@ -6960,7 +6789,7 @@ try{
 
 // ================= COORDINATOR TASKS - SAVE =================
 
-app.post("/coordinator/tasks", async(req,res)=>{
+app.post("/coordinator/tasks", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, tasks, deadline } = req.body;
     // Empty string clears the deadline; a real ISO/parsable date sets it.
@@ -6989,9 +6818,13 @@ try{
 
 // ================= COORDINATOR TASKS - UPLOAD FILE =================
 
-app.post("/coordinator/tasks/upload-file", upload.single("taskFile"), async(req,res)=>{
+app.post("/coordinator/tasks/upload-file", requireStaffSession, upload.single("taskFile"), async(req,res)=>{
 try{
     const { domain } = req.body;
+    if(!staffMayUseDomain(req, domain)){
+        if(req.file) fs.unlink(req.file.path, () => {});
+        return res.status(403).json({ success:false, message:"That is not your domain." });
+    }
     if(!req.file){ return res.json({ success:false, message:"No file uploaded" }); }
     const fileUrl  = "/" + req.file.path;
     const fileName = req.file.originalname;
@@ -7006,7 +6839,7 @@ try{
 
 // ================= COORDINATOR TASKS - REMOVE FILE =================
 
-app.post("/coordinator/tasks/remove-file", async(req,res)=>{
+app.post("/coordinator/tasks/remove-file", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain } = req.body;
     await CoordinatorTask.findOneAndUpdate({ domain }, { fileUrl:"", fileName:"" });
@@ -7277,7 +7110,7 @@ try{
 });
 
 // ---- GET attendance history + stats for one student ----
-app.get("/attendance/student/:employeeId", async(req,res)=>{
+app.get("/attendance/student/:employeeId", requireSelfOrStaff, async(req,res)=>{
 try{
     const employeeId = decodeURIComponent(req.params.employeeId);
     const student = await Student.findOne({ employeeId });
@@ -7331,7 +7164,7 @@ try{
 
 // ---- COORDINATOR: student overview for their domain ----
 // Returns each student's tasks, attendance stats, performance & approval state.
-app.get("/coordinator/student-overview/:domain", async(req,res)=>{
+app.get("/coordinator/student-overview/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const studentsRaw = await Student.find({ domain }).select('firstName lastName name domain collegeName college employeeId tenure joiningDate certificateApprovedByCoordinator approvedByCoordinatorId coordinatorRemarks coordinatorApprovedAt certificateApprovedByHR hrRejected hrRejectionReason createdAt').sort({ createdAt:-1 });
@@ -7375,7 +7208,7 @@ try{
 });
 
 // ---- COORDINATOR: all attendance records for a domain (optionally one date) ----
-app.get("/coordinator/attendance/:domain", async(req,res)=>{
+app.get("/coordinator/attendance/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const query = { domain };
@@ -9173,22 +9006,17 @@ try{
 // Returns the linked Student doc for `targetDomain` for the current student
 // (verified by the `email` body param to make sure they own it). The frontend
 // updates sessionStorage and reloads — no new password required.
-app.post("/student/switch-domain", async(req,res)=>{
+app.post("/student/switch-domain", requireStudentSession, async(req,res)=>{
 try{
-    const { email, employeeId, targetDomain } = req.body || {};
+    const { targetDomain } = req.body || {};
     if (!targetDomain) return res.json({ success:false, message:"targetDomain is required" });
 
-    let currentStudent = null;
-    if (employeeId) {
-        currentStudent = await Student.findOne({ employeeId: String(employeeId).trim() });
-    }
-    
-    // If not found by employeeId, resolve by email
-    const emailLc = email ? String(email).trim().toLowerCase() : "";
-    if (!currentStudent && emailLc && emailLc !== "undefined") {
-        const escapedEmail = emailLc.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        currentStudent = await Student.findOne({ email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") } });
-    }
+    /* Who is switching is the signed-in student. It used to be whatever
+       employeeId or email the body named, which answered anyone with that
+       student's profile. A phone-number match is gone for the same reason:
+       a number is not proof of whose account it is. */
+    const currentStudent = await findSessionStudent(req);
+    if (!currentStudent) return sessionExpired(res);
 
     let target = null;
     const cleanTargetDomain = String(targetDomain).trim().toLowerCase();
@@ -9219,19 +9047,9 @@ try{
         });
     }
 
-    // 3. Fallback matching on body email and target domain
-    if (!target && emailLc && emailLc !== "undefined") {
-        const escapedEmail = emailLc.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        const escapedDomain = cleanTargetDomain.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        target = await Student.findOne({
-            email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") },
-            domain: { $regex: new RegExp("^\\s*" + escapedDomain + "\\s*$", "i") }
-        });
-    }
-
     // 4. Case-insensitive, space-stripping, and substring match fallbacks among accounts on matching email
     if (!target) {
-        const searchEmail = currentStudent?.email || (emailLc && emailLc !== "undefined" ? emailLc : "");
+        const searchEmail = currentStudent.email || "";
         if (searchEmail) {
             const escapedEmail = String(searchEmail).trim().toLowerCase().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             const allForEmail = await Student.find({ email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") } });
@@ -9251,17 +9069,6 @@ try{
                     )
                 );
             }
-        }
-    }
-
-    // 5. Try matching target by the SAME WhatsApp/Phone number (handles accounts registered under different emails)
-    if (!target && currentStudent && currentStudent.whatsapp) {
-        const studentWhatsapp = String(currentStudent.whatsapp).trim();
-        if (studentWhatsapp && studentWhatsapp.length > 4) {
-            const potentialTargets = await Student.find({ whatsapp: studentWhatsapp });
-            target = potentialTargets.find(s => 
-                s.domain && s.domain.toLowerCase().trim() === cleanTargetDomain
-            );
         }
     }
 
@@ -9295,21 +9102,6 @@ try{
     }
 
     if (!computedLinked || computedLinked.length === 0) {
-        // Try linking by whatsapp if list was empty
-        const targetWhatsapp = String(target.whatsapp || "").trim();
-        if (targetWhatsapp && targetWhatsapp.length > 4) {
-            const allForWhatsapp = await Student.find({ whatsapp: targetWhatsapp });
-            if (allForWhatsapp.length >= 2) {
-                computedLinked = allForWhatsapp.map(s => ({
-                    domain:     s.domain,
-                    studentId:  s._id,
-                    employeeId: s.employeeId
-                }));
-            }
-        }
-    }
-
-    if (!computedLinked || computedLinked.length === 0) {
         computedLinked = currentStudent?.linkedDomains || [];
     }
 
@@ -9329,7 +9121,7 @@ try{
 // ==================================================================
 // ============ Automated Task Unlock (Feature 3) ==================
 // ==================================================================
-app.get("/my-tasks/:employeeId", async (req, res) => {
+app.get("/my-tasks/:employeeId", requireSelfOrStaff, async (req, res) => {
   try {
     const employeeId = decodeURIComponent(req.params.employeeId);
     const student = await Student.findOne({ employeeId });
@@ -10133,7 +9925,7 @@ function getStudentDayNumber(student) {
 app.get("/student/coding-questions/:domain", requireStudentSession, async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
-        const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || req.query.employeeId || (req.session && req.session.student && req.session.student.employeeId);
+        const employeeId = (req.session && req.session.student && req.session.student.employeeId);
         const student = employeeId ? await Student.findOne({ employeeId }) : null;
         
         // Case-insensitive matching for domain
@@ -10202,7 +9994,7 @@ app.get("/student/coding-questions/question/:id", requireStudentSession, async(r
         res.json({ success:true, question:obj });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
-app.get("/student/coding-submissions/:employeeId", requireStudentSession, async(req,res)=>{
+app.get("/student/coding-submissions/:employeeId", requireStudentSession, requireSelfOrStaff, async(req,res)=>{
     try {
         const employeeId = decodeURIComponent(req.params.employeeId);
         const list = await CodingSubmission.find({ employeeId }).sort({ submittedAt:-1 });
@@ -11257,7 +11049,7 @@ app.get('/api/upi-qr', async (req, res) => {
 
 app.get('/api/tenure-payment/status', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
+    const employeeId = (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
     if (!employeeId) return res.status(401).json({ error: 'Not authenticated' });
 
     // Try finding by employeeId first, then by id/email
@@ -11352,7 +11144,7 @@ app.get('/api/tenure-payment/status', async (req, res) => {
 // Student submits transaction ID for tenure payment
 app.post('/api/tenure-payment/submit-utr', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
+    const employeeId = (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
     if (!employeeId) return res.status(401).json({ error: 'Not authenticated' });
 
     const { utr } = req.body;
@@ -12006,7 +11798,7 @@ app.post("/api/v2/coordinator/approve", requireCoordinatorReviewer, async (req, 
 // ===== MENTORSHIP BOOKINGS FLOW DIRECT API HANDLERS =====
 const CoinRedemption = require('./models/new/CoinRedemption');
 
-app.get("/api/v2/coordinator/mentorship-bookings", async (req, res) => {
+app.get("/api/v2/coordinator/mentorship-bookings", requireStaffSession, async (req, res) => {
     try {
         const bookings = await CoinRedemption.find({ itemType: 'mentorship' }).sort({ createdAt: -1 });
         return res.json({ success: true, bookings });
@@ -12015,7 +11807,7 @@ app.get("/api/v2/coordinator/mentorship-bookings", async (req, res) => {
     }
 });
 
-app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
+app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, res) => {
     try {
         const { bookingId, action } = req.body || {};
         if (!bookingId || !action) {
@@ -12122,7 +11914,7 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
     }
 });
 
-app.post("/api/v2/coordinator/assign-mentor", async (req, res) => {
+app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, res) => {
     try {
         const { bookingId, mentorEmail, mentorName, slotTime } = req.body || {};
         
@@ -12315,7 +12107,7 @@ app.get("/api/v2/mentor/profile", requireMentorOrStaff, async (req, res) => {
     }
 });
 
-app.get("/api/v2/student/my-bookings", async (req, res) => {
+app.get("/api/v2/student/my-bookings", requireSelfOrStaff, async (req, res) => {
     try {
         const { employeeId } = req.query || {};
         if (!employeeId) {
