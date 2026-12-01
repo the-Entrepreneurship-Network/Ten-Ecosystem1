@@ -3730,158 +3730,10 @@ function welcomeEmailHtml({ name, employeeId, domain, email, password, joinedOn,
 </td></tr></table></body></html>`;
 }
 
-app.post("/register", registerLimiter, async(req,res)=>{
-try{
-    const { firstName, lastName, domain, whatsapp, email, tenure, joiningDate } = req.body;
-    const collegeName = String(req.body.collegeName || req.body.college || "").trim();
-    if(!email || !domain){
-        return res.json({ success:false, message:"Email and domain are required" });
-    }
-    const emailLc = String(email).trim().toLowerCase();
-
-    // Find every existing Student doc with this email (across any domain).
-    const existingByEmail = await Student.find({ email: emailLc });
-
-    // Same domain twice → blocked.
-    const sameDomainHit = existingByEmail.find(s => (s.domain||"") === domain);
-    if(sameDomainHit){
-        return res.json({ success:false, alreadyInDomain:true,
-            message:"You are already registered in this domain",
-            employeeId: sameDomainHit.employeeId });
-    }
-
-    // 2 domains is the maximum.
-    if(existingByEmail.length >= 2){
-        return res.json({ success:false,
-            message:"This email is already registered in 2 domains (the maximum allowed)." });
-    }
-
-    const isFirstRegistration = existingByEmail.length === 0;
-
-    const employeeId = await generateEmployeeId(domain);
-    // Auto-generated password (we kept the original behavior — register form
-    // has no password field). For multi-domain registrations we re-use the
-    // existing student's password so the user has one password across both.
-    //
-    // `generatedPassword` is the cleartext, and it exists ONLY in this
-    // request's memory so it can be emailed to the student. What gets stored
-    // is the bcrypt hash. This path previously stored the cleartext directly
-    // in `password` (never hashed) and kept a second copy in `plainPassword`.
-    //
-    // For a multi-domain registration the second account re-uses the first
-    // account's existing hash, so one password works across both. That hash
-    // cannot be reversed, so no new welcome password is issued in that case.
-    let password;              // what we persist — always a bcrypt hash
-    let generatedPassword = null;  // cleartext, for the welcome email only
-    if (isFirstRegistration) {
-        generatedPassword = generateTempPassword();
-        password = await bcrypt.hash(generatedPassword, 12);
-    } else {
-        const existingStudentToken = existingByEmail[0];
-        if (existingStudentToken.password) {
-            password = existingStudentToken.password;
-        } else {
-            generatedPassword = generateTempPassword();
-            password = await bcrypt.hash(generatedPassword, 12);
-        }
-    }
-
-    const newStudent = new Student({
-        firstName, lastName,
-        name: (firstName||"") + " " + (lastName||""),
-        domain, whatsapp, email: emailLc,
-        collegeName,
-        college: collegeName,
-        tenure, joiningDate,
-        employeeId, password,
-        collegeName: collegeName || ""
-    });
-    await newStudent.save();
-
-    // Mark if this is a new (paying) student vs existing (free) student
-    const PAYMENT_CUTOFF = new Date('2026-07-09T00:00:00.000Z');
-    if (newStudent.createdAt < PAYMENT_CUTOFF) {
-      newStudent.isExistingStudent = true;
-      newStudent.shortCoursePaid = true; // existing students bypass payment
-      await newStudent.save();
-    }
-
-    // Maintain linkedDomains on every (now ≤ 2) student doc with this email.
-    const allForEmail = [...existingByEmail, newStudent];
-    const linked = allForEmail.map(s => ({
-        domain: s.domain, studentId: s._id, employeeId: s.employeeId
-    }));
-    await Promise.all(allForEmail.map(s => Student.findByIdAndUpdate(s._id, { linkedDomains: linked })));
-
-    // Email — only on the FIRST domain registration.
-    if(isFirstRegistration){
-        try{
-            const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
-            const joinedOn = new Date().toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" });
-            const html = welcomeEmailHtml({
-                // `password` here is the bcrypt hash. Sending that is what the
-                // welcome email did: the student received a 60-character
-                // "$2b$12$..." string as their password and could never sign
-                // in with it. The cleartext exists only in this request's
-                // memory, for this email.
-                name: newStudent.name.trim(), employeeId, domain, email: emailLc,
-                password: generatedPassword,
-                joinedOn, host
-            });
-            let mailStatus = "sent";
-            let mailError = "";
-            try {
-                await transporter.sendMail({
-                    // EMAIL_FROM, not a hardcoded gmail.com address. A relay
-                    // only sends From a domain verified in ITS account —
-                    // gmail.com is not ours, so this From was refused outright
-                    // while every other mail from the same process went out.
-                    // This is why a student who registered got no welcome mail.
-                    from: EMAIL_FROM,
-                    to: emailLc,
-                    subject:`🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                    html,
-                    text: `Hello ${firstName||""}, your Internship Registration is Successful.\n\nEmployee ID: ${employeeId}\nPassword: ${password}\nDomain: ${domain}\n\nLogin: ${host || ""}/login.html`
-                });
-                // Symmetric with the failure line below, and with the ✓ the
-                // certificate mailer already prints. Only logging failures
-                // means a healthy log and a silent log look identical, so the
-                // only way to answer "did the student get it?" was to send a
-                // test mail and check an inbox.
-                console.log(`[Email] ✓ Welcome mail sent to ${emailLc}`);
-            } catch (err) {
-                mailStatus = "failed";
-                mailError = err && err.message ? String(err.message) : "";
-                // The only record of a failed welcome mail used to be a
-                // MailHistory row nobody reads. A student who registers and
-                // gets nothing is a support ticket; say so in the log.
-                console.error(`[Email] ✗ Welcome mail to ${emailLc} failed: ${mailError}`);
-            } finally {
-                try {
-                    await MailHistory.create({
-                        recipientEmail: emailLc,
-                        recipientName: newStudent.name.trim(),
-                        studentId: newStudent._id,
-                        subject: `🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                        mailType: "welcome",
-                        sentAt: new Date(),
-                        status: mailStatus,
-                        errorMessage: mailError
-                    });
-                } catch (_) {}
-                await Notification.notifyStudent({ employeeId, domain }, {
-                    title: "🎉 Welcome to TEN!",
-                    message: `Hello ${newStudent.name.trim()}, your internship registration was successful. Your Employee ID is ${employeeId} (${domain}). A welcome email has been sent to ${emailLc}.`,
-                    type: "success"
-                });
-            }
-        }catch(mailError){ console.log("MAIL ERROR:", mailError && mailError.message); }
-    }
-
-    res.json({ success:true, employeeId, password, secondDomain: !isFirstRegistration });
-
-}catch(error){ console.log(error); res.status(500).json({ success:false, message:"Server Error" }); }
-});
+/* POST /register (the old sign-up) is gone. No page called it — sign-up is
+   /api/register-hub/register — a new registration crashed on an undefined
+   helper, and the second-domain branch let anyone attach a record to a
+   stranger's email and returned that account's password hash. */
 
 // ================= LOGIN IDENTITY RESOLUTION =================
 // How an employee ID or email is matched to an account. Extracted because
@@ -4587,8 +4439,10 @@ app.get("/api/ecosystem/users", requireHROrAdminAPI, async(req, res) => {
     const ContractorProfile   = require("./models/ContractorProfile");
     const StartupProfile      = require("./models/StartupProfile");
 
-    const users = await EcosystemUser.find().lean();
-    
+    // A reset or session token here is a working login for that account.
+    const users = await EcosystemUser.find()
+      .select('-password -passwordResetToken -passwordResetExpiry -activeSessionToken').lean();
+
     // Hydrate role profiles for all newcomers
     const hydratedUsers = await Promise.all(users.map(async (u) => {
       u.profile = null;
@@ -9123,7 +8977,8 @@ app.post("/auth/reset-password", async(req,res)=>{
         // has a second Student row that stayed on the old hash as well.
         if (role === "student" && user.email) {
             const { setStudentPassword } = require("./utils/passwordStore");
-            await setStudentPassword(user.email, newPassword);
+            // The link was mailed to this address, so every account on it is the caller's.
+            await setStudentPassword(user.email, newPassword, { anyAccountRole: true });
         } else {
             user.password = await bcrypt.hash(newPassword, 12);
             user.passwordResetToken = null;
@@ -12298,7 +12153,9 @@ app.get("/api/v2/mentor/profile", requireMentorOrStaff, async (req, res) => {
         const EcosystemUser = require("./models/EcosystemUser");
         const MentorProfile = require("./models/MentorProfile");
         
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
+        // Never the password hash, reset token or session token.
+        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' })
+            .select('role fullName email phone bio isVerified isActive createdAt').lean();
         if (!user) {
             return res.json({ success: false, message: "Mentor not found" });
         }

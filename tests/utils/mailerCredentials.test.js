@@ -137,10 +137,11 @@ describe('the From address is never hardcoded', () => {
         // same, which is why "did the student get it?" could only be answered
         // by sending a test mail and opening an inbox. The certificate mailer
         // already prints a ✓; this is the same line for the welcome path.
-        const src = read('server.js');
-        expect(src).toMatch(/\[Email\] ✓ Welcome mail sent to/);
-        const ok = src.indexOf('✓ Welcome mail sent to');
-        const fail = src.indexOf('✗ Welcome mail to');
+        // Sign-up (and its welcome mail) is the register-hub controller.
+        const src = read('controllers/registerHubController.js');
+        expect(src).toMatch(/\[Email\] \\u2713 Welcome mail sent to/);
+        const ok = src.indexOf('\\u2713 Welcome mail sent to');
+        const fail = src.indexOf('\\u2717 Welcome mail to ${email} failed');
         // The ✓ sits in the try, before the catch that owns the ✗.
         expect(ok).toBeGreaterThan(-1);
         expect(ok).toBeLessThan(fail);
@@ -148,9 +149,9 @@ describe('the From address is never hardcoded', () => {
 
     it('a failed welcome mail is logged, not just recorded', () => {
         // A MailHistory row with status "failed" is not something anyone reads.
-        const src = read('server.js');
-        const at = src.indexOf('Welcome mail to');
+        const src = read('controllers/registerHubController.js');
+        const at = src.indexOf('Welcome mail to ${email} failed');
         expect(at).toBeGreaterThan(-1);
-        expect(src.slice(at - 500, at)).toContain('mailStatus = "failed"');
+        expect(src.slice(at - 500, at)).toContain("status = 'failed'");
     });
 });

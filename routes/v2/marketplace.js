@@ -801,33 +801,6 @@ router.get('/mentor/assigned-sessions', async (req, res) => {
     }
 });
 
-// ─────────────────────────────────────────────────────────────
-// 8.1 GET /api/v2/marketplace/mentor/profile — Fetch Mentor Profile Details & Expertise Areas
-// ─────────────────────────────────────────────────────────────
-router.get('/mentor/profile', async (req, res) => {
-    try {
-        const { email } = req.query || {};
-        if (!email) {
-            return res.status(400).json({ success: false, message: "Email is required" });
-        }
-        const EcosystemUser = require('../../models/EcosystemUser');
-        const MentorProfile = require('../../models/MentorProfile');
-        
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
-        if (!user) {
-            return res.status(404).json({ success: false, message: "Mentor not found" });
-        }
-        const profile = await MentorProfile.findOne({ userId: user._id }).lean();
-        
-        return res.json({
-            success: true,
-            user,
-            profile: profile || { expertise: [] }
-        });
-    } catch (err) {
-        return res.status(500).json({ success: false, message: err.message });
-    }
-});
 
 // A debugging listing of every mentor account and profile, whole, used to
 // stand here with no sign-in check. Gone: nothing called it, and an account

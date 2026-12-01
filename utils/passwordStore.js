@@ -21,11 +21,18 @@
  *
  * One function, so a future fourth path cannot get this wrong either.
  *
+ * Only the STUDENT account row is written by default. The email on a Student
+ * row is not proof that the student owns that address, so writing every
+ * account row with that email let a student who set their email to a mentor's
+ * or founder's address overwrite that person's password. Only the reset link
+ * proves the caller reads the mailbox; it alone passes `anyAccountRole`.
+ *
  * @param {string} email    the address that identifies the person
  * @param {string} plain    the new password, in cleartext
+ * @param {{anyAccountRole?: boolean}} [opts]
  * @returns {Promise<{hash: string, students: number, ecosystemUsers: number}>}
  */
-async function setStudentPassword(email, plain) {
+async function setStudentPassword(email, plain, opts = {}) {
     const bcrypt = require('bcryptjs');
     const Student = require('../models/Student');
     const EcosystemUser = require('../models/EcosystemUser');
@@ -47,7 +54,7 @@ async function setStudentPassword(email, plain) {
             $set: { password: hash },
             $unset: { passwordResetToken: '', passwordResetExpiry: '' }
         }),
-        EcosystemUser.updateMany({ email: rx }, {
+        EcosystemUser.updateMany(opts.anyAccountRole ? { email: rx } : { email: rx, role: 'student' }, {
             $set: { password: hash },
             $unset: { passwordResetToken: '', passwordResetExpiry: '' }
         })
