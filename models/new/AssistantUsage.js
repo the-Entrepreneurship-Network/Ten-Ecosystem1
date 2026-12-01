@@ -43,6 +43,9 @@ const assistantUsageSchema = new mongoose.Schema({
    * thing a submission proves is that the student typed something.
    */
   pendingPayment: {
+    // New on every submission. An approval names the claim it reviewed by
+    // this id, so a claim changed after review cannot be approved by mistake.
+    claimId:     { type: String, default: null },
     tier:        { type: String, default: null },
     amount:      { type: Number, default: null },
     utr:         { type: String, default: null },
