@@ -493,7 +493,9 @@ module.exports = [
         examples: [
             'the community is full', 'whatsapp says the group is full', 'cannot join the domain group it is full',
             'the link says community is full', 'group is full unable to join', 'whatsapp group full ho gaya',
-            'domain group has reached its limit', 'the community has reached its member limit'
+            'domain group has reached its limit', 'the community has reached its member limit',
+            'the java whatsapp group is currently full', 'interns whatsapp group says it is full please add me',
+            'group is full please provide an alternative link', 'unable to join the group because it is full'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
