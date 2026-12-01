@@ -5,7 +5,7 @@ const express      = require("express");
 const router       = express.Router();
 const Student      = require("../../models/Student");
 const { isInternshipComplete } = require("../../utils/internshipStatus");
-const { typedEmployeeId, moveEmployeeIdRecords } = require("../../utils/employeeId");
+const { typedEmployeeId, moveEmployeeIdRecords, checkOwnEmployeeIdChange } = require("../../utils/employeeId");
 
 const {
   validate,
@@ -611,14 +611,21 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
                     return res.status(400).json({ success: false, message: typed.reason });
                 }
                 if (typed.id !== student.employeeId) {
-                    const existing = await Student.findOne({ employeeId: typed.id });
-                    if (existing) {
-                        return res.status(400).json({ success: false, message: "This Employee ID is already registered by another student." });
+                    // Refused only when somebody held it at that moment, so an ID
+                    // released by a change or a deletion came with the previous
+                    // holder's records and documents. One check for both doors
+                    // a student changes their own ID through; see
+                    // utils/employeeId.checkOwnEmployeeIdChange. A preview asks
+                    // it too, so the card never shows figures for someone else's ID.
+                    const verdict = await checkOwnEmployeeIdChange(student, typed.id);
+                    if (!verdict.ok) {
+                        return res.status(409).json({ success: false, message: verdict.reason });
                     }
                     updates.employeeId = typed.id;
                     updates.employeeIdOverride = typed.id;
                     // The one it replaces, so HR can put it back after a typo.
                     updates.employeeIdBeforeOverride = student.employeeId;
+                    updates.employeeIdChangedAt = new Date();
                 }
             }
 

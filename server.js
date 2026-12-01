@@ -3676,6 +3676,7 @@ const {
     isEmployeeIdAvailable,
     typedEmployeeId,
     moveEmployeeIdRecords,
+    checkOwnEmployeeIdChange,
     initEmployeeIdCounter
 } = require("./utils/employeeId");
 
@@ -6330,23 +6331,24 @@ app.post(["/save-employee-id-override", "/api/v2/student/save-employee-id-overri
       return res.json({ success: true, message: "That is already your Employee ID." });
     }
 
-    // Refuse an ID that belongs to someone else.
+    // The onboarding wizard's rules, from the one check both doors use
+    // (utils/employeeId.checkOwnEmployeeIdChange): one change of your own per
+    // opening of the wizard, and never an ID that is somebody's, whether held
+    // now, held before, or still carrying their records or documents.
     //
-    // Nothing checked this. A WhatsApp joiner could claim an ID already in use
-    // and the server would take it: under MongoDB the unique index turned it
-    // into an opaque save error, and under the JSON fallback — which enforces
-    // no indexes — two students simply ended up sharing one login identity.
-    const availability = await isEmployeeIdAvailable(newEmployeeId, student._id);
-    if (!availability.available) {
-      return res.status(409).json({
-        success: false,
-        available: false,
-        message: availability.reason || "This Employee ID is already taken. Please choose a different one."
-      });
+    // This door had neither. After the wizard refused a second change with
+    // 409, this route took it, and it refused only an ID held at that moment,
+    // so an ID released by a change or a deletion came with the previous
+    // holder's documents. The held check also matters under the JSON fallback,
+    // which enforces no unique index: two students ended up sharing one login.
+    const verdict = await checkOwnEmployeeIdChange(student, newEmployeeId);
+    if (!verdict.ok) {
+      return res.status(409).json({ success: false, message: verdict.reason });
     }
 
     student.employeeIdBeforeOverride = oldEmployeeId;
     student.employeeIdOverride = newEmployeeId;
+    student.employeeIdChangedAt = new Date();
     student.employeeId = newEmployeeId;
     await student.save();
     // Before the cascade, so a failure there cannot leave the session on an

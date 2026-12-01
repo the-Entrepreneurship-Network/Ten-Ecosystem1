@@ -163,6 +163,101 @@ async function moveEmployeeIdRecords(oldId, newId) {
         require('../models/' + name).updateMany({ employeeId: oldId }, { $set: { employeeId: newId } })));
 }
 
+const OWN_CHANGE_USED = 'You can only change your Employee ID yourself once, while answering the joining questions. Ask HR if it still needs correcting.';
+const HELD_BY_ANOTHER = 'This Employee ID is already registered by another student.';
+const OTHERS_RECORDS = 'This Employee ID already has another student\'s records on the portal, so it cannot be linked to your account here. If it is the ID on your offer letter, ask HR to check it.';
+
+/**
+ * Has this student already made their own change of Employee ID?
+ *
+ * The joiner wizard's rule: once, and once more each time HR reopens the
+ * wizard (services/onboardingReset.js clears joinerWizardCompletedAt and adds
+ * a row to onboardingResets). POST /save-employee-id-override is the same
+ * change through another door and counts against the same opening. It had no
+ * rule of its own, so after the wizard refused a second change with 409, that
+ * door took it, and a third.
+ */
+function ownEmployeeIdChangeUsed(student) {
+    if (student.joinerWizardCompletedAt) return true;
+    let reopenedAt = 0;
+    for (const reset of student.onboardingResets || []) {
+        const at = reset && reset.at ? new Date(reset.at).getTime() : 0;
+        if (at > reopenedAt) reopenedAt = at;
+    }
+    // A change made before employeeIdChangedAt was recorded counts against the
+    // first opening.
+    const changedAt = student.employeeIdChangedAt ? new Date(student.employeeIdChangedAt).getTime()
+        : student.employeeIdOverride ? 0 : -1;
+    return changedAt >= reopenedAt;
+}
+
+/**
+ * Is anything filed under this Employee ID somebody else's?
+ *
+ * The ID is the key a student's records are filed under. A change of ID moves
+ * only the collections in moveEmployeeIdRecords and never the PDFs in
+ * uploads/, and deleting a student moves nothing. So an ID that nobody holds
+ * can still carry a previous holder's attendance, submissions, certificates and
+ * generated documents, and whoever took it was shown them as their own. A row
+ * is this student's only when it carries their own _id.
+ */
+async function hasOthersRecords(employeeId, studentId) {
+    const model = (name) => require('../models/' + name);
+    const first = (name, filter) => model(name).findOne(filter).select('_id').lean();
+    const notTheirs = { employeeId, studentId: { $ne: studentId } };   // rows with no owner too
+
+    const [heldBefore, documentLog, ...rows] = await Promise.all([
+        // Somebody changed away from it, and what a change does not move
+        // (notifications, chat, PDFs) is still filed under it.
+        Student.find({ employeeIdBeforeOverride: employeeId }).select('_id').lean(),
+        // HR's manual letters are logged against the ID they print before the
+        // intern has an account, which is what a WhatsApp joiner's own offer
+        // letter leaves behind. Only a row tied to another account counts.
+        model('DocumentHistory').find({ employeeId }).select('studentId').lean(),
+        first('Attendance', notTheirs),
+        first('BadgeAward', notTheirs),
+        first('CertificateOverride', notTheirs),
+        first('new/CertificateApplication', notTheirs),
+        // No owner field: these were filed by whoever held the ID.
+        first('Submission', { employeeId }),
+        first('TaskAssignment', { employeeId })
+    ]);
+    if (heldBefore.some((s) => String(s._id) !== studentId)) return true;
+    if (documentLog.some((d) => d.studentId && String(d.studentId) !== studentId)) return true;
+    if (rows.some(Boolean)) return true;
+
+    // Generated documents are found by the Employee ID alone.
+    const certificateFile = require('../services/certificateFile');
+    return certificateFile.TYPES.some((type) => !!certificateFile.findFor({ employeeId }, type));
+}
+
+/**
+ * May this student make `newId` their own Employee ID?
+ *
+ * Both doors a student changes their own ID through ask this, and nothing
+ * else: the joiner wizard (POST /api/v2/student/complete-onboarding) and POST
+ * /save-employee-id-override. HR changes IDs its own way, not through here.
+ *
+ * A WhatsApp joiner correcting the portal's ID to the one on their offer
+ * letter keeps working. What is refused is an ID that is already somebody's:
+ * held now, held before, or still carrying their records or documents.
+ * "Nobody holds it right now" was the only check, and it is not the same thing.
+ *
+ * @param {object} student  the signed-in student's own record
+ * @param {string} newId    tidied by typedEmployeeId, and not their current ID
+ * @returns {Promise<{ok: true} | {ok: false, reason: string}>}
+ */
+async function checkOwnEmployeeIdChange(student, newId) {
+    if (ownEmployeeIdChangeUsed(student)) return { ok: false, reason: OWN_CHANGE_USED };
+
+    const self = String(student._id);
+    const holder = await Student.findOne({ employeeId: newId }).select('_id').lean();
+    if (holder && String(holder._id) !== self) return { ok: false, reason: HELD_BY_ANOTHER };
+
+    if (await hasOthersRecords(newId, self)) return { ok: false, reason: OTHERS_RECORDS };
+    return { ok: true };
+}
+
 module.exports = {
     COUNTER_NAME,
     FIRST_SEQUENCE,
@@ -171,6 +266,7 @@ module.exports = {
     isEmployeeIdAvailable,
     typedEmployeeId,
     moveEmployeeIdRecords,
+    checkOwnEmployeeIdChange,
     initEmployeeIdCounter,
     findHighestExistingSequence
 };
