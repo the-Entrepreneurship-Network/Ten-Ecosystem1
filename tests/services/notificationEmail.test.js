@@ -199,13 +199,11 @@ describe('one email shell for every send', () => {
 });
 
 describe('dashboard-generated notifications stay in-app', () => {
-    // These three are created WHILE the student is looking at the dashboard
-    // that requested them, and a refresh generates another. Emailing them is a
+    // These are created WHILE the student is looking at the dashboard that
+    // requested them, and a refresh generates another. Emailing them is a
     // mail loop — the same shape as the auto-document resend that got the
     // sending account suspended.
     const IN_APP_ONLY = [
-        'New Automated Task Assigned',
-        'New Automated Coding Challenge',
         'Daily Micro-Learning'
     ];
 
@@ -215,6 +213,14 @@ describe('dashboard-generated notifications stay in-app', () => {
         expect(at).toBeGreaterThan(-1);
         const call = src.slice(src.lastIndexOf('notifyStudent(', at), src.indexOf('});', at));
         expect(call).toMatch(/email: false/);
+    });
+
+    it('the task and coding-challenge generators a student could call send nothing at all now', () => {
+        // They wrote shared curriculum and are refused to students
+        // (tests/routes/taskJourneyIntegrity.test.js), so their notices are gone.
+        const src = read('routes/v2/studentPortal.js');
+        expect(src).not.toContain('New Automated Task Assigned');
+        expect(src).not.toContain('New Automated Coding Challenge');
     });
 });
 

@@ -74,6 +74,9 @@ const attendanceUtils = require("./utils/attendanceUtils");
 // Scopes attendance to one domain. A student may hold two, and the two are
 // separate internships — see utils/attendanceDomain.js.
 const attendanceDomain = require("./utils/attendanceDomain");
+// A coordinator acts on their own domain's work and students; HR and admins on
+// every domain. See utils/staffScope.js.
+const staffScope = require("./utils/staffScope");
 const tenureUtils = require("./utils/tenure");
 const { istNow, istDateKey } = require("./utils/dateKey");
 const tenurePaymentConfig = require("./config/tenurePayment");
@@ -1676,16 +1679,22 @@ const bodyDomain = (req) => (req.body && typeof req.body.domain === "string" ? r
 
 /**
  * Routes with a student's employee ID in the path: that student (either
- * domain of a two-domain account) or staff. They used to answer anyone.
+ * domain of a two-domain account) or staff — HR and admins for anyone, a
+ * coordinator for their own domain's students. They used to answer anyone.
  */
 function requireSelfOrStaff(req, res, next) {
     const s = req.session || {};
-    if (s.hr || s.adminUser || s.coordinator) return next();
+    if (s.hr || s.adminUser) return next();
     const mine = sessionEmployeeId(req);
-    if (!mine) return sessionExpired(res);
     const asked = String((req.params && req.params.employeeId) || (req.query && req.query.employeeId) || "");
-    if (asked === mine) return next();
     const refuse = () => res.status(403).json({ success: false, message: "That is not your record." });
+    if (s.coordinator && !(mine && asked === mine)) {
+        return Student.findOne({ employeeId: asked }).select("domain domains linkedDomains").lean()
+            .then((st) => (staffScope.mayActOnStudent(req, st) ? next() : refuse()))
+            .catch(refuse);
+    }
+    if (!mine) return sessionExpired(res);
+    if (asked === mine) return next();
     Student.findOne({ employeeId: mine }).select("linkedDomains email").lean()
         .then(async (me) => {
             if (me && (me.linkedDomains || []).some((l) => l && l.employeeId === asked)) return next();
@@ -4895,9 +4904,23 @@ try{
     if(asked && asked !== student.employeeId)
         return res.status(403).json({ success:false, message:"This page is signed in as someone else. Sign in again to submit your own task." });
     const employeeId = student.employeeId;
-    const { domain, githubLink, note, task, assignmentId } = req.body;
+    const { domain, githubLink, note, assignmentId } = req.body;
     const image = req.files["image"] ? "/" + req.files["image"][0].path : "";
     const pdf   = req.files["pdf"]   ? "/" + req.files["pdf"][0].path   : "";
+
+    // A hand-in that names an assignment is for the signed-in student's own
+    // assignment, and the task is that assignment's title. The assignment used
+    // to be loaded by id alone, so another student's id handed in on their
+    // row, and the title was whatever the form said.
+    let targetAssignment = null;
+    if (assignmentId) {
+      targetAssignment = /^[a-f0-9]{24}$/i.test(String(assignmentId))
+        ? await TaskAssignment.findOne({ _id: String(assignmentId), employeeId })
+        : null;
+      if (!targetAssignment)
+        return res.status(404).json({ success:false, message:"That task is not assigned to you." });
+    }
+    const task = targetAssignment ? targetAssignment.title : req.body.task;
 
     // 1. Double Submission Protection: Check if a Submission for this specific task and employee has already gone through.
     //    The one second submission that is meant to happen is after "ask for
@@ -4912,10 +4935,7 @@ try{
     }
 
     // 2. Double Submission Protection: Check if the TaskAssignment is already non-Pending
-    let targetAssignment = null;
-    if (assignmentId) {
-      targetAssignment = await TaskAssignment.findById(assignmentId);
-    } else {
+    if (!targetAssignment) {
       targetAssignment = await TaskAssignment.findOne({ employeeId, title: task });
     }
 
@@ -4970,8 +4990,8 @@ try{
 
     // Link and update the automated task assignment if it exists
     if (assignmentId) {
-      await TaskAssignment.findByIdAndUpdate(
-        assignmentId,
+      await TaskAssignment.findOneAndUpdate(
+        { _id: targetAssignment._id, employeeId },
         {
           status: "Submitted",
           submittedAt: new Date(),
@@ -5157,7 +5177,11 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
                                 const taskEngine = require('./services/v2/taskEngine');
                                 await taskEngine.approveTask(student, progress._id, null, feedback);
                             }
-                        } else if (status === "Rejected") {
+                        } else if (status === "Rejected" && (progress.status !== "approved" || existing.status === "Approved")) {
+                            // An approved task is sent back only when this
+                            // decision reverses this submission's own approval
+                            // (a person overruling the AI). A later hand-in under
+                            // the same title being rejected does not reopen it.
                             progress.status = "rejected";
                             progress.coordinatorFeedback = feedback || "";
                             await progress.save();
@@ -5176,9 +5200,21 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
     return { success:true, message:"Status Updated Successfully" };
 }
 
+/**
+ * May this staff session review the submission with this id? HR and admins any;
+ * a coordinator only their own domain's (utils/staffScope.js), so not one that
+ * cannot be found.
+ */
+async function staffMayReviewSubmission(req, id){
+    if(staffScope.actsForEveryDomain(req)) return true;
+    const sub = /^[a-f0-9]{24}$/i.test(String(id)) ? await Submission.findById(String(id)).select("employeeId domain").lean() : null;
+    return !!sub && staffScope.mayActOnStudentRecord(req, sub, await Student.findOne({ employeeId: sub.employeeId }).lean());
+}
+
 app.post("/update-status", requireStaffSession, async(req,res)=>{
 try{
     const { id, status, feedback, rating } = req.body;
+    if(!(await staffMayReviewSubmission(req, id))) return res.status(403).json({ success:false, message:"That submission is not in your domain." });
     res.json(await reviewSubmission({ id, status, feedback, rating }));
 }catch(error){
     console.log(error);
@@ -6681,7 +6717,7 @@ app.post("/api/hr/coordinator-applications/:id/decide", requireCoordinatorReview
     }
 });
 
-app.post("/save-test-questions", requireStaffSession, async(req,res)=>{
+app.post("/save-test-questions", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, questions } = req.body;
     await TestQuestion.deleteMany({ domain });
@@ -7038,6 +7074,9 @@ try{
 
     const student = await Student.findOne({ employeeId });
     if(!student) return res.json({ success:false, message:"Student not found" });
+    // A coordinator marks their own domain's students; HR and admins anyone's.
+    if(!staffScope.mayActOnStudent(req, student))
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
 
     const st = (status === "Absent") ? "Absent" : "Present";
     const d = new Date(date);
@@ -7045,8 +7084,9 @@ try{
     const dateKey = toDateKey(d);
 
     // The coordinator marks one domain's class, so the record is scoped the
-    // same way a student's self-mark is.
-    const markDomain = attendanceDomain.domainForWrite(student, req.body.domain);
+    // same way a student's self-mark is: a coordinator's mark is for their own
+    // domain, whichever the request named.
+    const markDomain = attendanceDomain.domainForWrite(student, staffScope.domainForStaff(req, req.body.domain));
 
     // Idempotent: if already marked for that day, update it instead of erroring
     let att = await Attendance.findOne({ employeeId, dateKey, markedBy:"coordinator", domain: markDomain });
@@ -7101,6 +7141,9 @@ try{
     if(!att) return res.json({ success:false, message:"Record not found" });
     if(att.markedBy !== "coordinator")
         return res.json({ success:false, message:"Only coordinator-marked attendance can be edited" });
+    // A coordinator edits their own domain's records only; HR and admins any.
+    if(!staffScope.mayActOnStudentRecord(req, att, await Student.findOne({ employeeId: att.employeeId }).lean()))
+        return res.status(403).json({ success:false, message:"That record is in another domain." });
 
     if(status) att.status = (status === "Absent") ? "Absent" : "Present";
     if(coordinatorId) att.coordinatorId = coordinatorId;
@@ -7295,10 +7338,16 @@ async function approveForCertificate(student, { approver = "coordinator", remark
  * them: combined attendance of 75% or more, and at least five approved tasks.
  * The certificateEligible milestone and the AI Coordinator's approvals use the
  * same rule.
+ *
+ * Five tasks, not five rows: /submit-task refuses a second hand-in only under
+ * the exact same title, so one task approved again under a title that differs
+ * only in case or spacing counts once. (A row with no title counts as its own.)
  */
 async function certificateCriteria(student){
     const stats = await computeAttendanceStats(student.employeeId, student.joiningDate);
-    const approvedTasks = await Submission.countDocuments({ employeeId: student.employeeId, status:"Approved" });
+    const approved = await Submission.find({ employeeId: student.employeeId, status:"Approved" }).select("task").lean();
+    const titles = approved.map(s => String(s.task || "").trim().toLowerCase().replace(/\s+/g, " "));
+    const approvedTasks = new Set(titles.filter(Boolean)).size + titles.filter(t => !t).length;
     const attendance = stats.combinedPct || 0;
     return { attendance, approvedTasks, ok: attendance >= 75 && approvedTasks >= 5 };
 }
@@ -8517,12 +8566,15 @@ async function bumpStreakAndMilestones(student){
 
         try {
             const coinService = require('./services/v2/coinService');
-            await coinService.awardCoins(student._id, "ATTENDANCE_DAILY");
+            // Once a day, however many domains a student marks: each award is
+            // keyed by the day it is for, and coinService pays a key only once.
+            const day = toDateKey(today);
+            await coinService.awardCoins(student._id, "ATTENDANCE_DAILY", undefined, { refKey: "attendance-daily:" + day });
             if (student.currentStreak === 7 || (student.currentStreak > 0 && student.currentStreak % 7 === 0)) {
-                await coinService.awardCoins(student._id, "ATTENDANCE_7D_STREAK");
+                await coinService.awardCoins(student._id, "ATTENDANCE_7D_STREAK", undefined, { refKey: "attendance-7d:" + day });
             }
             if (student.currentStreak === 30 || (student.currentStreak > 0 && student.currentStreak % 30 === 0)) {
-                await coinService.awardCoins(student._id, "ATTENDANCE_30D_STREAK");
+                await coinService.awardCoins(student._id, "ATTENDANCE_30D_STREAK", undefined, { refKey: "attendance-30d:" + day });
             }
         } catch (coinErr) {
             console.log("Failed to award attendance coins:", coinErr.message);
@@ -9235,7 +9287,7 @@ app.get("/my-tasks/:employeeId", requireSelfOrStaff, async (req, res) => {
 // ==================================================================
 // ============= COORDINATOR: bulk attendance (Feature 2) ===========
 // ==================================================================
-app.post("/attendance/coordinator/bulk", requireStaffSession, async(req,res)=>{
+app.post("/attendance/coordinator/bulk", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, employeeIds, date, status, coordinatorId, source } = req.body || {};
     if(!domain || !Array.isArray(employeeIds) || employeeIds.length === 0 || !date)
@@ -9331,8 +9383,12 @@ try{
         return res.json({ success:false, message:"status must be Approved or Rejected" });
 
     const subs = await Submission.find({ _id: { $in: ids } });
-    let updated = 0, skipped = 0;
+    // A coordinator decides their own domain's submissions; HR and admins any.
+    const owners = new Map((await Student.find({ employeeId: { $in: subs.map(s => s.employeeId) } }).lean())
+        .map(s => [s.employeeId, s]));
+    let updated = 0, skipped = 0, outOfDomain = 0;
     for(const sub of subs){
+        if(!staffScope.mayActOnStudentRecord(req, sub, owners.get(sub.employeeId))){ outOfDomain++; continue; }
         if(sub.reviewedOnce){ skipped++; continue; }      // honor single-review lock
         const performance = status === "Approved" ? "A+" : "B";
         await Submission.findByIdAndUpdate(sub._id, {
@@ -9378,7 +9434,9 @@ try{
                                 const taskEngine = require('./services/v2/taskEngine');
                                 await taskEngine.approveTask(student, progress._id, null, feedback);
                             }
-                        } else if (status === "Rejected") {
+                        } else if (status === "Rejected" && (progress.status !== "approved" || sub.status === "Approved")) {
+                            // As in reviewSubmission: rejecting a later hand-in
+                            // does not reopen a task that is already approved.
                             progress.status = "rejected";
                             progress.coordinatorFeedback = feedback || "";
                             await progress.save();
@@ -9394,7 +9452,7 @@ try{
         await recomputeBadgesFor(sub.employeeId);
         updated++;
     }
-    res.json({ success:true, updated, skipped });
+    res.json({ success:true, updated, skipped, outOfDomain });
 }catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
 
@@ -9847,6 +9905,9 @@ app.post("/student/proctoring/violation", requireStudentSession, async (req, res
 // What a coordinator sees: the violations logged against one student.
 app.get("/coordinator/proctoring/:employeeId", requireStaffSession, async (req, res) => {
     try {
+        // A coordinator sees their own domain's students; HR and admins anyone's.
+        if (!staffScope.mayActOnStudent(req, await Student.findOne({ employeeId: req.params.employeeId }).lean()))
+            return res.status(403).json({ success: false, message: "That student is not in your domain.", events: [] });
         const events = await ProctoringEvent.find({ employeeId: req.params.employeeId })
             .sort({ at: -1 }).limit(200).lean();
         res.json({ success: true, events });
@@ -9856,14 +9917,14 @@ app.get("/coordinator/proctoring/:employeeId", requireStaffSession, async (req, 
 });
 
 // ----- Coordinator CRUD -----
-app.get("/coordinator/coding-questions/:domain", requireStaffSession, async(req,res)=>{
+app.get("/coordinator/coding-questions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
         const list = await CodingQuestion.find({ domain }).sort({ createdAt:-1 });
         res.json({ success:true, questions:list });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
-app.post("/coordinator/coding-questions", requireStaffSession, async(req,res)=>{
+app.post("/coordinator/coding-questions", requireStaffForDomain(bodyDomain), async(req,res)=>{
     try {
         const b = req.body || {};
         if(!b.domain || !b.title || !b.description){
@@ -9894,6 +9955,10 @@ app.post("/coordinator/coding-questions", requireStaffSession, async(req,res)=>{
 });
 app.delete("/coordinator/coding-questions/:id", requireStaffSession, async(req,res)=>{
     try {
+        // Only a question in the coordinator's own domain; HR and admins any.
+        const q = await CodingQuestion.findById(req.params.id).select("domain").lean();
+        if(q && !staffMayUseDomain(req, q.domain))
+            return res.status(403).json({ success:false, message:"That is not your domain." });
         await CodingQuestion.findByIdAndDelete(req.params.id);
         res.json({ success:true });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
@@ -10320,7 +10385,7 @@ app.post("/code/submit", requireCodeRunner, requireStudentSession, codeRunLimite
 // nothing calls) are gone with it.
 
 // Coordinator's read-only view of student coding submissions in their domain
-app.get("/coordinator/coding-submissions/:domain", requireStaffSession, async(req,res)=>{
+app.get("/coordinator/coding-submissions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
         const list = await CodingSubmission.find({ domain }).sort({ submittedAt:-1 }).limit(200);
