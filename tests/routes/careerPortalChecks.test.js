@@ -17,7 +17,8 @@ describe('untrusted addresses', () => {
   beforeAll((done) => {
     server = http.createServer((req, res) => res.end('internal')).listen(0, '127.0.0.1', () => { port = server.address().port; done(); });
   });
-  afterAll((done) => server.close(done));
+  // Braces: on Node 20+ close() returns the server, and a hook given `done` must return nothing.
+  afterAll((done) => { server.close(done); });
 
   test('a normal fetch can reach the local test server (the guard is what stops it)', async () => {
     const r = await httpFetch(`http://127.0.0.1:${port}/`, {});
