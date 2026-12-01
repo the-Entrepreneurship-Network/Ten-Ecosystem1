@@ -931,9 +931,11 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   the "Did this answer your question?" links, so "No" still leads to the
   WhatsApp group (§7.1, Complaints).
 - **A copy for the team** (`SUPPORT_COPY_TO`, off by default). Set it to an
-  address such as growth@ and every student email the help desk handles also
-  goes there as "[complaints@] subject", with the original attached and
-  Reply-To set to the student. Automatic mail is not copied. It exists because
+  address such as growth@ and each email the help desk handles from a sender
+  Gmail verified (below) also goes there as "[complaints@] subject", with the
+  original attached and Reply-To set to the student. Automatic mail, mail
+  from an unverified sender and mail from a sender past the day's limit are
+  not copied. The bug agent trusts only copies from complaints@ itself. It exists because
   complaints@ cannot use Gmail's own forwarding without a two-step code only
   one person holds; the bug-fixing agent reads the copies in growth@.
 - **Waking the bug agent** (`BUG_AGENT_FIRE_URL`, `BUG_AGENT_TOKEN`). The run
@@ -957,7 +959,7 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
     When none fits, a report of a website problem goes to Gemini (free), which
     replies only when it can settle it (it asks for details, or explains). Any
     other email that is not a touchy topic or from a busy sender goes to Claude
-    with nothing sent: the ticket's action is `agent` ("Sent to Claude" on the
+    with nothing sent (at most 40 a day, `AGENT_PER_DAY`; past that, Gemini or people): the ticket's action is `agent` ("Sent to Claude" on the
     Help Desk page), the thread is labelled **Help desk/Bug agent**, and the
     portal wakes Claude, which replies itself. If Claude is not set up, is
     marked not responding, or the copy to growth@ fails, the email goes to
@@ -972,7 +974,10 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   - **Off**: neither.
 - **When Claude stops responding.** Claude checks in by emailing complaints@
   "[bug-agent] checking in" at the start of every pass; the help desk files it
-  under **Help desk/Bug agent** and never answers or copies it. Claude counts
+  under **Help desk/Bug agent** and never answers or copies it. It counts only
+  when Gmail verified that it came from `SUPPORT_COPY_TO` (anyone can type that
+  address into From); if Gmail cannot verify the domain (no SPF or DKIM),
+  Claude shows as not responding. Claude counts
   as not responding when waking it fails, when it is woken and does not check
   in within 30 minutes, or when it has not checked in for 13 hours (its
   schedule runs 9:41 to 21:41 IST). Then the Help Desk page shows a red banner
@@ -987,16 +992,22 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
     email no answer fits gets "a member of our team will reply" and
     **Help desk/Needs reply**. Switch the mailbox's vacation responder off
     before using `send`.
-- **Account details** (`{{employeeId}}` and the other placeholders in
-  `facts.js`) are sent only to a registered student **whose address Gmail
-  verified** (DMARC pass in Gmail's own `Authentication-Results`). A forged
-  From gets the generic answer.
+- **A verified sender** is one whose From domain passed Gmail's own DMARC
+  check (the topmost `Authentication-Results`, read clause by clause:
+  `dmarc=pass`, or `dmarc=bestguesspass` for a domain with no DMARC record).
+  Anyone can type someone else's address into From, so only a verified
+  sender gets account details (`{{employeeId}}` and the other placeholders in
+  `facts.js`, for a registered student), an email sent by itself, a reply
+  Gemini wrote, Claude, or a copy in growth@. An unverified sender's email
+  reaches no AI: a saved answer that fits waits as a draft even in `send`
+  mode, and anything else is labelled **Help desk/Needs reply**.
 - **Always left to a person:**
   - refunds, fraud, legal threats, harassment, self-harm and similar
     (`SENSITIVE` in `matcher.js`);
   - a conversation the team already replied in or is handling;
   - automatic mail (auto-replies, bounces, mailing lists);
-  - a fourth email from the same sender in a day.
+  - a fourth email from the same sender in a day (counting emails answered,
+    drafted, held or handed to Claude).
 - **Learning:**
   - The team replies to a student in Gmail and adds the label **Help
     desk/Teach** to that conversation.
