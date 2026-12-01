@@ -1507,6 +1507,21 @@ async function verifyCredentialPassword(account, submitted) {
 const HR_ACCOUNTS  = loadCredentialMap('HR_CREDENTIALS', HR_ROSTER);
 const COORDINATORS = loadCredentialMap('COORDINATOR_CREDENTIALS', COORDINATOR_ROSTER);
 
+/**
+ * A database coordinator's username is also who they are in chat, where names
+ * are compared without case. So it must not be one someone else already
+ * answers to there: a roster coordinator's or HR's username, "admin", someone
+ * else's email, or an Employee ID. A coordinator signed in as "python_admin"
+ * was a participant in the roster coordinator's private conversations.
+ */
+function staffNameTaken(username, ownEmail) {
+    const n = String(username || "").trim().toLowerCase();
+    if (!n) return true;
+    if (n.includes("@")) return n !== String(ownEmail || "").trim().toLowerCase();
+    if (n.includes("/") || n === "admin") return true;
+    return Object.keys(HR_ACCOUNTS).concat(Object.keys(COORDINATORS)).some((k) => k.toLowerCase() === n);
+}
+
 // ─── Session identity ────────────────────────────────────────────────────────
 //
 // Handlers used to resolve the acting user like this:
@@ -3940,7 +3955,24 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const LOCKOUT_WINDOW_MS   = 30 * 60 * 1000;
 
 async function recordFailedAttempt(res, user, userModel, defaultErrorMsg) {
-    const attempts = loginIdentity.nextFailedAttemptCount(user, LOCKOUT_WINDOW_MS);
+    // Counted in the database, one atomic step per failure. A count read with
+    // the account and written back let wrong passwords sent together all write
+    // the same low number, so the lockout never came. An old run is cleared
+    // first; a count the database cannot take falls back to the account's own.
+    // ponytail: guesses already in flight together are each checked, then counted and locked;
+    // taking the attempt before the password check would bound even that.
+    const now = new Date();
+    let attempts;
+    try {
+        await userModel.updateOne({ _id: user._id, lastFailedLoginAt: { $lt: new Date(now.getTime() - LOCKOUT_WINDOW_MS) } },
+            { $set: { failedLoginAttempts: 0 } });
+        const counted = await userModel.findOneAndUpdate({ _id: user._id },
+            { $inc: { failedLoginAttempts: 1 }, $set: { lastFailedLoginAt: now } }, { new: true });
+        attempts = Number(counted && counted.failedLoginAttempts) || 0;
+    } catch (err) {
+        console.error("[login] failed-attempt count:", err.message);
+    }
+    if (!attempts) attempts = loginIdentity.nextFailedAttemptCount(user, LOCKOUT_WINDOW_MS);
     loginEvents.record(res.req, {
         userType: loginEvents.typeFromModel(userModel, user),
         userId: user.employeeId || user.username || user.email || String(user._id || ""),
@@ -3949,19 +3981,14 @@ async function recordFailedAttempt(res, user, userModel, defaultErrorMsg) {
         success: false,
         reason: attempts >= 5 ? "locked out" : "wrong password",
     });
-    const updateData = { failedLoginAttempts: attempts, lastFailedLoginAt: new Date() };
-
     if (attempts >= LOCKOUT_MAX_ATTEMPTS) {
-        updateData.isLockedOut = true;
-        updateData.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-        await userModel.findByIdAndUpdate(user._id, updateData);
+        await userModel.findByIdAndUpdate(user._id, { isLockedOut: true, lockoutUntil: new Date(Date.now() + LOCKOUT_DURATION_MS) });
         return res.json({
             success: false,
             message: "Your account is temporarily locked. Try again in 15 minutes."
         });
     }
 
-    await userModel.findByIdAndUpdate(user._id, updateData);
     // The remaining-attempt count is deliberately not returned: it confirms to
     // an unauthenticated caller that the account exists.
     return res.json({ success: false, message: defaultErrorMsg });
@@ -6648,6 +6675,9 @@ try{
 
         const ok = await bcrypt.compare(password, dbCoord.password);
         if(ok){
+            if (staffNameTaken(dbCoord.username || dbCoord.email, dbCoord.email)) {
+                return res.status(403).json({ success: false, message: "This account's username belongs to another staff account. Please contact HR." });
+            }
             // The password is right. Whether they may come in is a separate
             // question, and it used to answer itself:
             //
@@ -11925,7 +11955,13 @@ app.post("/api/v2/coordinator/register", async (req, res) => {
             return res.json({ success: false, message: "Missing required fields." });
         }
 
-        const existing = await Coordinator.findOne({ $or: [{ username }, { email: email.toLowerCase() }] });
+        if (!/^[A-Za-z0-9._-]{3,40}$/.test(username.trim()) || staffNameTaken(username)) {
+            return res.json({ success: false, message: "Please choose another username: 3 to 40 letters, digits, dots, dashes or underscores, not one already in use." });
+        }
+        // Without case, as chat compares names: "Web_Admin" and "web_admin" are one person there.
+        const sameName = loginIdentity.exactInsensitiveRegex(username);
+        const existing = await Coordinator.findOne({ $or: [{ username: sameName }, { email: email.toLowerCase() }] })
+            || await HR.findOne({ username: sameName });
         if (existing) {
             return res.json({ success: false, message: "Username or Email already registered." });
         }
