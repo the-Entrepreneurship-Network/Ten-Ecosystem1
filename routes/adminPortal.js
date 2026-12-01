@@ -1630,6 +1630,22 @@ router.post('/certificate-overrides/:id/revoke', requireAdminAPI, async (req, re
        */
       const gone = certFile.remove({ employeeId: row.employeeId, _id: row.studentId }, row.certificateType);
       console.log(`[revoke] removed ${gone} ${row.certificateType} file(s) for ${row.employeeId}`);
+
+      /* The public verifier reads DocumentHistory and My Documents reads
+         StudentDocument; both still said "issued" after a revoke. */
+      await DocumentHistory.updateMany(
+        { employeeId: row.employeeId, documentKey: String(row.certificateType).toLowerCase(), revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      ).catch((e) => console.error('[revoke] document history update failed:', e.message));
+      const docFields = {
+        LOC:   { locUrl: null, locSentAt: null, locDocumentNumber: null },
+        LOR:   { lorUrl: null, lorSentAt: null, lorDocumentNumber: null },
+        OFFER: { offerLetterUrl: null, offerLetterSentAt: null, offerLetterDocumentNumber: null }
+      }[row.certificateType];
+      if (docFields) {
+        await require('../models/new/StudentDocument').updateOne({ studentId: row.studentId }, { $set: docFields })
+          .catch((e) => console.error('[revoke] student document update failed:', e.message));
+      }
     }
 
     row.revokedAt = new Date();

@@ -1154,7 +1154,7 @@ async function describeShortfall(student, certType) {
 //
 // The one warning. HR calls this before issuing; if `metRequirements` is false
 // the portal shows the popup listing `failedChecks` and asks for a reason.
-router.get("/hr-issue/precheck", requireStaff, async (req, res) => {
+router.get("/hr-issue/precheck", requireHR, async (req, res) => {
     try {
         const { employeeId, certType } = req.query || {};
         const type = String(certType || "").toUpperCase();
@@ -1219,7 +1219,9 @@ router.get("/hr-issue/precheck", requireStaff, async (req, res) => {
 // Generates the certificate outright. No eligibility call gates this — that is
 // the point of it. `acknowledged` is required only when the student falls
 // short, so the warning cannot be skipped by a script that never asked for it.
-router.post("/hr-issue", requireStaff, async (req, res) => {
+// HR or admin only: this skips the application, attendance and approval checks,
+// and a coordinator could use it for any student in any domain.
+router.post("/hr-issue", requireHR, async (req, res) => {
     try {
         const { employeeId, certType, acknowledged, reason, startDate, endDate, studentName } = req.body || {};
         const type = String(certType || "").toUpperCase();
@@ -1464,7 +1466,7 @@ router.post('/star-submit', requireStudent, async (req, res) => {
 });
 
 // GET /api/v2/certificates/star-pending — HR retrieves pending star performance submissions
-router.get('/star-pending', requireStaff, async (req, res) => {
+router.get('/star-pending', requireHR, async (req, res) => {
   try {
     const students = await Student.find({
       starStatus: 'pending_review'
@@ -1477,7 +1479,7 @@ router.get('/star-pending', requireStaff, async (req, res) => {
 });
 
 // POST /api/v2/certificates/star-review — HR approves or rejects a star performer submission
-router.post('/star-review', requireStaff, async (req, res) => {
+router.post('/star-review', requireHR, async (req, res) => {
   try {
     const { studentId, approved, feedback } = req.body;
     const update = {};
