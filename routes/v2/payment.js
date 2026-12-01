@@ -141,7 +141,8 @@ router.post('/payment/init', validate(paymentInitSchema), async (req, res) => {
 // POST /api/v2/payment/create-order
 router.post('/create-order', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const apiKey = getApiKey();
@@ -347,7 +348,8 @@ router.post('/webhook',
 // GET /api/v2/payment/status/:orderId
 router.get('/status/:orderId', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const payment = await Payment.findOne({ orderId: req.params.orderId });
@@ -815,7 +817,8 @@ router.post('/utr-confirm', async (req, res) => {
 // GET /api/v2/payment/my-payments
 router.get('/my-payments', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const payments = await Payment.find({ employeeId }).sort({ createdAt: -1 });
