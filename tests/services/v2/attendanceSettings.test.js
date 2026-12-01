@@ -58,11 +58,25 @@ describe('services/v2/attendanceSettings', () => {
     expect(Model.updateOne).not.toHaveBeenCalled();
   });
 
-  it('accepts a direct CSV link and an empty sheet link', async () => {
-    await settings.save({ sheetUrl: 'https://example.com/att.csv?x=1' });
-    expect(settings.fromDb('sheetUrl')).toBe('https://example.com/att.csv?x=1');
+  // The server fetches this address and shows staff the reply, so from the
+  // HR portal only a Google Sheets link is taken (a direct CSV link stays an
+  // owner setting: ATTENDANCE_SHEET_CSV_URL in .env).
+  it('takes a Google Sheets link and an empty one, and refuses other addresses', async () => {
+    await settings.save({ sheetUrl: 'https://docs.google.com/spreadsheets/d/abc123/edit' });
+    expect(settings.fromDb('sheetUrl')).toBe('https://docs.google.com/spreadsheets/d/abc123/edit');
+    for (const bad of ['https://example.com/att.csv?x=1', 'http://169.254.169.254/latest/meta-data/x/export?format=csv',
+                       'http://docs.google.com/spreadsheets/d/abc/edit']) {
+      expect(settings.validate({ sheetUrl: bad }).errors.length).toBe(1);
+    }
     await settings.save({ sheetUrl: '' });
     expect(settings.fromDb('sheetUrl')).toBe('');
+  });
+
+  it('takes only a public https n8n address', () => {
+    expect(settings.validate({ n8nWebhookUrl: 'https://n8n.example.org/webhook/att' }).errors).toEqual([]);
+    for (const bad of ['http://n8n.example.org/x', 'https://localhost/x', 'https://10.0.0.5/x', 'https://169.254.169.254/x']) {
+      expect(settings.validate({ n8nWebhookUrl: bad }).errors.length).toBe(1);
+    }
   });
 
   it('lets the environment win over the document, field by field', async () => {

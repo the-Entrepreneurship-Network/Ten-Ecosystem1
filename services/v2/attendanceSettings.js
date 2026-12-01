@@ -90,15 +90,30 @@ async function load() {
     return current();
 }
 
+/** https, and not a name or address inside a private network. */
+function publicHttpsUrl(v) {
+    let u;
+    try { u = new URL(v); } catch (_) { return false; }
+    if (u.protocol !== "https:") return false;
+    const h = u.hostname.toLowerCase();
+    if (!h || h === "localhost" || /\.(localhost|local|internal)$/.test(h) || h.startsWith("[")) return false;
+    return !/^(0\.|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+}
+
 function validate(patch) {
     const out = {};
     const errors = [];
     const has = (k) => patch[k] !== undefined;
 
     if (has("sheetUrl")) {
+        // A Google Sheets link only. The server fetches this address and shows
+        // staff what came back, so any other address let a staff account make
+        // the server read inside the network it runs in.
         const v = String(patch.sheetUrl || "").trim();
-        const ok = !v || /\/spreadsheets\/d\/[A-Za-z0-9_-]+/.test(v) || /^https?:\/\/\S+\.csv(\?\S*)?$/i.test(v) || /export\?format=csv/.test(v);
-        if (ok) out.sheetUrl = v; else errors.push("sheetUrl must be a Google Sheets link (/spreadsheets/d/...) or a CSV URL");
+        let host = "";
+        try { const u = new URL(v); host = u.protocol === "https:" ? u.hostname.toLowerCase() : ""; } catch (_) {}
+        const ok = !v || (host === "docs.google.com" && /\/spreadsheets\/d\/[A-Za-z0-9_-]+/.test(v));
+        if (ok) out.sheetUrl = v; else errors.push("sheetUrl must be a Google Sheets link (https://docs.google.com/spreadsheets/d/...)");
     }
     if (has("reportTo")) {
         const parts = String(patch.reportTo || "").split(/[,;\n]+/).map((p) => p.replace(/\D/g, "")).filter(Boolean);
@@ -123,7 +138,7 @@ function validate(patch) {
         if (has(f)) out[f] = String(patch[f] || "").trim();
     }
     if (out.phoneNumberId && !/^\d{5,20}$/.test(out.phoneNumberId)) errors.push("phoneNumberId must be digits");
-    if (out.n8nWebhookUrl && !/^https?:\/\//i.test(out.n8nWebhookUrl)) errors.push("n8nWebhookUrl must be an http(s) URL");
+    if (out.n8nWebhookUrl && !publicHttpsUrl(out.n8nWebhookUrl)) errors.push("n8nWebhookUrl must be a public https URL");
     return { values: out, errors };
 }
 

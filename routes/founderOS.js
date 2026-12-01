@@ -271,6 +271,8 @@ router.get('/applications', founderOnly, h(async (req, res) => {
   if (req.query.stage) q.stage = String(req.query.stage);
 
   const applications = await JobApplication.find(q).sort({ updatedAt: -1 }).limit(500).lean();
+  // Rows a founder sourced themselves never carry the intern's address (older ones stored it).
+  for (const a of applications) if (a.sourcedByFounder) a.email = '';
   res.json({ success: true, applications, stages: APPLICATION_STAGES });
 }));
 
@@ -371,7 +373,8 @@ router.post('/talent/:employeeId/source', founderOnly, h(async (req, res) => {
   const job = await JobPost.findOne({ _id: jobId, founderId });
   if (!job) return res.status(404).json({ success: false, error: 'Job not found.' });
 
-  const student = await Student.findOne({ employeeId: req.params.employeeId }, TALENT_FIELDS + ' email').lean();
+  // TALENT_FIELDS only: an intern's contact details stay on TEN.
+  const student = await Student.findOne({ employeeId: req.params.employeeId }, TALENT_FIELDS).lean();
   if (!student) return res.status(404).json({ success: false, error: 'No student with that Employee ID.' });
 
   const existing = await JobApplication.findOne({ jobId: job._id, studentId: student._id });
@@ -383,7 +386,7 @@ router.post('/talent/:employeeId/source', founderOnly, h(async (req, res) => {
     studentId: student._id,
     employeeId: student.employeeId,
     name: student.name || student.fullName || '',
-    email: student.email || '',
+    email: '',
     domain: student.domain || '',
     stage: 'shortlisted',
     sourcedByFounder: true,
