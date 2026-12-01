@@ -4,8 +4,9 @@
  * Three ways private data left the server:
  *   1. /uploads checked the raw path, so /uploads/%64ocuments/... got past the
  *      private-folder check and express.static then served the document.
- *   2. Forgot-password wrote the working reset link into the app log, and in
- *      production built it from the request's Host header.
+ *   2. Forgot-password wrote the working reset link into the app log, in
+ *      production built it from the request's Host header, and mailed it to
+ *      the address as typed rather than the one saved on the account.
  *   3. A failed deploy printed the app log into the public job log, and the
  *      uploads backup put deleted documents back on every deploy.
  */
@@ -49,6 +50,16 @@ describe('password reset links', () => {
 
     it('use the configured address in production, not the Host header', () => {
         expect(around).toMatch(/process\.env\.NODE_ENV === "production"\s*\?\s*require\("\.\/utils\/mailer"\)\.PORTAL_URL/);
+    });
+
+    // The lookup ignores case, so a look-alike spelling matches the account;
+    // the mail must still go to the account's own address.
+    it('go to the address saved on the account, not the text typed in', () => {
+        const from = server.indexOf('app.post("/auth/forgot-password"');
+        const handler = server.slice(from, server.indexOf('app.post(', from + 10));
+        expect(handler).toMatch(/const to = String\(user\.email \|\| ""\)\.trim\(\)\.toLowerCase\(\);/);
+        expect(handler).toMatch(/^\s+to,$/m);
+        expect(handler).not.toMatch(/to: cleanEmail|recipientEmail: cleanEmail/);
     });
 });
 

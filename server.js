@@ -9026,6 +9026,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         const user = await _findUserByRoleEmail(targetRole, cleanEmail);
         if (!user) return uniformResponse();
 
+        // The mail goes to the address saved on the account, never to the text
+        // typed in: the lookup ignores case, so a look-alike spelling can match
+        // an account and still be a different mailbox.
+        const to = String(user.email || "").trim().toLowerCase();
+        if (!to) return uniformResponse();
+
         /*
          * Two links a day per account. Counted from the mail history rather
          * than a new field, so a restart cannot reset someone's allowance.
@@ -9033,12 +9039,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         try {
             const since = new Date(Date.now() - 24*60*60*1000);
             const sentToday = await MailHistory.countDocuments({
-                recipientEmail: cleanEmail,
+                recipientEmail: to,
                 mailType: "password_reset",
                 sentAt: { $gte: since }
             });
             if (sentToday >= 2) {
-                console.log(`[forgot-password] daily cap reached for ${cleanEmail}`);
+                console.log(`[forgot-password] daily cap reached for ${to}`);
                 return uniformResponse();
             }
         } catch (_) { /* history unavailable — do not block a legitimate reset */ }
@@ -9071,7 +9077,7 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             try {
                 await transporter.sendMail({
                     from: EMAIL_FROM,
-                    to: cleanEmail,
+                    to,
                     subject:"🔐 Password Reset Request — TEN",
                     html,
                     text: `A password reset was requested. Open this link to reset (expires in 1 hour):\n\n${resetUrl}`
@@ -9083,8 +9089,8 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             } finally {
                 try {
                     await MailHistory.create({
-                        recipientEmail: cleanEmail,
-                        recipientName: user.name || user.firstName || cleanEmail || "user",
+                        recipientEmail: to,
+                        recipientName: user.name || user.firstName || to || "user",
                         studentId: targetRole === "student" ? user._id : null,
                         subject: "🔐 Password Reset Request — TEN",
                         mailType: "password_reset",
