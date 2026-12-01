@@ -2258,7 +2258,11 @@ app.use(express.static("public", {
 app.use('/uploads/documents', require('./routes/privateDocuments'));
 const UPLOADS_PRIVATE = /(^|\/)(local_db|\.env|certificates|offer-letters|loc|documents)(\/|$)/i;
 app.use('/uploads', (req, res, next) => {
-    if (UPLOADS_PRIVATE.test(req.path)) {
+    // Test the path the way express.static will read it: decoded. On the raw
+    // path, /uploads/%64ocuments/... passed this check and was then served.
+    let p;
+    try { p = decodeURIComponent(req.path); } catch (_) { return res.status(400).end(); }
+    if (UPLOADS_PRIVATE.test(p)) {
         return res.status(404).end();
     }
     next();
@@ -9045,13 +9049,17 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         user.passwordResetExpiry = expiry;
         try { await user.save(); } catch(_) {}
 
-        const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
+        // In production the link uses the site's configured address. Built from
+        // the request's Host header, a stranger could make the mail point at
+        // their own site and collect the token when it was clicked.
+        const host = process.env.NODE_ENV === "production"
+            ? require("./utils/mailer").PORTAL_URL
+            : (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
         const resetUrl = `${host}/reset-password.html?token=${token}&role=${targetRole}`;
 
-        console.log("\n==================================================");
-        console.log(`🔑 PASSWORD RESET LINK GENERATED FOR: ${cleanEmail}`);
-        console.log(`👉 ${resetUrl}`);
-        console.log("==================================================\n");
+        // Never the link itself: it is a working sign-in, and the logs are
+        // mailed off the server and read by tooling.
+        console.log(`🔑 Password reset link issued (${targetRole})`);
 
         try{
             const html = passwordResetEmailHtml({
