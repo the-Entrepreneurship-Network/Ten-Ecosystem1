@@ -91,6 +91,11 @@
     injectStyles();
 
     function esc(x){ return String(x==null?"":x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+    // A value passed to an inline handler (onclick="f(...)"). esc() alone is not enough there: the
+    // browser decodes &#39; back into a quote before the handler runs. JSON-encode it, then escape it.
+    function jsArg(x){ return esc(JSON.stringify(String(x==null?"":x))); }
+    // A number passed to an inline handler: always a plain number.
+    function num(x){ const n = Number(x); return Number.isFinite(n) ? n : 0; }
     // A stored link placed in href: http(s) or a same-site path only, anything else becomes "#".
     function safeLink(u){ const s = String(u==null?"":u).trim(); return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "#"; }
     function fmtDate(d){ if(!d) return ""; const dt = new Date(d); if(isNaN(dt)) return ""; return dt.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); }
@@ -1176,10 +1181,10 @@
               <div style="margin:12px 0;">
                 <label style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Select Preferred Payment Method</label>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
-                  <button type="button" class="mkt-pm-tab active" id="pm-tab-upi" onclick="TenExtras.switchPaymentMethod('upi', '${esc(itemKey)}', '${esc(employeeId)}', ${q.coinsToUse}, ${q.netPaidAmount})" style="padding:10px;background:rgba(245,197,66,0.15);border:1px solid #f5c542;border-radius:10px;color:#fff;font-weight:700;font-size:12px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="mkt-pm-tab active" id="pm-tab-upi" onclick="TenExtras.switchPaymentMethod('upi', ${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(q.coinsToUse)}, ${num(q.netPaidAmount)})" style="padding:10px;background:rgba(245,197,66,0.15);border:1px solid #f5c542;border-radius:10px;color:#fff;font-weight:700;font-size:12px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;">
                     📱 Manual UPI / QR
                   </button>
-                  <button type="button" class="mkt-pm-tab" id="pm-tab-rzp" onclick="TenExtras.switchPaymentMethod('razorpay_tab', '${esc(itemKey)}', '${esc(employeeId)}', ${q.coinsToUse}, ${q.netPaidAmount})" style="padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(99,140,210,0.2);border-radius:10px;color:#9aa4bf;font-weight:700;font-size:12px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;">
+                  <button type="button" class="mkt-pm-tab" id="pm-tab-rzp" onclick="TenExtras.switchPaymentMethod('razorpay_tab', ${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(q.coinsToUse)}, ${num(q.netPaidAmount)})" style="padding:10px;background:rgba(255,255,255,0.05);border:1px solid rgba(99,140,210,0.2);border-radius:10px;color:#9aa4bf;font-weight:700;font-size:12px;cursor:pointer;text-align:left;display:flex;align-items:center;gap:6px;">
                     💳 Razorpay Secure
                   </button>
                 </div>
@@ -1345,7 +1350,7 @@
                 </div>
                 <input type="text" id="mkt-utr-input" placeholder="Enter actual 12-digit UTR number" maxlength="12" style="width:100%;padding:9px 12px;border-radius:8px;border:1px solid rgba(245,197,66,0.4);background:#080c16;color:#f5c542;font-weight:800;font-size:13px;letter-spacing:1px;margin-bottom:10px;box-sizing:border-box;">
                 
-                <button onclick="TenExtras.submitUtrVerification('${esc(itemKey)}', '${esc(employeeId)}', ${coinsToUse})" style="width:100%;padding:11px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(16,185,129,0.3);">
+                <button onclick="TenExtras.submitUtrVerification(${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(coinsToUse)})" style="width:100%;padding:11px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(16,185,129,0.3);">
                   ✅ Verify UTR & Complete Redemption
                 </button>
               </div>
@@ -1362,7 +1367,7 @@
                 </div>
                 <div style="color:#10b981;font-weight:800;font-size:13px;margin-bottom:8px;">🔒 SECURE RAZORPAY GATEWAY</div>
                 <p style="font-size:11px;color:#9aa4bf;line-height:1.6;margin-bottom:14px;">Pay securely via Card, NetBanking, UPI App, or Wallet. The system will verify the payment instantly.</p>
-                <button onclick="TenExtras.openRazorpayPayment('${esc(itemKey)}', '${esc(employeeId)}', ${coinsToUse}, ${payable})" style="width:100%;padding:12px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(56,189,248,0.3);display:flex;align-items:center;justify-content:center;gap:8px;">
+                <button onclick="TenExtras.openRazorpayPayment(${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(coinsToUse)}, ${num(payable)})" style="width:100%;padding:12px;background:linear-gradient(135deg,#38bdf8,#0284c7);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(56,189,248,0.3);display:flex;align-items:center;justify-content:center;gap:8px;">
                   <i class="fa-solid fa-lock"></i> Pay ₹${payable} with Razorpay Secure →
                 </button>
               </div>
@@ -1456,7 +1461,7 @@
 
               <input type="text" id="mkt-card-otp" placeholder="Enter 6-digit OTP (e.g. 492810)" maxlength="6" style="width:100%;padding:12px;border-radius:8px;border:1px solid #f5c542;background:#080c16;color:#f5c542;font-weight:900;font-size:16px;letter-spacing:2px;text-align:center;margin-bottom:14px;box-sizing:border-box;">
 
-              <button onclick="const otp=(document.getElementById('mkt-card-otp').value||'').trim(); if(otp.length<6){alert('Please enter your 6-digit banking OTP.');return;} TenExtras.processProviderPayment('${esc(itemKey)}', '${esc(employeeId)}', ${coinsToUse}, 'card', 'CARD-OTP-' + otp)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
+              <button onclick="const otp=(document.getElementById('mkt-card-otp').value||'').trim(); if(otp.length<6){alert('Please enter your 6-digit banking OTP.');return;} TenExtras.processProviderPayment(${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(coinsToUse)}, 'card', 'CARD-OTP-' + otp)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
                 Submit OTP & Complete Payment →
               </button>
               <button onclick="document.getElementById('mkt-otp-modal').remove()" style="margin-top:10px;background:transparent;border:none;color:#9aa4bf;font-size:12px;cursor:pointer;">Cancel</button>
@@ -1479,7 +1484,7 @@
                 <input type="text" id="mkt-nb-user" placeholder="Enter Bank Customer ID" style="width:100%;padding:9px 10px;background:#080c16;border:1px solid rgba(99,140,210,0.3);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;">
               </div>
 
-              <button onclick="const uid=(document.getElementById('mkt-nb-user').value||'').trim(); if(!uid){alert('Please enter your Bank User ID / Customer ID.');return;} TenExtras.processProviderPayment('${esc(itemKey)}', '${esc(employeeId)}', ${coinsToUse}, 'netbanking', 'NB-REF-' + uid)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
+              <button onclick="const uid=(document.getElementById('mkt-nb-user').value||'').trim(); if(!uid){alert('Please enter your Bank User ID / Customer ID.');return;} TenExtras.processProviderPayment(${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(coinsToUse)}, 'netbanking', 'NB-REF-' + uid)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
                 Authorize NetBanking Payment →
               </button>
               <button onclick="document.getElementById('mkt-otp-modal').remove()" style="margin-top:10px;background:transparent;border:none;color:#9aa4bf;font-size:12px;cursor:pointer;">Cancel</button>
@@ -1503,7 +1508,7 @@
                 <input type="text" id="mkt-wallet-phone" placeholder="Your 10-digit mobile number" maxlength="10" style="width:100%;padding:9px 10px;background:#080c16;border:1px solid rgba(99,140,210,0.3);border-radius:8px;color:#fff;font-size:13px;box-sizing:border-box;">
               </div>
 
-              <button onclick="const ph=(document.getElementById('mkt-wallet-phone').value||'').trim(); if(ph.length<10){alert('Please enter valid 10-digit wallet mobile number.');return;} TenExtras.processProviderPayment('${esc(itemKey)}', '${esc(employeeId)}', ${coinsToUse}, 'wallet', 'WALLET-AUTH-' + ph)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
+              <button onclick="const ph=(document.getElementById('mkt-wallet-phone').value||'').trim(); if(ph.length<10){alert('Please enter valid 10-digit wallet mobile number.');return;} TenExtras.processProviderPayment(${jsArg(itemKey)}, ${jsArg(employeeId)}, ${num(coinsToUse)}, 'wallet', 'WALLET-AUTH-' + ph)" style="width:100%;padding:12px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;border:none;border-radius:8px;font-weight:800;font-size:14px;cursor:pointer;">
                 Confirm & Pay ₹${netAmount} →
               </button>
               <button onclick="document.getElementById('mkt-otp-modal').remove()" style="margin-top:10px;background:transparent;border:none;color:#9aa4bf;font-size:12px;cursor:pointer;">Cancel</button>
@@ -1916,7 +1921,7 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
                 </div>
               ` : `
                 <div style="display:flex;flex-direction:column;gap:10px;">
-                  <button onclick="TenExtras.downloadRedemptionPassPDF({title:'${esc(d.title||'Marketplace Upgrade')}', refId:'${esc(refId)}', coinsToUse:${d.coinsToUse||0}, netAmount:${d.netAmount||0}})" style="width:100%;padding:12px;background:linear-gradient(135deg,#f5c542,#c9a227);color:#0c1220;border:none;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(245,197,66,0.4);">
+                  <button onclick="TenExtras.downloadRedemptionPassPDF({title:${jsArg(d.title||'Marketplace Upgrade')}, refId:${jsArg(refId)}, coinsToUse:${num(d.coinsToUse||0)}, netAmount:${num(d.netAmount||0)}})" style="width:100%;padding:12px;background:linear-gradient(135deg,#f5c542,#c9a227);color:#0c1220;border:none;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(245,197,66,0.4);">
                     📄 Download Official Invoice & Pass (PDF)
                   </button>
 
@@ -1924,14 +1929,14 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
                     <a href="/my-certificates.html" style="display:block;width:100%;padding:11px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;text-decoration:none;border-radius:10px;font-weight:800;font-size:13px;box-sizing:border-box;">
                       ⬇ Download Certificate in My Certificates →
                     </a>
-                    <button onclick="TenExtras.shareToLinkedIn('certificate', '${esc(d.title || 'Official Certificate')}');" style="width:100%;padding:11px;background:#0077b5;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;">
+                    <button onclick="TenExtras.shareToLinkedIn('certificate', ${jsArg(d.title || 'Official Certificate')});" style="width:100%;padding:11px;background:#0077b5;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;">
                       💼 Share Certificate Badge to LinkedIn
                     </button>
                   ` : `
-                    <button onclick="TenExtras.addToGoogleCalendar('${esc(d.title || 'Mentorship Session')}', '1-on-1 Mentorship Session with Senior Technical Advisor', 'Online Video Call', new Date(Date.now() + 86400000).toISOString(), new Date(Date.now() + 90000000).toISOString())" style="width:100%;padding:11px;background:linear-gradient(135deg,#4285f4,#1a73e8);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(66,133,244,0.4);">
+                    <button onclick="TenExtras.addToGoogleCalendar(${jsArg(d.title || 'Mentorship Session')}, '1-on-1 Mentorship Session with Senior Technical Advisor', 'Online Video Call', new Date(Date.now() + 86400000).toISOString(), new Date(Date.now() + 90000000).toISOString())" style="width:100%;padding:11px;background:linear-gradient(135deg,#4285f4,#1a73e8);color:#fff;border:none;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(66,133,244,0.4);">
                       📅 Add Session to Google Calendar
                     </button>
-                    <button onclick="TenExtras.openVideoCallDetailsModal('${esc(d.title || 'Mentorship Session')}', '${esc(refId)}');" style="width:100%;padding:11px;background:rgba(255,255,255,0.08);border:1px solid rgba(245,197,66,0.4);color:#f5c542;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;">
+                    <button onclick="TenExtras.openVideoCallDetailsModal(${jsArg(d.title || 'Mentorship Session')}, ${jsArg(refId)});" style="width:100%;padding:11px;background:rgba(255,255,255,0.08);border:1px solid rgba(245,197,66,0.4);color:#f5c542;border-radius:10px;font-weight:800;font-size:13px;cursor:pointer;">
                       🎥 View Video Call Link & Instructions
                     </button>
                   `}
@@ -2514,7 +2519,8 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
             });
         } catch (err) {
             console.error("Checkout init failed:", err);
-            Swal.fire("Error", "Failed to initialize payment order: " + err.message, "error");
+            // text, not html: the message can carry server- or network-supplied text.
+            Swal.fire({ title: "Error", text: "Failed to initialize payment order: " + err.message, icon: "error" });
         }
     }
 

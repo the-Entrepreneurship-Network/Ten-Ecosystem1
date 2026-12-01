@@ -824,6 +824,44 @@ describe('ten-extras.js', () => {
     await env.sb.TenExtras.loadStudentBookingsList('TEN-1');
     expect(htmlOf(env, 'mkt-student-bookings-list')).toContain('href="https://meet.example/abc"');
   });
+
+  // The checkout, payment and post-purchase buttons pass item keys, Employee IDs, titles and
+  // references to inline handlers. HTML-escaping alone is not enough inside a handler: the
+  // parser turns &#39; back into a quote before the code runs.
+  const EXTRAS = fs.readFileSync(path.join(__dirname, '../../public/ten-extras.js'), 'utf8');
+  // Each helper is one line in the file; a missing one comes back as undefined.
+  const helper = (name) => {
+    const at = EXTRAS.indexOf('function ' + name + '(');
+    return at < 0 ? '' : EXTRAS.slice(at, EXTRAS.indexOf('\n', at)) + '\n';
+  };
+  // eslint-disable-next-line no-new-func
+  const helpers = () => new Function(helper('esc') + helper('jsArg') + helper('num') +
+    '; return { jsArg: typeof jsArg === "function" ? jsArg : undefined, num: typeof num === "function" ? num : undefined };')();
+
+  test('jsArg hands a hostile value to an inline handler as a literal', () => {
+    const { jsArg, num } = helpers();
+    expect(typeof jsArg).toBe('function');
+    expect(typeof num).toBe('function');
+    expect(problems('<b onclick="go(' + jsArg(X) + ', ' + num(X) + ')">x</b>')).toEqual([]);
+    // and it stays a protest: the same value escaped the old way is caught
+    expect(problems("<b onclick=\"go('" + X.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) + "')\">x</b>")).not.toEqual([]);
+    expect(num('12')).toBe(12);
+    expect(num(X)).toBe(0);
+  });
+
+  test('every inline handler in the file passes values only through jsArg or num', () => {
+    const handlers = EXTRAS.match(/onclick="[^"]*"/g) || [];
+    expect(handlers.length).toBeGreaterThan(10);
+    const loose = handlers
+      .flatMap((h) => h.match(/\$\{[^}]*\}/g) || [])
+      .filter((v) => !/^\$\{(jsArg|num)\(/.test(v));
+    expect(loose).toEqual([]);
+  });
+
+  test('a payment error is shown as text, never as html', () => {
+    expect(EXTRAS).not.toMatch(/Swal\.fire\("[^"]*",\s*[^"{][^)]*err\.message/);
+    expect(EXTRAS).toMatch(/Swal\.fire\(\{ title: "Error", text: "Failed to initialize payment order: " \+ err\.message/);
+  });
 });
 
 // ── Public pages ─────────────────────────────────────────────────────────
