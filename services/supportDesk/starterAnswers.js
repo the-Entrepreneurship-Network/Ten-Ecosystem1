@@ -260,12 +260,26 @@ module.exports = [
         question: 'When will I get my offer letter?',
         examples: [
             'when will i get my offer letter', 'offer letter not received', 'how to get the offer letter', 'offer letter kab milega',
-            'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter'
+            'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter',
+            'when can i expect to receive my official offer letter', 'i got the selection email when will i get the offer letter',
+            'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab.',
         personal: '{{offerLetterStatus}}'
+    },
+    {
+        key: 'induction-recording',
+        question: 'I missed the induction session. Is there a recording?',
+        examples: [
+            'i missed the induction webinar please share the recording', 'could not attend the induction session',
+            'induction meeting recording', 'missed today\'s internship meeting', 'where is the induction video',
+            'i could not join the orientation session', 'please share webinar recording', 'induction session video link'
+        ],
+        answer: 'The induction session is recorded. Sign in to your dashboard and open Guidelines: under Onboarding ' +
+            'Documents you will find the Induction Video (start from the 10-minute mark), the Induction PDF and the ' +
+            'Instructions Document. They cover everything from the session, so you do not need to attend it again.'
     },
     {
         key: 'offer-letter-download-fails',
