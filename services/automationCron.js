@@ -570,14 +570,18 @@ async function initiateCertificateApproval(student) {
 
         await Student.findByIdAndUpdate(student._id, { certificateStatus: "awaiting_coordinator" });
 
-        // Notify coordinator by email (best effort)
+        // Notify coordinator by email (best effort). Everything about the
+        // student is text they typed at registration, so it is escaped for the
+        // HTML and kept to one line for the subject, as the other mails here do.
         try {
             const transporter = createTransporter();
+            const e = escapeHtml;
+            const oneLine = (v) => String(v == null ? "" : v).replace(/[\x00-\x1f\x7f]+/g, " ").trim();
             await transporter.sendMail({
                 from:    EMAIL_FROM,
                 to:      HR_NOTIFY_EMAIL,
-                subject: `[TEN] Certificate Approval Required — ${student.name} (${student.domain})`,
-                html:    `<p>The internship for <strong>${student.name}</strong> (Employee ID: ${student.employeeId}, Domain: ${student.domain}) has ended.</p><p>Please review and approve the certificate request via the TEN HR Portal or the coordinator portal.</p><p>Request ID: ${req._id}</p><p>Deadline: 24 hours from now.</p>`
+                subject: `[TEN] Certificate Approval Required — ${oneLine(student.name)} (${oneLine(student.domain)})`,
+                html:    `<p>The internship for <strong>${e(student.name)}</strong> (Employee ID: ${e(student.employeeId)}, Domain: ${e(student.domain)}) has ended.</p><p>Please review and approve the certificate request via the TEN HR Portal or the coordinator portal.</p><p>Request ID: ${e(req._id)}</p><p>Deadline: 24 hours from now.</p>`
             });
         } catch (_) {}
 
@@ -641,11 +645,36 @@ async function checkOverdueCoordinatorApprovals() {
 // PHASE 3 — AUTO CERTIFICATE GENERATION
 // ════════════════════════════════════════════════════
 async function autoGenerateCertificates(certReq) {
-    try {
-        if (certReq.processed) return;
+    /*
+     * The request is taken for this run before anything is generated.
+     *
+     * This used to check `processed` on the caller's copy and set it only at
+     * the end, after the PDFs, the mail and the DocumentHistory rows. Two runs
+     * at once (the 30-minute fallback overlapping itself, or HR approving
+     * while the fallback held the same request) both passed the check and
+     * both issued: two numbers per document, two mails. One conditional
+     * update now gives the request to exactly one run. It returns the request
+     * as it was, so HR's decisions are read from the database rather than
+     * from a copy that may predate them. If the run fails before anything has
+     * gone to the student, the request is handed back for the next run.
+     */
+    let claimed = null;
+    let issuing = false;
+    const release = () => CertificateRequest.updateOne(
+        { _id: claimed._id, processed: true, status: "generating" },
+        { $set: { processed: false, status: "awaiting_hr" } }
+    ).catch((e) => console.error("[AUTO-CRON] could not hand back certificate request:", e.message));
 
-        const student = await Student.findById(certReq.studentId);
-        if (!student) return;
+    try {
+        if (!certReq || !certReq._id) return;
+        claimed = await CertificateRequest.findOneAndUpdate(
+            { _id: certReq._id, processed: { $ne: true }, status: { $in: ["awaiting_hr", "generating"] } },
+            { $set: { processed: true, status: "generating" } }
+        );
+        if (!claimed) return;   // another run has it, or it is finished
+
+        const student = await Student.findById(claimed.studentId);
+        if (!student) { await release(); return; }
 
         const stats = {
             attendance:     student.attendancePercentage   || 0,
@@ -658,12 +687,31 @@ async function autoGenerateCertificates(certReq) {
         // This used its own thresholds, and `starPerformance: true` issued a
         // Star Performer certificate to every student whose request passed its
         // deadlines, though STAR is only for a contribution HR has accepted.
+        //
+        // HR's word is final too. A document HR declined on this request
+        // (POST /api/v2/hr/admin/certificates/approve) is not issued, whatever
+        // the rules say; the 24-hour fallback is not a decision, and there the
+        // rules alone decide. STAR therefore always rests on an HR approval:
+        // the contribution's. A document the student already holds (the portal
+        // or HR issued it) is not issued a second time under a new number.
         const policy = await require("./certificateEligibility").evaluate(student);
-        const eligibility = {
-            loc:             policy.LOC.eligible,
-            lor:             policy.LOR.eligible,
-            starPerformance: policy.STAR.eligible
+        const hrDecided = claimed.hrApproved === true;
+        const declined = {
+            loc:  claimed.approveLoC === false,
+            lor:  claimed.approveLor === false,
+            star: claimed.approveStarPerformance === false
         };
+        const held = {
+            loc:  student.locStatus  === "issued",
+            lor:  student.lorStatus  === "issued",
+            star: student.starStatus === "issued"
+        };
+        const eligibility = {
+            loc:             policy.LOC.eligible && !declined.loc && !held.loc,
+            lor:             policy.LOR.eligible && !declined.lor && !held.lor,
+            starPerformance: policy.STAR.eligible && !declined.star && !held.star
+        };
+        const notEarned = (key, rule) => (declined[key] ? "not approved by HR" : rule.reason);
 
         const starInfo = getStarGrade(stats);
         const attachments = [];
@@ -686,8 +734,8 @@ async function autoGenerateCertificates(certReq) {
             attachments.push({ filename: "Letter_of_Completion.pdf", path: locPath });
             earnedList.push("Letter of Completion (LOC) — for maintaining 75%+ attendance");
             sentDocuments.push({ documentType: "Letter of Completion", documentKey: "loc", documentNumber: locNumber });
-        } else {
-            missedList.push(`Letter of Completion — ${policy.LOC.reason}`);
+        } else if (!held.loc) {
+            missedList.push(`Letter of Completion — ${notEarned("loc", policy.LOC)}`);
         }
 
         // Generate LOR
@@ -698,8 +746,8 @@ async function autoGenerateCertificates(certReq) {
             attachments.push({ filename: "Letter_of_Recommendation.pdf", path: lorPath });
             earnedList.push("Letter of Recommendation (LOR) — for 75%+ attendance and 70%+ performance");
             sentDocuments.push({ documentType: "Letter of Recommendation", documentKey: "lor", documentNumber: lorNumber });
-        } else {
-            missedList.push(`Letter of Recommendation — ${policy.LOR.reason}`);
+        } else if (!held.lor) {
+            missedList.push(`Letter of Recommendation — ${notEarned("lor", policy.LOR)}`);
         }
 
         // Generate Star Performance — only for a contribution HR accepted
@@ -711,11 +759,14 @@ async function autoGenerateCertificates(certReq) {
             attachments.push({ filename: "Star_Performance_Certificate.pdf", path: starPath });
             earnedList.push(`Star Performance Certificate — ${starInfo.grade} ${starInfo.label}`);
             sentDocuments.push({ documentType: "Star Performer Certificate", documentKey: "star", documentNumber: starNumber });
-        } else {
-            missedList.push(`Star Performance Certificate — ${policy.STAR.reason}`);
+        } else if (!held.star) {
+            missedList.push(`Star Performance Certificate — ${notEarned("star", policy.STAR)}`);
         }
 
-        // Send consolidated email — only when there is something to attach
+        // Send consolidated email — only when there is something to attach.
+        // From here on something reaches the student, so a failure no longer
+        // hands the request back: a retry would issue the set a second time.
+        issuing = true;
         let certMailStatus = attachments.length ? "sent" : "not_sent";
         if (attachments.length) try {
             const transporter = createTransporter();
@@ -762,7 +813,8 @@ async function autoGenerateCertificates(certReq) {
             }, "automation");
         }
 
-        await Notification.notifyStudent(student, {
+        // Nothing new and nothing missing (everything already held): nothing to say.
+        if (earnedList.length || missedList.length) await Notification.notifyStudent(student, {
             email: false,   // the certificates were just emailed, attached
             title: "🏅 Your Internship Certificates Are Ready!",
             message: earnedList.length
@@ -771,21 +823,25 @@ async function autoGenerateCertificates(certReq) {
             type: "success"
         });
 
-        certReq.hrApproved         = true;
-        certReq.hrApprovedAt       = new Date();
-        certReq.hrAutoApproved     = true;
-        certReq.status             = "completed";
-        certReq.processed          = true;
-        certReq.locEligible        = eligibility.loc;
-        certReq.lorEligible        = eligibility.lor;
-        certReq.starPerformanceGrade = starInfo.grade;
-        certReq.starPerformanceLabel = starInfo.label;
-        await certReq.save();
+        // Auto-approved only when HR made no decision; a decision HR made
+        // keeps HR's own time and is not relabelled as the fallback's.
+        await CertificateRequest.updateOne({ _id: claimed._id }, { $set: {
+            hrApproved:           true,
+            hrApprovedAt:         (hrDecided && claimed.hrApprovedAt) || new Date(),
+            hrAutoApproved:       !hrDecided,
+            status:               "completed",
+            processed:            true,
+            locEligible:          eligibility.loc,
+            lorEligible:          eligibility.lor,
+            starPerformanceGrade: starInfo.grade,
+            starPerformanceLabel: starInfo.label
+        } });
 
         await Student.findByIdAndUpdate(student._id, { certificateStatus: "completed" });
         console.log(`[AUTO-CRON] Certificates auto-generated for ${student.employeeId}`);
     } catch (err) {
         console.error("[AUTO-CRON] autoGenerateCertificates error:", err.message);
+        if (claimed && !issuing) await release();
     }
 }
 

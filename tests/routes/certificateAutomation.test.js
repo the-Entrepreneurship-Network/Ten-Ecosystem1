@@ -40,4 +40,33 @@ describe('end-of-tenure sender (server.js)', () => {
     expect(loop).toMatch(/if \(policy\.LOC\.eligible\) await sendAutoDocumentsToStudent\(student, 'loc'/);
     expect(loop).toMatch(/if \(policy\.LOR\.eligible\) await sendAutoDocumentsToStudent\(student, 'lor'/);
   });
+
+  /*
+   * The loop is inline in server.js, so these pin its source; the date rule
+   * itself is exercised in tests/utils/internshipStatus.test.js.
+   */
+  const code = loop.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+
+  test('counts the end of the internship from dates the student cannot set', () => {
+    // The joiningDate the legacy /register stores as typed made a new
+    // account look finished on its first pass.
+    expect(code).toMatch(/const \{ hasEndedOnRecord \} = require\("\.\/utils\/internshipStatus"\);/);
+    expect(code).toMatch(/if \(!hasEndedOnRecord\(student\)\) continue;/);
+    expect(code).not.toMatch(/getInternshipEndDate\(student\.joiningDate/);
+    expect(src).not.toMatch(/function tenureToDays\(/);      // its own tenure table is gone
+  });
+
+  test('takes each student in one conditional update before sending, and hands back only when nothing went out', () => {
+    const claim = code.indexOf('if (!(await claimAutoDocuments(student._id))) continue;');
+    expect(claim).toBeGreaterThan(-1);
+    expect(code.indexOf('sendAutoDocumentsToStudent(')).toBeGreaterThan(claim);
+    expect(src).toMatch(/\{ _id: studentId, documentsAutoSent: \{ \$ne: true \} \},\s*\{ \$set: \{ documentsAutoSent: true/);
+
+    // LOC and LOR only once the offer letter was made; if it could not be,
+    // nothing went out and the next pass may try again.
+    expect(code).toMatch(/offered = await sendAutoDocumentsToStudent\(student, 'offer'/);
+    expect(code).toMatch(/if \(offered\) \{\s*if \(policy\.LOC\.eligible\)/);
+    expect(code).toMatch(/if \(!offered\) \{ await releaseAutoDocuments\(student\._id\); continue; \}/);
+    expect(code).not.toMatch(/markAutoDocumentsSent\(student\._id\);\s*count\+\+/);
+  });
 });

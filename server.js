@@ -2807,24 +2807,12 @@ if (process.env.CAREER_ALERTS_CRON !== 'off'
 }
 
 // ======= AUTO DOCUMENT EMAIL HELPERS =======
-function tenureToDays(tenure) {
-    if (!tenure) return 30;
-    const t = tenure.toLowerCase();
-    if (t.includes("45")) return 45;
-    if (t.includes("6"))  return 180;
-    if (t.includes("3"))  return 90;
-    return 30;
-}
+// Whether the internship has ended is utils/internshipStatus hasEndedOnRecord:
+// counted from a start the student cannot set, with the tenure read the one way
+// utils/tenure reads it. This file had its own copy, counted from joiningDate,
+// which the legacy /register takes from the request as typed.
 
-function getInternshipEndDate(joiningDate, tenure) {
-    if (!joiningDate) return null;
-    const start = new Date(joiningDate);
-    if (isNaN(start.getTime())) return null;
-    const end = new Date(start);
-    end.setDate(end.getDate() + tenureToDays(tenure));
-    return end;
-}
-
+/** true when the documents were generated; false when generating threw. */
 async function sendAutoDocumentsToStudent(student, docType, sentBy = "System") {
     try {
         const v2Certificates = require("./routes/v2/certificates");
@@ -2842,8 +2830,10 @@ async function sendAutoDocumentsToStudent(student, docType, sentBy = "System") {
             await v2Certificates.generateAndSaveCert(student._id.toString(), 'LOR', student, sentBy);
         }
         console.log(`[AUTO-DOCS] Successfully generated and synced document type ${docType} for student ${student._id} (sentBy: ${sentBy})`);
+        return true;
     } catch(err) {
         console.error('[AUTO-DOCS] Error:', err.message);
+        return false;
     }
 }
 
@@ -2872,6 +2862,35 @@ async function markAutoDocumentsSent(studentId) {
     }
 }
 
+/*
+ * Take a student for this pass BEFORE anything is sent.
+ *
+ * The flag above used to be written only after the documents had gone out.
+ * This loop runs in every process that loads server.js, 30 seconds after boot
+ * and every 6 hours, so two processes, or a pass overlapping the last, both
+ * found the student unsent and both mailed them. One conditional update now
+ * gives each student to exactly one pass.
+ */
+async function claimAutoDocuments(studentId) {
+    const r = await Student.updateOne(
+        { _id: studentId, documentsAutoSent: { $ne: true } },
+        { $set: { documentsAutoSent: true, documentsAutoSentAt: new Date() } }
+    );
+    return !!(r && (r.modifiedCount || r.nModified));
+}
+
+/** Nothing went out: hand the student back for the next pass. */
+async function releaseAutoDocuments(studentId) {
+    try {
+        await Student.updateOne(
+            { _id: studentId, documentsAutoSent: true },
+            { $set: { documentsAutoSent: false, documentsAutoSentAt: null } }
+        );
+    } catch (err) {
+        console.error('[AUTO-DOCS] Could not hand student back:', err.message);
+    }
+}
+
 async function runAutoDocumentCheck() {
     try {
         if (!checkMongoStatus()) {
@@ -2879,13 +2898,15 @@ async function runAutoDocumentCheck() {
             return;
         }
         const students = await Student.find({ documentsAutoSent: { $ne: true } });
-        const now = new Date();
+        const { hasEndedOnRecord } = require("./utils/internshipStatus");
         let count = 0;
         let healed = 0;
         for (const student of students) {
             if (!student.joiningDate || !student.tenure || !student.email) continue;
-            const endDate = getInternshipEndDate(student.joiningDate, student.tenure);
-            if (!(endDate && now >= endDate)) continue;
+            // Counted from the account's own dates, not the joiningDate alone:
+            // a back-dated joiningDate made a brand-new account look finished,
+            // and its letters went out on the next pass.
+            if (!hasEndedOnRecord(student)) continue;
 
             // Self-healing backlog: the flag was never written, so on the first
             // pass after this fix every student who has ALREADY had their
@@ -2907,15 +2928,26 @@ async function runAutoDocumentCheck() {
                 continue;
             }
 
+            if (!(await claimAutoDocuments(student._id))) continue;   // another pass has them
+
             // The offer letter always; the completion and recommendation letters
             // only when the certificate rules allow (services/certificateEligibility.js),
             // as the student portal and HR apply them. All three used to go to
             // every student whose dates had passed.
-            const policy = await require("./services/certificateEligibility").evaluate(student);
-            await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
-            if (policy.LOC.eligible) await sendAutoDocumentsToStudent(student, 'loc', "System Automation");
-            if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
-            await markAutoDocumentsSent(student._id);
+            let offered = false;
+            try {
+                const policy = await require("./services/certificateEligibility").evaluate(student);
+                offered = await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
+                if (offered) {
+                    if (policy.LOC.eligible) await sendAutoDocumentsToStudent(student, 'loc', "System Automation");
+                    if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
+                }
+            } catch (err) {
+                console.error('[AUTO-DOCS] ' + student._id + ':', err.message);
+            }
+            // The offer letter could not be made, so nothing went out: the next
+            // pass tries this student again.
+            if (!offered) { await releaseAutoDocuments(student._id); continue; }
             count++;
             await new Promise(r => setTimeout(r, 2000));
         }

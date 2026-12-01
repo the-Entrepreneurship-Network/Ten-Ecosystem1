@@ -37,11 +37,15 @@ describe('auto-document loop', () => {
         expect(server).toMatch(/async function markAutoDocumentsSent/);
     });
 
-    it('marks them in the same pass as the send, not somewhere else later', () => {
+    it('marks them in the same pass as the send, BEFORE it, not somewhere else later', () => {
+        // Marking after the send left a window in which a second pass (another
+        // process, or one overlapping the last) found the student unsent and
+        // mailed them again. The mark is now the claim that opens the send.
+        const claim = loop.indexOf('claimAutoDocuments(student._id)');
         const send = loop.indexOf('sendAutoDocumentsToStudent');
-        const mark = loop.indexOf('markAutoDocumentsSent(student._id)', send);
-        expect(send).toBeGreaterThan(-1);
-        expect(mark).toBeGreaterThan(send);
+        expect(claim).toBeGreaterThan(-1);
+        expect(send).toBeGreaterThan(claim);
+        expect(server).toMatch(/async function claimAutoDocuments\(studentId\) \{\s*const r = await Student\.updateOne\(\s*\{ _id: studentId, documentsAutoSent: \{ \$ne: true \} \},\s*\{ \$set: \{ documentsAutoSent: true/);
     });
 
     it('heals the backlog instead of mailing it one more time', () => {
