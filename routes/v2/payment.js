@@ -281,8 +281,14 @@ router.post('/webhook',
     const signature = req.headers['x-paymentsetu-signature'] || '';
     const timestamp = req.headers['x-paymentsetu-timestamp'] || '';
 
-    if (signature && timestamp) {
-      const apiKey   = getApiKey();
+    // Always verified. It used to be checked only when both headers were
+    // sent, so a request that left them off could mark any order paid.
+    const apiKey = getApiKey();
+    if (!apiKey || !signature || !timestamp) {
+      console.warn('[PAYMENT WEBHOOK] Unsigned request refused');
+      return res.status(401).send('Signature required');
+    }
+    {
       const expected = crypto.createHmac('sha256', apiKey).update(timestamp + '.' + rawBody).digest('hex');
       try {
         if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
@@ -307,7 +313,8 @@ router.post('/webhook',
     if (status !== 'success') return res.status(200).send('OK - not success');
 
     try {
-      const payment = await Payment.findOne({ orderId: order_id });
+      // A string only: this body skips the JSON parser's operator filter.
+      const payment = typeof order_id === 'string' ? await Payment.findOne({ orderId: order_id }) : null;
       if (!payment) {
         console.warn('[PAYMENT WEBHOOK] No payment record for orderId:', order_id);
         return res.status(200).send('OK - not found');

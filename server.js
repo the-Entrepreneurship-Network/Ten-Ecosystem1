@@ -12034,26 +12034,23 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
         const Student = require('./models/Student');
         const student = await Student.findOne({ employeeId: redemption.employeeId });
 
+        // Decided once. A replayed approve used to take the coins again.
+        if (redemption.status === 'completed' || redemption.status === 'failed') {
+            return res.json({ success: false, message: "This booking has already been decided." });
+        }
+
         if (action === 'approve') {
             redemption.status = 'completed';
             redemption.completedAt = new Date();
             await redemption.save().catch(() => {});
 
-            // Debit student's coins from StudentCoin model
-            if (student) {
-                const StudentCoin = require('./models/new/StudentCoin');
-                let coinDoc = await StudentCoin.findOne({ studentId: student._id });
-                if (!coinDoc) {
-                    coinDoc = await StudentCoin.create({ studentId: student._id, totalCoins: 500 });
-                }
-                coinDoc.totalCoins = Math.max(0, coinDoc.totalCoins - redemption.coinsRedeemed);
-                coinDoc.coinsHistory.push({
-                    action: `Redeemed for ${redemption.title}`,
-                    coins: -redemption.coinsRedeemed,
-                    timestamp: new Date()
-                });
-                await coinDoc.save().catch(() => {});
-            }
+            // The coins were taken when the student sent the payment proof
+            // (marketplace verify-payment holds them), so none are taken here.
+            // The payment it recorded becomes real now.
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'success', updatedAt: new Date() } }
+            ).catch(() => {});
 
             // Dispatch receipt email
             try {
@@ -12088,6 +12085,10 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
             } catch (_) {}
         } else if (action === 'reject') {
             redemption.status = 'failed';
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'failed', updatedAt: new Date() } }
+            ).catch(() => {});
             await redemption.save().catch(() => {});
 
             // Dispatch rejection email
