@@ -32,8 +32,10 @@ const { ROLES } = require('../config/roles');
 const staffOnly = requireRole(ROLES.HR, ROLES.ADMIN);
 
 // server.js mounts express.json() app-wide but not urlencoded, and the public
-// application form posts a form body.
-router.use(express.urlencoded({ extended: true }));
+// application form posts a form body. Parsed on that route only: as
+// router.use() at '/api' it parsed forms for every /api route mounted after
+// this router, past the app-wide `$`-key sanitizer.
+const { formBody } = require('../middleware/requestSafety');
 
 // Applying is public, so it is the one endpoint here a stranger can write to.
 const applyLimiter = rateLimit({
@@ -109,7 +111,7 @@ router.get('/programs', async (req, res) => {
     }
 });
 
-router.post('/programs/:id/apply', applyLimiter, async (req, res) => {
+router.post('/programs/:id/apply', applyLimiter, formBody(), async (req, res) => {
     try {
         const program = await Program.findById(req.params.id);
         if (!program || !program.published) {

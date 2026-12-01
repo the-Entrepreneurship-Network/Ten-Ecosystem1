@@ -1977,6 +1977,11 @@ sessionOptions.store = new FallbackStore();
 // parser: admin chat oversight is authorised by the /ten-admin session cookie,
 // never by what the socket claims about itself.
 const sessionMiddleware = session(sessionOptions);
+// Before the session is read: a state-changing request another site sent is
+// handled without the visitor's session. See middleware/requestSafety.js.
+app.use(require("./middleware/requestSafety").crossSiteGuard({
+    allowedOrigins: [...CORS_ALLOWED_ORIGINS, require("./utils/mailer").PORTAL_URL]
+}));
 app.use(sessionMiddleware);
 
 // Put the signed-in ecosystem user on req.user, for every request.
@@ -2314,16 +2319,8 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: false
 }));
-function _sanitizeKeys(obj){
-    if(!obj || typeof obj !== "object") return;
-    for(const k of Object.keys(obj)){
-        if(k.startsWith("$") || k.indexOf(".") !== -1){
-            delete obj[k];
-        } else if(obj[k] && typeof obj[k] === "object"){
-            _sanitizeKeys(obj[k]);
-        }
-    }
-}
+// Form bodies parsed later, inside a router, use formBody() from the same module.
+const { sanitizeKeys: _sanitizeKeys } = require("./middleware/requestSafety");
 app.use((req, _res, next) => { _sanitizeKeys(req.body); _sanitizeKeys(req.params); next(); });
 
 // Bounded, self-expiring counter for the escalating back-off. The previous

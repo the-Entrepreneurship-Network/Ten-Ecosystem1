@@ -31,7 +31,7 @@ const { ROLES } = require('../../config/roles');
 
 const router = express.Router();
 router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
+router.use(require('../../middleware/requestSafety').formBody());   // with the `$`-key stripping JSON gets
 
 const onlyContractor = requireRole(ROLES.CONTRACTOR);
 const staffOnly      = requireRole(ROLES.HR, ROLES.ADMIN);
