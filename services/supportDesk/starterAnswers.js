@@ -281,6 +281,25 @@ module.exports = [
             'once HR approves them.'
     },
     {
+        key: 'new-intern-employee-id-and-offer-letter',
+        question: 'I am a new intern and have not received my Employee ID or my offer letter.',
+        examples: [
+            'i have not received my offer letter and employee id', 'new candidate no offer letter and no employee id',
+            'not received offer letter and employee id yet kindly guide', 'selected in december hiring no offer letter or employee id',
+            'how do i get my employee id and offer letter', 'neither employee id nor offer letter received',
+            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter'
+        ],
+        answer: 'Here is how to get both.\n\n' +
+            '1. Employee ID: you get it the moment you register. It looks like TEN/WEB/1005 and appears in your welcome ' +
+            'email and at the top of your dashboard. Being selected through a hiring drive or a job site does not register ' +
+            'you, so if you have not registered yet, register here with the same email address you applied with: ' +
+            '{{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
+            '2. Offer letter: after registering, open My Documents on your dashboard and go to Upload Documents. Upload ' +
+            'your address proof (Aadhaar, passport, voter ID or any government ID) and your latest college marksheet, each ' +
+            'a PDF of up to 25 MB. Once HR approves them, your offer letter is emailed to you, and you can download it any ' +
+            'time from My Documents.'
+    },
+    {
         key: 'documents',
         question: 'How do I upload my documents?',
         examples: [
