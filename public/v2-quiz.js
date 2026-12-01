@@ -159,8 +159,8 @@
     card.innerHTML = `
       <div class="ten-quiz-top">
         <div>
-          <div class="ten-quiz-title">Week ${ctx.task.weekNumber} Quiz — ${ctx.task.domain}</div>
-          <div class="ten-quiz-sub">${ctx.task.taskTitle}</div>
+          <div class="ten-quiz-title">Week ${escapeHtml(String(ctx.task.weekNumber))} Quiz — ${escapeHtml(ctx.task.domain)}</div>
+          <div class="ten-quiz-sub">${escapeHtml(ctx.task.taskTitle)}</div>
         </div>
         <div class="ten-quiz-timer" id="quiz-timer">--:--</div>
       </div>
@@ -243,14 +243,14 @@
     card.innerHTML = `
       <div class="ten-quiz-result">
         <div class="ten-quiz-title">${title}</div>
-        <div class="ten-quiz-score">${result.score} / ${result.total}</div>
+        <div class="ten-quiz-score">${escapeHtml(String(result.score))} / ${escapeHtml(String(result.total))}</div>
         <div class="ten-quiz-passfail" style="color:${passed ? '#22c55e' : '#ef4444'}">${passfail}</div>
         <div style="margin-top:10px;color:var(--quiz-muted);font-size:13px">
-          Passing score: ${result.passing_score} / ${result.total}${passed ? ' ✓' : ''}${attemptText ? ` · ${attemptText}` : ''}
+          Passing score: ${escapeHtml(String(result.passing_score))} / ${escapeHtml(String(result.total))}${passed ? ' ✓' : ''}${attemptText ? ` · ${attemptText}` : ''}
         </div>
         <div style="margin-top:10px;font-weight:900">${pct}%</div>
         <div style="margin-top:8px;color:var(--quiz-muted);font-size:13px">
-          Coins earned: <span style="color:var(--quiz-gold);font-weight:900">+${coins}</span>
+          Coins earned: <span style="color:var(--quiz-gold);font-weight:900">+${escapeHtml(String(coins))}</span>
         </div>
         ${passed ? `<div style="margin-top:8px;color:var(--quiz-muted);font-size:13px">Next week is now unlocked! 🔓</div>` : ''}
         ${lockText ? `<div style="margin-top:12px;color:var(--quiz-muted);font-size:13px;line-height:1.45">${escapeHtml(lockText)}</div>` : ''}
@@ -262,7 +262,7 @@
             <div class="ten-quiz-review-item">
               <div class="ten-quiz-review-q">${idx+1}. ${escapeHtml(r.question_text)}</div>
               <div class="ten-quiz-review-meta">
-                Your answer: <b>${r.selected || '-'}</b> · Correct: <b style="color:var(--quiz-gold)">${r.correct_answer}</b><br>
+                Your answer: <b>${escapeHtml(r.selected || '-')}</b> · Correct: <b style="color:var(--quiz-gold)">${escapeHtml(String(r.correct_answer))}</b><br>
                 ${r.explanation ? `Explanation: ${escapeHtml(r.explanation)}` : ''}
               </div>
             </div>
@@ -693,7 +693,7 @@
       : '';
 
     const attemptsMsg = (!passed && !locked)
-      ? `<div style="margin-top:8px;color:var(--text-muted);font-size:12px">Attempts used: ${attempts}/3</div>`
+      ? `<div style="margin-top:8px;color:var(--text-muted);font-size:12px">Attempts used: ${escapeHtml(String(attempts))}/3</div>`
       : '';
 
     const hint = (!passed && !locked && watchedPct < 80)
@@ -702,7 +702,7 @@
 
     container.innerHTML = `
       <div class="actions-row">
-        <button class="btn btn-primary btn-sm" id="${btnId}" data-ten-quiz-btn="${task._id}" data-locked="${locked ? '1' : '0'}" data-passed="${passed ? '1' : '0'}" data-bank-ready="${bankReady ? '1' : '0'}" data-fallback-done="0" ${enabled ? '' : 'disabled'}>
+        <button class="btn btn-primary btn-sm" id="${escapeHtml(btnId)}" data-ten-quiz-btn="${escapeHtml(task._id)}" data-locked="${locked ? '1' : '0'}" data-passed="${passed ? '1' : '0'}" data-bank-ready="${bankReady ? '1' : '0'}" data-fallback-done="0" ${enabled ? '' : 'disabled'}>
           ${passed ? 'Completed' : (locked ? 'Quiz Locked' : (watchedPct >= 80 ? (bankReady ? 'Start Quiz' : 'Completed') : (bankReady ? 'Start Quiz (Locked)' : 'Complete Video')))}
         </button>
       </div>

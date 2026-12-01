@@ -91,6 +91,8 @@
     injectStyles();
 
     function esc(x){ return String(x==null?"":x).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+    // A stored link placed in href: http(s) or a same-site path only, anything else becomes "#".
+    function safeLink(u){ const s = String(u==null?"":u).trim(); return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "#"; }
     function fmtDate(d){ if(!d) return ""; const dt = new Date(d); if(isNaN(dt)) return ""; return dt.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"}); }
     function fmtIcs(d){ const dt = new Date(d); const pad = n => String(n).padStart(2,"0"); return dt.getUTCFullYear()+pad(dt.getUTCMonth()+1)+pad(dt.getUTCDate()); }
 
@@ -885,6 +887,8 @@
                     } else if (b.status === 'completed') {
                         statusHtml = `<span style="color:#f5c542;background:rgba(245,197,66,0.12);padding:3px 8px;border-radius:6px;font-size:11px;font-weight:700;">⏳ MENTOR ASSIGNMENT PENDING</span>`;
                     } else if (b.status === 'assigned') {
+                        // The mentor details are stored text: escape them before they reach the markup below.
+                        b = Object.assign({}, b, { mentorName: esc(b.mentorName), mentorEmail: esc(b.mentorEmail), slotTime: esc(b.slotTime) });
                         statusHtml = `
                           <div style="margin-top:6px;padding:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:8px;font-size:11px;">
                             <div style="color:#38bdf8;font-weight:800;">👤 ASSIGNED MENTOR:</div>
@@ -899,8 +903,8 @@
                             <div style="color:#10b981;font-weight:900;display:flex;align-items:center;gap:6px;animation:ten-pulse 1.5s infinite;">
                               <span style="width:8px;height:8px;border-radius:50%;background:#10b981;"></span> 🟢 MEETING IS LIVE NOW!
                             </div>
-                            <div style="color:#fff;font-weight:700;">Mentor: ${b.mentorName || 'Senior Mentor'} is in the meeting.</div>
-                            <a href="${b.meetUrl || 'https://meet.google.com/new'}" target="_blank" style="display:inline-block;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;padding:8px 16px;border-radius:6px;text-align:center;text-decoration:none;margin-top:4px;box-shadow:0 4px 10px rgba(16,185,129,0.3);">
+                            <div style="color:#fff;font-weight:700;">Mentor: ${esc(b.mentorName || 'Senior Mentor')} is in the meeting.</div>
+                            <a href="${esc(b.meetUrl ? safeLink(b.meetUrl) : 'https://meet.google.com/new')}" target="_blank" style="display:inline-block;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:800;padding:8px 16px;border-radius:6px;text-align:center;text-decoration:none;margin-top:4px;box-shadow:0 4px 10px rgba(16,185,129,0.3);">
                               🎥 Join Live Mentorship Session Now
                             </a>
                           </div>
@@ -922,13 +926,13 @@
                             <div style="font-size:11px;color:#9aa4bf;margin-top:2px;">📅 Booked: ${bDate}</div>
                           </div>
                           <div style="text-align:right;">
-                            <div style="font-size:12px;font-weight:800;color:#10b981;">₹${b.netPaidAmount || 0} Paid</div>
-                            <div style="font-size:10px;color:#f5c542;margin-top:2px;">🪙 ${b.coinsRedeemed || 0} Coins Redeemed</div>
+                            <div style="font-size:12px;font-weight:800;color:#10b981;">₹${esc(b.netPaidAmount || 0)} Paid</div>
+                            <div style="font-size:10px;color:#f5c542;margin-top:2px;">🪙 ${esc(b.coinsRedeemed || 0)} Coins Redeemed</div>
                           </div>
                         </div>
 
                         <div style="border-top:1px dashed rgba(255,255,255,0.05);padding-top:8px;font-size:11px;color:#9aa4bf;display:flex;flex-direction:column;gap:4px;">
-                          <div>💳 <b>UTR Number:</b> <span style="font-family:monospace;color:#f5c542;">${b.paymentId || 'N/A'}</span></div>
+                          <div>💳 <b>UTR Number:</b> <span style="font-family:monospace;color:#f5c542;">${esc(b.paymentId || 'N/A')}</span></div>
                           ${statusHtml}
                         </div>
                       </div>

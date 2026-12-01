@@ -2948,12 +2948,12 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
       btnHtml = `
         <button class="primary-btn" disabled 
                 style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
-          ✓ Submitted (${submission.status})
+          ✓ Submitted (${_cmEsc(submission.status)})
         </button>
       `;
     } else {
       btnHtml = `
-        <button class="primary-btn" onclick="openCoordinatorFileSubmission('${(fileName || "Coordinator Task File").replace(/'/g, "\\'")}')"
+        <button class="primary-btn" onclick="openCoordinatorFileSubmission(${_cmArg(fileName || "Coordinator Task File")})"
                 style="background:transparent;border:1px solid #00c853;color:#00c853;">
           Submit Task →
         </button>
@@ -2965,10 +2965,10 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
       <div class="task-card-header">
         <span class="task-number" style="background:rgba(0,200,83,0.12);color:#00c853;">📁 FILE</span>
       </div>
-      <h3>${fileName || "Coordinator Task File"}</h3>
+      <h3>${_cmEsc(fileName || "Coordinator Task File")}</h3>
       <p>Your coordinator has uploaded a task file. Click below to download and review your assignment.</p>
       <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;">
-        <a href="${fileUrl}" download="${fileName}" class="primary-btn"
+        <a href="${_cmEsc(_cmUrl(fileUrl))}" download="${_cmEsc(fileName)}" class="primary-btn"
            style="display:inline-block;text-decoration:none;padding:10px 20px;">
           ⬇ Download File
         </a>
@@ -2987,7 +2987,7 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
         btnHtml = `
           <button class="primary-btn" disabled 
                   style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
-            ✓ Submitted (${submission.status})
+            ✓ Submitted (${_cmEsc(submission.status)})
           </button>
         `;
       } else {
@@ -3002,7 +3002,7 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
         <div class="task-card-header">
           <span class="task-number" style="background:#f59e0b20;color:#f59e0b;">TASK ${index+1}</span>
         </div>
-        <h3>${task}</h3>
+        <h3>${_cmEsc(task)}</h3>
         <div style="margin-top:14px;">
           ${btnHtml}
         </div>
@@ -3085,11 +3085,12 @@ function renderTaskCards(tasks) {
     // accepts that second attempt, so the card must offer it.
     const isRejected = task.status === "Rejected";
     const isSubmitted = task.status && task.status !== "Pending" && !isRejected;
+    const taskId = String(task._id).replace(/[^\w-]/g, "");
     let btnHtml = "";
     if (isRejected) {
       btnHtml = `
         <button class="primary-btn"
-                onclick="openSubmissionModalForTask('${task._id}','${task.title.replace(/'/g,"\\'")}')">
+                onclick="openSubmissionModalForTask('${taskId}',${_cmArg(task.title)})">
           Resubmit Task →
         </button>
       `;
@@ -3097,13 +3098,13 @@ function renderTaskCards(tasks) {
       btnHtml = `
         <button class="primary-btn" disabled 
                 style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
-          ✓ Submitted (${task.status})
+          ✓ Submitted (${_cmEsc(task.status)})
         </button>
       `;
     } else {
       btnHtml = `
         <button class="primary-btn"
-                onclick="openSubmissionModalForTask('${task._id}','${task.title.replace(/'/g,"\\'")}')">
+                onclick="openSubmissionModalForTask('${taskId}',${_cmArg(task.title)})">
           Submit Task →
         </button>
       `;
@@ -3111,14 +3112,14 @@ function renderTaskCards(tasks) {
     return `
       <div class="task-card">
         <div class="task-card-header">
-          <span class="task-number">Day ${task.dayNumber} · Task ${task.taskNumber}</span>
+          <span class="task-number">Day ${_cmEsc(task.dayNumber)} · Task ${_cmEsc(task.taskNumber)}</span>
           <span style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:12px;
                        background:${dc.bg};border:1px solid ${dc.border};color:${dc.text};">
-            ${task.difficulty || "Beginner"}
+            ${_cmEsc(task.difficulty || "Beginner")}
           </span>
         </div>
-        <h3>${task.title}</h3>
-        <p>${task.description}</p>
+        <h3>${_cmEsc(task.title)}</h3>
+        <p>${_cmEsc(task.description)}</p>
         ${btnHtml}
       </div>`;
   }).join("");
@@ -3203,7 +3204,7 @@ function renderHardcodedTasks() {
       );
       let btnHtml = '';
       if (submission) {
-        btnHtml = `<button class="primary-btn" disabled style="background:rgba(16,185,129,0.1)!important;color:#34d399!important;border:1px solid rgba(16,185,129,0.25)!important;cursor:not-allowed;opacity:0.85;">✓ Submitted (${submission.status})</button>`;
+        btnHtml = `<button class="primary-btn" disabled style="background:rgba(16,185,129,0.1)!important;color:#34d399!important;border:1px solid rgba(16,185,129,0.25)!important;cursor:not-allowed;opacity:0.85;">✓ Submitted (${_cmEsc(submission.status)})</button>`;
       } else {
         btnHtml = `<button class="primary-btn" onclick="openSubmissionModal(${globalIndex})">Submit Task →</button>`;
       }
@@ -3497,21 +3498,21 @@ function renderSubmissions(submissions){
     const reviewed = sub.status === "Approved" || sub.status === "Rejected";
     // BUG FIX 3: only reviewed submissions can be deleted by the student.
     const deleteBtn = reviewed
-      ? `<button class="primary-btn" style="background:linear-gradient(90deg,#b91c1c,#ef4444);margin-top:10px;font-size:13px;padding:8px 14px;" onclick="deleteSubmission('${sub._id}')">🗑 Delete this submission</button>`
+      ? `<button class="primary-btn" style="background:linear-gradient(90deg,#b91c1c,#ef4444);margin-top:10px;font-size:13px;padding:8px 14px;" onclick="deleteSubmission(${_cmArg(sub._id)})">🗑 Delete this submission</button>`
       : "";
     const caseStudyTag = sub.isCaseStudy
       ? `<span style="display:inline-flex; align-items:center; background:#1e1b10; color:#d4af37; border: 1px solid #d4af37; padding:4px 10px; border-radius:4px; font-size:11px; font-weight:800; margin-left:10px; letter-spacing:0.5px;">💼 CASE STUDY</span>`
       : "";
     return `
-    <div class="submission-card" data-sub-id="${sub._id}" data-sub-status="${sub.status||''}">
-      <h3>${sub.task || "Submitted Task"}${caseStudyTag}</h3>
-      <p><b>Domain :</b> ${sub.domain}</p>
-      <p><b>Note :</b> ${sub.note || "No note"}</p>
-      <span class="status-pill ${getStatusClass(sub.status)}">${sub.status}</span>
+    <div class="submission-card" data-sub-id="${_cmEsc(sub._id)}" data-sub-status="${_cmEsc(sub.status||'')}">
+      <h3>${_cmEsc(sub.task || "Submitted Task")}${caseStudyTag}</h3>
+      <p><b>Domain :</b> ${_cmEsc(sub.domain)}</p>
+      <p><b>Note :</b> ${_cmEsc(sub.note || "No note")}</p>
+      <span class="status-pill ${getStatusClass(sub.status)}">${_cmEsc(sub.status)}</span>
       <div class="links">
-        <a href="${sub.githubLink || '#'}" target="_blank" rel="noopener">GitHub</a>
-        <a href="${sub.image || '#'}" target="_blank" rel="noopener">Screenshot</a>
-        <a href="${sub.pdf || '#'}" target="_blank" rel="noopener">PDF</a>
+        <a href="${_cmEsc(_cmUrl(sub.githubLink))}" target="_blank" rel="noopener">GitHub</a>
+        <a href="${_cmEsc(_cmUrl(sub.image))}" target="_blank" rel="noopener">Screenshot</a>
+        <a href="${_cmEsc(_cmUrl(sub.pdf))}" target="_blank" rel="noopener">PDF</a>
       </div>
       ${aiPrecheckLine(sub, reviewed)}
       <div class="review-box" style="margin-top:12px;">
@@ -3519,7 +3520,7 @@ function renderSubmissions(submissions){
         ${sub.feedback && sub.feedback !== "No Feedback Yet"
           ? `<div style="padding:12px;background:rgba(16,185,129,0.06);border-left:3px solid #10b981;border-radius:6px;">
                <div style="font-size:11px;color:#10b981;font-weight:700;margin-bottom:4px;">📝 COORDINATOR FEEDBACK${sub.reviewedBy === 'ai' ? ' <span title="Reviewed with AI assistance for the coordinator team. Your coordinator can change this decision." style="font-weight:600;color:#94a3b8;border:1px solid #334155;border-radius:999px;padding:0 7px;margin-left:6px;letter-spacing:.3px;">AI-assisted</span>' : ''}</div>
-               <div style="font-size:13px;color:#c8d4e8;line-height:1.6;">${sub.feedback}</div>
+               <div style="font-size:13px;color:#c8d4e8;line-height:1.6;">${_cmEsc(sub.feedback)}</div>
                ${sub.reviewedBy === 'ai' && sub.status === 'Rejected' ? `<div style="font-size:11px;color:#94a3b8;margin-top:6px;">Make these changes and submit the task again: it is checked again as soon as you do. Questions? Message your coordinator in Messages.</div>` : ''}
              </div>`
           : `<div style="font-size:12px;color:#64748b;">⏳ Feedback pending...</div>`
@@ -3973,11 +3974,11 @@ async function loadAttendance(){
         var remainingDays = (s.daysRemaining !== undefined)
           ? s.daysRemaining
           : Math.max(0, s.totalCalendarDays - s.dayNumber);
-        progEl.innerHTML = "Day <strong>" + s.dayNumber + "</strong> of <strong>" +
-          s.totalCalendarDays + "</strong>" +
-          " &nbsp;·&nbsp; " + remainingDays + " day" + (remainingDays === 1 ? "" : "s") + " remaining" +
+        progEl.innerHTML = "Day <strong>" + _cmEsc(s.dayNumber) + "</strong> of <strong>" +
+          _cmEsc(s.totalCalendarDays) + "</strong>" +
+          " &nbsp;·&nbsp; " + _cmEsc(remainingDays) + " day" + (remainingDays === 1 ? "" : "s") + " remaining" +
           (s.preportalCreditedDays
-            ? " &nbsp;·&nbsp; " + s.preportalCreditedDays + " day" +
+            ? " &nbsp;·&nbsp; " + _cmEsc(s.preportalCreditedDays) + " day" +
               (s.preportalCreditedDays === 1 ? "" : "s") + " credited from WhatsApp"
             : "");
         progEl.style.display = "block";
@@ -4195,7 +4196,7 @@ function attPill(status){
   const waiting = (status === "Pending" || status === "Not yet");
   const color = status==="Present" ? "#10b981" : waiting ? "#f59e0b" : "#f43f5e";
   const bg    = status==="Present" ? "rgba(16,185,129,0.12)" : waiting ? "rgba(245,158,11,0.12)" : "rgba(244,63,94,0.12)";
-  return `<span style="display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;color:${color};background:${bg};">${status}</span>`;
+  return `<span style="display:inline-block;padding:2px 10px;border-radius:99px;font-size:11px;font-weight:700;color:${color};background:${bg};">${_cmEsc(status)}</span>`;
 }
 
 function renderAttendanceHistory(records){
@@ -4313,9 +4314,13 @@ let _currentCodingQuestion = null;
 
 function _cmDiffPill(d){
   const cls = d === "Easy" ? "diff-easy" : d === "Medium" ? "diff-medium" : "diff-hard";
-  return '<span class="diff-badge ' + cls + '">' + (d || "Easy") + '</span>';
+  return '<span class="diff-badge ' + cls + '">' + _cmEsc(d || "Easy") + '</span>';
 }
 function _cmEsc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+// A value passed to an inline onclick="fn(...)": a JSON string literal, then escaped for the attribute.
+function _cmArg(v){ return _cmEsc(JSON.stringify(v == null ? "" : String(v))); }
+// A stored link placed in href/src: http(s) or a same-site path only, anything else becomes "#".
+function _cmUrl(u){ const s = String(u == null ? "" : u).trim(); return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "#"; }
 
 const BUSINESS_CASE_STUDIES = [
   {
@@ -4361,7 +4366,7 @@ function loadCaseStudyOfDay() {
     btnHtml = `
       <button class="primary-btn" disabled 
               style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85; margin-top: 14px;">
-        ✓ Case Study Submitted (${submission.status})
+        ✓ Case Study Submitted (${_cmEsc(submission.status)})
       </button>
     `;
   } else {
@@ -4518,7 +4523,7 @@ async function loadCodingProblems(){
             badgesHtml += '<span style="background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;text-transform:uppercase;">Solved ✅</span>';
         }
         
-        return '<div class="coding-card" onclick="openCodingProblem(\'' + q._id + '\')" style="position:relative; transition:all 0.2s; ' + (q.isSolved ? 'opacity: 0.85; border-color: rgba(16,185,129,0.25);' : '') + '">'
+        return '<div class="coding-card" onclick="openCodingProblem(' + _cmArg(q._id) + ')" style="position:relative; transition:all 0.2s; ' + (q.isSolved ? 'opacity: 0.85; border-color: rgba(16,185,129,0.25);' : '') + '">'
       +   '<div style="flex:1;min-width:0;">'
       +     '<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap;">'
       +       badgesHtml
@@ -5215,7 +5220,7 @@ function startStudentSSE(){
           Swal.fire({
             toast:true,position:'top-end',showConfirmButton:false,timer:4000,
             icon: n.type==='success'?'success':n.type==='warning'||n.type==='urgent'?'warning':'info',
-            title: n.title,
+            titleText: n.title,
             text: n.message,
             background:'#0d1629',color:'#edf2ff'
           });
@@ -5818,7 +5823,7 @@ async function changeMyPassword() {
   var result = await Swal.fire({
     icon: 'info',
     title: 'Change your password',
-    html: 'We will email a secure reset link to<br><strong>' + (email || 'your registered address') + '</strong>.',
+    html: 'We will email a secure reset link to<br><strong>' + _cmEsc(email || 'your registered address') + '</strong>.',
     background: '#0e1428',
     color: '#F0EEE8',
     showCancelButton: true,
@@ -6205,12 +6210,12 @@ async function wizardUpdateEmpId() {
       : '';
     var sure = await Swal.fire({
       icon: 'question',
-      title: 'Change your Employee ID to ' + newId + '?',
+      title: 'Change your Employee ID to ' + _cmEsc(newId) + '?',
       text: 'Your portal Employee ID ' + currentId + ' will be replaced by ' + newId +
             '. Your attendance, tasks and certificates will use the new one.' + codeNote +
             ' Only continue if ' + newId + ' is exactly the ID on your offer letter.',
       showCancelButton: true,
-      confirmButtonText: 'Yes, use ' + newId,
+      confirmButtonText: 'Yes, use ' + _cmEsc(newId),
       cancelButtonText: 'Check it again',
       background: '#0d1124', color: '#f0eee8', confirmButtonColor: '#10b981'
     });
@@ -6427,7 +6432,7 @@ async function wizardConfirmJoiningDate() {
             'Pick the day you really started in the WhatsApp group, or continue if ' + dateVal +
             ' is right. You cannot change it yourself afterwards.',
       showCancelButton: true,
-      confirmButtonText: 'Yes, ' + dateVal + ' is right',
+      confirmButtonText: 'Yes, ' + _cmEsc(dateVal) + ' is right',
       cancelButtonText: 'Pick another date',
       background: '#0d1124', color: '#f0eee8', confirmButtonColor: '#D4AF37'
     });
@@ -7020,7 +7025,7 @@ function premiumProjectHtml(a) {
         : '<div style="display:flex;gap:8px;flex-wrap:wrap;">'
           + '<input id="pp_u_' + pEsc(a.id) + '" value="' + pEsc(a.submissionUrl) + '" placeholder="https://github.com/you/project" '
           + 'style="flex:1;min-width:190px;min-height:40px;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,0.12);background:#070d19;color:#e8e4da;font-size:13px;">'
-          + '<button onclick="submitPremiumProject(\'' + pEsc(a.id) + '\')" '
+          + '<button onclick="submitPremiumProject(' + _cmArg(a.id) + ')" '
           + 'style="min-height:40px;padding:9px 18px;border-radius:9px;border:none;background:#D4AF37;color:#05070e;font-weight:800;font-size:13px;cursor:pointer;">'
           + (a.submissionUrl ? 'Update' : 'Submit') + '</button></div>')
     + '</div>';
@@ -7100,7 +7105,7 @@ function initiateTenurePaymentTimer(data) {
     // `data.label` is now the tenure name only ("1 Month"). It used to be
     // "1 Month Internship Program", so this sentence read
     // "Under the TEN 1 Month Internship Program Internship Program, ...".
-    document.getElementById('tenureExplanation').innerHTML = `Under the TEN ${data.label || 'Short Course'} Internship Program, a training and certification fee of <strong>₹${currentTenureAmount}</strong> is required to activate your dashboard.`;
+    document.getElementById('tenureExplanation').innerHTML = `Under the TEN ${_cmEsc(data.label || 'Short Course')} Internship Program, a training and certification fee of <strong>₹${_cmEsc(currentTenureAmount)}</strong> is required to activate your dashboard.`;
   }
   var headingEl = document.getElementById('tenurePaymentHeading');
   if (headingEl) {

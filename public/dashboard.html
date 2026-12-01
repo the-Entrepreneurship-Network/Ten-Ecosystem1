@@ -214,6 +214,13 @@ Delete Selected
 
 <script>
 
+// Student records are self-entered text: escape every field before it goes
+// into the card markup.
+function esc(v){
+    return String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 async function loadStudents(){
 
     // Authenticated by the admin session cookie. The hardcoded
@@ -237,47 +244,52 @@ async function loadStudents(){
 
     students.forEach(student => {
 
+// The id goes into onclick="deleteStudent('...')", which deleteStudent() also
+// looks up by that exact attribute, so it keeps its quoted form and is reduced
+// to the characters an id can contain.
+const sid = String(student._id).replace(/[^\w-]/g, "");
+
 const card = `
 
 <div class="student-card">
 
 <input type="checkbox"
 class="student-checkbox"
-value="${student._id}"
+value="${sid}"
 style="margin-bottom:15px; width:20px; height:20px;">
 
 <div class="student-name">
-${student.firstName} ${student.lastName}
+${esc(student.firstName)} ${esc(student.lastName)}
 </div>
 
 <div class="info">
 <span class="label">Employee ID:</span>
-${student.employeeId}
+${esc(student.employeeId)}
 </div>
 
 <div class="info">
 <span class="label">Domain:</span><br>
-<span class="badge">${student.domain}</span>
+<span class="badge">${esc(student.domain)}</span>
 </div>
 
 <div class="info">
 <span class="label">Email:</span>
-${student.email}
+${esc(student.email)}
 </div>
 
 <div class="info">
 <span class="label">Whatsapp:</span>
-${student.whatsapp}
+${esc(student.whatsapp)}
 </div>
 
 <div class="info">
 <span class="label">Joining Date:</span>
-${student.joiningDate}
+${esc(student.joiningDate)}
 </div>
 
 <div class="info">
 <span class="label">Tenure:</span>
-${student.tenure}
+${esc(student.tenure)}
 </div>
 
 <div class="info">
@@ -288,12 +300,12 @@ ${new Date(student.updatedAt || student.createdAt).toLocaleString()}
 <div class="button-group">
 
 <button class="edit-btn"
-onclick="editStudent('${student._id}')">
+onclick="editStudent('${sid}')">
 Edit
 </button>
 
 <button class="delete-btn"
-onclick="deleteStudent('${student._id}')">
+onclick="deleteStudent('${sid}')">
 Delete
 </button>
 

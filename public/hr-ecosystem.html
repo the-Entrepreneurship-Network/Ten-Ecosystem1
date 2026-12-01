@@ -146,6 +146,10 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
   }
+  // A value passed to an inline onclick="fn(...)": a JSON string literal, then
+  // escaped for the attribute (entity-escaping alone is undone by the parser
+  // before the script runs).
+  function _ecoArg(v) { return _ecoEsc(JSON.stringify(v == null ? '' : String(v))); }
 
   async function loadEcoFeedback() {
     const box = document.getElementById('ecoFeedbackList');
@@ -181,8 +185,8 @@
           '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
             (f.published
               ? '<span style="background:rgba(212,175,55,0.12);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:99px;padding:3px 10px;font-size:11px;font-weight:700;">🌐 On home page</span>' +
-                '<button onclick="ecoPublishFeedback(\'' + _ecoEsc(f._id) + '\',false)" style="background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.3);border-radius:7px;padding:4px 11px;cursor:pointer;font-size:12px;">Unpublish</button>'
-              : '<button onclick="ecoPublishFeedback(\'' + _ecoEsc(f._id) + '\',true)" style="background:rgba(212,175,55,0.1);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:7px;padding:4px 11px;cursor:pointer;font-size:12px;">🌐 Publish as testimonial</button>') +
+                '<button onclick="ecoPublishFeedback(' + _ecoArg(f._id) + ',false)" style="background:rgba(239,68,68,0.1);color:#ef4444;border:1px solid rgba(239,68,68,0.3);border-radius:7px;padding:4px 11px;cursor:pointer;font-size:12px;">Unpublish</button>'
+              : '<button onclick="ecoPublishFeedback(' + _ecoArg(f._id) + ',true)" style="background:rgba(212,175,55,0.1);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:7px;padding:4px 11px;cursor:pointer;font-size:12px;">🌐 Publish as testimonial</button>') +
           '</div>' +
         '</div>';
       }).join('');
@@ -244,16 +248,17 @@
         const ptype = item.profileType || 'profile';
         const label = item.startupName || item.headline || item.fundName || name;
         const since = item.createdAt ? new Date(item.createdAt).toLocaleDateString('en-IN') : '';
-        return `<div class="pending-row" id="row-${item._id}">
+        const uid = (item.userId && item.userId._id) || item.userId;
+        return `<div class="pending-row" id="row-${_ecoEsc(item._id)}">
           <div style="flex:1;min-width:180px;">
-            <div style="font-weight:600;margin-bottom:2px;">${label}</div>
-            <div style="font-size:12px;color:var(--text-muted);">${name} · ${email}</div>
+            <div style="font-weight:600;margin-bottom:2px;">${_ecoEsc(label)}</div>
+            <div style="font-size:12px;color:var(--text-muted);">${_ecoEsc(name)} · ${_ecoEsc(email)}</div>
             <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">Submitted: ${since}</div>
           </div>
-          <span class="type-badge type-${ptype}">${ptype}</span>
+          <span class="type-badge type-${_ecoEsc(ptype)}">${_ecoEsc(ptype)}</span>
           <div style="display:flex;gap:8px;">
-            <button class="btn-approve" onclick="verify('${item._id}','${ptype}','${(item.userId && item.userId._id) || item.userId}','approved')">✓ Approve</button>
-            <button class="btn-reject"  onclick="rejectPrompt('${item._id}','${ptype}','${(item.userId && item.userId._id) || item.userId}')">✗ Reject</button>
+            <button class="btn-approve" onclick="verify(${_ecoArg(item._id)},${_ecoArg(ptype)},${_ecoArg(uid)},'approved')">✓ Approve</button>
+            <button class="btn-reject"  onclick="rejectPrompt(${_ecoArg(item._id)},${_ecoArg(ptype)},${_ecoArg(uid)})">✗ Reject</button>
           </div>
         </div>`;
       }).join('');
@@ -320,25 +325,25 @@
           let actionsHtml = '—';
           if (p.status === 'pending_verification') {
             actionsHtml = `
-              <button onclick="approveManualPayment('${p.orderId}')" style="padding:4px 8px;font-size:11px;background:#10b981;color:white;border:none;border-radius:4px;cursor:pointer;margin-right:4px;font-weight:600;">Approve</button>
-              <button onclick="rejectManualPayment('${p.orderId}')" style="padding:4px 8px;font-size:11px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;font-weight:600;">Reject</button>
+              <button onclick="approveManualPayment(${_ecoArg(p.orderId)})" style="padding:4px 8px;font-size:11px;background:#10b981;color:white;border:none;border-radius:4px;cursor:pointer;margin-right:4px;font-weight:600;">Approve</button>
+              <button onclick="rejectManualPayment(${_ecoArg(p.orderId)})" style="padding:4px 8px;font-size:11px;background:#ef4444;color:white;border:none;border-radius:4px;cursor:pointer;font-weight:600;">Reject</button>
             `;
           } else if (p.status === 'success') {
             actionsHtml = '<span style="color:#10b981;font-weight:600;">✅ Approved</span>';
           } else if (p.status === 'failed') {
-            actionsHtml = `<span style="color:#ef4444;font-weight:600;" title="${p.rejectionReason || 'Rejected'}">❌ Rejected</span>`;
+            actionsHtml = `<span style="color:#ef4444;font-weight:600;" title="${_ecoEsc(p.rejectionReason || 'Rejected')}">❌ Rejected</span>`;
           }
           
           return `<tr style="border-bottom:1px solid var(--border-default);">
             <td style="padding:8px;">
-              <strong>${(p.studentId && p.studentId.name) || p.employeeId || '—'}</strong><br/>
-              <span style="font-size:11px;color:var(--text-muted);">${(p.studentId && p.studentId.employeeId) || p.employeeId || ''}</span>
+              <strong>${_ecoEsc((p.studentId && p.studentId.name) || p.employeeId || '—')}</strong><br/>
+              <span style="font-size:11px;color:var(--text-muted);">${_ecoEsc((p.studentId && p.studentId.employeeId) || p.employeeId || '')}</span>
             </td>
-            <td style="padding:8px;font-weight:600;">₹${p.amountRupees || p.amount || 0}</td>
-            <td style="padding:8px;"><span style="font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600;background:${p.status==='success'?'#d1fae5':p.status==='pending_verification'?'#fef3c7':'#f3f4f6'};color:${p.status==='success'?'#065f46':p.status==='pending_verification'?'#92400e':'#374151'}">${p.status}</span></td>
+            <td style="padding:8px;font-weight:600;">₹${_ecoEsc(p.amountRupees || p.amount || 0)}</td>
+            <td style="padding:8px;"><span style="font-size:12px;padding:2px 8px;border-radius:99px;font-weight:600;background:${p.status==='success'?'#d1fae5':p.status==='pending_verification'?'#fef3c7':'#f3f4f6'};color:${p.status==='success'?'#065f46':p.status==='pending_verification'?'#92400e':'#374151'}">${_ecoEsc(p.status)}</span></td>
             <td style="padding:8px;font-size:12px;color:var(--text-muted);">${new Date(p.createdAt).toLocaleDateString('en-IN')}</td>
-            <td style="padding:8px;font-size:12px;font-family:monospace;font-weight:bold;">${p.txnUtr || '—'}</td>
-            <td style="padding:8px;font-size:12px;color:var(--text-muted);">${p.verifiedBy ? `<strong>${p.verifiedBy}</strong><br/><span style="font-size:10px;">${new Date(p.verifiedAt).toLocaleDateString('en-IN')}</span>` : '—'}</td>
+            <td style="padding:8px;font-size:12px;font-family:monospace;font-weight:bold;">${_ecoEsc(p.txnUtr || '—')}</td>
+            <td style="padding:8px;font-size:12px;color:var(--text-muted);">${p.verifiedBy ? `<strong>${_ecoEsc(p.verifiedBy)}</strong><br/><span style="font-size:10px;">${new Date(p.verifiedAt).toLocaleDateString('en-IN')}</span>` : '—'}</td>
             <td style="padding:8px;font-size:12px;">${actionsHtml}</td>
           </tr>`;
         }).join('')}</tbody></table>`;
