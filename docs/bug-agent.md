@@ -162,7 +162,8 @@ then read the run's log.
 - `logs`: the app's last 200 log lines reach growth@ within a minute as
   "[server] last 200 log lines". Run it when a student reports an error the
   code alone does not explain. They hold students' data: never copy them into
-  a PR, a commit or a reply.
+  a PR, a commit or a reply. Values that look like a working link token or key
+  arrive as `[removed]`.
 - `restart`: only when `status` shows the app stopped or the database check
   failing, at most once a pass. Say so in your summary.
 - `nginx`: nginx settings live in `deploy/nginx/` and change by PR, like code;
