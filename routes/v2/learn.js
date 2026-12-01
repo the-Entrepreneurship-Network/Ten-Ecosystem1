@@ -578,13 +578,16 @@ router.post('/exam/:id/warning', requireLearner(async (req, res, who) => {
 
     // Tell HR, in the portal and by mail — the same way the fee-deferral queue
     // does, through the one helper that owns both halves and swallows neither.
+    // bodyHtml is HTML as given, and the name is whatever the learner typed at
+    // sign-up, so every value in it is escaped.
+    const { escapeHtml } = require('../../utils/escapeHtml');
     await require('../../services/hrAlert').alertHR({
         title: 'Proctoring limit crossed — decision needed',
         message: `${who.name} (${who.email}) crossed ${WARN_LIMIT} camera warnings in the ${attempt.domainSlug} exam. Approve a retake or close the topic.`,
         link: '/hr-proctor.html',
         data: { incidentId: String(incident._id) },
         subject: `[TEN] Proctoring review needed — ${who.name}`,
-        bodyHtml: `<p>${who.name} (${who.email}) crossed ${WARN_LIMIT} camera warnings during the <b>${attempt.domainSlug}</b> exam (topic ${attempt.topicN || 'final'}). Their exams are on hold until a decision.</p>`,
+        bodyHtml: `<p>${escapeHtml(who.name)} (${escapeHtml(who.email)}) crossed ${WARN_LIMIT} camera warnings during the <b>${escapeHtml(attempt.domainSlug)}</b> exam (topic ${escapeHtml(attempt.topicN || 'final')}). Their exams are on hold until a decision.</p>`,
         ctaLabel: 'Open the review queue'
     });
 
@@ -756,6 +759,7 @@ router.post('/hr/incidents/:id/decide', requireHR(async (req, res) => {
     if (mailStudent && incident.learnerEmail) {
         try {
             const { createEmailTransporter, mailerReady, renderEmail, EMAIL_FROM, PORTAL_URL } = require('../../utils/mailer');
+            const { escapeHtml } = require('../../utils/escapeHtml');
             if (mailerReady()) {
                 await createEmailTransporter().sendMail({
                     from: EMAIL_FROM, to: incident.learnerEmail,
@@ -768,7 +772,7 @@ router.post('/hr/incidents/:id/decide', requireHR(async (req, res) => {
                         bodyHtml: `<p>${action === 'approve'
                             ? 'HR reviewed the camera warnings from your exam and has unlocked a retake. Set up in a quiet spot, keep your face in frame, and take it again when ready.'
                             : 'HR reviewed the camera warnings from your exam and has closed that topic\'s exam. Your course continues from the next topic.'}</p>`
-                            + (note ? `<p style="margin-top:10px;"><b>From HR:</b> ${note.replace(/</g, '&lt;')}</p>` : ''),
+                            + (note ? `<p style="margin-top:10px;"><b>From HR:</b> ${escapeHtml(note)}</p>` : ''),
                         cta: { label: 'Back to my course', url: PORTAL_URL + '/learn' },
                         footerWhy: 'You are receiving this about your TEN LLM portal exam.'
                     })

@@ -59,7 +59,10 @@ const MARKETING_TYPES = Object.freeze([
     'active-appreciation',
     'promotion',
     'campaign',
-    'college-outreach'
+    'college-outreach',
+    // The Career Studio sign-up mail (services/studioLead.js). Anyone can ask
+    // for one, so it is counted here rather than out of the portal's reserve.
+    'studio-lead'
 ]);
 
 /** The first instant of the period containing `now`. */

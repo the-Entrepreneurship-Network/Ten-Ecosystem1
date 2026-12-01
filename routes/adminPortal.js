@@ -337,6 +337,7 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
       if (isStudio && payment.customerEmail) {
         try {
           const { createEmailTransporter, mailerReady, renderEmail, EMAIL_FROM, PORTAL_URL } = require('../utils/mailer');
+          const { escapeHtml } = require('../utils/escapeHtml');
           const studio = require('../config/studioPricing');
           /*
            * Name the sections. "Your payment is approved" leaves a student
@@ -360,8 +361,8 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
               html: renderEmail({
                 heading: 'It is in your portal',
                 name: payment.customerName || '',
-                bodyHtml: `<p>Your payment of ₹${payment.amountRupees || payment.amount} for
-                  <b>${payment.description || 'the TEN Career Studio'}</b> is approved, and
+                bodyHtml: `<p>Your payment of ₹${escapeHtml(payment.amountRupees || payment.amount)} for
+                  <b>${escapeHtml(payment.description || 'the TEN Career Studio')}</b> is approved, and
                   ${list.length === 1 ? 'this section has' : 'these sections have'} been added to your
                   portal:</p>`
                   + '<ul style="margin:12px 0 0;padding-left:18px;color:#e8e5dd;line-height:1.7;">'
