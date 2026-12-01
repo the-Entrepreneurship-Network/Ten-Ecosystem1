@@ -341,7 +341,9 @@ function toOrigin(website) {
 async function fetchPage(url) {
     let res;
     try {
-        res = await httpFetch(url, { headers: UA, timeoutMs: FETCH_TIMEOUT_MS });
+        // Sites come from search results and from links on pages, so every
+        // hop, redirects included, must be a public web address.
+        res = await httpFetch(url, { headers: UA, timeoutMs: FETCH_TIMEOUT_MS, untrusted: true, maxBytes: MAX_BYTES });
     } catch (_) {
         return { reachable: false, html: '' };
     }
