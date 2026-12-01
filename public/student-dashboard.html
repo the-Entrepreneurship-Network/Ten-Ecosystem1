@@ -20,8 +20,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="/session-guard.js"></script>
 <script src="/credential-reset.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
+<script src="/vendor/jspdf@2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
 <!-- CodeMirror for the F5 coding editor (CDN, no build step) -->
@@ -7116,16 +7116,11 @@ function initiateTenurePaymentTimer(data) {
 
   renderTenureValueStack(data.benefits);
 
-  // Display dynamic UPI QR code with amount & details, falling back to static QR
-  const upiUrl = `upi://pay?pa=${currentTenureUpiId}&pn=${encodeURIComponent(currentTenurePayee)}&am=${currentTenureAmount}&cu=INR&tn=${encodeURIComponent((data.label || 'Short Course') + ' Fee')}`;
-  document.getElementById('tenureQrImg').src = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(upiUrl)}`;
-  document.getElementById('tenureQrImg').onerror = function() {
-    this.onerror = null;
-    // Generated locally. The old fallback was /paytm-qr.jpeg, which is corrupt
-    // in the repository and rendered as a broken image — i.e. no way to pay.
-    this.src = '/api/upi-qr?amount=' + encodeURIComponent(currentTenureAmount)
-      + '&note=' + encodeURIComponent((data.label || 'Short Course') + ' Fee');
-  };
+  // The UPI QR with the amount and note filled in, drawn by this server from
+  // config/payment.js: the same account as the UPI ID shown beside it. It used
+  // to come from a third-party QR site, which decided what the code paid.
+  document.getElementById('tenureQrImg').src = '/api/upi-qr?amount=' + encodeURIComponent(currentTenureAmount)
+    + '&note=' + encodeURIComponent((data.label || 'Short Course') + ' Fee');
 
   if (tenureTimerInterval) clearInterval(tenureTimerInterval);
   tenureTimeRemaining = 120; // reset to 2 minutes

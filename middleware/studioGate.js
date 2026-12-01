@@ -16,6 +16,7 @@
  * it. The gate covers what is behind the window, not the window.
  */
 
+const crypto = require('crypto');
 const studioAccess = require('../services/studioAccess');
 
 /**
@@ -65,6 +66,31 @@ async function subjectOf(req) {
         || (require('mongoose').Types.ObjectId.isValid(who) ? await Student.findById(who).lean() : null);
 }
 
+/**
+ * Whose work the Resume and Job portals may show in this browser.
+ *
+ * Both portals keep the student's work in localStorage — the agent's memory
+ * (their resume, name, e-mail, phone), past conversations, and the resume or
+ * job handed from one portal to the other. Those keys are per browser, not per
+ * account, so on a shared or college machine the next student to sign in was
+ * handed the previous student's resume. The pages cannot tell who is signed in
+ * (the session cookie is HttpOnly), so the gate, which has just looked the
+ * student up, says so: an opaque tag per account, the same every visit.
+ * public/js/studio-storage.js compares it with the tag the stored work was
+ * saved under and drops work saved under another account before the portal
+ * reads it; the resume agent stamps it into the session it hands back.
+ *
+ * A hash, not the id itself, because the page can read it. It is not a
+ * credential: knowing it lets nobody act as anybody.
+ */
+const OWNER_COOKIE = 'ten_studio_owner';
+
+function ownerTag(subject) {
+    const id = subject && (subject._id || subject.id);
+    if (!id) return null;
+    return crypto.createHash('sha256').update('ten-studio-owner:' + String(id)).digest('base64url').slice(0, 22);
+}
+
 async function studioGate(req, res, next) {
     // Only ever a page request. A POST to something under these paths is not a
     // page and is guarded by its own route.
@@ -81,7 +107,14 @@ async function studioGate(req, res, next) {
             return res.redirect(302, '/login.html?next=' + encodeURIComponent(req.originalUrl));
         }
 
-        if (await studioAccess.canOpen(subject, portal)) return next();
+        if (await studioAccess.canOpen(subject, portal)) {
+            const tag = ownerTag(subject);
+            const prefix = GUARDED.find(([, p]) => p === portal)[0];
+            /* Read by the page's own script, so not HttpOnly; scoped to this
+               portal's pages, which are the only ones that need it. */
+            if (tag) res.cookie(OWNER_COOKIE, tag, { path: prefix, sameSite: 'lax', secure: !!req.secure, httpOnly: false });
+            return next();
+        }
 
         return res.redirect(302, '/studio.html?want=' + encodeURIComponent(portal)
             + '&next=' + encodeURIComponent(req.originalUrl));
@@ -122,4 +155,4 @@ function studioApi(portal) {
     };
 }
 
-module.exports = { studioGate, studioApi, portalFor, GUARDED };
+module.exports = { studioGate, studioApi, portalFor, GUARDED, ownerTag, OWNER_COOKIE };
