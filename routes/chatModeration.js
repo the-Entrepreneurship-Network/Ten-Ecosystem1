@@ -96,7 +96,9 @@ router.get("/directory", requireChatUser, async (req, res) => {
         if (me.role === "student") studentFilter.domain = me.domain;
         if (me.role === "coordinator" && !rx) studentFilter.domain = me.domain;
 
-        const students = await Student.find(studentFilter)
+        // A free learner account is not an intern, staff or a vetted partner:
+        // it gets no intern roster. It used to search every domain's.
+        const students = me.role === "learner" ? [] : await Student.find(studentFilter)
             .select("name firstName lastName employeeId domain").limit(60).lean();
         for (const s of students) {
             if (!s.employeeId || chatIdentity.isSelf(me, s.employeeId)) continue;
@@ -366,9 +368,23 @@ router.get("/profile/:userId", requireChatUser, async (req, res) => {
         } catch (_) {}
 
         const student = await Student.findOne({ employeeId: wanted })
-            .select("name firstName lastName employeeId domain domains collegeName college tenure joiningDate email whatsapp")
+            .select("name firstName lastName employeeId domain domains linkedDomains collegeName college tenure joiningDate email whatsapp")
             .lean();
         if (student) {
+            /* An intern's profile: staff, vetted partners, and students who
+               share a domain with them. Not a free learner account, and not a
+               student of another domain. */
+            if (req.me.role === "learner") {
+                return res.status(403).json({ success: false, message: "This profile is unavailable." });
+            }
+            if (req.me.role === "student" && req.me.id !== student.employeeId) {
+                const { studentDomains, domainKey } = require("../utils/attendanceDomain");
+                const viewer = await Student.findOne({ employeeId: req.me.id }).select("domain domains linkedDomains").lean();
+                const mine = new Set(studentDomains(viewer).map(domainKey));
+                if (!studentDomains(student).some((d) => mine.has(domainKey(d)))) {
+                    return res.status(403).json({ success: false, message: "This profile is unavailable." });
+                }
+            }
             return res.json({ success: true, profile: {
                 id: student.employeeId,
                 name: (student.name || `${student.firstName || ""} ${student.lastName || ""}`).trim() || student.employeeId,

@@ -11642,8 +11642,26 @@ app.get('/growth', requireGrowth, (req, res) => {
 // (PORT already declared earlier)
 const server = http.createServer(app);
 
+/*
+ * Chat sockets are signed in by the session cookie, which a browser sends on a
+ * WebSocket handshake from any site (SameSite=None), and CORS does not apply
+ * to WebSockets. So the page's Origin is checked here: this site (its public
+ * address, its own host, or the HTTP CORS allowlist). No Origin means it is
+ * not a browser page.
+ */
+function socketOriginAllowed(req) {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    if (origin === require("./utils/mailer").PORTAL_URL || CORS_ALLOWED_ORIGINS.includes(origin)) return true;
+    let host = "";
+    try { host = new URL(origin).host; } catch (_) { return false; }
+    if (host && (host === req.headers.host || host === req.headers["x-forwarded-host"])) return true;
+    return !IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0;
+}
 const io = new SocketIOServer(server, {
-    cors: { origin: "*", methods: ["GET","POST"] }
+    cors: { origin: (origin, cb) => cb(null, !origin || CORS_ALLOWED_ORIGINS.includes(origin)
+        || (!IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0)), methods: ["GET","POST"], credentials: true },
+    allowRequest: (req, cb) => cb(null, socketOriginAllowed(req))
 });
 
 // Routers reach the socket server through the app, so read receipts and

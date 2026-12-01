@@ -88,7 +88,8 @@ router.post('/signup', async (req, res) => {
 
         const EcosystemUser = require('../../models/EcosystemUser');
         const existing = await EcosystemUser.findOne({ email }).select('_id role').lean();
-        if (existing) {
+        // A staff address is never a learner's: chat would read this account as them.
+        if (existing || await require('../../utils/staffEmail').isStaffEmail(req.app, email)) {
             return res.status(409).json({
                 success: false,
                 message: 'An account already exists for this address — sign in instead.'
