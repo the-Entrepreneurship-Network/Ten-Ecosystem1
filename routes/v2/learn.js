@@ -20,6 +20,9 @@ const router = express.Router();
 const curriculum = require('../../config/learnCurriculum');
 const learnExam = require('../../services/learnExam');
 const studioAccess = require('../../services/studioAccess');
+// A new session id at sign-in; the session ends when the account is suspended
+// or its password changes (checked for every request in server.js).
+const { rotateSession, passwordTag } = require('../../middleware/sessionRevalidate');
 
 const WARN_LIMIT = 3;
 
@@ -104,7 +107,8 @@ router.post('/signup', async (req, res) => {
             isActive: true
         });
 
-        req.session.learner = { id: String(user._id), name, email };
+        await rotateSession(req);
+        req.session.learner = { id: String(user._id), name, email, pv: passwordTag(user.password) };
         return res.status(201).json({ success: true, name, email });
     } catch (err) {
         console.error('[learn] signup:', err.message);
@@ -125,7 +129,8 @@ router.post('/login', async (req, res) => {
         const ok = await bcrypt.compare(password, user.password || '');
         if (!ok) return res.status(401).json(BAD);
 
-        req.session.learner = { id: String(user._id), name: user.fullName, email: user.email };
+        await rotateSession(req);
+        req.session.learner = { id: String(user._id), name: user.fullName, email: user.email, pv: passwordTag(user.password) };
         return res.json({ success: true, name: user.fullName, email: user.email });
     } catch (err) {
         console.error('[learn] login:', err.message);

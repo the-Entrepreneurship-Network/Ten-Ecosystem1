@@ -1998,30 +1998,9 @@ app.use(sessionMiddleware);
     }));
 }
 
-/**
- * A new session id at sign-in, keeping what the session already held.
- *
- * The sign-in routes wrote the new identity onto whatever session id arrived
- * with the request, so an id known before sign-in (a planted cookie) became an
- * authenticated one. The admin and growth sign-ins already regenerate; these
- * now do too.
- */
-function rotateSession(req) {
-    return new Promise((resolve) => {
-        if (!req.session || typeof req.session.regenerate !== "function") return resolve();
-        const keep = { ...req.session };
-        const lifetime = req.session.cookie && req.session.cookie.originalMaxAge;
-        delete keep.cookie;
-        req.session.regenerate((err) => {
-            if (!err) {
-                Object.assign(req.session, keep);
-                if (lifetime) req.session.cookie.maxAge = lifetime;   // a signed-in student keeps their day
-            }
-            resolve();
-        });
-    });
-}
-const { passwordTag } = require("./middleware/sessionRevalidate");
+// A new session id at every sign-in, and the password fingerprint that ends a
+// session when the password changes: see middleware/sessionRevalidate.js.
+const { passwordTag, rotateSession } = require("./middleware/sessionRevalidate");
 
 // Put the signed-in ecosystem user on req.user, for every request.
 //

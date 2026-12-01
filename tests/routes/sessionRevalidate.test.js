@@ -102,6 +102,24 @@ describe('partners', () => {
   });
 });
 
+describe('learners (LLM portal)', () => {
+  const learner = () => ({ id: ID, name: 'L', email: 'l@x.test', pv: passwordTag(HASH) });
+  test.each([
+    ['deleted', null],
+    ['suspended', { isActive: false, password: HASH }],
+    ['password changed', { isActive: true, password: 'other' }],
+  ])('%s: the learner session ends', async (_why, eco) => {
+    expect((await run(deps({ eco }), { learner: learner() })).session.learner).toBeUndefined();
+  });
+  test('an active learner keeps the session', async () => {
+    expect((await run(deps({ eco: { isActive: true, password: HASH } }), { learner: learner() })).session.learner).toMatchObject({ id: ID });
+  });
+  test('sign-up and sign-in get a new session id and the password fingerprint', () => {
+    const src = require('fs').readFileSync(require('path').join(__dirname, '../../routes/v2/learn.js'), 'utf8');
+    expect((src.match(/await rotateSession\(req\);\s*\n\s*req\.session\.learner = \{[^}]*pv: passwordTag\(user\.password\) \}/g) || []).length).toBe(2);
+  });
+});
+
 test('a database error signs nobody out', async () => {
   const r = await run(deps({ hr: new Error('db down'), co: new Error('db down') }), { hr: hr(), coordinator: coord() });
   expect(r.session.hr).toBeTruthy();
@@ -131,14 +149,20 @@ describe('server wiring', () => {
   });
 });
 
-describe('staff pages sign out on the server', () => {
+describe('sign-out ends the server session and releases the browser\'s notifications', () => {
   const read = (f) => require('fs').readFileSync(require('path').join(__dirname, '../../public', f), 'utf8');
-  test('HR and coordinator sign-out call POST /logout', () => {
-    expect(read('hr-portal.html')).toMatch(/sessionStorage\.removeItem\('hrUser'\);fetch\('\/logout'/);
-    expect((read('coordinator-dashboard.html').match(/fetch\("\/logout"/g) || []).length).toBe(2);
+  const SIGNOUT = /\(w(?:indow)?\.TenPush \? (?:w\.)?TenPush\.signOut\(\) : fetch\(["']\/logout["']/g;
+  test('push-client releases the subscription, then ends the session', () => {
+    expect(read('push-client.js')).toMatch(/function signOut\(\) \{\s*return disable\(\)\.catch\(function \(\) \{\}\)\.then\(function \(\) \{\s*return fetch\('\/logout', \{ method: 'POST'/);
+    expect(read('push-client.js')).toMatch(/signOut: signOut,/);
+  });
+  test('HR, coordinator and student sign-out buttons use it', () => {
+    expect((read('hr-portal.html').match(SIGNOUT) || []).length).toBe(1);
+    expect((read('coordinator-dashboard.html').match(SIGNOUT) || []).length).toBe(2);
+    expect((read('student-dashboard.html').match(SIGNOUT) || []).length).toBe(2);
   });
   test('the idle timeout ends the server session on staff pages only', () => {
-    expect(read('session-timeout.js')).toMatch(/if \(cfg && cfg\.endServerSession\) \{\s*fetch\("\/logout"/);
+    expect(read('session-timeout.js')).toMatch(/if \(cfg && cfg\.endServerSession\) \{\s*\(w\.TenPush \? w\.TenPush\.signOut\(\) : fetch\("\/logout"/);
     expect(read('hr-portal.html')).toMatch(/logoutUrl: "\/hr-login", endServerSession: true/);
     expect(read('coordinator-dashboard.html')).toMatch(/endServerSession: true/);
     expect(read('student-dashboard.html')).not.toMatch(/endServerSession/);

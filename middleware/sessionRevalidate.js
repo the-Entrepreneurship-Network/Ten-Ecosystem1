@@ -29,6 +29,30 @@ function passwordTag(hash) {
   return hash ? crypto.createHash('sha256').update(String(hash)).digest('base64').slice(0, 16) : '';
 }
 
+/**
+ * A new session id at sign-in, keeping what the session already held.
+ *
+ * The sign-in routes wrote the new identity onto whatever session id arrived
+ * with the request, so an id known before sign-in (a planted cookie) became an
+ * authenticated one. The admin and growth sign-ins already regenerate; every
+ * other sign-in now does too.
+ */
+function rotateSession(req) {
+  return new Promise((resolve) => {
+    if (!req.session || typeof req.session.regenerate !== 'function') return resolve();
+    const keep = { ...req.session };
+    const lifetime = req.session.cookie && req.session.cookie.originalMaxAge;
+    delete keep.cookie;
+    req.session.regenerate((err) => {
+      if (!err) {
+        Object.assign(req.session, keep);
+        if (lifetime) req.session.cookie.maxAge = lifetime;   // a signed-in student keeps their day
+      }
+      resolve();
+    });
+  });
+}
+
 /** One lookup per key per TTL; concurrent requests share it. */
 function once(key, load) {
   const hit = cache.get(key);
@@ -86,10 +110,18 @@ function sessionRevalidate(deps) {
     return { ok: true };
   }
 
+  // The LLM portal's learner (routes/v2/learn.js): an EcosystemUser too.
+  async function learnerVerdict(l) {
+    if (!/^[a-f0-9]{24}$/i.test(String(l.id))) return { ok: false };
+    const row = await EcosystemUser.findById(l.id).select('isActive password').lean();
+    if (!row || row.isActive === false || (l.pv && passwordTag(row.password) !== l.pv)) return { ok: false };
+    return { ok: true };
+  }
+
   return async function revalidateSession(req, res, next) {
     const s = req.session;
     const eco = s && s.ecosystemUserId && s.ecosystemUserRole && s.ecosystemUserRole !== 'student';
-    if (!s || !(s.hr || s.coordinator || eco)) return next();
+    if (!s || !(s.hr || s.coordinator || eco || s.learner)) return next();
     try {
       let removed = false;
       if (s.hr) {
@@ -111,6 +143,10 @@ function sessionRevalidate(deps) {
           removed = true;
         }
       }
+      if (s.learner) {
+        const v = await once(`learner:${s.learner.id}:${s.learner.pv || ''}`, () => learnerVerdict(s.learner));
+        if (!v.ok) delete s.learner;
+      }
       if (removed) {
         req.user = undefined;
         attachEcosystemUser(req, res, () => {});
@@ -122,4 +158,4 @@ function sessionRevalidate(deps) {
   };
 }
 
-module.exports = { sessionRevalidate, passwordTag, _cache: cache };
+module.exports = { sessionRevalidate, passwordTag, rotateSession, _cache: cache };

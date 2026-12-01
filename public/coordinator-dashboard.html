@@ -1637,7 +1637,7 @@ function doLogout(){
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
       // End the server session too, not only this tab's copy.
-      fetch("/logout", { method: "POST", credentials: "same-origin" })
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
         .catch(function () {})
         .then(function () { window.location.replace("coordinator-login.html"); });
     }
@@ -1698,7 +1698,7 @@ window.addEventListener('popstate', function (e) {
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
       // End the server session too, not only this tab's copy.
-      fetch("/logout", { method: "POST", credentials: "same-origin" })
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
         .catch(function () {})
         .then(function () { window.location.replace("coordinator-login.html"); });
     }

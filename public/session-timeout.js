@@ -89,7 +89,7 @@
         // it signed in for the next person at a shared machine. The student
         // page keeps its 24-hour session so a notification tap still lands in.
         if (cfg && cfg.endServerSession) {
-            fetch("/logout", { method: "POST", credentials: "same-origin" })
+            (w.TenPush ? w.TenPush.signOut() : fetch("/logout", { method: "POST", credentials: "same-origin" }))
                 .catch(function () {})
                 .then(function () { window.location.href = url; });
             return;
