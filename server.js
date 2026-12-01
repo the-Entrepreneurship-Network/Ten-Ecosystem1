@@ -1523,11 +1523,8 @@ const COORDINATORS = loadCredentialMap('COORDINATOR_CREDENTIALS', COORDINATOR_RO
 // hash and the live password-reset token to the browser (and into anything
 // that logged the response). The base64 PDF blobs are stripped too: they are
 // megabytes each and the client fetches documents through their own routes.
-const STUDENT_PRIVATE_FIELDS = [
-    "password", "plainPassword",
-    "passwordResetToken", "passwordResetExpiry",
-    "locPdfBase64", "lorPdfBase64", "starPdfBase64", "offerPdfBase64", "lopPdfBase64"
-];
+// One list, shared with the admin and HR views of a student.
+const { STUDENT_PRIVATE_FIELDS, staffStudentView } = require("./utils/studentPrivateFields");
 
 /**
  * Strip private fields from a Student document/object before returning it.
@@ -5969,7 +5966,8 @@ try{
 
     res.json({
         message: "Student Updated",
-        student: updated,
+        // Never the password hash, a legacy cleartext copy or a live token.
+        student: staffStudentView(updated),
         propagated: report
     });
 }catch(error){
@@ -12352,6 +12350,21 @@ server.listen(PORT, "0.0.0.0", ()=>{
         alignEmployeeIdCounter();
     } else {
         mongoose.connection.once("connected", alignEmployeeIdCounter);
+    }
+
+    // Rows written before `plainPassword` left the Student schema still hold a
+    // cleartext password there. Remove them once connected. Idempotent: after
+    // the first run it matches nothing. See utils/passwordStore.js.
+    const purgeLegacyPasswords = () => {
+        require("./utils/passwordStore").purgeLegacyPlainPasswords().catch((err) => {
+            console.error("[password] legacy cleartext purge failed:", err.message);
+        });
+    };
+
+    if (mongoose.connection.readyState === 1) {
+        purgeLegacyPasswords();
+    } else {
+        mongoose.connection.once("connected", purgeLegacyPasswords);
     }
 
     // Under PM2 cluster mode every worker runs this file, so N workers would

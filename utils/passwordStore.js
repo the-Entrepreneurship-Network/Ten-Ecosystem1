@@ -50,10 +50,13 @@ async function setStudentPassword(email, plain, opts = {}) {
     const rx = new RegExp('^' + addr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
 
     const [s, e] = await Promise.all([
+        /* plainPassword: the cleartext copy older versions kept beside the
+           hash. It is out of the schema, so strict mode would drop it from
+           the $unset without `strict: false`. */
         Student.updateMany({ email: rx }, {
             $set: { password: hash },
-            $unset: { passwordResetToken: '', passwordResetExpiry: '' }
-        }),
+            $unset: { passwordResetToken: '', passwordResetExpiry: '', plainPassword: '' }
+        }, { strict: false }),
         EcosystemUser.updateMany(opts.anyAccountRole ? { email: rx } : { email: rx, role: 'student' }, {
             $set: { password: hash },
             $unset: { passwordResetToken: '', passwordResetExpiry: '' }
@@ -73,4 +76,27 @@ async function setStudentPassword(email, plain, opts = {}) {
     return { hash, students, ecosystemUsers };
 }
 
-module.exports = { setStudentPassword };
+/**
+ * Remove the cleartext passwords older versions stored in Student.plainPassword.
+ *
+ * The field left the schema, but the copies already written stayed on the
+ * rows, and Mongoose still reads and serializes stored paths it does not know.
+ * Through the driver's collection, because strict mode would strip both the
+ * filter and the $unset for a path the schema does not have. Idempotent: once
+ * run, it matches nothing. Called at server start (server.js) and by
+ * scripts/purge-legacy-plain-passwords.js.
+ *
+ * @returns {Promise<number>} how many student rows it cleared
+ */
+async function purgeLegacyPlainPasswords() {
+    const Student = require('../models/Student');
+    const r = await Student.collection.updateMany(
+        { plainPassword: { $exists: true } },
+        { $unset: { plainPassword: '' } }
+    );
+    const cleared = (r && (r.modifiedCount ?? r.nModified)) || 0;
+    if (cleared) console.log(`[password] removed a stored cleartext password from ${cleared} student row(s)`);
+    return cleared;
+}
+
+module.exports = { setStudentPassword, purgeLegacyPlainPasswords };
