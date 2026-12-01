@@ -90,7 +90,7 @@ from the owner, then check it works. Values are never written down here.
 | What | Why you need it | Where it lives |
 |---|---|---|
 | GitHub: admin or maintain on `the-Entrepreneurship-Network/Ten-Ecosystem1` | Merging PRs is what deploys (§13) | GitHub |
-| GitHub Actions secrets `EC2_HOST`, `EC2_SSH_USER`, `EC2_SSH_KEY`; optional repository variables `PROD_APP_DIR`, `STAGING_APP_DIR` | The deploy job logs in to the server with them | repo → Settings → Secrets and variables |
+| GitHub Actions secrets `EC2_HOST`, `EC2_SSH_USER`, `EC2_SSH_KEY`; optional repository variables `PROD_APP_DIR`, `STAGING_APP_DIR` | The deploy job logs in to the server with them | **Environment** secrets of `production` (repo → Settings → Environments → production), with its deployment branches set to `main` only. Not repository secrets: GitHub gives those to a workflow started from any branch, so anyone who can push a branch could run commands on the server |
 | AWS account with the EC2 instance; an SSH key for `ec2-user` | Logs, restarts, `.env`, MongoDB, disk | AWS console |
 | The production `.env` | Every secret and setting (§12) | **only** on the server, in the app directory |
 | The domain and its DNS | Moving or renewing the site | the owner's registrar or DNS provider |
@@ -1737,7 +1737,9 @@ Things that follow from this, and that have each caused an outage before:
 
 `.github/workflows/deploy-staging.yml` deploys the `develop` branch to
 `/home/ec2-user/ten-portal-staging` (override: `STAGING_APP_DIR`) on the same
-EC2 host, as `ten-portal-staging`. **`develop` has not moved since 18 July
+EC2 host, as `ten-portal-staging`. It is started by hand from `main` (Actions →
+Deploy to Staging → Run workflow) and passes the same `production` environment
+gate, because it uses the production machine and SSH key. **`develop` has not moved since 18 July
 2026**, so staging is dormant: everything ships through `main`. If you revive
 it, give staging its own database in its own `.env` — #195 and #196 exist
 because staging once ran the automation against the production database.
