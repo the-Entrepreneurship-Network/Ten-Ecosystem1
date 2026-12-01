@@ -1,6 +1,25 @@
 const mongoose = require("mongoose");
 
 /**
+ * A UPI reference in the one form references are compared in: no spaces, upper
+ * case. "abc 123 456" and "ABC123456" are the same bank transaction.
+ */
+function normalizePaymentRef(ref) {
+    return String(ref == null ? "" : ref).replace(/\s+/g, "").toUpperCase();
+}
+
+/** The payment states in which a team's reference is spoken for. */
+const LIVE_PAYMENT = ["pending", "confirmed"];
+
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+function paymentRefInUse() {
+    const err = new Error("This UPI reference (UTR) is already used for another team's entry.");
+    err.code = "PAYMENT_REF_IN_USE";
+    return err;
+}
+
+/**
  * A team registered for a hackathon or ideathon — including a team of one.
  *
  * The portal promised two things this has to support: "REGISTER MY TEAM" for
@@ -60,8 +79,8 @@ const hackathonTeamSchema = new mongoose.Schema({
     // Payment lives on the team, not in the student Payment collection, so the
     // hackathon stays self-contained and an entrant needs no student account.
     // An admin (not HR) verifies the UPI reference before a team is confirmed.
-    //   unpaid   — a logged-in student team that skipped the fee (legacy path)
-    //   pending  — public entrant paid by UPI and is waiting on admin approval
+    //   unpaid   — a team registered signed-in before that route charged the fee
+    //   pending  — entrant paid by UPI and is waiting on admin approval
     //   confirmed— admin verified the reference; the team is in
     //   rejected — admin could not find the payment; the entrant may retry
     paymentStatus: {
@@ -70,7 +89,12 @@ const hackathonTeamSchema = new mongoose.Schema({
         default: "unpaid",
         index: true
     },
-    paymentRef:    { type: String, default: "", trim: true, maxlength: 60 },  // the UTR
+    paymentRef:    { type: String, default: "", trim: true, maxlength: 60, set: normalizePaymentRef },  // the UTR
+    // The same reference, present only while it backs a live entry (pending or
+    // confirmed). Its unique index is what keeps one bank transaction to one
+    // team even when two registrations race; a rejected team drops it, so the
+    // real payer can still use their reference. Maintained by the hook below.
+    paymentRefKey: { type: String },
     paymentAmount: { type: Number, default: 0 },                              // set server-side from entryFee
     paidAt:        { type: Date,   default: null },
     verifiedBy:    { type: String, default: "" },
@@ -89,5 +113,64 @@ hackathonTeamSchema.index({ hackathonId: 1, name: 1 },      { unique: true });
 hackathonTeamSchema.index({ hackathonId: 1, leadEmail: 1 }, { unique: true });
 hackathonTeamSchema.index({ hackathonId: 1, lookingForMembers: 1 });
 hackathonTeamSchema.index({ code: 1 }, { unique: true, sparse: true });
+hackathonTeamSchema.index({ paymentRefKey: 1 }, { unique: true, sparse: true });
 
-module.exports = mongoose.model("HackathonTeam", hackathonTeamSchema);
+/**
+ * One bank transaction pays for one team. Every save that creates a team or
+ * changes its payment comes through here — the public form, the signed-in
+ * route and the admin's approval alike — so a reference already pending or
+ * confirmed on one team cannot be put on another.
+ */
+hackathonTeamSchema.pre("validate", async function claimPaymentRef() {
+    if (!this.isNew && !this.isModified("paymentRef") && !this.isModified("paymentStatus")) return;
+    const key = LIVE_PAYMENT.includes(this.paymentStatus) ? normalizePaymentRef(this.paymentRef) : "";
+    if (!key) {
+        if (this.paymentRefKey != null) this.paymentRefKey = undefined;   // released
+        return;
+    }
+    this.paymentRefKey = key;
+    // Teams saved before this rule carry no key, so their reference itself is
+    // matched too — stored as it was typed, so compared without case.
+    const taken = await this.constructor.exists({
+        _id: { $ne: this._id },
+        paymentStatus: { $in: LIVE_PAYMENT },
+        $or: [{ paymentRefKey: key }, { paymentRef: new RegExp("^" + escapeRegExp(key) + "$", "i") }]
+    });
+    if (taken) throw paymentRefInUse();
+});
+
+// Two registrations racing with one reference can both pass the check above;
+// the unique index stops the second, and it is reported the same way.
+hackathonTeamSchema.post("save", function (err, doc, next) {
+    const onKey = err && err.code === 11000
+        && ((err.keyPattern && "paymentRefKey" in err.keyPattern) || /paymentRefKey/.test(String(err.message || "")));
+    next(onKey ? paymentRefInUse() : err);
+});
+
+hackathonTeamSchema.statics.normalizePaymentRef = normalizePaymentRef;
+hackathonTeamSchema.statics.isPaymentRefInUse = (err) => !!err && err.code === "PAYMENT_REF_IN_USE";
+
+const HackathonTeam = mongoose.model("HackathonTeam", hackathonTeamSchema);
+
+/*
+ * Mongoose builds a model's indexes when the model is compiled, but server.js
+ * turns command buffering off and compiles the models before the database is
+ * connected, so that build fails quietly and a fresh database gets none of the
+ * indexes above. The payment-reference rule needs its index to settle a race,
+ * so that one is built here once the connection is open (a no-op if it exists).
+ */
+function ensurePaymentRefIndex() {
+    try {
+        return HackathonTeam.collection
+            .createIndex({ paymentRefKey: 1 }, { unique: true, sparse: true, background: true })
+            .catch((err) => console.error("[HackathonTeam] payment reference index:", err.message));
+    } catch (err) {
+        console.error("[HackathonTeam] payment reference index:", err.message);
+        return Promise.resolve();
+    }
+}
+if (mongoose.connection.readyState === 1) ensurePaymentRefIndex();
+mongoose.connection.on("open", ensurePaymentRefIndex);
+HackathonTeam.ensurePaymentRefIndex = ensurePaymentRefIndex;
+
+module.exports = HackathonTeam;
