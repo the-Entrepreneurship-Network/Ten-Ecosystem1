@@ -2517,6 +2517,9 @@ function rateLimitKey(req) {
            the operator of the dashboard was being counted as a stranger, and
            shared one allowance with everybody else behind that address. */
         || (ses.growthUser && ses.growthUser.username)
+        /* So did the LLM portal's learners (routes/v2/learn.js signs them in
+           as `learner`): their exams were charged to the address they sat at. */
+        || (ses.learner && ses.learner.id)
         || (req.user && String(req.user._id));
     return who ? `u:${who}` : `ip:${ipKeyGenerator(req.ip)}`;
 }

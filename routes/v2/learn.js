@@ -336,7 +336,7 @@ router.get('/module/:slug', requireLearner(async (req, res, who) => {
     // The final is open: write its paper now, so "Start the final" does not wait on the model.
     if (open > mod.topics.length && !progress.finalExam.passedAt && !progress.finalExam.closedByHRAt
         && !hold && learnExam.ready()) {
-        learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0);
+        learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0, who.id);
     }
 
     res.json({
@@ -391,7 +391,7 @@ router.get('/module/:slug/topic/:n', requireLearner(async (req, res, who) => {
     const st = topicState(await progressFor(who, mod.slug), n);
     // The exam is unlocked: write its paper now, so "Start the exam" does not wait on the model.
     if (st && st.videoDoneAt && !st.passedAt && !st.closedByHRAt && learnExam.ready()) {
-        learnExam.preparePaper(paperKey(who, mod.slug, n), mod, n);
+        learnExam.preparePaper(paperKey(who, mod.slug, n), mod, n, who.id);
     }
     res.json({
         success: true,
@@ -458,6 +458,18 @@ function clientQuestions(attempt) {
     }));
 }
 
+/**
+ * Today's papers, or today's markings, are used up (the examiner's daily
+ * allowance, services/learnExam.js). Nothing is wrong and nothing is lost:
+ * the learner is told so, and when it opens again.
+ */
+function refuseForToday(res, err) {
+    return res.status(429).json({ success: false, reason: 'daily-limit', resetsAt: err.resetsAt,
+        message: err.limit === 'paper'
+            ? `That is all the exam papers one learner can be set in a day (${err.allowance}). Nothing is lost: your progress is saved, and you can sit the exam again tomorrow, from midnight India time.`
+            : `That is all the marking one learner can have in a day (${err.allowance} papers), so this paper cannot be marked now. It is not counted as a fail: sit the exam again tomorrow, from midnight India time.` });
+}
+
 router.post('/exam/start', requireLearner(async (req, res, who) => {
     const slug = String((req.body && req.body.slug) || '');
     const topicN = parseInt((req.body && req.body.topicN), 10);
@@ -516,11 +528,13 @@ router.post('/exam/start', requireLearner(async (req, res, who) => {
     }
 
     // Usually written already, while the learner was on the topic page; see
-    // preparePaper in services/learnExam.js. Either way it is used once.
+    // preparePaper in services/learnExam.js. Either way it is used once, and
+    // a paper written for this learner counts against their day.
     let paper = null;
     try {
-        paper = await learnExam.takePaper(paperKey(who, mod.slug, topicN), mod, topicN);
+        paper = await learnExam.takePaper(paperKey(who, mod.slug, topicN), mod, topicN, who.id);
     } catch (err) {
+        if (err.limit) return refuseForToday(res, err);
         console.error('[learn] paper generation failed:', err.message);
     }
     if (!paper) {
@@ -624,7 +638,7 @@ async function markAttempt(attempt, answers, who) {
         }
     });
 
-    const verdicts = await learnExam.gradeWritten(mod, attempt.topicN, writtenPairs);
+    const verdicts = await learnExam.gradeWritten(mod, attempt.topicN, writtenPairs, who.id);
     verdicts.forEach((v, k) => {
         const q = attempt.questions[writtenIdx[k]];
         q.correct = v.correct;
@@ -686,6 +700,7 @@ router.post('/exam/:id/submit', requireLearner(async (req, res, who) => {
     try {
         result = await marking.get(id);
     } catch (err) {
+        if (err.limit) return refuseForToday(res, err);
         console.error('[learn] grading failed:', err.message);
         // The paper is kept, nothing is lost, and the learner is not failed by
         // an outage — they are told to submit again in a moment.
