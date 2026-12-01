@@ -54,6 +54,7 @@ const mongoose = require('mongoose');
 const MeetingSession = require('../models/MeetingSession');
 const InterviewSetting = require('../models/InterviewSetting');
 const AiCoordinatorLog = require('../models/AiCoordinatorLog');
+const MeetingUsage = require('../models/MeetingUsage');
 const TaskAssignment = require('../models/TaskAssignment');
 const StudentTaskProgress = require('../models/new/StudentTaskProgress');
 const DomainTask = require('../models/new/DomainTask');
@@ -67,6 +68,8 @@ const ai = require('./aiCoordinator');
 const QUESTIONS = 8;
 /** AI turns per student per day in the room; one interview is QUESTIONS + 1. */
 const TURNS_PER_DAY = 20;
+/** Lines voiced by Polly per student per day: an interview needs about ten, a rejoin two more. Past it the page uses the device's voice. */
+const VOICES_PER_DAY = 40;
 const LEVELS = ['easy', 'medium', 'hard'];
 /**
  * What one Claude interview costs, for the admin portal: about 30,000 tokens
@@ -86,6 +89,13 @@ const NO_FACE_CHECK = 'The face check is not running, so the answer was not take
 /** Warnings that end an interview, and what each kind is called in the report. */
 const WARNINGS_TO_END = 3;
 const WARNING_TEXT = { left: 'left the interview window', object: 'held a phone or notes up to the camera' };
+// The kinds a warning may be: these two keys, never a name WARNING_TEXT inherits ("constructor").
+const WARNING_KINDS = new Set(Object.keys(WARNING_TEXT));
+const ANSWERED = 'That question is already answered. Wait for the next one.';
+const LIMIT = 'The AI has answered you many times today. It picks up again tomorrow; your coordinator is in Messages if it cannot wait.';
+const OVER = 'This interview is over.';
+/** How long a start or an answer may hold its question: longer than the slowest AI turn (Claude, retried, then Gemini). */
+const HOLD_MS = 5 * 60000;
 
 const clean = (s, max) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, max);
 // As clean, but keeping line breaks: a model answer may carry a few lines of code.
@@ -154,19 +164,32 @@ async function topicsFor(student) {
         out.push(detail ? `${t}: ${clean(detail, 220)}` : t);
     };
     const attempt = async (fn) => { try { await fn(); } catch (err) { console.warn('[ai-meeting] topics:', err.message); } };
-    await attempt(async () => {
-        for (const a of await TaskAssignment.find({ employeeId: student.employeeId }).sort({ unlockedAt: 1 }).select('title description').lean()) add(a.title, a.description);
+    // Rows kept by Employee ID are read only when the student has one: an older record
+    // without it would ask for { employeeId: undefined }, which matches every other
+    // student's row that has none.
+    const employeeId = student.employeeId;
+    if (employeeId) await attempt(async () => {
+        for (const a of await TaskAssignment.find({ employeeId }).sort({ unlockedAt: 1 }).select('title description').lean()) add(a.title, a.description);
     });
     await attempt(async () => {
         const rows = await StudentTaskProgress.find({ studentId: student._id, status: { $ne: 'locked' } }).select('taskId').lean();
         if (!rows.length) return;
         for (const t of await DomainTask.find({ _id: { $in: rows.map((r) => r.taskId) } }).sort({ weekNumber: 1 }).select('taskTitle taskDescription').lean()) add(t.taskTitle, t.taskDescription);
     });
-    await attempt(async () => {
-        for (const s of await mongoose.model('Submission').find({ employeeId: student.employeeId }).sort({ submittedAt: 1 }).select('task').lean()) add(s.task);
+    if (employeeId) await attempt(async () => {
+        for (const s of await mongoose.model('Submission').find({ employeeId }).sort({ submittedAt: 1 }).select('task').lean()) add(s.task);
     });
     return out.slice(-30);
 }
+
+/**
+ * What the AI is told about the intern (services/aiCoordinator.js contextFor). That
+ * reads attendance and submitted work by Employee ID, so a record without one gets
+ * its domain alone, never other students' work and their coordinator's feedback.
+ */
+const contextOf = (student) => (student.employeeId
+    ? ai.contextFor(student, student.domain, {})
+    : Promise.resolve(`Domain: ${student.domain || 'not chosen yet'}`));
 
 // ── The interview ────────────────────────────────────────────────────────
 
@@ -308,19 +331,27 @@ async function voiceOf({ student, sessionId, n, lead, part }) {
         key = part;
         text = part === 'sample' ? SAMPLE_LINE : END_LINE;
     } else {
-        if (!mongoose.Types.ObjectId.isValid(String(sessionId))) return null;
-        const session = await MeetingSession.findOne({ _id: sessionId, studentId: student._id }).lean();
+        // The student's interview while it runs, by exactly the id the page was given, and
+        // remembered by the stored id and the words: another spelling of the id, which
+        // MongoDB would find just the same, is not another line to pay for.
+        const session = await openSession(student, sessionId);
         const num = Math.round(Number(n));
         const why = LEADS.includes(lead) ? lead : 'ack';
         text = session && spokenLine(session, student, num, why);
         if (!text) return null;
-        key = `${sessionId}:${num}:${why}`;
+        key = `${session._id}:${text}`;
     }
     if (voiceCache.has(key)) return voiceCache.get(key);
+    // Every line Polly is paid for comes out of the student's day (VOICES_PER_DAY), taken
+    // before the request and given back if Polly sends nothing.
+    const day = `voice:${student._id}:${istDateKey()}`;
+    if (!(await claim(day, VOICES_PER_DAY, dayEnd()))) return null;
     const audio = await speech.speak(text);
     if (audio) {
         voiceCache.set(key, audio);
         if (voiceCache.size > 200) voiceCache.delete(voiceCache.keys().next().value);
+    } else {
+        await release(day);
     }
     return audio;
 }
@@ -347,9 +378,10 @@ const view = (s) => ({
     questions: s.turns.length, turns: s.turns.map((t) => ({ question: t.question, answer: t.answer, score: t.score, feedback: t.feedback, ideal: t.ideal || '', seconds: t.seconds || 0 }))
 });
 
-async function turnsToday(employeeId) {
+/** The student's AI turns logged today, by the record's _id: some older records have no Employee ID. */
+async function turnsToday(student) {
     return AiCoordinatorLog.countDocuments({
-        employeeId, kind: 'meeting', source: { $in: ['interview'] }, createdAt: { $gte: istDayStart(istDateKey()) }
+        studentId: student._id, kind: 'meeting', source: { $in: ['interview'] }, createdAt: { $gte: istDayStart(istDateKey()) }
     });
 }
 
@@ -358,6 +390,41 @@ function log(student, source, question, reply) {
         kind: 'meeting', employeeId: student.employeeId || '', studentId: student._id || null, domain: student.domain || '',
         question: clean(question, 1000), reply: clean(reply, 2000), source
     }).catch((err) => console.error('[ai-meeting] log failed:', err.message));
+}
+
+// ── Limits, taken before paying ──────────────────────────────────────────
+// A count read before a slow paid call lets requests sent together all pass, as
+// none of them is counted yet. So each limit is a MeetingUsage row, raised by one
+// conditional update only while it is under its cap, before the call; a call that
+// fails gives its unit back.
+
+/** When a day's counts go: the end of the next IST day. */
+const dayEnd = () => new Date(istDayStart(istDateKey()).getTime() + 2 * DAY_MS);
+const holdUntil = () => new Date(Date.now() + HOLD_MS);
+
+/**
+ * Take one unit of `key` if it is under `cap`; false at the cap. A new row starts
+ * from seed(), what was used before the row existed (today's logged turns, this
+ * month's Claude interviews).
+ */
+async function claim(key, cap, expireAt, seed) {
+    for (let tries = 0; tries < 2; tries++) {
+        const taken = await MeetingUsage.updateOne({ _id: key, used: { $lt: cap } }, { $inc: { used: 1 }, $set: { expireAt } });
+        if (taken.modifiedCount) return true;
+        if (tries || await MeetingUsage.countDocuments({ _id: key })) return false;
+        try {
+            await MeetingUsage.create({ _id: key, used: seed ? await seed() : 0, expireAt });
+        } catch (err) {
+            if (err.code !== 11000) throw err;   // another request made the row first: take from that one
+        }
+    }
+    return false;
+}
+
+/** Give back a unit whose paid call did not happen. */
+function release(key) {
+    return MeetingUsage.updateOne({ _id: key, used: { $gt: 0 } }, { $inc: { used: -1 } })
+        .catch((err) => console.error('[ai-meeting] could not give back', key + ':', err.message));
 }
 
 // ── Which AI: the admin portal's choice ──────────────────────────────────
@@ -371,6 +438,7 @@ async function settings() {
 }
 
 const claudeThisMonth = () => MeetingSession.countDocuments({ engine: 'claude', startedAt: { $gte: monthStart() } });
+const claudeKey = () => `claude:${istDateKey().slice(0, 7)}`;
 
 /** What the admin portal shows: the choice, what each choice costs, and whether each AI can run. */
 async function aiSummary() {
@@ -393,10 +461,18 @@ async function saveAiSettings({ engine, claudeModel, claudeMonthlyCap, by }) {
     return aiSummary();
 }
 
-/** The AI a new interview runs on: Claude when chosen, set up and under the month's limit; Gemini otherwise. */
+/**
+ * The AI a new interview runs on: Claude when chosen, set up and under the month's
+ * limit; Gemini otherwise. The month's Claude interview is taken here, before the
+ * first paid turn; startInterview gives it back if the interview is not begun.
+ */
 async function engineForNew() {
     const s = await settings();
-    if (s.engine === 'claude' && claude.ready() && await claudeThisMonth() < s.claudeMonthlyCap) return { engine: 'claude', model: s.claudeModel };
+    const month = claudeKey();
+    if (s.engine === 'claude' && claude.ready()
+        && await claim(month, s.claudeMonthlyCap, new Date(monthStart().getTime() + 40 * DAY_MS), claudeThisMonth)) {
+        return { engine: 'claude', model: s.claudeModel, taken: month };
+    }
     return { engine: 'gemini', model: '' };
 }
 
@@ -405,8 +481,10 @@ async function askAI(student, prompt, use) {
     if (!(use.engine === 'claude' ? claude.ready() || gemini.ready() : gemini.ready())) {
         return { error: 'The AI is not set up on this server yet. Tell your coordinator in Messages.' };
     }
-    if (await turnsToday(student.employeeId) >= TURNS_PER_DAY) {
-        return { error: 'The AI has answered you many times today. It picks up again tomorrow; your coordinator is in Messages if it cannot wait.' };
+    // The day's turn is taken before the AI is paid, and given back when no AI answers.
+    const turn = `turns:${student._id}:${istDateKey()}`;
+    if (await turnsToday(student) >= TURNS_PER_DAY || !(await claim(turn, TURNS_PER_DAY, dayEnd(), () => turnsToday(student)))) {
+        return { error: LIMIT };
     }
     if (use.engine === 'claude' && claude.ready()) {
         try {
@@ -415,11 +493,15 @@ async function askAI(student, prompt, use) {
             console.warn('[ai-meeting] Claude did not answer; asking Gemini:', err.message);
         }
     }
-    if (!gemini.ready()) return { error: BUSY };
+    if (!gemini.ready()) {
+        await release(turn);
+        return { error: BUSY };
+    }
     try {
         return { out: await gemini.ask(prompt, SCHEMA) };
     } catch (err) {
         console.warn('[ai-meeting] Gemini did not answer:', err.message);
+        await release(turn);
         return { error: BUSY };
     }
 }
@@ -428,6 +510,18 @@ async function askAI(student, prompt, use) {
 
 /** A new interview at the chosen level and its first question, or the question an unfinished one stopped at. */
 async function startInterview({ student, difficulty }) {
+    // One start at a time per student: starts sent together each found no interview
+    // yet, so each paid for a first question and began an interview of its own.
+    const lock = `start:${student._id}`;
+    if (!(await claim(lock, 1, holdUntil()))) return { error: 'Your interview is being set up. Wait a moment, then reload the page.' };
+    try {
+        return await begin(student, difficulty);
+    } finally {
+        await release(lock);
+    }
+}
+
+async function begin(student, difficulty) {
     const when = schedule();
     const open = await openSessionOf(student);
     if (open) {
@@ -439,35 +533,63 @@ async function startInterview({ student, difficulty }) {
     if (!when.open) return { error: `The interview opens every second Sunday. Next: ${longDate(when.next)} (IST).`, closed: true };
     if (!LEVELS.includes(difficulty)) return { error: 'Choose easy, medium or hard first.' };
     const use = await engineForNew();
-    const [context, topics] = await Promise.all([ai.contextFor(student, student.domain, {}), topicsFor(student)]);
-    const r = await askAI(student, interviewPrompt({ domain: student.domain, context, topics, turns: [], number: 1, difficulty }), use);
-    if (r.error) return { error: r.error };
-    const question = clean(r.out.question, 400);
-    if (!question) return { error: BUSY };
-    const session = await MeetingSession.create({
-        studentId: student._id, employeeId: student.employeeId, domain: student.domain || '', topics, turns: [{ question }],
-        difficulty, engine: use.engine, claudeModel: use.model, trial: when.trial
-    });
-    await log(student, 'interview', 'start', question);
-    return { sessionId: String(session._id), question, number: 1, of: QUESTIONS, difficulty,
-        greeting: spokenLine(session, student, 1, 'greet'), say: spokenLine(session, student, 1, 'begin') };
+    let session = null;
+    try {
+        const [context, topics] = await Promise.all([contextOf(student), topicsFor(student)]);
+        const r = await askAI(student, interviewPrompt({ domain: student.domain, context, topics, turns: [], number: 1, difficulty }), use);
+        if (r.error) return { error: r.error };
+        const question = clean(r.out.question, 400);
+        if (!question) return { error: BUSY };
+        session = await MeetingSession.create({
+            studentId: student._id, employeeId: student.employeeId, domain: student.domain || '', topics, turns: [{ question }],
+            difficulty, engine: use.engine, claudeModel: use.model, trial: when.trial
+        });
+        await log(student, 'interview', 'start', question);
+        return { sessionId: String(session._id), question, number: 1, of: QUESTIONS, difficulty,
+            greeting: spokenLine(session, student, 1, 'greet'), say: spokenLine(session, student, 1, 'begin') };
+    } finally {
+        // The month's Claude interview, taken for an interview that did not begin, goes back.
+        if (!session && use.taken) await release(use.taken);
+    }
 }
 
+/** The student's own open interview, by exactly the id the page was given, not another spelling of it. */
 async function openSession(student, sessionId) {
     if (!mongoose.Types.ObjectId.isValid(String(sessionId))) return null;
-    return MeetingSession.findOne({ _id: sessionId, studentId: student._id, endedAt: null });
+    const session = await MeetingSession.findOne({ _id: sessionId, studentId: student._id, endedAt: null });
+    return session && String(session._id) === String(sessionId) ? session : null;
 }
 
-/** The end: the report is saved, logged for the daily report, and emailed to the student. */
+/**
+ * The end: the report is saved, then logged for the daily report and emailed to
+ * the student. Null when another request had already ended the interview.
+ */
 async function close(student, session, { summary, overall }) {
     session.endedAt = new Date();
     session.summary = summary;
     session.overall = overall;
+    // Saved before anything is sent, and only while the interview is still open: a
+    // save that fails sends no report, and ending an ended interview sends no second.
+    if (!(await saveIfOpen(session))) return null;
     session.emailed = await emailReport(student, session);
-    await session.save();
+    if (session.emailed) await session.save().catch((err) => console.error('[ai-meeting] emailed flag not saved:', err.message));
     await log(student, 'report', `${answered(session).length} of ${QUESTIONS} answered, ${session.difficulty || 'medium'}, ${session.engine || 'gemini'}${session.trial ? ', trial' : ''}`,
         `overall ${session.overall == null ? '-' : session.overall}/10. ${cameraLine(session)}`);
     return view(session);
+}
+
+/** Save the session only if no other request has ended it meanwhile; false when one had. */
+async function saveIfOpen(session) {
+    session.$where = { endedAt: null };
+    try {
+        await session.save();
+        return true;
+    } catch (err) {
+        if (err.name === 'DocumentNotFoundError' || err.name === 'VersionError') return false;
+        throw err;
+    } finally {
+        session.$where = null;
+    }
 }
 
 /** The student's answer: its score and feedback, then the next question or the report. */
@@ -475,12 +597,27 @@ async function answerInterview({ student, sessionId, answer, seconds, proctor })
     const counted = proctorOf(proctor);
     if (!counted || counted.checker !== 'mediapipe') return { error: NO_FACE_CHECK };
     const session = await openSession(student, sessionId);
-    if (!session) return { error: 'This interview is over.' };
+    if (!session) return { error: OVER };
     const said = clean(answer, 3000);
     if (!said) return { error: 'Say or type your answer first.' };
+    if (session.turns[session.turns.length - 1].answer) return { error: ANSWERED };
+    // One paid turn per question: of one answer sent several times at once, the request
+    // that takes the question goes on and the rest stop here, before the AI is paid. A
+    // turn that fails gives the question back, so the answer can be sent again.
+    const taken = `answer:${session._id}:${session.turns.length}`;
+    if (!(await claim(taken, 1, holdUntil()))) return { error: ANSWERED };
+    let out = null;
+    try {
+        out = await markAnswer(student, session, said, seconds, counted);
+    } finally {
+        if (!out || out.error) await release(taken);
+    }
+    return out;
+}
+
+async function markAnswer(student, session, said, seconds, counted) {
     const last = session.turns[session.turns.length - 1];
-    if (last.answer) return { error: 'That question is already answered. Wait for the next one.' };
-    const context = await ai.contextFor(student, student.domain, {});
+    const context = await contextOf(student);
     // Stored scrubbed: a phone number or address said aloud never reaches the AI,
     // neither now nor in the transcript of the next question.
     last.answer = ai.scrub(said);
@@ -499,6 +636,7 @@ async function answerInterview({ student, sessionId, answer, seconds, proctor })
     const next = number > QUESTIONS || out.done ? '' : clean(out.question, 400);
     if (!next) {
         const report = await close(student, session, { summary: clean(out.summary, 1500), overall: mark(out.overall) ?? average(session.turns) });
+        if (!report) return { error: OVER };
         return { score: last.score, feedback: last.feedback, question: null, number: QUESTIONS, of: QUESTIONS, done: true, report, say: END_LINE };
     }
     session.turns.push({ question: next });
@@ -529,13 +667,14 @@ async function finishSession(student, session, proctor, reason) {
  * the count; the third warning ends the interview with what was answered.
  */
 async function warnInterview({ student, sessionId, kind, proctor }) {
-    if (!WARNING_TEXT[kind]) return { error: 'Unknown warning.' };
+    if (!WARNING_KINDS.has(kind)) return { error: 'Unknown warning.' };
     const session = await openSession(student, sessionId);
-    if (!session) return { error: 'This interview is over.' };
+    if (!session) return { error: OVER };
     session.warnings = (session.warnings || []).concat({ kind, at: new Date() });
     const count = session.warnings.length;
     if (count >= WARNINGS_TO_END) {
         const report = await finishSession(student, session, proctor, `The interview was ended after ${WARNINGS_TO_END} warnings.`);
+        if (!report) return { error: OVER };
         return { warnings: count, of: WARNINGS_TO_END, ended: true, report };
     }
     await session.save();
@@ -545,8 +684,9 @@ async function warnInterview({ student, sessionId, kind, proctor }) {
 /** The student stops early. */
 async function finishInterview({ student, sessionId, proctor }) {
     const session = await openSession(student, sessionId);
-    if (!session) return { error: 'This interview is over.' };
-    return { report: await finishSession(student, session, proctor) };
+    if (!session) return { error: OVER };
+    const report = await finishSession(student, session, proctor);
+    return report ? { report } : { error: OVER };
 }
 
 /** The student's finished interviews, newest first. */
@@ -666,6 +806,6 @@ async function emailReport(student, session) {
 }
 
 module.exports = {
-    schedule, status, startInterview, answerInterview, finishInterview, warnInterview, reports, aiSummary, saveAiSettings, voiceOf, voiceInfo, QUESTIONS, TURNS_PER_DAY, LEVELS, WARNINGS_TO_END,
+    schedule, status, startInterview, answerInterview, finishInterview, warnInterview, reports, aiSummary, saveAiSettings, voiceOf, voiceInfo, QUESTIONS, TURNS_PER_DAY, VOICES_PER_DAY, LEVELS, WARNINGS_TO_END,
     _internal: { interviewPrompt, topicsFor, proctorOf, addProctor, attentionText, warningText, average, courseOffer, answerText, answerHtml, engineForNew, monthStart, spokenLine, partOfDay, voiceCache, BUSY, NO_FACE_CHECK, ANCHOR, EVERY_DAYS, CLAUDE_COST_INR, CLAUDE_SCHEMA }
 };
