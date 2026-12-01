@@ -2018,13 +2018,23 @@ app.use(sessionMiddleware);
  * browser or by any proxy in between. `Vary: Cookie` is belt-and-braces for
  * caches that ignore no-store.
  */
+// Case-insensitive, because Express routes are: /API/... reached the same
+// private handler without these headers. The other prefixes are the older
+// routes that answer from the session too.
+const PRIVATE_PATHS = /^\/(api|hr|coordinator|students?|attendance|all-submissions|student-submissions|my-tasks|notifications|notice-events|chat)\b/i;
 app.use((req, res, next) => {
-    if (/^\/(api|hr|coordinator|students|attendance)\b/.test(req.path)) {
+    if (PRIVATE_PATHS.test(req.path)) {
         res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
         res.setHeader("Pragma", "no-cache");
         res.setHeader("Expires", "0");
         res.setHeader("Vary", "Cookie");
     }
+    // No page of this site may be framed by another one. Static pages are
+    // answered before helmet runs, so they carried no frame rule at all, and a
+    // staff page that acts from the session cookie could be framed under a
+    // decoy button on someone else's site.
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
     next();
 });
 
