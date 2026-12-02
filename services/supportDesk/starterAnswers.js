@@ -469,7 +469,9 @@ module.exports = [
             'how can i join my domain whatsapp group', 'how to join the software engineer whatsapp group',
             'i registered how do i join the interns group', 'whatsapp group to connect with other interns',
             'not able to join my domain group in the whatsapp community', 'cannot find the aiml group in whatsapp community',
-            'i am not able to join the tech group', 'how to join the web development group'
+            'i am not able to join the tech group', 'how to join the web development group',
+            'the whatsapp community is no longer showing', 'community group not showing in my whatsapp',
+            'i am in the space research team but cannot see the whatsapp community', 'domain group disappeared from whatsapp'
         ],
         answer: 'The group links are on your dashboard: open Guidelines, then Communication & Support. You will find the ' +
             "Support Group, the Employee ID Group and your domain's group there. After the joining steps, the " +
