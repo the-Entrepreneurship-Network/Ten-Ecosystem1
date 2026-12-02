@@ -1211,7 +1211,9 @@ hidden from Messages.
       pre-check, the AI did not read it, the link could not be checked, no
       clear answer, or a link that only opens (a deployed site, Drive, Figma):
       the AI saw the student's title and note, not the work, so a coordinator
-      decides it, with the AI's draft ready.
+      decides it, with the AI's draft ready. The AI Assistant tab, the
+      morning summary email and the card say the AI did not read the work
+      (`readByAi` in `services/aiCoordinatorJobs.js`), never "looks ready".
       Older than 60 days: pre-checked, never decided. The daily report counts
       each of these.
     - Not final. A student's hand-in or resubmission is decided right after
@@ -1236,15 +1238,22 @@ hidden from Messages.
       student's work, whoever asks (a hand-in, this run, a coordinator's
       "check again"), because Gemini's free quota is shared with the exam
       papers and the Interview Room; a decision on a fresh check costs nothing.
-      Past either, the rules check the work and it waits for a person. A place
-      is held from before the AI is asked until the check is logged
-      (`reserveAiCheck` in `services/submissionPrecheck.js`), so a burst of
-      hand-ins cannot all pass the count; checks the rules made are not
-      counted. **`AI_COORDINATOR_REVIEW=off`** keeps the pre-checks and leaves
-      every decision to a person.
-    - A private repository the server's `GITHUB_TOKEN` can read is reported as
-      private and nothing more: its description, files and README never reach
-      the AI or the feedback.
+      Students' hand-ins and resubmissions have their own share, 100 of the
+      150 (`handIn` on the log), so hand-ins alone never use the day and the
+      backlog keeps the rest for work that is waiting. Past any of these, the
+      rules check the work and it waits for a person. A place is held from
+      before the AI is asked until the check is logged (`reserveAiCheck` in
+      `services/submissionPrecheck.js`), so a burst of hand-ins cannot all
+      pass the count. Every AI request counts, answered or not (an AI that
+      failed is logged as `engine: "failed"`); checks the rules made are not
+      counted. `POST /submit-task` also takes at most 20 hand-ins in 15
+      minutes from one student. **`AI_COORDINATOR_REVIEW=off`** keeps the
+      pre-checks and leaves every decision to a person.
+    - A repository that is not public but the server's `GITHUB_TOKEN` can
+      read is answered as a missing one is, "not public" and nothing else: its
+      name, description, files and README are not kept, never reach the AI,
+      the feedback or the student's own submission, so a hand-in cannot tell
+      a private repository from one that does not exist.
 - **Which AI reviews (admin portal, "Coordinator AI"):** Gemini (free, the
   default) or Claude (paid), stored in `models/InterviewSetting.js` beside the
   Interview Room's (`_id: "coordinator"`), read and saved through `GET/POST

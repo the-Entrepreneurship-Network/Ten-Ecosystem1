@@ -3077,9 +3077,16 @@ function aiCheckBlock(sub){
     : R.empty ? [false, "The GitHub repository is empty"]
     : [true, "Public repository " + (R.fullName || "") + (R.language ? " · " + R.language : "")];
   const shot = c.screenshot && c.screenshot.expected ? (c.screenshot.present ? [true, "Screenshot attached"] : [false, "No screenshot attached"]) : null;
-  const m = c.by === "ai" ? ({ yes: [true, "Matches the task"], partly: [null, "Partly matches the task"], no: [false, "Does not match the task"], unclear: [null, "Too little to tell whether it matches the task"] })[c.match] : null;
-  const match = m ? [m[0], m[1] + (c.reason ? " — " + c.reason : "")] : null;
-  const advice = c.decision === "approve" ? "Suggested: approve." : "Suggested: ask for changes.";
+  // The AI read the work only in a public repository whose files it was shown
+  // (readByAi in services/aiCoordinatorJobs.js). For any other link it saw the
+  // intern's own title and note, so it says nothing about the work itself.
+  const read = c.by === "ai" && R && R.public && !R.empty && !R.filesUnread;
+  const m = read ? ({ yes: [true, "Matches the task"], partly: [null, "Partly matches the task"], no: [false, "Does not match the task"], unclear: [null, "Too little to tell whether it matches the task"] })[c.match] : null;
+  const match = m ? [m[0], m[1] + (c.reason ? " — " + c.reason : "")]
+    : c.by === "ai" ? [null, "The AI could not read the work behind this link, so it did not compare it with the task"] : null;
+  const advice = read || (c.problems && c.problems.length)
+    ? (c.decision === "approve" ? "Suggested: approve." : "Suggested: ask for changes.")
+    : "The AI did not read the work: open it before you decide.";
   return `<div class="ai-check"><div class="ai-check-head">🤖 AI pre-check <span>an AI's suggestion; you decide</span>${recheck}</div>
     <ul>${row(link)}${row(repo)}${row(shot)}${row(match)}</ul>
     <div class="ai-check-foot">${advice} Its draft feedback is in the box below: edit it, or press Approve or Reject as it is.</div></div>`;
@@ -3111,7 +3118,7 @@ async function loadAiSummary(){
       ${d.enabled ? "" : '<div class="ai-box" style="grid-column:1/-1;color:var(--amber);">The AI Coordinator is switched off on this server (AI_COORDINATOR=off).</div>'}
       <div class="ai-box"><h4>Waiting for your review</h4><div class="ai-big">${aiEsc(P.count)}</div>
         <small style="color:var(--muted)">${P.count ? "the oldest for " + aiEsc(P.oldestDays) + " day(s)" : "nothing waiting"}</small>
-        <ul>${P.items.map(i => `<li>${aiEsc(i.name)} <small>${aiEsc(i.employeeId)} · ${aiEsc(i.task)} · ${aiEsc(i.days)} day(s) · ${i.ai === "ready" ? "AI: looks ready" : i.ai === "problems" ? "AI: " + aiEsc(i.problems.join(" ")) : "AI: not checked"}</small></li>`).join("")}</ul></div>
+        <ul>${P.items.map(i => `<li>${aiEsc(i.name)} <small>${aiEsc(i.employeeId)} · ${aiEsc(i.task)} · ${aiEsc(i.days)} day(s) · ${i.ai === "ready" ? "AI: looks ready" : i.ai === "problems" ? "AI: " + aiEsc(i.problems.join(" ")) : i.ai === "unread" ? "AI: nothing missing, but it did not read the work: please open it" : "AI: not checked"}</small></li>`).join("")}</ul></div>
       <div class="ai-box"><h4>Attendance under 75%</h4><div class="ai-big">${A.length}</div>
         <ul>${A.slice(0, 20).map(a => `<li>${aiEsc(a.name)} <small>${aiEsc(a.employeeId)} · ${aiEsc(a.percentage)}% · ${a.canStillQualify ? "needs " + aiEsc(a.stillNeedsByEnd) + " more day(s) by the end" : "cannot reach 75% by the end date"}</small></li>`).join("") || "<li><small>Everyone is at 75% or more.</small></li>"}</ul></div>
 `;

@@ -212,10 +212,12 @@ async function githubRepo(gh) {
         if (res.status === 403 || res.status === 429) return withoutApi(gh, 'GitHub\'s hourly limit was reached');
         if (!res.ok) return withoutApi(gh, 'GitHub answered ' + res.status);
         const j = await res.json();
-        // The server's token can read repositories a visitor cannot. A private
-        // one is reported as private and nothing more: its description and file
-        // names went into the review the student reads.
-        if (j.private) return { public: false, fullName: j.full_name || `${owner}/${repo}`, description: '', language: '', empty: false, files: [], readme: '' };
+        // The server's token can read repositories a visitor cannot. One that is
+        // not public is answered as a missing one is: nothing of it is kept,
+        // not even its name, which the student read back on their own
+        // submission (a renamed repository's new name, too) and which told a
+        // private repository from one that does not exist.
+        if (j.private !== false || (j.visibility && j.visibility !== 'public')) return { public: false, description: '', language: '', files: [], readme: '' };
         const out = {
             public: !j.private, fullName: j.full_name || `${owner}/${repo}`, description: String(j.description || '').slice(0, 300),
             language: j.language || '', branch: j.default_branch || 'main', pushedAt: j.pushed_at || null,
@@ -390,7 +392,10 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
         };
 
         const ai = require('./aiCoordinator');
-        if (ai.reviewerReady() && (release = await reserveAiCheck(sub.employeeId))) {
+        // An AI that was asked and gave no answer still made its requests (up to
+        // six while Gemini is busy): it counts against today's limits all the same.
+        let failed = false;
+        if (ai.reviewerReady() && (release = await reserveAiCheck(sub.employeeId, { handIn: review }))) {
             try {
                 const DomainTask = require('../models/new/DomainTask');
                 const def = await DomainTask.findOne({ taskTitle: sub.task }).select('taskDescription').lean().catch(() => null);
@@ -427,7 +432,7 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
                     'The intern\'s status follows this decision, so the draft must agree with it.',
                     'Answer with JSON: "match", "reason", "draft", "decision".'
                 ].filter(Boolean).join('\n');
-                const asked = await ai.askReviewer(prompt, SCHEMA, CLAUDE_SCHEMA);
+                const asked = await ai.askReviewer(prompt, SCHEMA, CLAUDE_SCHEMA).catch((err) => { failed = true; throw err; });
                 const out = asked && asked.out;
                 // Which AI answered: a Claude review counts towards the month's limit.
                 if (asked) check.engine = asked.engine;
@@ -465,7 +470,9 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
 
         const saved = await Submission.updateOne({ _id: sub._id, reviewedOnce: { $ne: true } }, { $set: { aiCheck: check } });
         const stored = !!(saved && (saved.modifiedCount || saved.nModified));
-        if (stored) await logCheck(sub, task, check);
+        // An AI that was asked is logged even when the check was not stored
+        // (reviewed meanwhile): the log is what today's limits count.
+        if (stored || check.engine || failed) await logCheck(sub, task, check, { failed, handIn: review });
         // Decided now, the student hears the decision itself, not the pre-check.
         let decided = false;
         if (stored && review) {
@@ -487,14 +494,21 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
  * chat. AI pre-checks have one daily limit, whoever asks (a hand-in, the
  * backlog, a coordinator's "check again"), and one student's work a smaller
  * one: past either, the check is the rules' and the work waits for a person.
+ * Students' hand-ins have their own share of the day, so however many arrive,
+ * the backlog keeps the rest for the work already waiting. Every AI request
+ * counts, answered or not.
  */
 const PRECHECKS_PER_DAY = 150;
+const HANDIN_PRECHECKS_PER_DAY = 100;
 const PRECHECKS_PER_STUDENT_DAY = 10;
+/** The log's `engine` when an AI was asked: the one that answered, or "failed" when none did. */
+const AI_ASKED = ['gemini', 'claude', 'failed'];
 
-/** AI pre-checks made today (IST): all of them, or one student's. */
-function aiChecksToday(employeeId) {
-    const q = { kind: 'precheck', engine: { $in: ['gemini', 'claude'] }, createdAt: { $gte: new Date(`${istDateKey()}T00:00:00+05:30`) } };
+/** AI pre-checks made today (IST): all of them, one student's, or (handIn) those for hand-ins. */
+function aiChecksToday(employeeId, { handIn = false } = {}) {
+    const q = { kind: 'precheck', engine: { $in: AI_ASKED }, createdAt: { $gte: new Date(`${istDateKey()}T00:00:00+05:30`) } };
     if (employeeId !== undefined) q.employeeId = String(employeeId || '');
+    if (handIn) q.handIn = true;
     return require('../models/AiCoordinatorLog').countDocuments(q);
 }
 
@@ -504,28 +518,32 @@ const asking = [];
 /**
  * A place within today's limits, held until the check is logged, so a burst of
  * hand-ins cannot all pass a count none of them is in yet. Returns its release,
- * or null at a limit or when the count fails.
+ * or null at a limit or when the count fails. `handIn`: a student's hand-in or
+ * resubmission, which also needs a place in the hand-ins' share.
  */
-async function reserveAiCheck(employeeId) {
+async function reserveAiCheck(employeeId, { handIn = false } = {}) {
     try {
         const id = String(employeeId || '');
-        const [all, mine] = await Promise.all([aiChecksToday(), aiChecksToday(id)]);
-        if (all + asking.length >= PRECHECKS_PER_DAY || mine + asking.filter((x) => x === id).length >= PRECHECKS_PER_STUDENT_DAY) return null;
-        asking.push(id);
-        let held = true;
-        return () => { if (held) { held = false; asking.splice(asking.indexOf(id), 1); } };
+        const [all, mine, handIns] = await Promise.all([aiChecksToday(), aiChecksToday(id), handIn ? aiChecksToday(undefined, { handIn: true }) : 0]);
+        const held = (f) => asking.filter(f).length;
+        if (all + asking.length >= PRECHECKS_PER_DAY || mine + held((x) => x.id === id) >= PRECHECKS_PER_STUDENT_DAY
+            || (handIn && handIns + held((x) => x.handIn) >= HANDIN_PRECHECKS_PER_DAY)) return null;
+        const place = { id, handIn: !!handIn };
+        asking.push(place);
+        let on = true;
+        return () => { if (on) { on = false; asking.splice(asking.indexOf(place), 1); } };
     } catch (_) {
         return null;
     }
 }
 
-/** For the daily report and the backlog's daily limit. A log that fails changes nothing else. */
-function logCheck(sub, task, check) {
+/** For the daily report and the daily limits. A log that fails changes nothing else. */
+function logCheck(sub, task, check, { failed = false, handIn = false } = {}) {
     try {
         return require('../models/AiCoordinatorLog').create({
             kind: 'precheck', employeeId: sub.employeeId || '', domain: sub.domain || '',
             question: task, reply: check.problems.join(' ').slice(0, 1000), source: check.decision, reason: check.by,
-            engine: check.engine || ''
+            engine: check.engine || (failed ? 'failed' : ''), handIn: !!handIn
         }).catch((err) => console.error('[pre-check] log failed:', err.message));
     } catch (err) {
         console.error('[pre-check] log failed:', err.message);
@@ -554,7 +572,7 @@ async function tellStudent(sub, task, problems) {
 }
 
 module.exports = {
-    PRECHECKS_PER_DAY, PRECHECKS_PER_STUDENT_DAY, aiChecksToday, reserveAiCheck,
+    PRECHECKS_PER_DAY, HANDIN_PRECHECKS_PER_DAY, PRECHECKS_PER_STUDENT_DAY, aiChecksToday, reserveAiCheck,
     run, checkLink, parseGitHub, githubRepo, gitRefs, githubTokenWorks, firstUrl, isPublicAddress,
     _internal: { requestOnce, guardedLookup, problemsOf, draftWithoutAi, normalizeUrl, withoutPromises }
 };
