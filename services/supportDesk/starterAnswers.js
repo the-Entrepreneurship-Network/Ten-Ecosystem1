@@ -628,5 +628,22 @@ module.exports = [
             'then submit. Your new submission replaces the old one and is checked again from the start.\n\n' +
             'If you do not see the button, refresh the page first. If it is still not there, reply to this email with the ' +
             'name of the task and a screenshot of My Tasks.'
+    },
+    {
+        key: 'site-not-opening',
+        question: 'The website does not open for me. It shows ERR_ADDRESS_UNREACHABLE or "This site can\'t be reached". What do I do?',
+        examples: [
+            'website not opening err_address_unreachable', 'login page shows err address unreachable',
+            'this site can\'t be reached', 'registration link is not opening', 'student login link not working site not reachable',
+            'feedback link shows err_address_unreachable', 'portal not loading on my phone', 'site took too long to respond',
+            'err_connection_timed_out on student login', 'unable to open the dashboard link'
+        ],
+        answer: 'The website is up, so this error means your device or internet connection cannot reach it at the moment. ' +
+            'Please try these one at a time: switch between Wi-Fi and mobile data; turn off any VPN, proxy or data-saver app; ' +
+            'turn airplane mode on and off, or restart your Wi-Fi router; try another browser (Chrome, Firefox or Edge) or ' +
+            'another device. A college or office network may block the site, so try your own mobile data instead.\n\n' +
+            'Once it opens, sign in at https://virtualinternships.entrepreneurshipnetwork.net/student-login. If it still does ' +
+            'not open after all of these, reply to this email with a screenshot of the error and your device, browser and ' +
+            'internet provider, and a member of the team will look into it.'
     }
 ];
