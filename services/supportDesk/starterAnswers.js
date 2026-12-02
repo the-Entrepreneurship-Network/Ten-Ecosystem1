@@ -263,7 +263,9 @@ module.exports = [
             'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter',
             'when can i expect to receive my official offer letter', 'i got the selection email when will i get the offer letter',
             'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter',
-            'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter'
+            'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter',
+            'i have filled the offer letter form how much time to get the letter', 'how long does the offer letter take',
+            'filled the offer letter form when will i get it', 'how many days for offer letter after filling form'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
