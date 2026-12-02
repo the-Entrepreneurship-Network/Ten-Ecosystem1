@@ -104,6 +104,20 @@ def resolve_assets(data, base):
     return data
 
 
+def embed(template, data):
+    """The template with the job data in place of __POSTER_DATA__.
+
+    The data lands inside the template's inline <script>, and the HTML parser
+    ends that element at the first "</script" it meets, inside a string or not:
+    a job field containing one cut the script short and made the rest of the
+    field page markup. JSON may write "<" as \\u003c, which reads back as the
+    same character, so with <, > and & escaped no value can close the script.
+    """
+    payload = (json.dumps(data, ensure_ascii=False)
+               .replace("<", "\\u003c").replace(">", "\\u003e").replace("&", "\\u0026"))
+    return template.replace("__POSTER_DATA__", payload)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Render a hiring poster to PNG.")
     ap.add_argument("job", help="path to the job JSON file")
@@ -127,8 +141,7 @@ def main():
     size = data.get("size") or {}
     width, height = int(size.get("w", args.width)), int(size.get("h", args.height))
 
-    html = TEMPLATE.read_text(encoding="utf-8")
-    html = html.replace("__POSTER_DATA__", json.dumps(data, ensure_ascii=False))
+    html = embed(TEMPLATE.read_text(encoding="utf-8"), data)
     html = html.replace("width:1080px; height:1350px", f"width:{width}px; height:{height}px")
 
     out = Path(args.out).resolve()

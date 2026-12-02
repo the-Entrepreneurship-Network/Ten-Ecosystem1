@@ -6,7 +6,9 @@
  * for scripts/verify-security.sh.
  *
  * Refuses to run against a real database or in production — this writes a
- * known password and must never touch live data.
+ * known password and must never touch live data. Both checks read this
+ * checkout's .env as well as the environment (scripts/lib/seed-guard.js),
+ * because on the server that is where NODE_ENV and MONGODB_URI are set.
  *
  *   node scripts/seed-dev-student.js
  */
@@ -14,13 +16,14 @@
 const fs = require('fs');
 const path = require('path');
 const bcrypt = require('bcryptjs');
+const guard = require('./lib/seed-guard');
 
-if (process.env.NODE_ENV === 'production') {
+if (guard.isProduction()) {
   console.error('Refusing to seed a development account in production.');
   process.exit(1);
 }
-if (process.env.MONGODB_URI) {
-  console.error('MONGODB_URI is set. This script only writes the local JSON fallback DB.');
+if (guard.valuesOf('MONGODB_URI').some((v) => v.trim())) {
+  console.error('MONGODB_URI is set (in the environment or in .env). This script only writes the local JSON fallback DB.');
   console.error('Unset MONGODB_URI to seed local development data.');
   process.exit(1);
 }
