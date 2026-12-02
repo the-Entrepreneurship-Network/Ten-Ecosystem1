@@ -3,6 +3,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const { requireAdminAPI, verifyAdminCredentials, ADMIN_USERNAME } = require('../middleware/adminAuth');
+const { rotateSession } = require('../middleware/sessionRevalidate');
 const { broadcastNotification } = require('../utils/sseHub');
 const { normalizeDomain } = require('../config/domains');
 const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require('../utils/tenure');
@@ -60,40 +61,18 @@ router.post('/login', adminLoginLimiter, async (req, res) => {
        * for someone who had done nothing but open a second tab. In a private
        * window, where the admin console had never been used, HR worked perfectly.
        *
-       * So the other roles are carried across. They were authenticated in this
-       * session already and are not re-granted here; only the session ID
-       * changes, which is the part fixation cares about.
+       * So the rest of the session is carried across, by rotateSession: the
+       * helper every sign-in uses (middleware/sessionRevalidate.js). Nothing is
+       * re-granted; only the session ID changes, which is the part fixation
+       * cares about. This route used to carry its own list of roles, and the
+       * list left out the student's single-session token (that student was
+       * then never checked for a sign-in elsewhere, a reset or a suspension),
+       * a partner's password tag, the learner and the Growth OS session.
        */
-      const carried = {};
-      for (const role of ['student', 'hr', 'coordinator']) {
-        if (req.session && req.session[role]) carried[role] = req.session[role];
-      }
-      /*
-       * The ecosystem identity is two scalars rather than an object, so it
-       * needs carrying by name. Without this an admin signing in inside a
-       * founder's browser silently signs the founder out of their own portal —
-       * the same class of bug the loop above exists to prevent.
-       */
-      for (const key of ['ecosystemUserId', 'ecosystemUserRole', 'ecosystemUserEmail', 'ecosystemUserName']) {
-        if (req.session && req.session[key]) carried[key] = req.session[key];
-      }
-
-      const grant = () => {
-        Object.assign(req.session, carried);
-        req.session.adminUser = { username: ADMIN_USERNAME, lastActivity: Date.now() };
-        loginEvents.record(req, { userType: 'admin', userId: ADMIN_USERNAME, label: ADMIN_USERNAME, portal: '/ten-admin/login' });
-        res.json({ success: true });
-      };
-      if (req.session && typeof req.session.regenerate === 'function') {
-        return req.session.regenerate((err) => {
-          if (err) {
-            console.error('[AdminPortal] Session regeneration failed:', err.message);
-            return res.status(500).json({ success: false, error: 'Login failed' });
-          }
-          grant();
-        });
-      }
-      return grant();
+      await rotateSession(req);
+      req.session.adminUser = { username: ADMIN_USERNAME, lastActivity: Date.now() };
+      loginEvents.record(req, { userType: 'admin', userId: ADMIN_USERNAME, label: ADMIN_USERNAME, portal: '/ten-admin/login' });
+      return res.json({ success: true });
     }
 
     console.warn('[AdminPortal] Admin authentication rejected.');

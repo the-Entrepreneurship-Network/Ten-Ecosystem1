@@ -4,9 +4,9 @@
  * Three ways private data left the server:
  *   1. /uploads checked the raw path, so /uploads/%64ocuments/... got past the
  *      private-folder check and express.static then served the document.
- *   2. Forgot-password wrote the working reset link into the app log, in
- *      production built it from the request's Host header, and mailed it to
- *      the address as typed rather than the one saved on the account.
+ *   2. Forgot-password wrote the working reset link into the app log, built it
+ *      from the request's Host header, and mailed it to the address as typed
+ *      rather than the one saved on the account.
  *   3. A failed deploy printed the app log into the public job log, and the
  *      uploads backup put deleted documents back on every deploy.
  */
@@ -48,8 +48,15 @@ describe('password reset links', () => {
         expect(around).not.toMatch(/console\.[a-z]+\([^)]*\btoken\b/);
     });
 
-    it('use the configured address in production, not the Host header', () => {
-        expect(around).toMatch(/process\.env\.NODE_ENV === "production"\s*\?\s*require\("\.\/utils\/mailer"\)\.PORTAL_URL/);
+    // Not only in production: outside it, the link was still built from the
+    // Host and X-Forwarded-Proto headers, whatever the sender typed.
+    // tests/utils/mailLinkBase.test.js covers linkBase itself.
+    it('use the configured address, never the request Host or X-Forwarded-Proto', () => {
+        const from = server.indexOf('app.post("/auth/forgot-password"');
+        const handler = server.slice(from, server.indexOf('app.post(', from + 10))
+            .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+        expect(handler).toMatch(/const host = require\("\.\/utils\/mailer"\)\.linkBase\(req\);/);
+        expect(handler).not.toMatch(/req\.get\(\s*["'](host|x-forwarded-[a-z]+)["']|req\.headers\s*(\.host|\[\s*["'](host|x-forwarded-[a-z]+)["'])|req\.(protocol|hostname)\b|process\.env\.NODE_ENV/);
     });
 
     // The lookup ignores case, so a look-alike spelling matches the account;

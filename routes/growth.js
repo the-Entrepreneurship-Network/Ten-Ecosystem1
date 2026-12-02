@@ -16,6 +16,7 @@ const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
 
 const { requireGrowthAPI, verifyGrowthCredentials, GROWTH_USERNAME } = require('../middleware/growthAuth');
+const { rotateSession } = require('../middleware/sessionRevalidate');
 const quota = require('../services/growthQuota');
 const segments = require('../services/growthSegments');
 const sender = require('../services/growthSender');
@@ -57,34 +58,17 @@ api.post('/login', loginLimiter, async (req, res) => {
             return res.status(401).json({ success: false, error: 'Invalid username or password' });
         }
         /*
-         * Regenerate the session id (that is what defeats fixation) but carry
-         * the other roles across. One browser holds one cookie for the whole
+         * A new session id (that is what defeats fixation), carrying the rest
+         * of the session across. One browser holds one cookie for the whole
          * product, so a bare regenerate() would sign the same person out of
          * the student, HR and admin portals they had open — the exact bug
-         * routes/adminPortal.js documents at its own login.
+         * routes/adminPortal.js documents at its own login. rotateSession is
+         * the helper every sign-in uses; the list of roles this route carried
+         * itself dropped the student's single-session token and the learner.
          */
-        const carried = {};
-        for (const role of ['student', 'hr', 'coordinator', 'adminUser']) {
-            if (req.session && req.session[role]) carried[role] = req.session[role];
-        }
-        for (const key of ['ecosystemUserId', 'ecosystemUserRole', 'ecosystemUserEmail', 'ecosystemUserName']) {
-            if (req.session && req.session[key]) carried[key] = req.session[key];
-        }
-        const grant = () => {
-            Object.assign(req.session, carried);
-            req.session.growthUser = { username: GROWTH_USERNAME, lastActivity: Date.now() };
-            res.json({ success: true });
-        };
-        if (req.session && typeof req.session.regenerate === 'function') {
-            return req.session.regenerate((err) => {
-                if (err) {
-                    console.error('[Growth] session regeneration failed:', err.message);
-                    return res.status(500).json({ success: false, error: 'Login failed' });
-                }
-                grant();
-            });
-        }
-        return grant();
+        await rotateSession(req);
+        req.session.growthUser = { username: GROWTH_USERNAME, lastActivity: Date.now() };
+        res.json({ success: true });
     } catch (err) {
         console.error('[Growth] login error:', err.message);
         res.status(500).json({ success: false, error: 'Login failed' });

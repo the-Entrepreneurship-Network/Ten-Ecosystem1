@@ -8939,12 +8939,11 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         user.passwordResetExpiry = expiry;
         try { await user.save(); } catch(_) {}
 
-        // In production the link uses the site's configured address. Built from
-        // the request's Host header, a stranger could make the mail point at
-        // their own site and collect the token when it was clicked.
-        const host = process.env.NODE_ENV === "production"
-            ? require("./utils/mailer").PORTAL_URL
-            : (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
+        // The link uses the site's configured address, whatever NODE_ENV says.
+        // Built from the request's Host or X-Forwarded-Proto header, a stranger
+        // could make the mail point at their own site and collect the token
+        // when it was clicked. See linkBase in utils/mailer.js.
+        const host = require("./utils/mailer").linkBase(req);
         const resetUrl = `${host}/reset-password.html?token=${token}&role=${targetRole}`;
 
         // Never the link itself: it is a working sign-in, and the logs are
