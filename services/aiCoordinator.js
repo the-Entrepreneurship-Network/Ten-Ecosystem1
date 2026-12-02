@@ -186,15 +186,29 @@ const ENGINE_ID = 'coordinator';
 /** ₹ a review, estimated: about 2,000 tokens in and 800 out at $0.10/$0.50, $2/$10 and $4/$20 a million, ₹90 to the dollar. */
 const REVIEW_COST_INR = { 'claude-haiku-5-5': 0.1, 'claude-sonnet-5-5': 1.2, 'claude-opus-5-5': 2.5 };
 const ENGINE_DEFAULTS = { engine: 'gemini', claudeModel: 'claude-sonnet-5-5', claudeMonthlyCap: 500 };
-const monthStart = (now = new Date()) => new Date(istDateKey(now).slice(0, 7) + '-01T00:00:00+05:30');
 
 async function engineSettings() {
     const doc = await InterviewSetting.findById(ENGINE_ID).lean();
     return Object.assign({}, ENGINE_DEFAULTS, doc || {});
 }
 
-/** Claude reviews this calendar month (IST), counted from the pre-check log. */
-const claudeReviewsThisMonth = () => AiCoordinatorLog.countDocuments({ kind: 'precheck', engine: 'claude', createdAt: { $gte: monthStart() } });
+/** Claude reviews asked for this calendar month (IST). */
+async function claudeReviewsThisMonth() {
+    const d = await InterviewSetting.findById(ENGINE_ID).lean();
+    return d && d.claudeMonth === istDateKey().slice(0, 7) ? (d.claudeUsed || 0) : 0;
+}
+
+/**
+ * One Claude review from this month's limit, taken before the request and kept
+ * whatever happens to it. The limit used to count answers already stored, so
+ * a burst of hand-ins, or requests that failed, ran past it and onto the bill.
+ */
+async function reserveClaudeReview(cap) {
+    const month = istDateKey().slice(0, 7);
+    await InterviewSetting.updateOne({ _id: ENGINE_ID, claudeMonth: { $ne: month } }, { $set: { claudeMonth: month, claudeUsed: 0 } });
+    const r = await InterviewSetting.updateOne({ _id: ENGINE_ID, claudeMonth: month, claudeUsed: { $lt: cap } }, { $inc: { claudeUsed: 1 } });
+    return !!(r && r.modifiedCount === 1);
+}
 
 /** What the admin portal shows: the choice, the cost of each model, and whether each AI can run. */
 async function engineSummary() {
@@ -227,8 +241,8 @@ const reviewerReady = () => gemini.ready() || claude.ready();
  */
 async function askReviewer(prompt, geminiSchema, claudeSchema) {
     const s = await engineSettings().catch(() => ENGINE_DEFAULTS);
-    // A count that fails is read as the limit reached: the bill is never left open.
-    if (s.engine === 'claude' && claude.ready() && await claudeReviewsThisMonth().catch(() => Infinity) < s.claudeMonthlyCap) {
+    // A reservation that fails is read as the limit reached: the bill is never left open.
+    if (s.engine === 'claude' && claude.ready() && await reserveClaudeReview(s.claudeMonthlyCap).catch(() => false)) {
         try {
             return { out: await claude.ask(prompt, claudeSchema, s.claudeModel), engine: 'claude' };
         } catch (err) {
@@ -244,5 +258,5 @@ module.exports = {
     NAME, SENDER, enabled, attach, coordinatorsFor, domainsWithCoordinators, progressOf, attendanceOf, scrub, contextFor,
     reviewerReady, askReviewer, engineSummary, saveEngine,
     // for tests
-    _internal: { STATUS_LABEL }
+    _internal: { STATUS_LABEL, reserveClaudeReview }
 };

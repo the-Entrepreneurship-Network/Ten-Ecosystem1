@@ -16,6 +16,9 @@ const interviewSettingSchema = new mongoose.Schema({
     engine:           { type: String, enum: ["gemini", "claude"], default: "gemini" },
     claudeModel:      { type: String, enum: ["claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"], default: "claude-opus-5-5" },
     claudeMonthlyCap: { type: Number, default: 50, min: 0, max: 100000 },
+    // Claude requests made this IST month (YYYY-MM), counted before each request.
+    claudeMonth:      { type: String, default: "" },
+    claudeUsed:       { type: Number, default: 0 },
     updatedBy:        { type: String, default: "" }
 }, { timestamps: true });
 

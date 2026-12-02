@@ -50,7 +50,13 @@ jest.mock('../../services/aiCoordinator', () => ({
     askReviewer: async (prompt, schema) => (mockGemini.ready ? { out: await mockGemini.ask(prompt, schema), engine: mockEngine.name } : null)
 }));
 const mockLogs = [];
-jest.mock('../../models/AiCoordinatorLog', () => ({ create: async (row) => { mockLogs.push(row); return row; } }));
+jest.mock('../../models/AiCoordinatorLog', () => ({
+    create: async (row) => { mockLogs.push(row); return row; },
+    countDocuments: async (q) => mockLogs.filter((r) => r.kind === q.kind
+        && (!q.engine || q.engine.$in.includes(r.engine))
+        && (!q.createdAt || (r.createdAt || new Date()) >= q.createdAt.$gte)
+        && (q.employeeId === undefined || r.employeeId === q.employeeId)).length
+}));
 const mockReviewOne = jest.fn(async () => false);
 jest.mock('../../services/aiCoordinatorJobs', () => ({ reviewOne: (...a) => mockReviewOne(...a) }));
 const mockFetch = jest.fn();
@@ -277,6 +283,73 @@ describe('checking a submission', () => {
         expect(await precheck.run('p3', { screenshotExpected: false })).toMatchObject({ by: 'rules' });
     });
 
+    it('the answer is read exactly: "disapprove", "do not approve" or "No." is never an approval', async () => {
+        precheck.checkLink = async () => ({ url: 'https://priya.netlify.app', verdict: 'opens', status: 200 });
+        mockGemini.ready = true;
+        mockGemini.ask
+            .mockResolvedValueOnce({ match: 'yes', decision: 'disapprove', draft: 'Please add the contact form.' })
+            .mockResolvedValueOnce({ match: 'partly', decision: 'do not approve', draft: 'Please add the contact form.' })
+            .mockResolvedValueOnce({ match: 'No.', decision: 'Approve', draft: 'Nice page.' })
+            .mockResolvedValueOnce({ match: ' Yes ', decision: 'Approve.', draft: 'Nice page.' });
+        for (const id of ['q1', 'q2', 'q3', 'q4']) add(id, { githubLink: 'priya.netlify.app' });
+        for (const id of ['q1', 'q2', 'q3']) expect(await precheck.run(id, { screenshotExpected: false })).toMatchObject({ by: 'rules', match: 'unclear' });
+        expect(await precheck.run('q4', { screenshotExpected: false })).toMatchObject({ by: 'ai', match: 'yes', decision: 'approve' });
+    });
+
+    describe('the daily limits', () => {
+        const today = () => new Date();
+        const logged = (n, employeeId, engine = 'gemini') => { for (let i = 0; i < n; i++) mockLogs.push({ kind: 'precheck', employeeId, engine, createdAt: today() }); };
+        beforeEach(() => {
+            precheck.checkLink = async () => ({ url: 'https://priya.netlify.app', verdict: 'opens', status: 200 });
+            mockGemini.ready = true;
+            mockGemini.ask.mockResolvedValue({ match: 'yes', decision: 'approve', draft: 'Nice page.' });
+        });
+
+        it('a student gets 10 AI pre-checks a day; past that the rules check the work and it waits, and others still get theirs', async () => {
+            logged(10, 'TEN/WEB/1005');
+            logged(30, 'TEN/WEB/1005', '');   // checks the rules made do not count
+            add('b1', { githubLink: 'priya.netlify.app' });
+            expect(await precheck.run('b1', { screenshotExpected: false })).toMatchObject({ by: 'rules' });
+            expect(mockGemini.ask).not.toHaveBeenCalled();
+            add('b2', { githubLink: 'priya.netlify.app', employeeId: 'TEN/WEB/1006' });
+            expect(await precheck.run('b2', { screenshotExpected: false })).toMatchObject({ by: 'ai' });
+        });
+
+        it("everyone's 150 a day, then none", async () => {
+            for (let i = 0; i < 150; i++) logged(1, 'TEN/WEB/2' + i);
+            add('b3', { githubLink: 'priya.netlify.app', employeeId: 'TEN/WEB/1007' });
+            expect(await precheck.run('b3', { screenshotExpected: false })).toMatchObject({ by: 'rules' });
+            expect(mockGemini.ask).not.toHaveBeenCalled();
+        });
+
+        it('a burst of hand-ins cannot all pass a count none of them is in yet, and each place is given back once logged', async () => {
+            logged(8, 'TEN/WEB/1005');
+            const ids = ['c1', 'c2', 'c3', 'c4', 'c5'];
+            ids.forEach((id) => add(id, { githubLink: 'priya.netlify.app' }));
+            const out = await Promise.all(ids.map((id) => precheck.run(id, { screenshotExpected: false })));
+            expect(out.filter((c) => c.by === 'ai')).toHaveLength(2);
+            expect(mockGemini.ask).toHaveBeenCalledTimes(2);
+            // Nothing is still held: one place left today for everyone, and it is there.
+            mockLogs.length = 0;
+            for (let i = 0; i < 149; i++) logged(1, 'TEN/WEB/3' + i);
+            add('c6', { githubLink: 'priya.netlify.app', employeeId: 'TEN/WEB/1008' });
+            expect(await precheck.run('c6', { screenshotExpected: false })).toMatchObject({ by: 'ai' });
+        });
+
+        it('a count that fails is read as the limit reached', async () => {
+            const Log = require('../../models/AiCoordinatorLog');
+            const count = Log.countDocuments;
+            Log.countDocuments = async () => { throw new Error('database away'); };
+            try {
+                add('b4', { githubLink: 'priya.netlify.app' });
+                expect(await precheck.run('b4', { screenshotExpected: false })).toMatchObject({ by: 'rules' });
+                expect(mockGemini.ask).not.toHaveBeenCalled();
+            } finally {
+                Log.countDocuments = count;
+            }
+        });
+    });
+
     it('switched off, it does nothing', async () => {
         process.env.AI_COORDINATOR = 'off';
         add('s6', { githubLink: 'x' });
@@ -330,6 +403,17 @@ describe('GitHub', () => {
         expect(gh).toEqual({ owner: 'priya', repo: 'tasks', path: 'task-3' });
         const r = await precheck.githubRepo(gh);
         expect(r).toMatchObject({ public: true, empty: false, folder: 'task-3', files: ['task-3/index.html', 'task-3/app.js', 'README.md', 'task-1/index.html'] });
+    });
+
+    it("a private repository the server's own GITHUB_TOKEN can read is reported as private, and nothing of it is read", async () => {
+        process.env.GITHUB_TOKEN = 'server-token';
+        mockFetch.mockImplementation(async (url) => (
+            /\/git\/trees\//.test(url) ? tree('plans.md', 'customers.csv')
+                : /raw\./.test(url) ? reply(200, '# Internal notes')
+                    : reply(200, { full_name: 'ten-org/internal', private: true, description: 'Internal billing tool', language: 'JavaScript', default_branch: 'main', size: 40 })));
+        const r = await precheck.githubRepo({ owner: 'ten-org', repo: 'internal' });
+        expect(r).toMatchObject({ public: false, description: '', language: '', files: [], readme: '' });
+        expect(mockFetch).toHaveBeenCalledTimes(1);
     });
 
     it('a private or missing repository reads as not public, once git agrees', async () => {
