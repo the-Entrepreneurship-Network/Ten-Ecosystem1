@@ -64,6 +64,22 @@ describe('config/secrets', () => {
       });
     });
 
+    it.each([
+      ['a cleartext password', 'HR_CREDENTIALS', '{"vp@ten.com":{"password":"TEN@Vp2026"}}', /cleartext.*vp@ten\.com/],
+      ['a hash beside a cleartext password', 'COORDINATOR_CREDENTIALS', '{"web_admin":{"passwordHash":"$2b$12$abc","password":"x"}}', /web_admin/],
+      ['an entry that is not a bcrypt hash', 'HR_CREDENTIALS', '{"vp@ten.com":{"passwordHash":"TEN@Vp2026"}}', /vp@ten\.com/],
+      ['a map that is not JSON', 'HR_CREDENTIALS', 'vp@ten.com:TEN@Vp2026', /not valid JSON/],
+      ['an empty map', 'COORDINATOR_CREDENTIALS', '{}', /at least one account/],
+      ['a list instead of a map', 'COORDINATOR_CREDENTIALS', '[{"passwordHash":"$2b$12$abc"}]', /JSON object/]
+    ])('rejects a staff map with %s, naming the account but never the password', (_, name, value, reason) => {
+      withEnv({ ...VALID, [name]: value }, () => {
+        const problems = load().collectSecretProblems();
+        expect(problems.map((p) => p.name)).toEqual([name]);
+        expect(problems[0].reason).toMatch(reason);
+        expect(problems[0].reason).not.toMatch(/TEN@Vp2026/);
+      });
+    });
+
     it('treats whitespace-only values as unset', () => {
       withEnv({ ...VALID, ADMIN_API_SECRET: '   ' }, () => {
         expect(load().collectSecretProblems().map((p) => p.name)).toEqual(['ADMIN_API_SECRET']);

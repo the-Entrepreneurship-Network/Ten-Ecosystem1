@@ -15,6 +15,25 @@
 
 const IS_PRODUCTION = process.env.NODE_ENV === 'production';
 
+// A staff map is username -> { passwordHash }. server.js still accepts a
+// cleartext "password" (with only a warning), and two older sets of staff
+// passwords are public in this repository's history, so a cleartext entry is a
+// problem here: production refuses to start rather than serve it.
+const bcryptOnlyStaffMap = (value) => {
+  let map;
+  try { map = JSON.parse(value); } catch (_) { return 'is not valid JSON'; }
+  if (!map || typeof map !== 'object' || Array.isArray(map) || !Object.keys(map).length) {
+    return 'must be a JSON object with at least one account';
+  }
+  const bad = Object.keys(map).filter((user) => {
+    const entry = map[user];
+    return !entry || typeof entry !== 'object' || 'password' in entry
+      || !/^\$2[aby]\$/.test(String(entry.passwordHash || ''));
+  });
+  return bad.length === 0
+    || `needs a bcrypt "passwordHash" and no cleartext "password" for: ${bad.join(', ')}`;
+};
+
 const REQUIRED_SECRETS = [
   {
     name: 'SESSION_SECRET',
@@ -40,12 +59,14 @@ const REQUIRED_SECRETS = [
   {
     name: 'HR_CREDENTIALS',
     minLength: 1,
-    why: 'HR login accounts. Without it the app would fall back to accounts whose passwords are public in this repository'
+    why: 'HR login accounts. Without it the app would fall back to accounts whose passwords are public in this repository',
+    validate: bcryptOnlyStaffMap
   },
   {
     name: 'COORDINATOR_CREDENTIALS',
     minLength: 1,
-    why: 'coordinator login accounts. Same fallback risk as HR_CREDENTIALS'
+    why: 'coordinator login accounts. Same fallback risk as HR_CREDENTIALS',
+    validate: bcryptOnlyStaffMap
   }
 ];
 
