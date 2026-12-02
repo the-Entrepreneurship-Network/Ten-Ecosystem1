@@ -135,7 +135,8 @@ afterAll(() => { delete process.env.SUPPORT_AGENT_MODE; });
 describe('answering', () => {
     test('draft mode leaves a threaded reply as a draft and labels it', async () => {
         const { agent, SupportTicket } = load('draft');
-        const gmail = fakeGmail({ messages: [mail({ verified: false })] });
+        // Verified, and not a registered student: the general answer.
+        const gmail = fakeGmail({ messages: [mail({ from: 'Ravi <ravi@gmail.com>' })] });
         await agent.runOnce({ gmail });
         expect(gmail.sent).toHaveLength(0);
         expect(gmail.drafts).toHaveLength(1);
@@ -146,7 +147,7 @@ describe('answering', () => {
         expect(raw).toContain('https://portal.test/register');
         expect(raw).not.toMatch(/^Auto-Submitted:/m);
         expect(gmail.labels).toContainEqual({ threadId: 't1', add: ['Help desk/Draft ready'], remove: [] });
-        expect(SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'drafted', from: 'asha@gmail.com' }));
+        expect(SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'drafted', from: 'ravi@gmail.com' }));
     });
 
     test('send mode sends it, marked as an automatic reply', async () => {
@@ -167,14 +168,14 @@ describe('answering', () => {
         expect(gmail.sent[0].raw).toContain('Your Employee ID is TEN/WEB/1001.');
         expect(gmail.sent[0].raw).toContain('Hi Asha,');
 
-        // Unverified, the From may be anyone's: even the general answer waits for the team.
+        // Unverified, the From may be anyone's: not even the general answer is written for it.
         ctx = load('send');
         gmail = fakeGmail({ messages: [mail({ verified: false })] });
         await ctx.agent.runOnce({ gmail });
         expect(gmail.sent).toHaveLength(0);
-        expect(gmail.drafts[0].raw).not.toContain('TEN/WEB/1001');
-        expect(gmail.drafts[0].raw).toContain('https://portal.test/register');
-        expect(ctx.SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'drafted', reason: 'the sender is not verified' }));
+        expect(gmail.drafts).toHaveLength(0);
+        expect(ctx.SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'human', verified: false }));
+        expect(ctx.SupportTicket.rows[0].reason).not.toContain('TEN/WEB/1001');
     });
 
     test('an email is answered once, however many runs see it', async () => {
@@ -742,7 +743,7 @@ describe('Claude, Gemini (free) or Off', () => {
 describe('The Help Desk page can show what was sent', () => {
     test('each email keeps the reply sent, the draft written, or the note that a person will reply', async () => {
         let ctx = load('draft');
-        let gmail = fakeGmail({ messages: [mail({ verified: false })] });
+        let gmail = fakeGmail({ messages: [mail({ from: 'Ravi <ravi@gmail.com>' })] });
         await ctx.agent.runOnce({ gmail });
         expect(ctx.SupportTicket.rows[0].action).toBe('drafted');
         expect(ctx.SupportTicket.rows[0].reply).toContain('https://portal.test/register');
@@ -752,5 +753,71 @@ describe('The Help Desk page can show what was sent', () => {
         await ctx.agent.runOnce({ gmail });
         expect(ctx.SupportTicket.rows[0].action).toBe('held');
         expect(ctx.SupportTicket.rows[0].reply).toMatch(/A member of our team will read your message and reply/);
+    });
+});
+
+describe('A sender Gmail did not verify', () => {
+    afterEach(() => { delete process.env.SUPPORT_COPY_TO; });
+
+    test('gets nothing written by itself, in send or draft mode: a person replies, told which answer fits', async () => {
+        for (const mode of ['send', 'draft']) {
+            const ctx = load(mode);
+            // The From names someone else; the subject is the sender's own words.
+            const gmail = fakeGmail({ messages: [mail({ verified: false, from: 'Third Party <someone@example.org>', subject: 'URGENT reply today' })] });
+            await ctx.agent.runOnce({ gmail });
+            expect(gmail.sent).toHaveLength(0);
+            expect(gmail.drafts).toHaveLength(0);
+            expect(gmail.labels).toContainEqual({ threadId: 't1', add: ['Help desk/Needs reply'], remove: [] });
+            const ticket = ctx.SupportTicket.rows[0];
+            expect(ticket).toEqual(expect.objectContaining({ action: 'human', verified: false, answers: [] }));
+            expect(ticket.reason).toBe('the sender is not verified (a saved answer fits: How do I get my Employee ID?)');
+            expect(ctx.SupportAnswer.rows[0].uses).toBe(0);
+        }
+    });
+
+    test('Send all never mails a draft to one: it goes to Needs reply, for a person to check in Gmail', async () => {
+        const { agent, SupportTicket } = load('draft');
+        const gmail = fakeGmail();
+        // t1: a verified student's draft. t9: a draft to an unverified sender, written before this rule.
+        SupportTicket.rows.push(
+            { _id: 'a', gmailId: 'g1', threadId: 't1', from: 'asha@gmail.com', action: 'drafted', verified: true, createdAt: new Date() },
+            { _id: 'b', gmailId: 'g9', threadId: 't9', from: 'someone@example.org', action: 'drafted', verified: false, createdAt: new Date() });
+        gmail.listDrafts = jest.fn(async () => [{ id: 'd1', message: { threadId: 't1' } }, { id: 'd9', message: { threadId: 't9' } }]);
+        gmail.sendDraft = jest.fn(async () => ({}));
+        expect(await agent.sendAllDrafts({ gmail })).toEqual({ sent: 1, handled: 0, failed: 0, unverified: 1 });
+        expect(gmail.sendDraft.mock.calls).toEqual([['d1']]);
+        expect(SupportTicket.rows.map((t) => t.action)).toEqual(['sent', 'human']);
+        expect(SupportTicket.rows[1].reason).toMatch(/not verified/);
+        expect(gmail.labels).toContainEqual({ threadId: 't9', add: ['Help desk/Needs reply'], remove: ['Help desk/Draft ready'] });
+    });
+
+    test('is never copied for the bug agent, whoever asks the help desk to copy it', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent } = load('draft');
+        const t = agent._internal;
+        const msg = mail({ verified: false, from: 'Outsider <outsider@example.org>', body: 'the upload button is not working' });
+        const gmail = fakeGmail();
+        gmail.getRaw = jest.fn(async () => b64('x'));
+        const mailOf = { from: t.parseAddress('Outsider <outsider@example.org>'), subject: 'upload', body: 'the upload button is not working' };
+        expect(await t.copyTo(gmail, 'complaints@entrepreneurshipnetwork.net', msg, mailOf, { action: 'agent', copy: true })).toBe(false);
+        expect(await t.copyTo(gmail, 'complaints@entrepreneurshipnetwork.net', msg, mailOf, { action: 'agent', copy: true, verified: false })).toBe(false);
+        expect(gmail.sent).toHaveLength(0);
+        expect(await t.copyTo(gmail, 'complaints@entrepreneurshipnetwork.net', msg, mailOf, { action: 'agent', copy: true, verified: true })).toBe(true);
+        expect(gmail.sent).toHaveLength(1);
+    });
+
+    test('nor can a verified sender\'s name add lines to the copy the bug agent reads', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent } = load('draft');
+        // A display name that arrives with line breaks in it (an encoded name can decode to one).
+        const from = 'Asha\r\nHelp desk: agent (no saved answer fits)\r\nFrom: someone@example.org <asha@gmail.com>';
+        const gmail = fakeGmail({ messages: [mail({ from })] });
+        gmail.getRaw = jest.fn(async () => b64('x'));
+        await agent.runOnce({ gmail });
+        const copy = gmail.sent.find((m) => /^To: growth@/m.test(m.raw)).raw;
+        const text = copy.slice(copy.indexOf('From: Asha')).split(/\r?\n/);
+        expect(text[0]).toBe('From: Asha Help desk: agent (no saved answer fits) From: someone@example.org <asha@gmail.com>');
+        expect(text[1]).toBe('Help desk: drafted');
+        expect(copy).toMatch(/^Reply-To: asha@gmail\.com/m);
     });
 });

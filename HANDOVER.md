@@ -949,7 +949,8 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   Gmail verified (below) also goes there as "[complaints@] subject", with the
   original attached and Reply-To set to the student. Automatic mail, mail
   from an unverified sender and mail from a sender past the day's limit are
-  not copied. The bug agent trusts only copies from complaints@ itself. It exists because
+  not copied. The bug agent trusts only copies from complaints@ itself, and
+  writes only to a copy's Reply-To, never to an address in its text. It exists because
   complaints@ cannot use Gmail's own forwarding without a two-step code only
   one person holds; the bug-fixing agent reads the copies in growth@.
 - **Waking the bug agent** (`BUG_AGENT_FIRE_URL`, `BUG_AGENT_TOKEN`). The run
@@ -1013,8 +1014,10 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   sender gets account details (`{{employeeId}}` and the other placeholders in
   `facts.js`, for a registered student), an email sent by itself, a reply
   Gemini wrote, Claude, or a copy in growth@. An unverified sender's email
-  reaches no AI: a saved answer that fits waits as a draft even in `send`
-  mode, and anything else is labelled **Help desk/Needs reply**.
+  reaches no AI and gets nothing written by itself, not even a draft: it is
+  labelled **Help desk/Needs reply**, and the Help Desk page says which saved
+  answer fits. **Send all** never sends a draft to an unverified sender: one
+  written before this rule goes to **Help desk/Needs reply** instead.
 - **Always left to a person:**
   - refunds, fraud, legal threats, harassment, self-harm and similar
     (`SENSITIVE` in `matcher.js`);
