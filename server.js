@@ -5157,9 +5157,15 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
                 });
                 
                 if (taskDoc) {
+                    // The student's own task, and only while it is open to
+                    // them, as the Task Journey shows it. A hand-in's title is
+                    // the student's own text: one named like a locked task must
+                    // neither approve it nor send it back, since a task sent
+                    // back is open too. Locked tasks open week by week.
                     const progress = await StudentTaskProgress.findOne({
                         studentId: student._id,
-                        taskId: taskDoc._id
+                        taskId: taskDoc._id,
+                        status: { $ne: "locked" }
                     });
                     
                     if (progress) {
@@ -9447,9 +9453,12 @@ try{
                 });
                 
                 if (taskDoc) {
+                    // As in reviewSubmission: the student's own task, only
+                    // while it is open to them, never a locked one by title.
                     const progress = await StudentTaskProgress.findOne({
                         studentId: student._id,
-                        taskId: taskDoc._id
+                        taskId: taskDoc._id,
+                        status: { $ne: "locked" }
                     });
                     
                     if (progress) {
