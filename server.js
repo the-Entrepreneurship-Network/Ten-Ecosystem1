@@ -11917,16 +11917,24 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
 app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, res) => {
     try {
         const { bookingId, mentorEmail, mentorName, slotTime } = req.body || {};
-        
-        let redemption = null;
-        if (bookingId && bookingId !== 'demo_b1') {
-            redemption = await CoinRedemption.findById(bookingId).catch(() => null);
+
+        // A real booking and a chosen mentor, or nothing is saved and nobody is
+        // mailed. An unknown or demo id, or no mentor, used to mail a fixed
+        // personal address instead.
+        const redemption = typeof bookingId === 'string'
+            ? await CoinRedemption.findById(bookingId).catch(() => null)
+            : null;
+        if (!redemption) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
+        }
+        if (typeof mentorEmail !== 'string' || !mentorEmail.trim()) {
+            return res.status(400).json({ success: false, message: "Choose the mentor to assign." });
         }
 
-        const studentEmail = (redemption && redemption.studentEmail) ? redemption.studentEmail : "shindedevaraj0@gmail.com";
-        const studentName = (redemption && redemption.studentName) ? redemption.studentName : "Shinde Devraj Samadhan";
+        const studentEmail = redemption.studentEmail || '';
+        const studentName = redemption.studentName || "Student Intern";
         const itemTitle = (redemption && redemption.itemTitle) ? redemption.itemTitle : "1-on-1 Mentorship Advisory Session";
-        const targetMentorEmail = mentorEmail || "shindedevaraj0@gmail.com";
+        const targetMentorEmail = mentorEmail;
         const targetMentorName = mentorName || "Senior Domain Mentor";
         const targetSlot = slotTime || "Tomorrow, 5:00 PM";
         const meetUrl = "https://meet.google.com/new";
@@ -12062,6 +12070,54 @@ function requireMentorOrStaff(req, res, next) {
     return res.status(401).json({ success: false, message: 'Mentor sign-in required.' });
 }
 
+/*
+ * Which booking or student a mentor may act on.
+ *
+ * requireMentorOrStaff says who is asking, not what they may touch. The routes
+ * below looked a booking or student up by id and acted on it, so any signed-in
+ * mentor could read any student, and launch or complete another mentor's
+ * session, mailing that student a link. Every by-id mentor route asks these
+ * instead: staff may act on any mentorship booking; a mentor only on one
+ * assigned to their own email (in any letter case), and only on a student they
+ * have such a booking with. Anything else is "not found".
+ */
+function isOwnMentorEmail(stored, mine) {
+    return !!mine && String(stored || '').toLowerCase().trim() === mine;
+}
+
+/** The mentorship booking this request may act on, or null. */
+async function findMentorBooking(req, bookingId) {
+    if (typeof bookingId !== 'string' || !bookingId) return null;
+    const booking = await CoinRedemption.findById(bookingId).catch(() => null);
+    if (!booking || booking.itemType !== 'mentorship') return null;
+    if (isStaffSession(req)) return booking;
+    return isOwnMentorEmail(booking.mentorEmail, sessionMentorEmail(req)) ? booking : null;
+}
+
+/** Whether this request may read the student with this Employee ID. */
+async function mentorMayViewStudent(req, employeeId) {
+    if (typeof employeeId !== 'string' || !employeeId) return false;
+    if (isStaffSession(req)) return true;
+    const mine = sessionMentorEmail(req);
+    if (!mine) return false;
+    const bookings = await CoinRedemption.find({ itemType: 'mentorship', employeeId }).select('mentorEmail').lean();
+    return bookings.some((b) => isOwnMentorEmail(b.mentorEmail, mine));
+}
+
+/**
+ * A meeting link fit to mail a student and show on their bookings page: an
+ * absolute http(s) URL on a plain host name, in normalised form (which also
+ * percent-encodes any quote in the path). Anything else is null.
+ */
+function meetingLink(value) {
+    if (typeof value !== 'string' || !value.trim() || value.length > 2048) return null;
+    let url;
+    try { url = new URL(value.trim()); } catch (_) { return null; }
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    if (!/^[a-z0-9.-]+$/.test(url.hostname)) return null;
+    return url.href;
+}
+
 app.get("/api/v2/mentor/assigned-sessions", requireMentorOrStaff, async (req, res) => {
     try {
         // Their own sessions. A mentor cannot ask for somebody else's by
@@ -12127,16 +12183,16 @@ app.post("/api/v2/mentor/complete-session", requireMentorOrStaff, async (req, re
             return res.json({ success: false, message: "bookingId is required" });
         }
 
-        let redemption = null;
-        if (bookingId && bookingId !== 'demo_b1' && bookingId !== 'live_s1') {
-            redemption = await CoinRedemption.findById(bookingId).catch(() => null);
+        // Only a booking assigned to this mentor (staff: any). Anything else is
+        // not found, and nothing is changed.
+        const redemption = await findMentorBooking(req, bookingId);
+        if (!redemption) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
         }
 
-        if (redemption) {
-            redemption.status = 'finished';
-            redemption.completedAt = new Date();
-            await redemption.save().catch(() => {});
-        }
+        redemption.status = 'finished';
+        redemption.completedAt = new Date();
+        await redemption.save().catch(() => {});
 
         return res.json({ success: true, message: "Session marked as completed" });
     } catch (err) {
@@ -12149,6 +12205,10 @@ app.get("/api/v2/mentor/student-profile", requireMentorOrStaff, async (req, res)
         const { employeeId } = req.query || {};
         if (!employeeId) {
             return res.json({ success: false, message: "employeeId is required" });
+        }
+        // A mentor sees only a student they have a mentorship booking with.
+        if (!(await mentorMayViewStudent(req, employeeId))) {
+            return res.status(404).json({ success: false, message: "Student not found" });
         }
 
         const Student = require("./models/Student");
@@ -12190,17 +12250,25 @@ app.get("/api/v2/mentor/student-profile", requireMentorOrStaff, async (req, res)
 app.post("/api/v2/mentor/launch-session", requireMentorOrStaff, async (req, res) => {
     try {
         const { bookingId, meetUrl } = req.body || {};
-        
-        let redemption = null;
-        if (bookingId && bookingId !== 'demo_b1' && bookingId !== 'live_s1') {
-            redemption = await CoinRedemption.findById(bookingId).catch(() => null);
+
+        // The link is mailed to the student: an http(s) link, or none given.
+        const givenMeetUrl = (meetUrl === undefined || meetUrl === null || meetUrl === '') ? '' : meetingLink(meetUrl);
+        if (givenMeetUrl === null) {
+            return res.status(400).json({ success: false, message: "The meeting link must be a full http:// or https:// address." });
         }
 
-        const studentEmail = (redemption && redemption.studentEmail) ? redemption.studentEmail : "shindedevaraj0@gmail.com";
-        const studentName = (redemption && redemption.studentName) ? redemption.studentName : "Shinde Devraj Samadhan";
+        // Only a booking assigned to this mentor (staff: any). No booking, no
+        // mail: an unknown or demo id used to mail a fixed personal address.
+        const redemption = await findMentorBooking(req, bookingId);
+        if (!redemption) {
+            return res.status(404).json({ success: false, message: "Booking not found." });
+        }
+
+        const studentEmail = redemption.studentEmail || '';
+        const studentName = redemption.studentName || "Student Intern";
         const itemTitle = (redemption && redemption.itemTitle) ? redemption.itemTitle : "1-on-1 Mentorship Advisory Session";
         const targetMentorName = (redemption && redemption.mentorName) ? redemption.mentorName : "Senior Domain Mentor";
-        const targetMeetUrl = meetUrl || (redemption && redemption.meetUrl) || "https://meet.google.com/new";
+        const targetMeetUrl = givenMeetUrl || meetingLink(redemption.meetUrl) || "https://meet.google.com/new";
 
         // Update redemption meetUrl and status if found
         if (redemption) {
