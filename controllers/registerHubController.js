@@ -590,6 +590,15 @@ async function registerUser(req, res) {
       Coordinator.findOne({ email: trimmedEmail }),
     ]);
 
+    // A staff address, roster staff included (they have no database row).
+    if (await require('../utils/staffEmail').isStaffEmail(req.app, trimmedEmail)) {
+      return res.status(409).json({
+        success: false,
+        message: 'Email already registered. Please login.',
+        error: 'Email already registered. Please login.'
+      });
+    }
+
     /*
      * A student account with no internship record: a sign-up that stopped part
      * way, or one from before the record existed. Its owner cannot use the
