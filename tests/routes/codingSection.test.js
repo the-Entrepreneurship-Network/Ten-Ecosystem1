@@ -139,7 +139,10 @@ describe('the runner is contained before it is switched on', () => {
   });
 
   it('stays off unless the flag is explicitly true', () => {
-    expect(source).toContain('const CODE_RUNNER_ENABLED = String(process.env.ENABLE_CODE_RUNNER || "").toLowerCase() === "true"');
+    expect(source).toContain('const CODE_RUNNER_REQUESTED = String(process.env.ENABLE_CODE_RUNNER || "").toLowerCase() === "true"');
+    // And even then only once a program run through CODE_RUNNER_SANDBOX has
+    // failed to open this server's files: tests/routes/codeRunnerIsolation.test.js.
+    expect(source).toContain('let CODE_RUNNER_ENABLED = false;');
   });
 
   it('says so before a student writes a whole solution', () => {

@@ -708,12 +708,18 @@ function wrapModelWithFileFallback(model) {
             // supplied, so anything with a default — status, enums, counters —
             // was stored as undefined, and later queries filtering on those
             // fields silently matched nothing.
-            let raw;
-            try {
-                raw = new model(d.toObject ? d.toObject() : d).toObject();
-            } catch (_) {
-                raw = d.toObject ? d.toObject() : { ...d };
-            }
+            //
+            // And validated, as Model.create() is on MongoDB. The JSON store
+            // kept whatever it was handed, so a value the schema refuses (a
+            // role outside the enum, a missing required field) was written as
+            // if it were allowed. A refused document stops the whole create
+            // before anything is written. validateSync() runs the schema's
+            // validators (none in this codebase is asynchronous) but not its
+            // hooks, which the fallback has never run.
+            const doc = new model(d && d.toObject ? d.toObject() : d);
+            const invalid = doc.validateSync();
+            if (invalid) throw invalid;
+            const raw = doc.toObject();
             return { ...raw, _id: raw._id || generateId(), createdAt: raw.createdAt || new Date(), updatedAt: new Date() };
         });
         // Enforce unique indexes, which the fallback previously ignored.
@@ -1102,7 +1108,8 @@ function wrapModelWithFileFallback(model) {
     const originalCreate = model.create;
     model.create = function(docOrDocs) {
         if (!checkMongoStatus()) {
-            return Promise.resolve(runCreateFallback(docOrDocs));
+            // A refusal (validation, duplicate key) rejects, as Mongoose's does.
+            return new Promise((resolve) => resolve(runCreateFallback(docOrDocs)));
         }
         return originalCreate.apply(this, arguments).catch(err => {
             if (isNetworkError(err)) {
@@ -10164,11 +10171,12 @@ function _hasCmd(cmd){
  *
  * That is not a hypothetical — it is the whole reason ENABLE_CODE_RUNNER has
  * to default to off. The child now gets an explicit, minimal environment
- * instead of inheriting one, so the worst a submitted program can read is the
+ * instead of inheriting one, so its own process.env holds nothing but the
  * PATH. HOME points into the throwaway working directory so a runtime that
  * wants to write a cache does it there and it is deleted with everything else.
  *
- * This is still containment, not a sandbox — see the gate below.
+ * That covers process.env and nothing else: the program still reads files as
+ * whatever account it runs as. Isolation is CODE_RUNNER_SANDBOX's job, below.
  */
 function _sandboxEnv(cwd){
     return {
@@ -10183,6 +10191,20 @@ function _sandboxEnv(cwd){
     };
 }
 
+/**
+ * The isolation layer every submitted program, and every compile, runs inside.
+ *
+ * Started as a plain child of this server, a program is this server's own
+ * account, with its filesystem and its /proc: it can open the deployment's
+ * .env, the fallback database and /proc/<server pid>/environ, scrubbed
+ * environment or not. Only the host can wall that off (a jail such as
+ * bubblewrap, nsjail or firejail), so the runner does not start a program
+ * without one. CODE_RUNNER_SANDBOX is the command each program is started
+ * through, words separated by spaces, normally ending in "--"; "{dir}" stands
+ * for that run's own working directory. See .env.example.
+ */
+const CODE_RUNNER_SANDBOX = String(process.env.CODE_RUNNER_SANDBOX || "").trim().split(/\s+/).filter(Boolean);
+
 function _runWithTimeout(cmd, args, opts){
     return new Promise((resolve) => {
         const startedAt = Date.now();
@@ -10190,8 +10212,13 @@ function _runWithTimeout(cmd, args, opts){
         let stderr = "";
         let killed = false;
         let child;
+        if (!CODE_RUNNER_SANDBOX.length) {
+            return resolve({ ok:false, error: "The code runner has no isolation layer configured.", code: -1, executionTime: 0 });
+        }
+        const dir = (opts && opts.cwd) || os.tmpdir();
+        const jail = CODE_RUNNER_SANDBOX.map((word) => word.split("{dir}").join(dir));
         try {
-            child = spawn(cmd, args, {
+            child = spawn(jail[0], [...jail.slice(1), cmd, ...args], {
                 ...opts,
                 shell: false,
                 env: _sandboxEnv(opts && opts.cwd),
@@ -10285,12 +10312,11 @@ async function runSourceCode({ code, language, stdin }){
 // ─── Code runner gate ────────────────────────────────────────────────────────
 //
 // runSourceCode() writes attacker-controlled source to a temp file and executes
-// it on this host with no container, no user isolation and no resource cap
-// beyond a wall-clock kill. It was reachable by any anonymous request, which
-// made it a remote-code-execution hole: read .env, exfiltrate MONGODB_URI, dump
-// the student database, install persistence.
+// it on this host. It was reachable by any anonymous request, which made it a
+// remote-code-execution hole: read .env, exfiltrate MONGODB_URI, dump the
+// student database, install persistence.
 //
-// Two controls now stand in front of it:
+// The controls in front of it:
 //   1. ENABLE_CODE_RUNNER must be explicitly "true" (documented in .env.example,
 //      but never previously implemented). Default is off.
 //   2. The caller must hold a student session, and is rate-limited per account.
@@ -10299,14 +10325,50 @@ async function runSourceCode({ code, language, stdin }){
 //      its own process group, so a submitted program can neither read this
 //      server's secrets out of process.env nor leave forked children behind.
 //
-// This is containment, NOT a sandbox. Before turning ENABLE_CODE_RUNNER on in
-// production, move execution into a network-isolated, memory- and process-
-// capped container. See docs/SECURITY-DO-NOT-EXPOSE.md.
-const CODE_RUNNER_ENABLED = String(process.env.ENABLE_CODE_RUNNER || "").toLowerCase() === "true";
+//   4. Every program runs inside CODE_RUNNER_SANDBOX, and the runner switches
+//      on only after a probe run through it has failed to open this server's
+//      files and environment. The flag alone used to switch it on, with
+//      programs running as this server's own account: the .env, the fallback
+//      database and /proc/<server pid>/environ were all theirs to read.
+//
+// See docs/SECURITY-DO-NOT-EXPOSE.md.
+const CODE_RUNNER_REQUESTED = String(process.env.ENABLE_CODE_RUNNER || "").toLowerCase() === "true";
+let CODE_RUNNER_ENABLED = false;
 
-if (!CODE_RUNNER_ENABLED) {
-    console.warn("[code-runner] Disabled (ENABLE_CODE_RUNNER is not 'true'). Coding challenges cannot be run or graded. Set ENABLE_CODE_RUNNER=true in .env to switch the section on.");
+/**
+ * Does a program started through CODE_RUNNER_SANDBOX run, and fail to open
+ * what a student must never read? It reports a count, never a path or a byte.
+ */
+async function codeRunnerIsolated() {
+    const secrets = [
+        path.join(__dirname, "server.js"),          // the app directory
+        path.join(__dirname, ".env"),
+        path.resolve(".env"),                       // where dotenv looks
+        DB_DIR,                                     // the fallback database
+        "/proc/" + process.pid + "/environ"         // this server's environment
+    ];
+    const probe = "const fs = require('fs'); let open = 0;"
+        + " for (const f of " + JSON.stringify(secrets) + ") { try { fs.closeSync(fs.openSync(f, 'r')); open++; } catch (_) {} }"
+        + " console.log('open:' + open);";
+    const r = await runSourceCode({ code: probe, language: "javascript", stdin: "" });
+    return { ok: !!r.success && String(r.output).trim() === "open:0", detail: r.success ? String(r.output).trim() : String(r.error || "").slice(0, 300) };
 }
+
+if (!CODE_RUNNER_REQUESTED) {
+    console.warn("[code-runner] Disabled (ENABLE_CODE_RUNNER is not 'true'). Coding challenges cannot be run or graded. To switch the section on, set ENABLE_CODE_RUNNER=true and CODE_RUNNER_SANDBOX (see .env.example).");
+} else if (!CODE_RUNNER_SANDBOX.length) {
+    console.error("[code-runner] Disabled: ENABLE_CODE_RUNNER is 'true' but CODE_RUNNER_SANDBOX is not set. Without an isolation layer a submitted program runs as this server's own account and can read its .env and environment. Set CODE_RUNNER_SANDBOX (see .env.example) and restart.");
+}
+// Off until the check settles; the promise is kept so a test can wait for it.
+const codeRunnerCheck = (CODE_RUNNER_REQUESTED && CODE_RUNNER_SANDBOX.length)
+    ? codeRunnerIsolated().then(({ ok, detail }) => {
+        CODE_RUNNER_ENABLED = ok;
+        if (ok) console.log("[code-runner] On: programs run through CODE_RUNNER_SANDBOX, which passed the isolation check.");
+        else console.error("[code-runner] Disabled: a program started through CODE_RUNNER_SANDBOX could open this server's files or environment, or did not run (" + detail + "). Fix the isolation command and restart.");
+    }, (e) => {
+        console.error("[code-runner] Disabled: the isolation check failed:", e && e.message);
+    })
+    : Promise.resolve();
 
 function requireCodeRunner(req, res, next) {
     if (!CODE_RUNNER_ENABLED) {

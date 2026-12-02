@@ -456,8 +456,11 @@ loads.
   whether it fits the task, and a draft of the feedback. It approves nothing;
   coordinators review every submission. HR sees the same rows read-only.
 - **Coding problems.** Coordinators manage them. Running code needs
-  `ENABLE_CODE_RUNNER=true` (off by default; the code says it is containment,
-  not a sandbox).
+  `ENABLE_CODE_RUNNER=true` (off by default) and an isolation command in
+  `CODE_RUNNER_SANDBOX` (a bubblewrap line is in `.env.example`). The runner
+  switches on only after a probe started through that command fails to open
+  `server.js`, `.env` and the server's `/proc` environment; otherwise it stays
+  off, Run and Submit answer 503, and the start-up log says why.
 - **Attendance.** Monday to Saturday count as working days, and a student
   needs 75% of the working days so far (`utils/attendanceUtils.js`).
   - Students mark themselves once a day per domain; coordinators mark single,
@@ -1722,7 +1725,7 @@ except SMTP, which fails silently (§11). By area:
 | College agent | `COLLEGE_AGENT_CRON` (or `off`), `COLLEGE_AGENT_BATCH`, `COLLEGE_AGENT_CONCURRENCY`, `COLLEGE_DEADLINE_MS`, `COLLEGE_FETCH_TIMEOUT_MS`, `COLLEGE_PATH_DELAY_MS`, `COLLEGE_MAX_CONTACTS`, `COLLEGE_BATCH_SIZE`, `COLLEGE_RESUME_ON_BOOT` |
 | Attendance agent | `ATTENDANCE_AGENT_ENABLED`, `ATTENDANCE_REPORT_CRON`, `ATTENDANCE_REPORT_DAY`, `ATTENDANCE_REPORT_TO`, `ATTENDANCE_TZ`, `ATTENDANCE_LOGIN_RETENTION_DAYS`, `ATTENDANCE_TRANSPORT`, `N8N_ATTENDANCE_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`, `ATTENDANCE_SHEET_URL` / `_ID` / `_CSV_URL` / `_GID`, `ATTENDANCE_SHEET_CACHE_SECONDS`, `ATTENDANCE_REQUIRED_PER_DAY`, `ATTENDANCE_INCLUDE_PORTAL_LOGINS` |
 | Payments | `PAYMENT_ENABLED`, `PAYMENT_PROVIDER`, `UPI_ID`, `PAYMENTSETU_API_KEY`, `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, `SETU_SCHEME_ID`, `SETU_BASE_URL`, `SETU_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |
-| Schedulers | `ENABLE_AUTOMATION_CRON`, `DISABLE_CRON_JOBS`, `ENABLE_CODE_RUNNER` |
+| Schedulers | `ENABLE_AUTOMATION_CRON`, `DISABLE_CRON_JOBS`, `ENABLE_CODE_RUNNER` (with `CODE_RUNNER_SANDBOX`, the isolation command; without it the runner stays off) |
 | Other | `INSTANTLY_API_KEY`, `JOB_CACHE_PATH`, `CAREER_AI_PER_STUDENT`, `CAREER_AI_PER_DAY` (0 switches the career AI off), `CAREER_AI_WAIT_MS`, `CAREER_ALERTS_CRON`, `ADZUNA_APP_ID`, `ADZUNA_APP_KEY`, `JOOBLE_API_KEY`, `JOOBLE_HOST`, `JOB_COLLECTOR_CRON`, `GITHUB_TOKEN`, `GITHUB_REPO_OWNER`, `GITHUB_REPO_NAME`, `GITHUB_OFFICIAL_REPO`, `GAME_BASE_URL`, `GAME_USAGE_KEY`, `DAO_PROPOSAL_DEPOSIT`, `DAO_QUORUM_VOTERS`, `DAO_VOTING_DAYS`, `PUBLIC_INTERNS_FLOOR`, `PUBLIC_INTERNS_FLOOR_AT` |
 
 `.env.example` is missing many of the optional names above: all the

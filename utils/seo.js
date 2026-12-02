@@ -31,8 +31,21 @@ function pageFiles(dir = PUBLIC_DIR) {
     return out;
 }
 
-/** The pages Google may show, each with its address and when its file last changed. */
+/**
+ * The pages Google may show, each with its address and when its file last changed.
+ *
+ * Read from disk once per directory, then served from memory: the pages change
+ * only with a deploy, which restarts the app. /sitemap.xml, which anyone may
+ * ask for as often as they like, read and scanned every page in public/ (about
+ * 3 MB, synchronously) each time it was built. Each caller gets its own copy.
+ */
+const pagesRead = new Map();
 function publicPages(dir = PUBLIC_DIR) {
+    if (!pagesRead.has(dir)) pagesRead.set(dir, readPublicPages(dir));
+    return pagesRead.get(dir).map((p) => ({ ...p, lastmod: new Date(p.lastmod) }));
+}
+
+function readPublicPages(dir) {
     const pages = [];
     for (const file of pageFiles(dir)) {
         const full = path.join(dir, file);
