@@ -262,7 +262,8 @@ module.exports = [
             'when will i get my offer letter', 'offer letter not received', 'how to get the offer letter', 'offer letter kab milega',
             'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter',
             'when can i expect to receive my official offer letter', 'i got the selection email when will i get the offer letter',
-            'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter'
+            'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter',
+            'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
@@ -511,7 +512,8 @@ module.exports = [
             'the link says community is full', 'group is full unable to join', 'whatsapp group full ho gaya',
             'domain group has reached its limit', 'the community has reached its member limit',
             'the java whatsapp group is currently full', 'interns whatsapp group says it is full please add me',
-            'group is full please provide an alternative link', 'unable to join the group because it is full'
+            'group is full please provide an alternative link', 'unable to join the group because it is full',
+            'the data science group is full cant able to join', 'i want to join the group but it is full', 'domain group full please look into it'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
