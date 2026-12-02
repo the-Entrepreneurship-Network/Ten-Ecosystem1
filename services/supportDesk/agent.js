@@ -38,6 +38,9 @@ const LABEL = {
 // More than this many automatic replies a day to one sender is a conversation
 // with another robot, or a person going round in circles. Either way, a human.
 const PER_SENDER_PER_DAY = 3;
+// ponytail: a fixed ceiling on emails handed to the paid Claude routine in 24 hours, past
+// which they go to Gemini or people. Raise it if real reports ever reach it.
+const AGENT_PER_DAY = 40;
 const NEW_MAIL = 'in:inbox newer_than:2d -from:me -category:promotions -category:social -category:forums';
 
 function mode() {
@@ -131,16 +134,25 @@ function automated(msg, from) {
 /**
  * Did Gmail confirm the sender really owns the From address?
  *
- * Anyone can type somebody else's address into From. Account details go out
- * only when Gmail's own check (DMARC) passed for that address's domain.
+ * Anyone can type somebody else's address into From. Only a sender Gmail
+ * verified gets account details, an automatic reply, a reply written by an
+ * AI, or the bug agent; anyone else's email waits for the team. Verified:
+ * Gmail's own DMARC result for the From domain is "pass", or, for a domain
+ * that publishes no DMARC record, "bestguesspass" (the same test: SPF or
+ * DKIM passed for that domain itself).
  */
 function verifiedSender(msg, from) {
     const domain = from.email.split('@')[1] || '';
-    const gmailCheck = headersOf(msg.payload)
-        .filter((h) => String(h.name).toLowerCase() === 'authentication-results')
-        .map((h) => String(h.value || '').toLowerCase())
-        .find((v) => v.trim().startsWith('mx.google.com'));
-    return !!(domain && gmailCheck && /\bdmarc=pass\b/.test(gmailCheck) && gmailCheck.includes('header.from=' + domain));
+    // Gmail's own result is the topmost; one further down is the sender's to write.
+    const top = headersOf(msg.payload).find((h) => String(h.name).toLowerCase() === 'authentication-results');
+    // Read clause by clause, without quoted strings or comments: the sender's own
+    // envelope address appears in them and could otherwise spell out a fake result.
+    const clauses = String((top && top.value) || '').toLowerCase().replace(/\s+/g, ' ')
+        .replace(/"(?:[^"\\]|\\.)*"/g, '""').replace(/\([^()]*\)/g, ' ')
+        .split(';').map((c) => c.trim());
+    if (!domain || clauses[0] !== 'mx.google.com') return false;
+    const m = /^dmarc=(\w+)\b.*\bheader\.from=([a-z0-9.-]+)$/.exec(clauses.filter((c) => c.startsWith('dmarc=')).pop() || '');
+    return !!m && (m[1] === 'pass' || m[1] === 'bestguesspass') && m[2] === domain;
 }
 
 // ── Writing the reply ──────────────────────────────────────────────────────
@@ -240,10 +252,12 @@ async function decide(gmail, me, msg, mail, answers) {
         return { action: 'human', reason: 'the team is handling this conversation' };
     }
 
+    const since = new Date(Date.now() - 24 * 3600 * 1000);
+    // Hand-offs to Claude count too: each one costs a Gemini check and a paid Claude run.
     const recent = await SupportTicket.countDocuments({
         from: from.email,
-        action: { $in: ['sent', 'drafted', 'held'] },
-        createdAt: { $gte: new Date(Date.now() - 24 * 3600 * 1000) }
+        action: { $in: ['sent', 'drafted', 'held', 'agent'] },
+        createdAt: { $gte: since }
     });
     const verified = verifiedSender(msg, from);
     const student = verified ? await facts.findStudent(from.email) : null;
@@ -260,7 +274,8 @@ async function decide(gmail, me, msg, mail, answers) {
         used.push({ answerId: String(entry._id), question: entry.question, score: Math.round(score * 100) / 100 });
     }
 
-    const base = { student: !!student, verified, answers: used };
+    // Only a verified sender's email is copied for the bug agent, and not past the day's limit.
+    const base = { student: !!student, verified, answers: used, copy: verified && recent < PER_SENDER_PER_DAY };
     const desk = await bugAgent.state();
     const engine = desk.engine;
     const bugLike = LOOKS_LIKE_A_BUG.test(subject + '\n' + body);
@@ -273,7 +288,7 @@ async function decide(gmail, me, msg, mail, answers) {
     // sign-in page). The word match alone sent such answers, and then Claude had to send
     // a second, right one. Gemini sees the general answer, never the student's own
     // details. No verdict from Gemini keeps the saved answer.
-    if (!why && engine !== 'off') {
+    if (!why && engine !== 'off' && verified) {
         const fits = await bugAgent.answerFits({
             subject, body, answer: result.answers.map(({ entry }) => render(entry.answer, facts.STATIC)).join('\n\n')
         }).catch((err) => { console.error('[help desk] Gemini check', String((err && err.message) || err).slice(0, 200)); return null; });
@@ -286,14 +301,16 @@ async function decide(gmail, me, msg, mail, answers) {
         // answering, what neither settles goes to Claude, and only Claude replies: nothing
         // is sent from here, and handle() wakes it. Touchy topics and busy senders always
         // go to people.
-        const free = !result.sensitive && recent < PER_SENDER_PER_DAY;
+        // An unverified sender may be anyone, writing in someone else's name: no AI reads it.
+        const free = verified && !result.sensitive && recent < PER_SENDER_PER_DAY;
         const gem = free && bugLike && engine !== 'off'
             ? await bugAgent.geminiReply({
                 subject, body, portalUrl: PORTAL_URL,
                 known: answers.map((a) => a.question + ': ' + render(a.answer, facts.STATIC)).join('\n\n').slice(0, 8000)
             }).catch((err) => { console.error('[help desk] Gemini', String((err && err.message) || err).slice(0, 200)); return null; })
             : null;
-        if (free && (!gem || gem.kind === 'bug') && engine === 'claude' && !desk.down && bugAgent.claudeReady()) {
+        if (free && (!gem || gem.kind === 'bug') && engine === 'claude' && !desk.down && bugAgent.claudeReady()
+            && await SupportTicket.countDocuments({ action: 'agent', createdAt: { $gte: since } }) < AGENT_PER_DAY) {
             await gmail.labelThread(msg.threadId, [LABEL.agent]);
             return Object.assign(base, { action: 'agent', reason: gem ? 'Gemini found a website problem' : why, answers: [] });
         }
@@ -312,7 +329,7 @@ async function decide(gmail, me, msg, mail, answers) {
             return Object.assign(base, { action: mode() === 'send' ? 'sent' : 'drafted', reason: 'Gemini: ' + gem.kind, answers: [], reply: text.slice(0, 5000) });
         }
         // Say a person will answer, so nobody waits in silence; never into a loop.
-        if (mode() === 'send' && recent < PER_SENDER_PER_DAY) {
+        if (mode() === 'send' && verified && recent < PER_SENDER_PER_DAY) {
             const text = compose(firstName, []);
             await gmail.send(await rawReply({ me, to: from.email, subject, text, msg, auto: true }), msg.threadId);
             await gmail.labelThread(msg.threadId, [LABEL.human]);
@@ -323,7 +340,10 @@ async function decide(gmail, me, msg, mail, answers) {
     }
 
     const text = compose(firstName, blocks);
-    if (mode() === 'send') {
+    // To an unverified sender even a saved answer waits as a draft: the From may be
+    // someone else's address, and the subject is the sender's own words.
+    const send = mode() === 'send' && verified;
+    if (send) {
         await gmail.send(await rawReply({ me, to: from.email, subject, text, msg, auto: true }), msg.threadId);
         await gmail.labelThread(msg.threadId, [LABEL.answered]);
     } else {
@@ -333,7 +353,7 @@ async function decide(gmail, me, msg, mail, answers) {
     for (const u of used) {
         await SupportAnswer.updateOne({ _id: u.answerId }, { $inc: { uses: 1 }, $set: { lastUsedAt: new Date() } });
     }
-    return Object.assign(base, { action: mode() === 'send' ? 'sent' : 'drafted', reason: '', reply: text.slice(0, 5000) });
+    return Object.assign(base, { action: send ? 'sent' : 'drafted', reason: send || mode() === 'draft' ? '' : 'the sender is not verified', reply: text.slice(0, 5000) });
 }
 
 async function handle(gmail, me, msg, answers, stats) {
@@ -379,7 +399,7 @@ async function handle(gmail, me, msg, answers, stats) {
  */
 async function copyTo(gmail, me, msg, mail, outcome) {
     const to = copyAddress();
-    if (!to || outcome.action === 'skipped') return false;
+    if (!to || outcome.action === 'skipped' || !outcome.copy) return false;
     const fields = {
         from: { name: process.env.SUPPORT_FROM_NAME || 'TEN Support', address: me },
         to,
@@ -422,8 +442,10 @@ const copyAddress = () => String(process.env.SUPPORT_COPY_TO || '').trim().toLow
  * "Help desk/Bug agent" and out of the inbox, never answered or copied.
  */
 async function checkIn(gmail, msg, notify) {
-    const from = parseAddress(header(msg, 'from')).email;
-    if (!copyAddress() || from !== copyAddress() || !/^\[bug-agent\]/i.test(header(msg, 'subject').trim())) return false;
+    const from = parseAddress(header(msg, 'from'));
+    if (!copyAddress() || from.email !== copyAddress() || !/^\[bug-agent\]/i.test(header(msg, 'subject').trim())) return false;
+    // Anyone can put the team inbox in From. A check-in Gmail did not verify proves nothing.
+    if (!verifiedSender(msg, from)) return false;
     await bugAgent.heartbeat(new Date(Number(msg.internalDate) || Date.now()), notify);
     if (msg.threadId) await gmail.labelThread(msg.threadId, [LABEL.agent], ['INBOX']).catch(() => {});
     return true;
