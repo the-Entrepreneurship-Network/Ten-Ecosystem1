@@ -164,4 +164,11 @@ describe('POST /login', () => {
             hr: { username: 'hr.lead', email: 'hr.lead@ten.test', name: 'HR Lead', role: 'hr', level: 4 }
         });
     });
+
+    it('refuses the stored hash itself as the HR password', async () => {
+        world.hr = hrRecord();
+        const r = await request(app).post('/login').send({ email: 'hr.lead@ten.test', password: HASH, role: 'hr' });
+        expect(r.body.success).toBe(false);
+        expect(JSON.stringify(r.body)).not.toContain(HASH);
+    });
 });

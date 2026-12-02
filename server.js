@@ -4319,12 +4319,13 @@ try{
             }
             if (await checkLockout(res, hr, HR)) return;
 
-            let pwdMatch = hr.password === password;
-            if (!pwdMatch) {
-                try {
-                    pwdMatch = await bcrypt.compare(password, hr.password);
-                } catch(e) {}
-            }
+            // The bcrypt hash only. A plain comparison came first, so the stored
+            // hash itself passed as the password (and cleared the lockout);
+            // the student branches already check the hash only.
+            let pwdMatch = false;
+            try {
+                pwdMatch = await bcrypt.compare(String(password || ""), String(hr.password || ""));
+            } catch(e) {}
             if (pwdMatch) {
                 await clearFailedAttempts(hr, HR);
                 loginEvents.record(req, { userType: "hr", userId: hr.username || hr.email, label: hr.name, email: hr.email, portal: "/login" });
