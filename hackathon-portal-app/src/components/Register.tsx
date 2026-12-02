@@ -23,6 +23,8 @@ export type RegEvent = {
   minTeamSize: number;
   maxTeamSize: number;
   payment: { upiId: string; payeeName: string; qrImage: string; amount: number };
+  /** False once registration has closed: the form then says so instead of taking a payment. */
+  registrationOpen?: boolean;
   /** Set when the visitor opened the form by clicking a track chip. */
   preselectTrack?: string;
 };
@@ -123,8 +125,16 @@ export default function Register({ event, onClose }: { event: RegEvent; onClose:
           <button onClick={onClose} className="text-[22px] leading-none text-white/50 hover:text-white" aria-label="Close">×</button>
         </div>
 
+        {/* Closed: say so before anyone scans the QR, not after they have paid.
+            Track chips and the #register link open this form too. */}
+        {event.registrationOpen === false && (
+          <p className="text-[14px] leading-relaxed text-white/70">
+            Registration for this event is closed. If you have already registered, open your team or look yourself up by email.
+          </p>
+        )}
+
         {/* ── step 1: details ── */}
-        {step === 'details' && (
+        {event.registrationOpen !== false && step === 'details' && (
           <div className="space-y-3">
             <input className={field} placeholder="Team name" value={teamName} onChange={(e) => setTeamName(e.target.value)} />
             <input className={field} placeholder="Your name" value={leadName} onChange={(e) => setLeadName(e.target.value)} />
