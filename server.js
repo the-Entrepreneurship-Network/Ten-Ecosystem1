@@ -4352,19 +4352,30 @@ try{
             }
             if (await checkLockout(res, hr, HR)) return;
 
-            let pwdMatch = hr.password === password;
-            if (!pwdMatch) {
-                try {
-                    pwdMatch = await bcrypt.compare(password, hr.password);
-                } catch(e) {}
-            }
+            // The bcrypt hash only. A plain comparison came first, so the stored
+            // hash itself passed as the password (and cleared the lockout);
+            // the student branches already check the hash only.
+            let pwdMatch = false;
+            try {
+                pwdMatch = await bcrypt.compare(String(password || ""), String(hr.password || ""));
+            } catch(e) {}
             if (pwdMatch) {
                 await clearFailedAttempts(hr, HR);
                 loginEvents.record(req, { userType: "hr", userId: hr.username || hr.email, label: hr.name, email: hr.email, portal: "/login" });
+                // Who signed in, as /hr-login answers it. The stored record
+                // went out whole here: the password hash, the password-reset
+                // token and its expiry, the lockout counters. No page reads
+                // more than this.
                 return res.json({
                     success: true,
                     role: 'hr',
-                    hr
+                    hr: {
+                        username: hr.username || hr.email,
+                        email:    hr.email,
+                        name:     hr.name,
+                        role:     "hr",
+                        level:    hr.level || 1
+                    }
                 });
             } else {
                 return await recordFailedAttempt(res, hr, HR, "Invalid Password.");
@@ -5193,9 +5204,15 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
                 });
                 
                 if (taskDoc) {
+                    // The student's own task, and only while it is open to
+                    // them, as the Task Journey shows it. A hand-in's title is
+                    // the student's own text: one named like a locked task must
+                    // neither approve it nor send it back, since a task sent
+                    // back is open too. Locked tasks open week by week.
                     const progress = await StudentTaskProgress.findOne({
                         studentId: student._id,
-                        taskId: taskDoc._id
+                        taskId: taskDoc._id,
+                        status: { $ne: "locked" }
                     });
                     
                     if (progress) {
@@ -9494,9 +9511,12 @@ try{
                 });
                 
                 if (taskDoc) {
+                    // As in reviewSubmission: the student's own task, only
+                    // while it is open to them, never a locked one by title.
                     const progress = await StudentTaskProgress.findOne({
                         studentId: student._id,
-                        taskId: taskDoc._id
+                        taskId: taskDoc._id,
+                        status: { $ne: "locked" }
                     });
                     
                     if (progress) {
