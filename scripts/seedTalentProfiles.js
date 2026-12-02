@@ -1,8 +1,16 @@
 'use strict';
 
+/**
+ * Public talent profiles for the test accounts seedAdmin.js creates — LOCAL
+ * development only. Refuses to run in production: see scripts/lib/seed-guard.js.
+ */
+
 const mongoose = require('mongoose');
+const guard    = require('./lib/seed-guard');
 
 async function main() {
+  guard.refuseProduction('seedTalentProfiles');
+
   const uri = process.env.MONGODB_URI;
   if (!uri) { console.error('MONGODB_URI not set'); process.exit(1); }
 

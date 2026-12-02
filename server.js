@@ -74,6 +74,9 @@ const attendanceUtils = require("./utils/attendanceUtils");
 // Scopes attendance to one domain. A student may hold two, and the two are
 // separate internships — see utils/attendanceDomain.js.
 const attendanceDomain = require("./utils/attendanceDomain");
+// A coordinator acts on their own domain's work and students; HR and admins on
+// every domain. See utils/staffScope.js.
+const staffScope = require("./utils/staffScope");
 const tenureUtils = require("./utils/tenure");
 const { istNow, istDateKey } = require("./utils/dateKey");
 const tenurePaymentConfig = require("./config/tenurePayment");
@@ -1507,6 +1510,21 @@ async function verifyCredentialPassword(account, submitted) {
 const HR_ACCOUNTS  = loadCredentialMap('HR_CREDENTIALS', HR_ROSTER);
 const COORDINATORS = loadCredentialMap('COORDINATOR_CREDENTIALS', COORDINATOR_ROSTER);
 
+/**
+ * A database coordinator's username is also who they are in chat, where names
+ * are compared without case. So it must not be one someone else already
+ * answers to there: a roster coordinator's or HR's username, "admin", someone
+ * else's email, or an Employee ID. A coordinator signed in as "python_admin"
+ * was a participant in the roster coordinator's private conversations.
+ */
+function staffNameTaken(username, ownEmail) {
+    const n = String(username || "").trim().toLowerCase();
+    if (!n) return true;
+    if (n.includes("@")) return n !== String(ownEmail || "").trim().toLowerCase();
+    if (n.includes("/") || n === "admin") return true;
+    return Object.keys(HR_ACCOUNTS).concat(Object.keys(COORDINATORS)).some((k) => k.toLowerCase() === n);
+}
+
 // ─── Session identity ────────────────────────────────────────────────────────
 //
 // Handlers used to resolve the acting user like this:
@@ -1523,11 +1541,8 @@ const COORDINATORS = loadCredentialMap('COORDINATOR_CREDENTIALS', COORDINATOR_RO
 // hash and the live password-reset token to the browser (and into anything
 // that logged the response). The base64 PDF blobs are stripped too: they are
 // megabytes each and the client fetches documents through their own routes.
-const STUDENT_PRIVATE_FIELDS = [
-    "password", "plainPassword",
-    "passwordResetToken", "passwordResetExpiry",
-    "locPdfBase64", "lorPdfBase64", "starPdfBase64", "offerPdfBase64", "lopPdfBase64"
-];
+// One list, shared with the admin and HR views of a student.
+const { STUDENT_PRIVATE_FIELDS, staffStudentView } = require("./utils/studentPrivateFields");
 
 /**
  * Strip private fields from a Student document/object before returning it.
@@ -1582,6 +1597,10 @@ function sessionEmployeeId(req) {
  * records _id and email, and the shared resolver uses all three.
  */
 async function requireStudentSession(req, res, next) {
+    // The /api guard (verifySingleSession) never sees the routes outside /api,
+    // so a replaced, reset or removed session is refused here as well.
+    const refused = await studentSessionRefusal(req);
+    if (refused) return res.status(401).json({ success: false, ...refused });
     if (sessionEmployeeId(req)) return next();
 
     try {
@@ -1676,16 +1695,22 @@ const bodyDomain = (req) => (req.body && typeof req.body.domain === "string" ? r
 
 /**
  * Routes with a student's employee ID in the path: that student (either
- * domain of a two-domain account) or staff. They used to answer anyone.
+ * domain of a two-domain account) or staff — HR and admins for anyone, a
+ * coordinator for their own domain's students. They used to answer anyone.
  */
 function requireSelfOrStaff(req, res, next) {
     const s = req.session || {};
-    if (s.hr || s.adminUser || s.coordinator) return next();
+    if (s.hr || s.adminUser) return next();
     const mine = sessionEmployeeId(req);
-    if (!mine) return sessionExpired(res);
     const asked = String((req.params && req.params.employeeId) || (req.query && req.query.employeeId) || "");
-    if (asked === mine) return next();
     const refuse = () => res.status(403).json({ success: false, message: "That is not your record." });
+    if (s.coordinator && !(mine && asked === mine)) {
+        return Student.findOne({ employeeId: asked }).select("domain domains linkedDomains").lean()
+            .then((st) => (staffScope.mayActOnStudent(req, st) ? next() : refuse()))
+            .catch(refuse);
+    }
+    if (!mine) return sessionExpired(res);
+    if (asked === mine) return next();
     Student.findOne({ employeeId: mine }).select("linkedDomains email").lean()
         .then(async (me) => {
             if (me && (me.linkedDomains || []).some((l) => l && l.employeeId === asked)) return next();
@@ -2024,7 +2049,31 @@ sessionOptions.store = new FallbackStore();
 // parser: admin chat oversight is authorised by the /ten-admin session cookie,
 // never by what the socket claims about itself.
 const sessionMiddleware = session(sessionOptions);
+// Before the session is read: a state-changing request another site sent is
+// handled without the visitor's session. See middleware/requestSafety.js.
+app.use(require("./middleware/requestSafety").crossSiteGuard({
+    allowedOrigins: [...CORS_ALLOWED_ORIGINS, require("./utils/mailer").PORTAL_URL]
+}));
 app.use(sessionMiddleware);
+
+// A staff or partner session ends when its account is deleted, reset, replaced,
+// suspended or rejected — see middleware/sessionRevalidate.js.
+{
+    const PROFILE = { founder: "FounderProfile", mentor: "MentorProfile", investor: "InvestorProfile", contractor: "ContractorProfile" };
+    const own = (map, key) => !!key && Object.prototype.hasOwnProperty.call(map, key);
+    app.use(require("./middleware/sessionRevalidate").sessionRevalidate({
+        HR, Coordinator,
+        EcosystemUser: require("./models/EcosystemUser"),
+        profileModel: (role) => (PROFILE[role] ? require("./models/" + PROFILE[role]) : null),
+        isLegacyHR: (u) => own(HR_ACCOUNTS, u),
+        isLegacyCoordinator: (u) => own(COORDINATORS, u),
+        attachEcosystemUser: require("./middleware/roleGuard").attachEcosystemUser
+    }));
+}
+
+// A new session id at every sign-in, and the password fingerprint that ends a
+// session when the password changes: see middleware/sessionRevalidate.js.
+const { passwordTag, rotateSession } = require("./middleware/sessionRevalidate");
 
 // Put the signed-in ecosystem user on req.user, for every request.
 //
@@ -2065,13 +2114,23 @@ app.use(sessionMiddleware);
  * browser or by any proxy in between. `Vary: Cookie` is belt-and-braces for
  * caches that ignore no-store.
  */
+// Case-insensitive, because Express routes are: /API/... reached the same
+// private handler without these headers. The other prefixes are the older
+// routes that answer from the session too.
+const PRIVATE_PATHS = /^\/(api|hr|coordinator|students?|attendance|all-submissions|student-submissions|my-tasks|notifications|notice-events|chat)\b/i;
 app.use((req, res, next) => {
-    if (/^\/(api|hr|coordinator|students|attendance)\b/.test(req.path)) {
+    if (PRIVATE_PATHS.test(req.path)) {
         res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
         res.setHeader("Pragma", "no-cache");
         res.setHeader("Expires", "0");
         res.setHeader("Vary", "Cookie");
     }
+    // No page of this site may be framed by another one. Static pages are
+    // answered before helmet runs, so they carried no frame rule at all, and a
+    // staff page that acts from the session cookie could be framed under a
+    // decoy button on someone else's site.
+    res.setHeader("X-Frame-Options", "SAMEORIGIN");
+    res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
     next();
 });
 
@@ -2120,7 +2179,10 @@ app.get("/manifest-notifications.webmanifest", (req, res) => {
 });
 
 // Custom route to serve the logo with the correct JPEG Content-Type since the file has a .png extension but is actually a JPEG (JFIF format)
-app.get(/.*ten-logo\.png$/, (req, res) => {
+// Every GET is tested against this pattern. It began with ".*", which made
+// that test take time growing with the square of the path's length: a long
+// address held the one Node process for a fifth of a second.
+app.get(/ten-logo\.png$/, (req, res) => {
     res.setHeader("Content-Type", "image/jpeg");
     res.sendFile(path.join(__dirname, "public", "ten-logo.png"));
 });
@@ -2229,7 +2291,12 @@ app.use((req, res, next) => {
  * every page with a canonical address and no noindex. The hackathon page is
  * dated by its newest event, so a new hackathon gets it read again.
  */
+// Built at most once every 10 minutes: it reads every page in public/, and
+// answered anyone, as often as they asked, on the one Node process.
+const SITEMAP_TTL_MS = 10 * 60 * 1000;
+let sitemapBuilt = { at: 0, xml: '' };
 app.get('/sitemap.xml', async (req, res) => {
+    if (sitemapBuilt.xml && Date.now() - sitemapBuilt.at < SITEMAP_TTL_MS) return res.type('application/xml').send(sitemapBuilt.xml);
     const seo = require('./utils/seo');
     let newest = null;
     try {
@@ -2242,7 +2309,8 @@ app.get('/sitemap.xml', async (req, res) => {
     const pages = seo.publicPages().map((p) =>
         p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p)
         .concat(require('./routes/internships').pages());
-    res.type('application/xml').send(seo.sitemapXml(pages));
+    sitemapBuilt = { at: Date.now(), xml: seo.sitemapXml(pages) };
+    res.type('application/xml').send(sitemapBuilt.xml);
 });
 
 /*
@@ -2305,7 +2373,11 @@ app.use(express.static("public", {
 app.use('/uploads/documents', require('./routes/privateDocuments'));
 const UPLOADS_PRIVATE = /(^|\/)(local_db|\.env|certificates|offer-letters|loc|documents)(\/|$)/i;
 app.use('/uploads', (req, res, next) => {
-    if (UPLOADS_PRIVATE.test(req.path)) {
+    // Test the path the way express.static will read it: decoded. On the raw
+    // path, /uploads/%64ocuments/... passed this check and was then served.
+    let p;
+    try { p = decodeURIComponent(req.path); } catch (_) { return res.status(400).end(); }
+    if (UPLOADS_PRIVATE.test(p)) {
         return res.status(404).end();
     }
     next();
@@ -2361,16 +2433,8 @@ app.use(helmet({
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: false
 }));
-function _sanitizeKeys(obj){
-    if(!obj || typeof obj !== "object") return;
-    for(const k of Object.keys(obj)){
-        if(k.startsWith("$") || k.indexOf(".") !== -1){
-            delete obj[k];
-        } else if(obj[k] && typeof obj[k] === "object"){
-            _sanitizeKeys(obj[k]);
-        }
-    }
-}
+// Form bodies parsed later, inside a router, use formBody() from the same module.
+const { sanitizeKeys: _sanitizeKeys } = require("./middleware/requestSafety");
 app.use((req, _res, next) => { _sanitizeKeys(req.body); _sanitizeKeys(req.params); next(); });
 
 // Bounded, self-expiring counter for the escalating back-off. The previous
@@ -2517,6 +2581,9 @@ function rateLimitKey(req) {
            the operator of the dashboard was being counted as a stranger, and
            shared one allowance with everybody else behind that address. */
         || (ses.growthUser && ses.growthUser.username)
+        /* So did the LLM portal's learners (routes/v2/learn.js signs them in
+           as `learner`): their exams were charged to the address they sat at. */
+        || (ses.learner && ses.learner.id)
         || (req.user && String(req.user._id));
     return who ? `u:${who}` : `ip:${ipKeyGenerator(req.ip)}`;
 }
@@ -2854,24 +2921,12 @@ if (process.env.CAREER_ALERTS_CRON !== 'off'
 }
 
 // ======= AUTO DOCUMENT EMAIL HELPERS =======
-function tenureToDays(tenure) {
-    if (!tenure) return 30;
-    const t = tenure.toLowerCase();
-    if (t.includes("45")) return 45;
-    if (t.includes("6"))  return 180;
-    if (t.includes("3"))  return 90;
-    return 30;
-}
+// Whether the internship has ended is utils/internshipStatus hasEndedOnRecord:
+// counted from a start the student cannot set, with the tenure read the one way
+// utils/tenure reads it. This file had its own copy, counted from joiningDate,
+// which the legacy /register takes from the request as typed.
 
-function getInternshipEndDate(joiningDate, tenure) {
-    if (!joiningDate) return null;
-    const start = new Date(joiningDate);
-    if (isNaN(start.getTime())) return null;
-    const end = new Date(start);
-    end.setDate(end.getDate() + tenureToDays(tenure));
-    return end;
-}
-
+/** true when the documents were generated; false when generating threw. */
 async function sendAutoDocumentsToStudent(student, docType, sentBy = "System") {
     try {
         const v2Certificates = require("./routes/v2/certificates");
@@ -2889,8 +2944,10 @@ async function sendAutoDocumentsToStudent(student, docType, sentBy = "System") {
             await v2Certificates.generateAndSaveCert(student._id.toString(), 'LOR', student, sentBy);
         }
         console.log(`[AUTO-DOCS] Successfully generated and synced document type ${docType} for student ${student._id} (sentBy: ${sentBy})`);
+        return true;
     } catch(err) {
         console.error('[AUTO-DOCS] Error:', err.message);
+        return false;
     }
 }
 
@@ -2919,6 +2976,35 @@ async function markAutoDocumentsSent(studentId) {
     }
 }
 
+/*
+ * Take a student for this pass BEFORE anything is sent.
+ *
+ * The flag above used to be written only after the documents had gone out.
+ * This loop runs in every process that loads server.js, 30 seconds after boot
+ * and every 6 hours, so two processes, or a pass overlapping the last, both
+ * found the student unsent and both mailed them. One conditional update now
+ * gives each student to exactly one pass.
+ */
+async function claimAutoDocuments(studentId) {
+    const r = await Student.updateOne(
+        { _id: studentId, documentsAutoSent: { $ne: true } },
+        { $set: { documentsAutoSent: true, documentsAutoSentAt: new Date() } }
+    );
+    return !!(r && (r.modifiedCount || r.nModified));
+}
+
+/** Nothing went out: hand the student back for the next pass. */
+async function releaseAutoDocuments(studentId) {
+    try {
+        await Student.updateOne(
+            { _id: studentId, documentsAutoSent: true },
+            { $set: { documentsAutoSent: false, documentsAutoSentAt: null } }
+        );
+    } catch (err) {
+        console.error('[AUTO-DOCS] Could not hand student back:', err.message);
+    }
+}
+
 async function runAutoDocumentCheck() {
     try {
         if (!checkMongoStatus()) {
@@ -2926,13 +3012,15 @@ async function runAutoDocumentCheck() {
             return;
         }
         const students = await Student.find({ documentsAutoSent: { $ne: true } });
-        const now = new Date();
+        const { hasEndedOnRecord } = require("./utils/internshipStatus");
         let count = 0;
         let healed = 0;
         for (const student of students) {
             if (!student.joiningDate || !student.tenure || !student.email) continue;
-            const endDate = getInternshipEndDate(student.joiningDate, student.tenure);
-            if (!(endDate && now >= endDate)) continue;
+            // Counted from the account's own dates, not the joiningDate alone:
+            // a back-dated joiningDate made a brand-new account look finished,
+            // and its letters went out on the next pass.
+            if (!hasEndedOnRecord(student)) continue;
 
             // Self-healing backlog: the flag was never written, so on the first
             // pass after this fix every student who has ALREADY had their
@@ -2954,8 +3042,26 @@ async function runAutoDocumentCheck() {
                 continue;
             }
 
-            await sendAutoDocumentsToStudent(student, 'all', "System Automation");
-            await markAutoDocumentsSent(student._id);
+            if (!(await claimAutoDocuments(student._id))) continue;   // another pass has them
+
+            // The offer letter always; the completion and recommendation letters
+            // only when the certificate rules allow (services/certificateEligibility.js),
+            // as the student portal and HR apply them. All three used to go to
+            // every student whose dates had passed.
+            let offered = false;
+            try {
+                const policy = await require("./services/certificateEligibility").evaluate(student);
+                offered = await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
+                if (offered) {
+                    if (policy.LOC.eligible) await sendAutoDocumentsToStudent(student, 'loc', "System Automation");
+                    if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
+                }
+            } catch (err) {
+                console.error('[AUTO-DOCS] ' + student._id + ':', err.message);
+            }
+            // The offer letter could not be made, so nothing went out: the next
+            // pass tries this student again.
+            if (!offered) { await releaseAutoDocuments(student._id); continue; }
             count++;
             await new Promise(r => setTimeout(r, 2000));
         }
@@ -3676,6 +3782,7 @@ const {
     isEmployeeIdAvailable,
     typedEmployeeId,
     moveEmployeeIdRecords,
+    checkOwnEmployeeIdChange,
     initEmployeeIdCounter
 } = require("./utils/employeeId");
 
@@ -3777,158 +3884,10 @@ function welcomeEmailHtml({ name, employeeId, domain, email, password, joinedOn,
 </td></tr></table></body></html>`;
 }
 
-app.post("/register", registerLimiter, async(req,res)=>{
-try{
-    const { firstName, lastName, domain, whatsapp, email, tenure, joiningDate } = req.body;
-    const collegeName = String(req.body.collegeName || req.body.college || "").trim();
-    if(!email || !domain){
-        return res.json({ success:false, message:"Email and domain are required" });
-    }
-    const emailLc = String(email).trim().toLowerCase();
-
-    // Find every existing Student doc with this email (across any domain).
-    const existingByEmail = await Student.find({ email: emailLc });
-
-    // Same domain twice → blocked.
-    const sameDomainHit = existingByEmail.find(s => (s.domain||"") === domain);
-    if(sameDomainHit){
-        return res.json({ success:false, alreadyInDomain:true,
-            message:"You are already registered in this domain",
-            employeeId: sameDomainHit.employeeId });
-    }
-
-    // 2 domains is the maximum.
-    if(existingByEmail.length >= 2){
-        return res.json({ success:false,
-            message:"This email is already registered in 2 domains (the maximum allowed)." });
-    }
-
-    const isFirstRegistration = existingByEmail.length === 0;
-
-    const employeeId = await generateEmployeeId(domain);
-    // Auto-generated password (we kept the original behavior — register form
-    // has no password field). For multi-domain registrations we re-use the
-    // existing student's password so the user has one password across both.
-    //
-    // `generatedPassword` is the cleartext, and it exists ONLY in this
-    // request's memory so it can be emailed to the student. What gets stored
-    // is the bcrypt hash. This path previously stored the cleartext directly
-    // in `password` (never hashed) and kept a second copy in `plainPassword`.
-    //
-    // For a multi-domain registration the second account re-uses the first
-    // account's existing hash, so one password works across both. That hash
-    // cannot be reversed, so no new welcome password is issued in that case.
-    let password;              // what we persist — always a bcrypt hash
-    let generatedPassword = null;  // cleartext, for the welcome email only
-    if (isFirstRegistration) {
-        generatedPassword = generateTempPassword();
-        password = await bcrypt.hash(generatedPassword, 12);
-    } else {
-        const existingStudentToken = existingByEmail[0];
-        if (existingStudentToken.password) {
-            password = existingStudentToken.password;
-        } else {
-            generatedPassword = generateTempPassword();
-            password = await bcrypt.hash(generatedPassword, 12);
-        }
-    }
-
-    const newStudent = new Student({
-        firstName, lastName,
-        name: (firstName||"") + " " + (lastName||""),
-        domain, whatsapp, email: emailLc,
-        collegeName,
-        college: collegeName,
-        tenure, joiningDate,
-        employeeId, password,
-        collegeName: collegeName || ""
-    });
-    await newStudent.save();
-
-    // Mark if this is a new (paying) student vs existing (free) student
-    const PAYMENT_CUTOFF = new Date('2026-07-09T00:00:00.000Z');
-    if (newStudent.createdAt < PAYMENT_CUTOFF) {
-      newStudent.isExistingStudent = true;
-      newStudent.shortCoursePaid = true; // existing students bypass payment
-      await newStudent.save();
-    }
-
-    // Maintain linkedDomains on every (now ≤ 2) student doc with this email.
-    const allForEmail = [...existingByEmail, newStudent];
-    const linked = allForEmail.map(s => ({
-        domain: s.domain, studentId: s._id, employeeId: s.employeeId
-    }));
-    await Promise.all(allForEmail.map(s => Student.findByIdAndUpdate(s._id, { linkedDomains: linked })));
-
-    // Email — only on the FIRST domain registration.
-    if(isFirstRegistration){
-        try{
-            const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
-            const joinedOn = new Date().toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" });
-            const html = welcomeEmailHtml({
-                // `password` here is the bcrypt hash. Sending that is what the
-                // welcome email did: the student received a 60-character
-                // "$2b$12$..." string as their password and could never sign
-                // in with it. The cleartext exists only in this request's
-                // memory, for this email.
-                name: newStudent.name.trim(), employeeId, domain, email: emailLc,
-                password: generatedPassword,
-                joinedOn, host
-            });
-            let mailStatus = "sent";
-            let mailError = "";
-            try {
-                await transporter.sendMail({
-                    // EMAIL_FROM, not a hardcoded gmail.com address. A relay
-                    // only sends From a domain verified in ITS account —
-                    // gmail.com is not ours, so this From was refused outright
-                    // while every other mail from the same process went out.
-                    // This is why a student who registered got no welcome mail.
-                    from: EMAIL_FROM,
-                    to: emailLc,
-                    subject:`🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                    html,
-                    text: `Hello ${firstName||""}, your Internship Registration is Successful.\n\nEmployee ID: ${employeeId}\nPassword: ${password}\nDomain: ${domain}\n\nLogin: ${host || ""}/login.html`
-                });
-                // Symmetric with the failure line below, and with the ✓ the
-                // certificate mailer already prints. Only logging failures
-                // means a healthy log and a silent log look identical, so the
-                // only way to answer "did the student get it?" was to send a
-                // test mail and check an inbox.
-                console.log(`[Email] ✓ Welcome mail sent to ${emailLc}`);
-            } catch (err) {
-                mailStatus = "failed";
-                mailError = err && err.message ? String(err.message) : "";
-                // The only record of a failed welcome mail used to be a
-                // MailHistory row nobody reads. A student who registers and
-                // gets nothing is a support ticket; say so in the log.
-                console.error(`[Email] ✗ Welcome mail to ${emailLc} failed: ${mailError}`);
-            } finally {
-                try {
-                    await MailHistory.create({
-                        recipientEmail: emailLc,
-                        recipientName: newStudent.name.trim(),
-                        studentId: newStudent._id,
-                        subject: `🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                        mailType: "welcome",
-                        sentAt: new Date(),
-                        status: mailStatus,
-                        errorMessage: mailError
-                    });
-                } catch (_) {}
-                await Notification.notifyStudent({ employeeId, domain }, {
-                    title: "🎉 Welcome to TEN!",
-                    message: `Hello ${newStudent.name.trim()}, your internship registration was successful. Your Employee ID is ${employeeId} (${domain}). A welcome email has been sent to ${emailLc}.`,
-                    type: "success"
-                });
-            }
-        }catch(mailError){ console.log("MAIL ERROR:", mailError && mailError.message); }
-    }
-
-    res.json({ success:true, employeeId, password, secondDomain: !isFirstRegistration });
-
-}catch(error){ console.log(error); res.status(500).json({ success:false, message:"Server Error" }); }
-});
+/* POST /register (the old sign-up) is gone. No page called it — sign-up is
+   /api/register-hub/register — a new registration crashed on an undefined
+   helper, and the second-domain branch let anyone attach a record to a
+   stranger's email and returned that account's password hash. */
 
 // ================= LOGIN IDENTITY RESOLUTION =================
 // How an employee ID or email is matched to an account. Extracted because
@@ -3987,7 +3946,24 @@ const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
 const LOCKOUT_WINDOW_MS   = 30 * 60 * 1000;
 
 async function recordFailedAttempt(res, user, userModel, defaultErrorMsg) {
-    const attempts = loginIdentity.nextFailedAttemptCount(user, LOCKOUT_WINDOW_MS);
+    // Counted in the database, one atomic step per failure. A count read with
+    // the account and written back let wrong passwords sent together all write
+    // the same low number, so the lockout never came. An old run is cleared
+    // first; a count the database cannot take falls back to the account's own.
+    // ponytail: guesses already in flight together are each checked, then counted and locked;
+    // taking the attempt before the password check would bound even that.
+    const now = new Date();
+    let attempts;
+    try {
+        await userModel.updateOne({ _id: user._id, lastFailedLoginAt: { $lt: new Date(now.getTime() - LOCKOUT_WINDOW_MS) } },
+            { $set: { failedLoginAttempts: 0 } });
+        const counted = await userModel.findOneAndUpdate({ _id: user._id },
+            { $inc: { failedLoginAttempts: 1 }, $set: { lastFailedLoginAt: now } }, { new: true });
+        attempts = Number(counted && counted.failedLoginAttempts) || 0;
+    } catch (err) {
+        console.error("[login] failed-attempt count:", err.message);
+    }
+    if (!attempts) attempts = loginIdentity.nextFailedAttemptCount(user, LOCKOUT_WINDOW_MS);
     loginEvents.record(res.req, {
         userType: loginEvents.typeFromModel(userModel, user),
         userId: user.employeeId || user.username || user.email || String(user._id || ""),
@@ -3996,19 +3972,14 @@ async function recordFailedAttempt(res, user, userModel, defaultErrorMsg) {
         success: false,
         reason: attempts >= 5 ? "locked out" : "wrong password",
     });
-    const updateData = { failedLoginAttempts: attempts, lastFailedLoginAt: new Date() };
-
     if (attempts >= LOCKOUT_MAX_ATTEMPTS) {
-        updateData.isLockedOut = true;
-        updateData.lockoutUntil = new Date(Date.now() + LOCKOUT_DURATION_MS);
-        await userModel.findByIdAndUpdate(user._id, updateData);
+        await userModel.findByIdAndUpdate(user._id, { isLockedOut: true, lockoutUntil: new Date(Date.now() + LOCKOUT_DURATION_MS) });
         return res.json({
             success: false,
             message: "Your account is temporarily locked. Try again in 15 minutes."
         });
     }
 
-    await userModel.findByIdAndUpdate(user._id, updateData);
     // The remaining-attempt count is deliberately not returned: it confirms to
     // an unauthenticated caller that the account exists.
     return res.json({ success: false, message: defaultErrorMsg });
@@ -4209,6 +4180,7 @@ try{
                 domain: ""
             };
 
+            await rotateSession(req);
             if (user.role === 'student') {
                 // Minimal identity only — see establishStudentSession. Assigning
                 // the whole Student document here put its base64 PDFs into the
@@ -4240,6 +4212,8 @@ try{
             // notification feed identify this account by email and name.
             req.session.ecosystemUserEmail = user.email;
             req.session.ecosystemUserName = user.fullName || '';
+            // Ends this session if the password changes (sessionRevalidate).
+            req.session.ecosystemPv = passwordTag(user.password);
             // The session's token guards the student signed in here
             // (verifySingleSession). A founder's token written over it, in a
             // browser where a student was signed in too, made every request
@@ -4321,6 +4295,7 @@ try{
                 responseStudent.activeSessionToken = sessionToken;
 
                 // The session holds identity, not a copy of the record.
+                await rotateSession(req);
                 establishStudentSession(req, responseStudent);
                 req.session.sessionToken = sessionToken;
 
@@ -4425,6 +4400,7 @@ try{
         responseStudent.domains = student.domains || [student.domain];
         responseStudent.activeSessionToken = sessionToken;
 
+        await rotateSession(req);
         establishStudentSession(req, responseStudent);
         req.session.sessionToken = sessionToken;
 
@@ -4484,43 +4460,46 @@ function sessionIsSuperseded(clientToken, knownTokens) {
 }
 
 /**
- * Which token to check, against which account.
- *
- * Both come from the same place: the session's own token for the session's
- * student, or a header token for the x-user-id sent beside it.
+ * Which token to check, against which account: the session's own, only.
  *
  * The token used to come from any Authorization header while the account came
  * from the session. One browser holds one session for every portal, so HR's
  * own header ("Bearer hr_…") was compared with the student signed in on
  * another tab: every HR request answered 401 SESSION_SUPERSEDED, and the HR
- * portal signed HR out the moment it opened.
+ * portal signed HR out the moment it opened. A header pair (x-user-id plus a
+ * token) was also accepted in place of the session's, which let a replaced
+ * session through with one invented header; no page sends it.
  *
- * @returns {{clientToken: (string|undefined), userId: (string|undefined)}}
+ * @returns {{clientToken: (string|undefined), userId: (string|undefined), ecoId: (string|undefined)}}
  */
 function sessionCredentials(req) {
-    const headerUserId = req.headers['x-user-id'];
-    if (headerUserId) {
-        return {
-            clientToken: req.headers['x-session-token'] || String(req.headers['authorization'] || '').replace('Bearer ', ''),
-            userId: headerUserId
-        };
-    }
     const s = req.session || {};
-    return { clientToken: s.sessionToken, userId: (s.student && s.student._id) || (s.user && s.user._id) };
+    return {
+        clientToken: s.sessionToken,
+        userId: (s.student && s.student._id) || (s.user && s.user._id),
+        // The student's own EcosystemUser, when they signed in by email.
+        ecoId: s.ecosystemUserRole === 'student' ? s.ecosystemUserId : undefined
+    };
 }
 
-async function verifySingleSession(req, res, next) {
-    try {
-        const { clientToken, userId } = sessionCredentials(req);
-
-        if (!clientToken || !userId) {
-            return next();
-        }
+/**
+ * Why this request's student session must end, or null when it may go on.
+ *
+ * A session ends when another sign-in replaced it, when an admin reset the
+ * account's credentials (that rotates the token), when the account is gone, or
+ * when HR suspended it. A database error ends nothing. Asked once per request:
+ * /api routes guarded by requireStudentSession reach it twice.
+ */
+function studentSessionRefusal(req) {
+    if (req._studentRefusal) return req._studentRefusal;
+    req._studentRefusal = (async () => {
+        const { clientToken, userId, ecoId } = sessionCredentials(req);
+        if (!clientToken || !userId) return null;
 
         const EcosystemUser = require('./models/EcosystemUser');
         const Student = require('./models/Student');
 
-        // Both records are consulted, and a match on EITHER one is enough.
+        // Both records are consulted, and a token match on EITHER one is enough.
         //
         // This used to check EcosystemUser first and fall back to Student only
         // when no EcosystemUser existed with that id. A student signing in by
@@ -4530,28 +4509,37 @@ async function verifySingleSession(req, res, next) {
         // whatever the Student row happened to hold. Every /api call answered
         // 401, and the portal reads a 401 as a sign-out, so the student was
         // returned to the login page on every attempt and could never get in.
-        //
-        // Login now writes the token to both records, and this accepts either,
-        // so the guard can only fire on a genuinely superseded session.
-        const [dbUser, dbStudent] = await Promise.all([
-            EcosystemUser.findById(userId).select('activeSessionToken').lean().catch(() => null),
-            Student.findById(userId).select('activeSessionToken').lean().catch(() => null)
-        ]);
-
-        const knownTokens = [dbUser && dbUser.activeSessionToken, dbStudent && dbStudent.activeSessionToken];
-
-        if (sessionIsSuperseded(clientToken, knownTokens)) {
-            return res.status(401).json({
-                success: false,
-                code: "SESSION_SUPERSEDED",
-                message: "Your account was logged in from another device or browser. Concurrent logins are restricted for security."
-            });
+        let dbUser, dbStudent;
+        try {
+            [dbUser, dbStudent] = await Promise.all([
+                EcosystemUser.findById(ecoId || userId).select('activeSessionToken isActive').lean(),
+                Student.findById(userId).select('activeSessionToken').lean()
+            ]);
+        } catch (err) {
+            return null;
         }
 
-        next();
-    } catch (err) {
-        next();
-    }
+        if (!dbUser && !dbStudent) {
+            return { code: "ACCOUNT_REMOVED", message: "This account no longer exists. Please contact support." };
+        }
+        if (dbUser && dbUser.isActive === false) {
+            return { code: "ACCOUNT_SUSPENDED", message: "Your account has been Suspended by HR. Please contact support." };
+        }
+        if (sessionIsSuperseded(clientToken, [dbUser && dbUser.activeSessionToken, dbStudent && dbStudent.activeSessionToken])) {
+            return {
+                code: "SESSION_SUPERSEDED",
+                message: "Your account was logged in from another device or browser. Concurrent logins are restricted for security."
+            };
+        }
+        return null;
+    })();
+    return req._studentRefusal;
+}
+
+async function verifySingleSession(req, res, next) {
+    const refused = await studentSessionRefusal(req);
+    if (refused) return res.status(401).json({ success: false, ...refused });
+    next();
 }
 
 app.use('/api', verifySingleSession);
@@ -4634,8 +4622,10 @@ app.get("/api/ecosystem/users", requireHROrAdminAPI, async(req, res) => {
     const ContractorProfile   = require("./models/ContractorProfile");
     const StartupProfile      = require("./models/StartupProfile");
 
-    const users = await EcosystemUser.find().lean();
-    
+    // A reset or session token here is a working login for that account.
+    const users = await EcosystemUser.find()
+      .select('-password -passwordResetToken -passwordResetExpiry -activeSessionToken').lean();
+
     // Hydrate role profiles for all newcomers
     const hydratedUsers = await Promise.all(users.map(async (u) => {
       u.profile = null;
@@ -4895,9 +4885,23 @@ try{
     if(asked && asked !== student.employeeId)
         return res.status(403).json({ success:false, message:"This page is signed in as someone else. Sign in again to submit your own task." });
     const employeeId = student.employeeId;
-    const { domain, githubLink, note, task, assignmentId } = req.body;
+    const { domain, githubLink, note, assignmentId } = req.body;
     const image = req.files["image"] ? "/" + req.files["image"][0].path : "";
     const pdf   = req.files["pdf"]   ? "/" + req.files["pdf"][0].path   : "";
+
+    // A hand-in that names an assignment is for the signed-in student's own
+    // assignment, and the task is that assignment's title. The assignment used
+    // to be loaded by id alone, so another student's id handed in on their
+    // row, and the title was whatever the form said.
+    let targetAssignment = null;
+    if (assignmentId) {
+      targetAssignment = /^[a-f0-9]{24}$/i.test(String(assignmentId))
+        ? await TaskAssignment.findOne({ _id: String(assignmentId), employeeId })
+        : null;
+      if (!targetAssignment)
+        return res.status(404).json({ success:false, message:"That task is not assigned to you." });
+    }
+    const task = targetAssignment ? targetAssignment.title : req.body.task;
 
     // 1. Double Submission Protection: Check if a Submission for this specific task and employee has already gone through.
     //    The one second submission that is meant to happen is after "ask for
@@ -4912,10 +4916,7 @@ try{
     }
 
     // 2. Double Submission Protection: Check if the TaskAssignment is already non-Pending
-    let targetAssignment = null;
-    if (assignmentId) {
-      targetAssignment = await TaskAssignment.findById(assignmentId);
-    } else {
+    if (!targetAssignment) {
       targetAssignment = await TaskAssignment.findOne({ employeeId, title: task });
     }
 
@@ -4970,8 +4971,8 @@ try{
 
     // Link and update the automated task assignment if it exists
     if (assignmentId) {
-      await TaskAssignment.findByIdAndUpdate(
-        assignmentId,
+      await TaskAssignment.findOneAndUpdate(
+        { _id: targetAssignment._id, employeeId },
         {
           status: "Submitted",
           submittedAt: new Date(),
@@ -5157,7 +5158,11 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
                                 const taskEngine = require('./services/v2/taskEngine');
                                 await taskEngine.approveTask(student, progress._id, null, feedback);
                             }
-                        } else if (status === "Rejected") {
+                        } else if (status === "Rejected" && (progress.status !== "approved" || existing.status === "Approved")) {
+                            // An approved task is sent back only when this
+                            // decision reverses this submission's own approval
+                            // (a person overruling the AI). A later hand-in under
+                            // the same title being rejected does not reopen it.
                             progress.status = "rejected";
                             progress.coordinatorFeedback = feedback || "";
                             await progress.save();
@@ -5176,9 +5181,21 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
     return { success:true, message:"Status Updated Successfully" };
 }
 
+/**
+ * May this staff session review the submission with this id? HR and admins any;
+ * a coordinator only their own domain's (utils/staffScope.js), so not one that
+ * cannot be found.
+ */
+async function staffMayReviewSubmission(req, id){
+    if(staffScope.actsForEveryDomain(req)) return true;
+    const sub = /^[a-f0-9]{24}$/i.test(String(id)) ? await Submission.findById(String(id)).select("employeeId domain").lean() : null;
+    return !!sub && staffScope.mayActOnStudentRecord(req, sub, await Student.findOne({ employeeId: sub.employeeId }).lean());
+}
+
 app.post("/update-status", requireStaffSession, async(req,res)=>{
 try{
     const { id, status, feedback, rating } = req.body;
+    if(!(await staffMayReviewSubmission(req, id))) return res.status(403).json({ success:false, message:"That submission is not in your domain." });
     res.json(await reviewSubmission({ id, status, feedback, rating }));
 }catch(error){
     console.log(error);
@@ -5481,7 +5498,8 @@ try{
                 level:    dbHR.level || 1
             };
             loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
-            if (req.session) req.session.hr = hrIdentity;
+            await rotateSession(req);
+            if (req.session) req.session.hr = { ...hrIdentity, pv: passwordTag(dbHR.password) };
             return res.json({ success:true, hr: hrIdentity });
         }
         // Also allow legacy hardcoded entries that have an email assigned
@@ -5499,6 +5517,7 @@ try{
             }
             const hrIdentity = { username:u, email:v.email, name:v.name, role:"hr", level: v.level || 1 };
             loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
+            await rotateSession(req);
             if (req.session) req.session.hr = hrIdentity;
             return res.json({ success:true, hr: hrIdentity });
         }
@@ -5512,6 +5531,7 @@ try{
     }
     const hrIdentity = { username: identifier, email: hr.email || "", name:hr.name, role:"hr", level: hr.level || 1 };
     loginEvents.record(req, { userType: "hr", userId: hrIdentity.username, label: hrIdentity.name, email: hrIdentity.email, portal: "/hr-login" });
+    await rotateSession(req);
     if (req.session) req.session.hr = hrIdentity;
     res.json({ success:true, hr: hrIdentity });
 }catch(error){
@@ -5666,6 +5686,9 @@ async function verifyByDocumentNumber(documentNumber) {
     }
     if (!record) {
         return { verified: false, message: "Document not found. Check the number and try again." };
+    }
+    if (record.revokedAt) {
+        return { verified: false, revoked: true, document_number: record.documentNumber, message: "This document has been revoked." };
     }
     return {
         verified: true,
@@ -6087,7 +6110,8 @@ try{
 
     res.json({
         message: "Student Updated",
-        student: updated,
+        // Never the password hash, a legacy cleartext copy or a live token.
+        student: staffStudentView(updated),
         propagated: report
     });
 }catch(error){
@@ -6155,6 +6179,7 @@ try{
 
     // Establish the server-side session. Every downstream handler derives the
     // acting student from here, never from a request header or body.
+    await rotateSession(req);
     establishStudentSession(req, student);
 
     // Mint the single-session token here too, and store it on the record AND
@@ -6330,23 +6355,24 @@ app.post(["/save-employee-id-override", "/api/v2/student/save-employee-id-overri
       return res.json({ success: true, message: "That is already your Employee ID." });
     }
 
-    // Refuse an ID that belongs to someone else.
+    // The onboarding wizard's rules, from the one check both doors use
+    // (utils/employeeId.checkOwnEmployeeIdChange): one change of your own per
+    // opening of the wizard, and never an ID that is somebody's, whether held
+    // now, held before, or still carrying their records or documents.
     //
-    // Nothing checked this. A WhatsApp joiner could claim an ID already in use
-    // and the server would take it: under MongoDB the unique index turned it
-    // into an opaque save error, and under the JSON fallback — which enforces
-    // no indexes — two students simply ended up sharing one login identity.
-    const availability = await isEmployeeIdAvailable(newEmployeeId, student._id);
-    if (!availability.available) {
-      return res.status(409).json({
-        success: false,
-        available: false,
-        message: availability.reason || "This Employee ID is already taken. Please choose a different one."
-      });
+    // This door had neither. After the wizard refused a second change with
+    // 409, this route took it, and it refused only an ID held at that moment,
+    // so an ID released by a change or a deletion came with the previous
+    // holder's documents. The held check also matters under the JSON fallback,
+    // which enforces no unique index: two students ended up sharing one login.
+    const verdict = await checkOwnEmployeeIdChange(student, newEmployeeId);
+    if (!verdict.ok) {
+      return res.status(409).json({ success: false, message: verdict.reason });
     }
 
     student.employeeIdBeforeOverride = oldEmployeeId;
     student.employeeIdOverride = newEmployeeId;
+    student.employeeIdChangedAt = new Date();
     student.employeeId = newEmployeeId;
     await student.save();
     // Before the cascade, so a failure there cannot leave the session on an
@@ -6462,6 +6488,7 @@ try{
         // every id they may already appear as in a conversation's room name.
         const coordIdentity = { username:identifier, email: legacy.email || "", name: legacy.name || identifier, domain:legacy.domain };
         loginEvents.record(req, { userType: "coordinator", userId: coordIdentity.username, label: coordIdentity.name, email: coordIdentity.email, domain: coordIdentity.domain, portal: "/coordinator-login" });
+        await rotateSession(req);
         if (req.session) req.session.coordinator = coordIdentity;
         return res.json({ success:true, coordinator: coordIdentity });
     }
@@ -6477,6 +6504,9 @@ try{
 
         const ok = await bcrypt.compare(password, dbCoord.password);
         if(ok){
+            if (staffNameTaken(dbCoord.username || dbCoord.email, dbCoord.email)) {
+                return res.status(403).json({ success: false, message: "This account's username belongs to another staff account. Please contact HR." });
+            }
             // The password is right. Whether they may come in is a separate
             // question, and it used to answer itself:
             //
@@ -6524,7 +6554,8 @@ try{
                 domain:   dbCoord.domain
             };
             loginEvents.record(req, { userType: "coordinator", userId: coordIdentity.username, label: coordIdentity.name, email: coordIdentity.email, domain: coordIdentity.domain, portal: "/coordinator-login" });
-            if (req.session) req.session.coordinator = coordIdentity;
+            await rotateSession(req);
+            if (req.session) req.session.coordinator = { ...coordIdentity, pv: passwordTag(dbCoord.password) };
             return res.json({ success:true, coordinator: coordIdentity });
         } else {
             return await recordFailedAttempt(res, dbCoord, Coordinator, "Invalid Username or Password");
@@ -6681,7 +6712,7 @@ app.post("/api/hr/coordinator-applications/:id/decide", requireCoordinatorReview
     }
 });
 
-app.post("/save-test-questions", requireStaffSession, async(req,res)=>{
+app.post("/save-test-questions", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, questions } = req.body;
     await TestQuestion.deleteMany({ domain });
@@ -7038,6 +7069,9 @@ try{
 
     const student = await Student.findOne({ employeeId });
     if(!student) return res.json({ success:false, message:"Student not found" });
+    // A coordinator marks their own domain's students; HR and admins anyone's.
+    if(!staffScope.mayActOnStudent(req, student))
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
 
     const st = (status === "Absent") ? "Absent" : "Present";
     const d = new Date(date);
@@ -7045,8 +7079,9 @@ try{
     const dateKey = toDateKey(d);
 
     // The coordinator marks one domain's class, so the record is scoped the
-    // same way a student's self-mark is.
-    const markDomain = attendanceDomain.domainForWrite(student, req.body.domain);
+    // same way a student's self-mark is: a coordinator's mark is for their own
+    // domain, whichever the request named.
+    const markDomain = attendanceDomain.domainForWrite(student, staffScope.domainForStaff(req, req.body.domain));
 
     // Idempotent: if already marked for that day, update it instead of erroring
     let att = await Attendance.findOne({ employeeId, dateKey, markedBy:"coordinator", domain: markDomain });
@@ -7101,6 +7136,9 @@ try{
     if(!att) return res.json({ success:false, message:"Record not found" });
     if(att.markedBy !== "coordinator")
         return res.json({ success:false, message:"Only coordinator-marked attendance can be edited" });
+    // A coordinator edits their own domain's records only; HR and admins any.
+    if(!staffScope.mayActOnStudentRecord(req, att, await Student.findOne({ employeeId: att.employeeId }).lean()))
+        return res.status(403).json({ success:false, message:"That record is in another domain." });
 
     if(status) att.status = (status === "Absent") ? "Absent" : "Present";
     if(coordinatorId) att.coordinatorId = coordinatorId;
@@ -7295,10 +7333,16 @@ async function approveForCertificate(student, { approver = "coordinator", remark
  * them: combined attendance of 75% or more, and at least five approved tasks.
  * The certificateEligible milestone and the AI Coordinator's approvals use the
  * same rule.
+ *
+ * Five tasks, not five rows: /submit-task refuses a second hand-in only under
+ * the exact same title, so one task approved again under a title that differs
+ * only in case or spacing counts once. (A row with no title counts as its own.)
  */
 async function certificateCriteria(student){
     const stats = await computeAttendanceStats(student.employeeId, student.joiningDate);
-    const approvedTasks = await Submission.countDocuments({ employeeId: student.employeeId, status:"Approved" });
+    const approved = await Submission.find({ employeeId: student.employeeId, status:"Approved" }).select("task").lean();
+    const titles = approved.map(s => String(s.task || "").trim().toLowerCase().replace(/\s+/g, " "));
+    const approvedTasks = new Set(titles.filter(Boolean)).size + titles.filter(t => !t).length;
     const attendance = stats.combinedPct || 0;
     return { attendance, approvedTasks, ok: attendance >= 75 && approvedTasks >= 5 };
 }
@@ -7312,6 +7356,10 @@ try{
         || (s.adminUser && "admin")
         || "coordinator";
     const student = await Student.findById(req.params.id);
+    // A coordinator decides for their own domain's students only.
+    if(student && s.coordinator && !require("./utils/attendanceDomain").holdsDomain(student, s.coordinator.domain)){
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
+    }
     if(!student) return res.json({ success:false, message:"Student not found" });
 
     await approveForCertificate(student, { approver, remarks });
@@ -7325,6 +7373,10 @@ app.post("/students/:id/coordinator-revoke", requireStaffSession, async(req,res)
 try{
     const student = await Student.findById(req.params.id);
     if(!student) return res.json({ success:false, message:"Student not found" });
+    const c = req.session && req.session.coordinator;
+    if(c && !require("./utils/attendanceDomain").holdsDomain(student, c.domain)){
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
+    }
 
     const hadHRApproval = !!student.certificateApprovedByHR;
 
@@ -8517,12 +8569,15 @@ async function bumpStreakAndMilestones(student){
 
         try {
             const coinService = require('./services/v2/coinService');
-            await coinService.awardCoins(student._id, "ATTENDANCE_DAILY");
+            // Once a day, however many domains a student marks: each award is
+            // keyed by the day it is for, and coinService pays a key only once.
+            const day = toDateKey(today);
+            await coinService.awardCoins(student._id, "ATTENDANCE_DAILY", undefined, { refKey: "attendance-daily:" + day });
             if (student.currentStreak === 7 || (student.currentStreak > 0 && student.currentStreak % 7 === 0)) {
-                await coinService.awardCoins(student._id, "ATTENDANCE_7D_STREAK");
+                await coinService.awardCoins(student._id, "ATTENDANCE_7D_STREAK", undefined, { refKey: "attendance-7d:" + day });
             }
             if (student.currentStreak === 30 || (student.currentStreak > 0 && student.currentStreak % 30 === 0)) {
-                await coinService.awardCoins(student._id, "ATTENDANCE_30D_STREAK");
+                await coinService.awardCoins(student._id, "ATTENDANCE_30D_STREAK", undefined, { refKey: "attendance-30d:" + day });
             }
         } catch (coinErr) {
             console.log("Failed to award attendance coins:", coinErr.message);
@@ -8855,6 +8910,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         const user = await _findUserByRoleEmail(targetRole, cleanEmail);
         if (!user) return uniformResponse();
 
+        // The mail goes to the address saved on the account, never to the text
+        // typed in: the lookup ignores case, so a look-alike spelling can match
+        // an account and still be a different mailbox.
+        const to = String(user.email || "").trim().toLowerCase();
+        if (!to) return uniformResponse();
+
         /*
          * Two links a day per account. Counted from the mail history rather
          * than a new field, so a restart cannot reset someone's allowance.
@@ -8862,12 +8923,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         try {
             const since = new Date(Date.now() - 24*60*60*1000);
             const sentToday = await MailHistory.countDocuments({
-                recipientEmail: cleanEmail,
+                recipientEmail: to,
                 mailType: "password_reset",
                 sentAt: { $gte: since }
             });
             if (sentToday >= 2) {
-                console.log(`[forgot-password] daily cap reached for ${cleanEmail}`);
+                console.log(`[forgot-password] daily cap reached for ${to}`);
                 return uniformResponse();
             }
         } catch (_) { /* history unavailable — do not block a legitimate reset */ }
@@ -8878,13 +8939,17 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         user.passwordResetExpiry = expiry;
         try { await user.save(); } catch(_) {}
 
-        const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
+        // In production the link uses the site's configured address. Built from
+        // the request's Host header, a stranger could make the mail point at
+        // their own site and collect the token when it was clicked.
+        const host = process.env.NODE_ENV === "production"
+            ? require("./utils/mailer").PORTAL_URL
+            : (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
         const resetUrl = `${host}/reset-password.html?token=${token}&role=${targetRole}`;
 
-        console.log("\n==================================================");
-        console.log(`🔑 PASSWORD RESET LINK GENERATED FOR: ${cleanEmail}`);
-        console.log(`👉 ${resetUrl}`);
-        console.log("==================================================\n");
+        // Never the link itself: it is a working sign-in, and the logs are
+        // mailed off the server and read by tooling.
+        console.log(`🔑 Password reset link issued (${targetRole})`);
 
         try{
             const html = passwordResetEmailHtml({
@@ -8896,7 +8961,7 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             try {
                 await transporter.sendMail({
                     from: EMAIL_FROM,
-                    to: cleanEmail,
+                    to,
                     subject:"🔐 Password Reset Request — TEN",
                     html,
                     text: `A password reset was requested. Open this link to reset (expires in 1 hour):\n\n${resetUrl}`
@@ -8908,8 +8973,8 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             } finally {
                 try {
                     await MailHistory.create({
-                        recipientEmail: cleanEmail,
-                        recipientName: user.name || user.firstName || cleanEmail || "user",
+                        recipientEmail: to,
+                        recipientName: user.name || user.firstName || to || "user",
                         studentId: targetRole === "student" ? user._id : null,
                         subject: "🔐 Password Reset Request — TEN",
                         mailType: "password_reset",
@@ -8956,7 +9021,8 @@ app.post("/auth/reset-password", async(req,res)=>{
         // has a second Student row that stayed on the old hash as well.
         if (role === "student" && user.email) {
             const { setStudentPassword } = require("./utils/passwordStore");
-            await setStudentPassword(user.email, newPassword);
+            // The link was mailed to this address, so every account on it is the caller's.
+            await setStudentPassword(user.email, newPassword, { anyAccountRole: true });
         } else {
             user.password = await bcrypt.hash(newPassword, 12);
             user.passwordResetToken = null;
@@ -9235,7 +9301,7 @@ app.get("/my-tasks/:employeeId", requireSelfOrStaff, async (req, res) => {
 // ==================================================================
 // ============= COORDINATOR: bulk attendance (Feature 2) ===========
 // ==================================================================
-app.post("/attendance/coordinator/bulk", requireStaffSession, async(req,res)=>{
+app.post("/attendance/coordinator/bulk", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, employeeIds, date, status, coordinatorId, source } = req.body || {};
     if(!domain || !Array.isArray(employeeIds) || employeeIds.length === 0 || !date)
@@ -9331,8 +9397,12 @@ try{
         return res.json({ success:false, message:"status must be Approved or Rejected" });
 
     const subs = await Submission.find({ _id: { $in: ids } });
-    let updated = 0, skipped = 0;
+    // A coordinator decides their own domain's submissions; HR and admins any.
+    const owners = new Map((await Student.find({ employeeId: { $in: subs.map(s => s.employeeId) } }).lean())
+        .map(s => [s.employeeId, s]));
+    let updated = 0, skipped = 0, outOfDomain = 0;
     for(const sub of subs){
+        if(!staffScope.mayActOnStudentRecord(req, sub, owners.get(sub.employeeId))){ outOfDomain++; continue; }
         if(sub.reviewedOnce){ skipped++; continue; }      // honor single-review lock
         const performance = status === "Approved" ? "A+" : "B";
         await Submission.findByIdAndUpdate(sub._id, {
@@ -9378,7 +9448,9 @@ try{
                                 const taskEngine = require('./services/v2/taskEngine');
                                 await taskEngine.approveTask(student, progress._id, null, feedback);
                             }
-                        } else if (status === "Rejected") {
+                        } else if (status === "Rejected" && (progress.status !== "approved" || sub.status === "Approved")) {
+                            // As in reviewSubmission: rejecting a later hand-in
+                            // does not reopen a task that is already approved.
                             progress.status = "rejected";
                             progress.coordinatorFeedback = feedback || "";
                             await progress.save();
@@ -9394,7 +9466,7 @@ try{
         await recomputeBadgesFor(sub.employeeId);
         updated++;
     }
-    res.json({ success:true, updated, skipped });
+    res.json({ success:true, updated, skipped, outOfDomain });
 }catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
 
@@ -9847,6 +9919,9 @@ app.post("/student/proctoring/violation", requireStudentSession, async (req, res
 // What a coordinator sees: the violations logged against one student.
 app.get("/coordinator/proctoring/:employeeId", requireStaffSession, async (req, res) => {
     try {
+        // A coordinator sees their own domain's students; HR and admins anyone's.
+        if (!staffScope.mayActOnStudent(req, await Student.findOne({ employeeId: req.params.employeeId }).lean()))
+            return res.status(403).json({ success: false, message: "That student is not in your domain.", events: [] });
         const events = await ProctoringEvent.find({ employeeId: req.params.employeeId })
             .sort({ at: -1 }).limit(200).lean();
         res.json({ success: true, events });
@@ -9856,14 +9931,14 @@ app.get("/coordinator/proctoring/:employeeId", requireStaffSession, async (req, 
 });
 
 // ----- Coordinator CRUD -----
-app.get("/coordinator/coding-questions/:domain", requireStaffSession, async(req,res)=>{
+app.get("/coordinator/coding-questions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
         const list = await CodingQuestion.find({ domain }).sort({ createdAt:-1 });
         res.json({ success:true, questions:list });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
-app.post("/coordinator/coding-questions", requireStaffSession, async(req,res)=>{
+app.post("/coordinator/coding-questions", requireStaffForDomain(bodyDomain), async(req,res)=>{
     try {
         const b = req.body || {};
         if(!b.domain || !b.title || !b.description){
@@ -9894,6 +9969,10 @@ app.post("/coordinator/coding-questions", requireStaffSession, async(req,res)=>{
 });
 app.delete("/coordinator/coding-questions/:id", requireStaffSession, async(req,res)=>{
     try {
+        // Only a question in the coordinator's own domain; HR and admins any.
+        const q = await CodingQuestion.findById(req.params.id).select("domain").lean();
+        if(q && !staffMayUseDomain(req, q.domain))
+            return res.status(403).json({ success:false, message:"That is not your domain." });
         await CodingQuestion.findByIdAndDelete(req.params.id);
         res.json({ success:true });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
@@ -10320,7 +10399,7 @@ app.post("/code/submit", requireCodeRunner, requireStudentSession, codeRunLimite
 // nothing calls) are gone with it.
 
 // Coordinator's read-only view of student coding submissions in their domain
-app.get("/coordinator/coding-submissions/:domain", requireStaffSession, async(req,res)=>{
+app.get("/coordinator/coding-submissions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
         const list = await CodingSubmission.find({ domain }).sort({ submittedAt:-1 }).limit(200);
@@ -10619,6 +10698,9 @@ app.get('/api/verify-document/:id', async (req, res) => {
         let record = await DocumentHistory.findOne({ documentNumber: docId }).lean();
         if (!record) {
             record = await DocumentHistory.findOne({ documentNumber: { $regex: "^" + docId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", $options: "i" } }).lean();
+        }
+        if (record && record.revokedAt) {
+            return res.json({ verified: false, revoked: true, document_number: record.documentNumber, message: 'This document has been revoked.' });
         }
         if (record) {
             const student = record.studentId
@@ -11377,9 +11459,12 @@ const adminPortalRoutes = require('./routes/adminPortal');
 // URL Cleanup middleware for copy-pasted URLs with trailing quotes, brackets, or braces
 app.use((req, res, next) => {
     if (req.path && req.path.startsWith('/ten-admin')) {
-        let cleanPath = req.path;
-        // Strip trailing double-quotes, single-quotes, curly braces, square brackets, parentheses, backslashes, percent signs
-        cleanPath = cleanPath.replace(/["'\}\]\\\)\s%]+$/, '');
+        // Strip trailing double-quotes, single-quotes, curly braces, square brackets, parentheses,
+        // backslashes, whitespace and percent signs. A loop, not /[...]+$/: on a long run of them
+        // followed by anything else, that regex took time growing with the square of the length.
+        let end = req.path.length;
+        while (end > 0 && /["'}\])\\\s%]/.test(req.path[end - 1])) end--;
+        const cleanPath = req.path.slice(0, end);
         if (cleanPath !== req.path) {
             console.log(`[RouteCleanup] Redirecting from dirty path "${req.path}" to clean path "${cleanPath}"`);
             return res.redirect(cleanPath);
@@ -11434,8 +11519,26 @@ app.get('/growth', requireGrowth, (req, res) => {
 // (PORT already declared earlier)
 const server = http.createServer(app);
 
+/*
+ * Chat sockets are signed in by the session cookie, which a browser sends on a
+ * WebSocket handshake from any site (SameSite=None), and CORS does not apply
+ * to WebSockets. So the page's Origin is checked here: this site (its public
+ * address, its own host, or the HTTP CORS allowlist). No Origin means it is
+ * not a browser page.
+ */
+function socketOriginAllowed(req) {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    if (origin === require("./utils/mailer").PORTAL_URL || CORS_ALLOWED_ORIGINS.includes(origin)) return true;
+    let host = "";
+    try { host = new URL(origin).host; } catch (_) { return false; }
+    if (host && (host === req.headers.host || host === req.headers["x-forwarded-host"])) return true;
+    return !IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0;
+}
 const io = new SocketIOServer(server, {
-    cors: { origin: "*", methods: ["GET","POST"] }
+    cors: { origin: (origin, cb) => cb(null, !origin || CORS_ALLOWED_ORIGINS.includes(origin)
+        || (!IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0)), methods: ["GET","POST"], credentials: true },
+    allowRequest: (req, cb) => cb(null, socketOriginAllowed(req))
 });
 
 // Routers reach the socket server through the app, so read receipts and
@@ -11717,7 +11820,13 @@ app.post("/api/v2/coordinator/register", async (req, res) => {
             return res.json({ success: false, message: "Missing required fields." });
         }
 
-        const existing = await Coordinator.findOne({ $or: [{ username }, { email: email.toLowerCase() }] });
+        if (!/^[A-Za-z0-9._-]{3,40}$/.test(username.trim()) || staffNameTaken(username)) {
+            return res.json({ success: false, message: "Please choose another username: 3 to 40 letters, digits, dots, dashes or underscores, not one already in use." });
+        }
+        // Without case, as chat compares names: "Web_Admin" and "web_admin" are one person there.
+        const sameName = loginIdentity.exactInsensitiveRegex(username);
+        const existing = await Coordinator.findOne({ $or: [{ username: sameName }, { email: email.toLowerCase() }] })
+            || await HR.findOne({ username: sameName });
         if (existing) {
             return res.json({ success: false, message: "Username or Email already registered." });
         }
@@ -11826,30 +11935,28 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
         const Student = require('./models/Student');
         const student = await Student.findOne({ employeeId: redemption.employeeId });
 
+        // Decided once. A replayed approve used to take the coins again.
+        if (redemption.status === 'completed' || redemption.status === 'failed') {
+            return res.json({ success: false, message: "This booking has already been decided." });
+        }
+
         if (action === 'approve') {
             redemption.status = 'completed';
             redemption.completedAt = new Date();
             await redemption.save().catch(() => {});
 
-            // Debit student's coins from StudentCoin model
-            if (student) {
-                const StudentCoin = require('./models/new/StudentCoin');
-                let coinDoc = await StudentCoin.findOne({ studentId: student._id });
-                if (!coinDoc) {
-                    coinDoc = await StudentCoin.create({ studentId: student._id, totalCoins: 500 });
-                }
-                coinDoc.totalCoins = Math.max(0, coinDoc.totalCoins - redemption.coinsRedeemed);
-                coinDoc.coinsHistory.push({
-                    action: `Redeemed for ${redemption.title}`,
-                    coins: -redemption.coinsRedeemed,
-                    timestamp: new Date()
-                });
-                await coinDoc.save().catch(() => {});
-            }
+            // The coins were taken when the student sent the payment proof
+            // (marketplace verify-payment holds them), so none are taken here.
+            // The payment it recorded becomes real now.
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'success', updatedAt: new Date() } }
+            ).catch(() => {});
 
             // Dispatch receipt email
             try {
                 const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+                const { escapeHtml } = require('./utils/escapeHtml');
                 const transporter = createEmailTransporter();
                 if (student && student.email && transporter) {
                     await transporter.sendMail({
@@ -11861,13 +11968,13 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                             <h2 style="color:#f5c542;margin-top:0;text-align:center;">The Entrepreneurship Network</h2>
                             <h3 style="color:#10b981;text-align:center;">Official Booking Confirmation & Receipt</h3>
                             <hr style="border-color:rgba(16,185,129,0.3);margin-bottom:20px;">
-                            <p>Dear <strong>${student.name || 'TEN Intern'}</strong>,</p>
-                            <p>Your payment for <strong>${redemption.title}</strong> has been successfully verified and approved by the Coordinator!</p>
+                            <p>Dear <strong>${escapeHtml(student.name || 'TEN Intern')}</strong>,</p>
+                            <p>Your payment for <strong>${escapeHtml(redemption.title)}</strong> has been successfully verified and approved by the Coordinator!</p>
                             <div style="background:rgba(255,255,255,0.05);padding:15px;border-radius:8px;margin:15px 0;">
                               <ul style="margin:0;padding-left:15px;line-height:1.8;">
-                                <li><strong>Transaction Reference / UTR:</strong> ${redemption.paymentId || 'N/A'}</li>
-                                <li><strong>Coins Redeemed:</strong> ${redemption.coinsRedeemed} Coins</li>
-                                <li><strong>Net Amount Paid:</strong> ₹${redemption.netPaidAmount}</li>
+                                <li><strong>Transaction Reference / UTR:</strong> ${escapeHtml(redemption.paymentId || 'N/A')}</li>
+                                <li><strong>Coins Redeemed:</strong> ${escapeHtml(redemption.coinsRedeemed)} Coins</li>
+                                <li><strong>Net Amount Paid:</strong> ₹${escapeHtml(redemption.netPaidAmount)}</li>
                                 <li><strong>Status:</strong> Approved & Verified ✅</li>
                               </ul>
                             </div>
@@ -11880,11 +11987,16 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
             } catch (_) {}
         } else if (action === 'reject') {
             redemption.status = 'failed';
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'failed', updatedAt: new Date() } }
+            ).catch(() => {});
             await redemption.save().catch(() => {});
 
             // Dispatch rejection email
             try {
                 const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+                const { escapeHtml } = require('./utils/escapeHtml');
                 const transporter = createEmailTransporter();
                 if (student && student.email && transporter) {
                     await transporter.sendMail({
@@ -11896,8 +12008,8 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                             <h2 style="color:#f5c542;margin-top:0;text-align:center;">The Entrepreneurship Network</h2>
                             <h3 style="color:#ef4444;text-align:center;">Payment Rejection Notice</h3>
                             <hr style="border-color:rgba(239,68,68,0.3);margin-bottom:20px;">
-                            <p>Dear <strong>${student.name || 'TEN Intern'}</strong>,</p>
-                            <p>Unfortunately, your payment verification for <strong>${redemption.title}</strong> (UTR: ${redemption.paymentId}) has failed or could not be verified by our team.</p>
+                            <p>Dear <strong>${escapeHtml(student.name || 'TEN Intern')}</strong>,</p>
+                            <p>Unfortunately, your payment verification for <strong>${escapeHtml(redemption.title)}</strong> (UTR: ${escapeHtml(redemption.paymentId)}) has failed or could not be verified by our team.</p>
                             <p>No coins were debited from your account. Please check your transaction reference / UTR number or upload a correct proof of payment on your student dashboard again.</p>
                             <p>If you believe this is an error, please contact your coordinator or support team immediately.</p>
                             <p>Thank you,<br>The Entrepreneurship Network Team</p>
@@ -11950,6 +12062,7 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
         // DISPATCH DUAL CUSTOM EMAILS
         try {
             const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+            const { escapeHtml } = require('./utils/escapeHtml');
             const transporter = createEmailTransporter();
 
             if (transporter) {
@@ -11962,14 +12075,14 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #D4AF37;">
                         <h2 style="color: #f5c542; margin-top: 0; text-align: center;">TEN Mentorship Portal</h2>
                         <hr style="border-color: rgba(245,197,66,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${studentName}</strong>,</p>
+                        <p>Dear <strong>${escapeHtml(studentName)}</strong>,</p>
                         <p>Great news! Your mentorship session booking has been confirmed and scheduled by the Coordinator.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 18px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981;">
                           <h3 style="color: #10b981; margin-top: 0;">Session Details:</h3>
-                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${itemTitle}</p>
-                          <p style="margin: 6px 0;"><strong>👤 Assigned Mentor:</strong> ${targetMentorName} (${targetMentorEmail})</p>
-                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${targetSlot}</p>
+                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${escapeHtml(itemTitle)}</p>
+                          <p style="margin: 6px 0;"><strong>👤 Assigned Mentor:</strong> ${escapeHtml(targetMentorName)} (${escapeHtml(targetMentorEmail)})</p>
+                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${escapeHtml(targetSlot)}</p>
                           <p style="margin: 6px 0;"><strong>🎥 Google Meet Call:</strong> <span style="color: #f5c542; font-weight: bold;">The live meeting link will be shared soon to your registered email when your mentor launches the session.</span></p>
                         </div>
                         
@@ -11990,15 +12103,15 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #38bdf8;">
                         <h2 style="color: #38bdf8; margin-top: 0; text-align: center;">TEN Mentor Center</h2>
                         <hr style="border-color: rgba(56,189,248,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${targetMentorName}</strong>,</p>
+                        <p>Dear <strong>${escapeHtml(targetMentorName)}</strong>,</p>
                         <p>You have been assigned a new mentorship session by the Coordinator team.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 18px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f5c542;">
                           <h3 style="color: #f5c542; margin-top: 0;">Session Details:</h3>
-                          <p style="margin: 6px 0;"><strong>🎓 Student Name:</strong> ${studentName}</p>
-                          <p style="margin: 6px 0;"><strong>📧 Student Email:</strong> ${studentEmail}</p>
-                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${itemTitle}</p>
-                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${targetSlot}</p>
+                          <p style="margin: 6px 0;"><strong>🎓 Student Name:</strong> ${escapeHtml(studentName)}</p>
+                          <p style="margin: 6px 0;"><strong>📧 Student Email:</strong> ${escapeHtml(studentEmail)}</p>
+                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${escapeHtml(itemTitle)}</p>
+                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${escapeHtml(targetSlot)}</p>
                           <p style="margin: 6px 0;"><strong>🎥 Google Meet Call:</strong> <span style="color: #38bdf8; font-weight: bold;">Launch a meeting for this student from your dashboard to initiate the session and trigger student invite emails.</span></p>
                         </div>
                         
@@ -12146,7 +12259,9 @@ app.get("/api/v2/mentor/profile", requireMentorOrStaff, async (req, res) => {
         const EcosystemUser = require("./models/EcosystemUser");
         const MentorProfile = require("./models/MentorProfile");
         
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
+        // Never the password hash, reset token or session token.
+        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' })
+            .select('role fullName email phone bio isVerified isActive createdAt').lean();
         if (!user) {
             return res.json({ success: false, message: "Mentor not found" });
         }
@@ -12280,6 +12395,7 @@ app.post("/api/v2/mentor/launch-session", requireMentorOrStaff, async (req, res)
         // Dispatch email to Student with actual Google Meet link
         try {
             const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+            const { escapeHtml } = require('./utils/escapeHtml');
             const transporter = createEmailTransporter();
 
             if (transporter) {
@@ -12291,17 +12407,17 @@ app.post("/api/v2/mentor/launch-session", requireMentorOrStaff, async (req, res)
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #10b981;">
                         <h2 style="color: #10b981; margin-top: 0; text-align: center;">TEN Live Mentorship Session</h2>
                         <hr style="border-color: rgba(16,185,129,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${studentName}</strong>,</p>
-                        <p>Your mentor <strong>${targetMentorName}</strong> has just launched and joined your live mentorship session: <strong>${itemTitle}</strong>.</p>
+                        <p>Dear <strong>${escapeHtml(studentName)}</strong>,</p>
+                        <p>Your mentor <strong>${escapeHtml(targetMentorName)}</strong> has just launched and joined your live mentorship session: <strong>${escapeHtml(itemTitle)}</strong>.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; margin: 25px 0; border: 1px solid rgba(245,197,66,0.3); text-align: center;">
                           <h3 style="color: #f5c542; margin-top: 0;">🚀 Live Video Call is Ready</h3>
                           <p style="font-size: 14px; margin-bottom: 20px; color: #cbd5e1;">Click the button below to join the meeting immediately:</p>
-                          <a href="${targetMeetUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 15px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); text-transform: uppercase;">
+                          <a href="${escapeHtml(targetMeetUrl)}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 15px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); text-transform: uppercase;">
                             Join Google Meet Now
                           </a>
                           <p style="margin-top: 15px; font-size: 11px; color: #94a3b8;">
-                            Link: <a href="${targetMeetUrl}" style="color: #38bdf8;" target="_blank">${targetMeetUrl}</a>
+                            Link: <a href="${escapeHtml(targetMeetUrl)}" style="color: #38bdf8;" target="_blank">${escapeHtml(targetMeetUrl)}</a>
                           </p>
                         </div>
                         
@@ -12355,6 +12471,21 @@ server.listen(PORT, "0.0.0.0", ()=>{
         alignEmployeeIdCounter();
     } else {
         mongoose.connection.once("connected", alignEmployeeIdCounter);
+    }
+
+    // Rows written before `plainPassword` left the Student schema still hold a
+    // cleartext password there. Remove them once connected. Idempotent: after
+    // the first run it matches nothing. See utils/passwordStore.js.
+    const purgeLegacyPasswords = () => {
+        require("./utils/passwordStore").purgeLegacyPlainPasswords().catch((err) => {
+            console.error("[password] legacy cleartext purge failed:", err.message);
+        });
+    };
+
+    if (mongoose.connection.readyState === 1) {
+        purgeLegacyPasswords();
+    } else {
+        mongoose.connection.once("connected", purgeLegacyPasswords);
     }
 
     // Under PM2 cluster mode every worker runs this file, so N workers would

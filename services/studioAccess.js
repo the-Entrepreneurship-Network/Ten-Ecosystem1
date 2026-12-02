@@ -119,8 +119,15 @@ async function getStudioAccess(student) {
         }
     }
 
-    // Settled anywhere means nothing is owed — the deferral was honoured.
-    if (feeDue && rows.some(isSettled)) feeDue = null;
+    // Settled for a product that opens everything the deferred one does: the
+    // deferral was honoured. Any settled Studio payment used to clear it, so
+    // buying something cheaper wiped out the fee for the course.
+    if (feeDue) {
+        const owed = studioPricing.unlocksFor(feeDue.product);
+        const covers = (row) => isSettled(row) &&
+            owed.every((p) => studioPricing.unlocksFor(studioPricing.productKeyFromPurpose(row.purpose)).includes(p));
+        if (rows.some(covers)) feeDue = null;
+    }
 
     return { portals, feeDue, premium: premium.premium };
 }

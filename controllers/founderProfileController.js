@@ -7,7 +7,8 @@ const { ROLES } = require('../config/roles');
 const VERIFY_ROLES = [ROLES.ADMIN, ROLES.HR, ROLES.COORDINATOR];
 
 function sanitize(obj) {
-  const out = { ...obj };
+  // Never ownership or a verifier's decision: see utils/ownerFields.js.
+  const out = require('../utils/ownerFields').ownerEditable(obj);
   ['startupName','tagline','description','website','pitchDeckUrl','logoUrl','location','rejectionReason'].forEach(f => {
     if (typeof out[f] === 'string') out[f] = out[f].trim();
   });

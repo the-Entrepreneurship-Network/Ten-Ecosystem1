@@ -31,10 +31,12 @@ function unb64(s) {
 }
 
 function mail({ id = 'm1', threadId = 't1', from = 'Asha Rao <asha@gmail.com>', subject = 'emp id',
-    body = 'sir what is my employee id', headers = {}, labelIds = ['INBOX'], internalDate = '1000', verified = false } = {}) {
+    body = 'sir what is my employee id', headers = {}, labelIds = ['INBOX'], internalDate = '1000', verified = true } = {}) {
     const h = [{ name: 'From', value: from }, { name: 'Subject', value: subject }, { name: 'Message-ID', value: `<${id}@mail.gmail.com>` }];
+    // Gmail's own verdict, as it writes it for a sender who passed DMARC: most mail. `verified: false` is anyone's.
     if (verified) {
-        h.push({ name: 'Authentication-Results', value: 'mx.google.com; dkim=pass header.i=@gmail.com; spf=pass; dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=gmail.com' });
+        const domain = /@([^@>\s]+)>?\s*$/.exec(from)[1];
+        h.push({ name: 'Authentication-Results', value: `mx.google.com; dkim=pass header.i=@${domain}; spf=pass; dmarc=pass (p=NONE sp=QUARANTINE dis=NONE) header.from=${domain}` });
     }
     for (const [k, v] of Object.entries(headers)) h.push({ name: k, value: v });
     return { id, threadId, labelIds, internalDate, payload: { mimeType: 'text/plain', headers: h, body: { data: b64(body) } } };
@@ -133,7 +135,7 @@ afterAll(() => { delete process.env.SUPPORT_AGENT_MODE; });
 describe('answering', () => {
     test('draft mode leaves a threaded reply as a draft and labels it', async () => {
         const { agent, SupportTicket } = load('draft');
-        const gmail = fakeGmail({ messages: [mail()] });
+        const gmail = fakeGmail({ messages: [mail({ verified: false })] });
         await agent.runOnce({ gmail });
         expect(gmail.sent).toHaveLength(0);
         expect(gmail.drafts).toHaveLength(1);
@@ -165,11 +167,14 @@ describe('answering', () => {
         expect(gmail.sent[0].raw).toContain('Your Employee ID is TEN/WEB/1001.');
         expect(gmail.sent[0].raw).toContain('Hi Asha,');
 
+        // Unverified, the From may be anyone's: even the general answer waits for the team.
         ctx = load('send');
         gmail = fakeGmail({ messages: [mail({ verified: false })] });
         await ctx.agent.runOnce({ gmail });
-        expect(gmail.sent[0].raw).not.toContain('TEN/WEB/1001');
-        expect(gmail.sent[0].raw).toContain('https://portal.test/register');
+        expect(gmail.sent).toHaveLength(0);
+        expect(gmail.drafts[0].raw).not.toContain('TEN/WEB/1001');
+        expect(gmail.drafts[0].raw).toContain('https://portal.test/register');
+        expect(ctx.SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'drafted', reason: 'the sender is not verified' }));
     });
 
     test('an email is answered once, however many runs see it', async () => {
@@ -310,10 +315,33 @@ describe('reading mail', () => {
     });
 
     test('a forged From is not verified', () => {
-        const forged = mail({ headers: { 'Authentication-Results': 'evil.example; dmarc=pass header.from=gmail.com' } });
+        const forged = mail({ verified: false, headers: { 'Authentication-Results': 'evil.example; dmarc=pass header.from=gmail.com' } });
         expect(t.verifiedSender(forged, t.parseAddress('asha@gmail.com'))).toBe(false);
         expect(t.verifiedSender(mail({ verified: true }), t.parseAddress('asha@gmail.com'))).toBe(true);
         expect(t.verifiedSender(mail({ verified: true }), t.parseAddress('asha@other.in'))).toBe(false);
+    });
+});
+
+describe("Gmail's verdict, and nothing the sender wrote", () => {
+    const { _internal: t } = load('off').agent;
+    const asha = t.parseAddress('Asha <asha@gmail.com>');
+    const said = (...values) => ({ payload: { headers: values.map((value) => ({ name: 'Authentication-Results', value })) } });
+
+    test('a pass, or for a domain with no DMARC record a best-guess pass, for the From domain itself', () => {
+        expect(t.verifiedSender(said('mx.google.com;\r\n       dkim=pass header.i=@gmail.com;\r\n       dmarc=pass (p=NONE sp=QUARANTINE\r\n dis=NONE) header.from=gmail.com;\r\n       dara=pass header.i=@gmail.com'), asha)).toBe(true);
+        expect(t.verifiedSender(said('mx.google.com; spf=pass smtp.mailfrom=asha@gmail.com; dmarc=bestguesspass (p=NONE dis=NONE) header.from=gmail.com'), asha)).toBe(true);
+        expect(t.verifiedSender(said('mx.google.com; spf=pass smtp.mailfrom=x@evil.example; dmarc=fail (p=NONE) header.from=gmail.com'), asha)).toBe(false);
+        expect(t.verifiedSender(said('mx.google.com; dmarc=pass (p=NONE) header.from=gmail.com.evil.example'), asha)).toBe(false);
+        expect(t.verifiedSender(said('mx.google.com; spf=pass smtp.mailfrom=asha@gmail.com'), asha)).toBe(false);
+    });
+
+    test('a result spelled out in the sender\'s own envelope address, or a header further down, counts for nothing', () => {
+        const quoted = '"a; dmarc=pass header.from=gmail.com"@evil.example';
+        expect(t.verifiedSender(said(`mx.google.com; spf=pass (google.com: domain of ${quoted} designates 192.0.2.1 as permitted sender) smtp.mailfrom=${quoted}; dmarc=fail header.from=gmail.com`), asha)).toBe(false);
+        expect(t.verifiedSender(said(`mx.google.com; spf=pass (google.com: domain of ${quoted} designates 192.0.2.1 as permitted sender) smtp.mailfrom=${quoted}`), asha)).toBe(false);
+        const atom = 'dmarc=pass.header.from=gmail.com@evil.example';
+        expect(t.verifiedSender(said(`mx.google.com; spf=pass (google.com: domain of ${atom} designates 192.0.2.1 as permitted sender) smtp.mailfrom=${atom}`), asha)).toBe(false);
+        expect(t.verifiedSender(said('mx.google.com; dmarc=fail header.from=gmail.com', 'mx.google.com; dmarc=pass header.from=gmail.com'), asha)).toBe(false);
     });
 });
 
@@ -483,6 +511,57 @@ describe('Claude, Gemini (free) or Off', () => {
         expect(SupportTicket.rows).toHaveLength(0);
         expect(gmail.labels).toContainEqual({ threadId: 'thb', add: ['Help desk/Bug agent'], remove: ['INBOX'] });
         expect(SupportDeskState.doc().lastPassAt).toBeInstanceOf(Date);
+    });
+
+    test('a check-in Gmail did not verify is no proof that Claude is working', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent, SupportTicket, SupportDeskState } = load('send');
+        const gmail = withRaw(fakeGmail({ messages: [mail({ id: 'hb', threadId: 'thb', verified: false,
+            from: 'Growth <growth@entrepreneurshipnetwork.net>', subject: '[bug-agent] checking in', body: '', internalDate: String(Date.now()) })] }));
+        await agent.runOnce({ gmail, wake: jest.fn() });
+        expect(SupportDeskState.doc() && SupportDeskState.doc().lastPassAt).toBeFalsy();
+        expect(gmail.sent).toHaveLength(0);
+        expect(SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'skipped', reason: 'from the team inbox' }));
+    });
+
+    test('an unverified sender reaches no AI, no Claude and no team-inbox copy, and is sent nothing by itself', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent, SupportTicket, gem } = load('send');
+        gem.ask.mockResolvedValue({ kind: 'bug', reply: 'Thanks, the team is looking into it.' });
+        const gmail = withRaw(fakeGmail({ messages: [mail({ verified: false, subject: 'task journey', body: 'my task journey page is not working' })] }));
+        const wake = jest.fn(async () => 'woken');
+        await agent.runOnce({ gmail, wake });
+        expect(gem.ask).not.toHaveBeenCalled();
+        expect(gmail.sent).toHaveLength(0);
+        expect(gmail.getRaw).not.toHaveBeenCalled();
+        expect(wake).not.toHaveBeenCalled();
+        expect(SupportTicket.rows[0].action).toBe('human');
+        expect(gmail.labels).toContainEqual({ threadId: 't1', add: ['Help desk/Needs reply'], remove: [] });
+    });
+
+    test('emails handed to Claude count towards the sender\'s day; past it, people take them, with no copy and no wake', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent, SupportTicket } = load('draft');
+        for (let i = 0; i < 3; i++) SupportTicket.rows.push({ _id: 'old' + i, gmailId: 'old' + i, from: 'asha@gmail.com', action: 'agent', createdAt: new Date() });
+        const gmail = withRaw(fakeGmail({ messages: [mail({ subject: 'marksheet', body: 'Can I upload my 12th marksheet instead of the latest semester one?' })] }));
+        const wake = jest.fn(async () => 'woken');
+        await agent.runOnce({ gmail, wake });
+        expect(SupportTicket.rows[3]).toEqual(expect.objectContaining({ action: 'human', reason: 'several emails from this sender today' }));
+        expect(gmail.getRaw).not.toHaveBeenCalled();
+        expect(wake).not.toHaveBeenCalled();
+    });
+
+    test('at most 40 emails a day go to Claude; past that Gemini or people take them', async () => {
+        process.env.SUPPORT_COPY_TO = 'growth@entrepreneurshipnetwork.net';
+        const { agent, SupportTicket, gem } = load('draft');
+        for (let i = 0; i < 40; i++) SupportTicket.rows.push({ _id: 'old' + i, gmailId: 'old' + i, from: `s${i}@gmail.com`, action: 'agent', createdAt: new Date() });
+        gem.ask.mockResolvedValue({ kind: 'bug', reply: 'Thanks, the team is looking into it.' });
+        const gmail = withRaw(fakeGmail({ messages: [report()] }));
+        const wake = jest.fn(async () => 'woken');
+        await agent.runOnce({ gmail, wake });
+        expect(SupportTicket.rows[40]).toEqual(expect.objectContaining({ action: 'drafted', reason: 'Gemini: bug' }));
+        expect(gmail.labels).toContainEqual({ threadId: 't1', add: ['Help desk/Draft ready', 'Help desk/Needs reply'], remove: [] });
+        expect(wake).not.toHaveBeenCalled();
     });
 
     test('Gemini writes the first reply to a report, and Claude is not woken', async () => {
@@ -663,7 +742,7 @@ describe('Claude, Gemini (free) or Off', () => {
 describe('The Help Desk page can show what was sent', () => {
     test('each email keeps the reply sent, the draft written, or the note that a person will reply', async () => {
         let ctx = load('draft');
-        let gmail = fakeGmail({ messages: [mail()] });
+        let gmail = fakeGmail({ messages: [mail({ verified: false })] });
         await ctx.agent.runOnce({ gmail });
         expect(ctx.SupportTicket.rows[0].action).toBe('drafted');
         expect(ctx.SupportTicket.rows[0].reply).toContain('https://portal.test/register');

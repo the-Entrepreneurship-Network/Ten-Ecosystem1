@@ -32,6 +32,8 @@ type Event = {
   startsAt: string | null;
   venue: string;
   status: string;
+  /** False once staff close registration (or its closing time passes). */
+  registrationOpen?: boolean;
   teamCount: number;
   payment: { upiId: string; payeeName: string; qrImage: string; amount: number };
 };
@@ -101,6 +103,7 @@ function toRegEvent(e: Event): RegEvent {
   return {
     slug: e.slug, title: e.title, mode: e.mode, tracks: e.tracks,
     minTeamSize: e.minTeamSize, maxTeamSize: e.maxTeamSize, payment: e.payment,
+    registrationOpen: e.registrationOpen,
   };
 }
 
@@ -328,13 +331,19 @@ export default function EventBoard() {
                   </div>
                 )}
 
-                <button
-                  onClick={() => setRegistering(toRegEvent(e))}
-                  className="mt-7 inline-block rounded-full bg-emerald-400 px-7 py-3 text-[13px] font-bold text-black transition-transform hover:scale-[1.04]"
-                  style={inter}
-                >
-                  REGISTER A TEAM →
-                </button>
+                {/* A closed event says so, rather than offering a form that ends
+                    in a payment the server would then refuse. */}
+                {e.registrationOpen === false ? (
+                  <p className="mono mt-7 text-[11.5px] tracking-[0.14em] text-rose-300/80">REGISTRATION CLOSED</p>
+                ) : (
+                  <button
+                    onClick={() => setRegistering(toRegEvent(e))}
+                    className="mt-7 inline-block rounded-full bg-emerald-400 px-7 py-3 text-[13px] font-bold text-black transition-transform hover:scale-[1.04]"
+                    style={inter}
+                  >
+                    REGISTER A TEAM →
+                  </button>
+                )}
               </article>
             ))}
           </div>

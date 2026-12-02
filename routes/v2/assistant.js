@@ -42,6 +42,11 @@ try { SystemKnowledge = require('../../models/SystemKnowledge'); } catch (_e) { 
 let AssistantUsage = null;
 try { AssistantUsage = require('../../models/new/AssistantUsage'); } catch (_e) { /* optional */ }
 
+// UPI references that have already paid for a tier. Without it no payment is
+// accepted or approved: see /submit-utr and /verify-payment.
+let AssistantPaymentRef = null;
+try { AssistantPaymentRef = require('../../models/new/AssistantPaymentRef'); } catch (_e) { /* optional */ }
+
 // Logging is best-effort and must never break an answer.
 let BotQuery = null;
 try { BotQuery = require('../../models/BotQuery'); } catch (_e) { /* optional */ }
@@ -128,20 +133,32 @@ async function loadUsageOrThrow(userId) {
   let row = await AssistantUsage.findOne({ userId });
   if (!row) { row = await AssistantUsage.create({ userId }); }
 
+  /*
+   * Both changes are conditional updates, applied only while the stored row
+   * still needs them. Saved from the copy read here, requests arriving
+   * together as a period ended each reset the count after the others had
+   * spent from it, so the cap did not hold; and a lapse noticed just as a
+   * renewal was approved undid the renewal.
+   */
   let dirty = false;
-  const now = Date.now();
+  const now = new Date();
 
-  if (now - new Date(row.periodStart).getTime() >= PERIOD_MS) {
-    row.messagesUsed = 0;
-    row.periodStart  = new Date();
+  if (now.getTime() - new Date(row.periodStart).getTime() >= PERIOD_MS) {
+    await AssistantUsage.updateOne(
+      { _id: row._id, periodStart: { $lte: new Date(now.getTime() - PERIOD_MS) } },
+      { $set: { messagesUsed: 0, periodStart: now } }
+    );
     dirty = true;
   }
   const exp = row.entitlement && row.entitlement.expiresAt;
-  if (row.tier !== 'starter' && exp && new Date(exp).getTime() < now) {
-    row.tier = 'starter';
+  if (row.tier !== 'starter' && exp && new Date(exp).getTime() < now.getTime()) {
+    await AssistantUsage.updateOne(
+      { _id: row._id, tier: { $ne: 'starter' }, 'entitlement.expiresAt': { $lt: now } },
+      { $set: { tier: 'starter' } }
+    );
     dirty = true;
   }
-  if (dirty) { await row.save(); }
+  if (dirty) { row = await AssistantUsage.findById(row._id); }
   return row;
 }
 
@@ -158,28 +175,68 @@ function quotaFor(row) {
   return { tier, used, remaining, exhausted: remaining === 0, resetsOn };
 }
 
-/** Single place an entitlement is written, whatever granted it. */
-async function grantEntitlement(userId, tierKey, meta) {
+/**
+ * Single place an entitlement is written, whatever granted it.
+ *
+ * `claim` ({ claimId, reviewedBy }) is the payment claim a reviewer approved,
+ * with claimId as stored on the row (null for a claim from before claims had
+ * ids). The grant then applies only while that same claim is still pending,
+ * and marks it verified in the same write: a claim replaced after review no
+ * longer matches, nothing is granted, and this returns null.
+ */
+async function grantEntitlement(userId, tierKey, meta, claim) {
   if (!AssistantUsage || !userId || !TIERS[tierKey]) { return null; }
-  const row = await AssistantUsage.findOneAndUpdate(
-    { userId },
-    {
-      tier: tierKey,
-      // A new entitlement starts a fresh period, so an upgrade mid-month is
-      // not spent against messages already used on the previous tier.
-      messagesUsed: 0,
-      periodStart: new Date(),
-      entitlement: {
-        productId: (meta && meta.productId) || null,
-        store:     (meta && meta.store) || 'manual',
-        expiresAt: (meta && meta.expiresAt) || new Date(Date.now() + PERIOD_MS),
-        grantedAt: new Date(),
-        appUserId: (meta && meta.appUserId) || userId,
-      },
+  const filter = { userId };
+  const update = {
+    tier: tierKey,
+    // A new entitlement starts a fresh period, so an upgrade mid-month is
+    // not spent against messages already used on the previous tier.
+    messagesUsed: 0,
+    periodStart: new Date(),
+    entitlement: {
+      productId: (meta && meta.productId) || null,
+      store:     (meta && meta.store) || 'manual',
+      expiresAt: (meta && meta.expiresAt) || new Date(Date.now() + PERIOD_MS),
+      grantedAt: new Date(),
+      appUserId: (meta && meta.appUserId) || userId,
     },
-    { upsert: true, new: true }
-  );
+  };
+  if (claim) {
+    filter['pendingPayment.status']     = 'pending';
+    filter['pendingPayment.claimId']    = claim.claimId || null;
+    update['pendingPayment.status']     = 'verified';
+    update['pendingPayment.reviewedBy'] = claim.reviewedBy || 'admin';
+    update['pendingPayment.reviewedAt'] = new Date();
+  }
+  const row = await AssistantUsage.findOneAndUpdate(filter, update, { upsert: !claim, new: true });
   return row;
+}
+
+/**
+ * Spend one of this period's messages, or refuse.
+ *
+ * The check and the spend are one conditional update, with the cap in the
+ * filter. Reading the count, checking it and saving it as separate steps let
+ * requests sent together all pass a check made on the same count. Returns the
+ * row as it stands after spending, or null when the messages are used up.
+ */
+async function spendMessage(row, tier) {
+  const filter = { _id: row._id };
+  if (tier.messages !== null) { filter.messagesUsed = { $lt: tier.messages }; }
+  return AssistantUsage.findOneAndUpdate(filter, { $inc: { messagesUsed: 1 } }, { new: true });
+}
+
+/** Give a spent message back when no answer came of it: a message pays for an
+ *  answer. Never below zero, and never into a period that started since. */
+async function refundMessage(row) {
+  try {
+    await AssistantUsage.updateOne(
+      { _id: row._id, periodStart: row.periodStart, messagesUsed: { $gt: 0 } },
+      { $inc: { messagesUsed: -1 } }
+    );
+  } catch (e) {
+    console.warn('[assistant] could not give the message back:', e.message);
+  }
 }
 
 /* ──────────────────────────── durations ─────────────────────────── */
@@ -569,7 +626,7 @@ const TOPIC_RULES = [
     ].join('\n'),
   },
   {
-    test: /\bdaily post|job posting|posting task|share.*(linkedin|whatsapp)|social/i,
+    test: /\bdaily post|job posting|posting task|share.{0,60}(linkedin|whatsapp)|social/i,
     answer: () => [
       'The Daily Job Posting task is mandatory for every intern in every domain, separate from your weekly track tasks.',
       '',
@@ -580,7 +637,7 @@ const TOPIC_RULES = [
     ].join('\n'),
   },
   {
-    test: /\battendance|streak|present\b|mark.*attend/i,
+    test: /\battendance|streak|present\b|mark.{0,40}attend/i,
     answer: () => 'Mark attendance daily in your student dashboard: 5 coins a day, plus 50 for a 7-day streak. WhatsApp Re-Joiners must also fill the Google Form twice daily.',
   },
   {
@@ -601,7 +658,7 @@ const TOPIC_RULES = [
     },
   },
   {
-    test: /\b(what|which|list|all|how many)\b.*\b(domain|track|field|stream|course)s?\b/i,
+    test: /\b(what|which|list|all|how many)\b.{0,60}\b(domain|track|field|stream|course)s?\b/i,
     answer: domainListAnswer,
   },
   {
@@ -697,11 +754,12 @@ const TOPIC_RULES = [
  *
  * Identity comes from the login session and nothing else.
  *
- * /ask also receives a userId in the body, because the page sends one for
- * usage metering. It is NOT used here: a student can edit the request in
- * devtools, and keying attendance or an employee ID off it would let anyone
- * read anyone's record just by changing a number. The session cookie is set
- * by the portal's own login and cannot be chosen by the caller.
+ * The page still sends a userId with /ask, /entitlement and /submit-utr. It
+ * is ignored everywhere: a student can edit the request in devtools, and
+ * keying a record, a message allowance, a conversation history or a payment
+ * claim off it would let anyone read or spend anyone else's just by changing
+ * a number. The session cookie is set by the portal's own login and cannot
+ * be chosen by the caller.
  */
 function sessionEmployeeId(req) {
   const s = req && req.session && req.session.student;
@@ -973,7 +1031,12 @@ function personalSubject(q) {
 }
 
 const GREET_W = "hi+|hey+|hello+|yo|hola|namaste|greetings|good\\s*(?:morning|afternoon|evening|day)";
-const THANK_W = "thank(?:s| you| u)?|thx|tysm|ty|appreciate(?: it)?|much appreciated";
+/* "thank you" and "thank u" are read as "thank" plus TAIL's "you" and "u", so
+   they are not listed here as well. A phrase the lists can read two ways
+   makes the filler pattern in smallTalkKind() try every combination of
+   readings, which grows exponentially with the length of the message. Keep
+   each phrase to one reading. */
+const THANK_W = "thanks?|thx|tysm|ty|appreciate(?: it)?|much appreciated";
 const ACK_W   = "ok(?:ay)?|k|cool|nice|great|awesome|got it|understood|sure|yep|yeah|yes|no|fine|alright|right|hmm+";
 const BYE_W   = "bye|goodbye|see ya|see you|cya|later|good\\s*night|gn";
 const TAIL    = "you|u|so much|a lot|bro|bhai|sir|ma'?am|mate|man|dude|buddy|ji|there|again|everyone|all|then|now";
@@ -993,7 +1056,9 @@ const HOW_ARE_YOU = new RegExp(
  */
 function smallTalkKind(text) {
   const s = String(text || '').trim();
-  if (!s) { return null; }
+  // Small talk is short. Anything longer is a real question, and a long run
+  // of filler words is what the pattern below is slowest on.
+  if (!s || s.length > 120) { return null; }
   if (HOW_ARE_YOU.test(s)) { return 'howru'; }
 
   // Every word has to be conversational filler, or this is a real question
@@ -1469,13 +1534,28 @@ async function answerFor(question, ctx) {
 
 /* ──────────────────────────── endpoints ─────────────────────────── */
 
+/* The longest question /ask reads. Every check runs over the whole text, so a
+   question with no limit is a request with no limit on its CPU, on the one
+   process that serves every portal. A real question fits many times over. */
+const MAX_QUESTION = 1000;
+
 // POST /api/v2/assistant/ask
 router.post('/ask', async (req, res) => {
   try {
-    const { question, userId, userName, domain, deepDive } = req.body || {};
-    if (!question || !String(question).trim()) {
+    // A userId in the body is ignored: the messages spent are the signed-in
+    // student's own. See sessionEmployeeId().
+    const { userName, domain, deepDive } = req.body || {};
+    // One trimmed copy of the question is answered, stored and logged.
+    const question = String((req.body && req.body.question) || '').trim();
+    if (!question) {
       return res.status(400).json({ error: 'question required' });
     }
+    // Refused before anything reads it, and before a message is spent.
+    if (question.length > MAX_QUESTION) {
+      return res.status(413).json({ error: 'That question is too long. Please keep it to ' + MAX_QUESTION + ' characters.' });
+    }
+    const userId = sessionEmployeeId(req);
+    if (!userId) { return res.status(401).json({ error: 'Please sign in.' }); }
 
     /*
      * The quota is checked and spent here, on the server, before an answer is
@@ -1484,7 +1564,14 @@ router.post('/ask', async (req, res) => {
      * Since this decides who has paid, it cannot live on the client.
      */
     const usage = await loadUsage(userId);
-    const q     = quotaFor(usage);
+    let q       = quotaFor(usage);
+
+    let spent = null;
+    if (usage && !q.exhausted) {
+      spent = await spendMessage(usage, q.tier);
+      // Another request took the last message after the count was read.
+      if (!spent) { q = Object.assign({}, q, { used: q.tier.messages, remaining: 0, exhausted: true }); }
+    }
 
     if (q.exhausted) {
       return res.status(402).json({
@@ -1505,19 +1592,28 @@ router.post('/ask', async (req, res) => {
     // Identity for personal answers comes from the session, never from the
     // body - see meFor(). `turn` is what stops a second "hi" replaying the
     // whole introduction.
-    const me = await meFor(req);
-    let answer = await answerFor(question, {
-      domain: (me && me.domain) || domain,
-      depth, userName, userId, me, turn: q.used,
-    });
+    let answer;
+    try {
+      const me = await meFor(req);
+      answer = await answerFor(question, {
+        domain: (me && me.domain) || domain,
+        depth, userName, userId, me, turn: q.used,
+      });
+    } catch (e) {
+      // No answer, so the message goes back.
+      if (spent) { await refundMessage(spent); }
+      throw e;
+    }
     if (wantsDeepDive && !deepDiveAllowed) {
       answer += '\n\nDeep Dive Mode is available on Plus and Enterprise.';
     }
 
+    // The message was spent above. save() writes only the paths changed
+    // here - the history - so the count read before spending is never
+    // written back over it.
     try { if (usage) {
-      usage.messagesUsed += 1;
       if (q.tier.historyDays === null || q.tier.historyDays > 0) {
-        usage.history.push({ question: String(question), answer, askedAt: new Date() });
+        usage.history.push({ question, answer, askedAt: new Date() });
         // Trimmed on write, so nothing is retained longer than the tier the
         // student is actually on.
         if (q.tier.historyDays !== null) {
@@ -1531,7 +1627,7 @@ router.post('/ask', async (req, res) => {
       }
       await usage.save();
     } } catch (e) {
-      // The answer is already computed. Losing the counter is worth less than
+      // The answer is already computed. Losing the history is worth less than
       // losing the reply, so this is logged and swallowed.
       console.warn('[assistant] could not record usage:', e.message);
     }
@@ -1539,11 +1635,11 @@ router.post('/ask', async (req, res) => {
     if (BotQuery && userId) {
       BotQuery.create({
         userId, userType: 'student', userName: userName || '',
-        domain: domain || '', botType: 'task', question, answer, status: 'answered',
+        domain: domain || '', botType: 'task', question: question.slice(0, 500), answer, status: 'answered',
       }).catch(function () {});
     }
 
-    const after = quotaFor(usage);
+    const after = quotaFor(spent || usage);
     return res.json({
       answer,
       source: 'portal-data',
@@ -1606,10 +1702,13 @@ function paywallPayload(currentTier, quota) {
   };
 }
 
-// GET /api/v2/assistant/entitlement?userId=...
+// GET /api/v2/assistant/entitlement - the signed-in student's own; a userId
+// in the query string is ignored.
 router.get('/entitlement', async (req, res) => {
   try {
-    const usage = await loadUsage(req.query.userId);
+    const userId = sessionEmployeeId(req);
+    if (!userId) { return res.status(401).json({ error: 'Please sign in.' }); }
+    const usage = await loadUsage(userId);
     const q     = quotaFor(usage);
     return res.json({
       tier: q.tier.key,
@@ -1627,10 +1726,13 @@ router.get('/entitlement', async (req, res) => {
   }
 });
 
-// GET /api/v2/assistant/history?userId=...
+// GET /api/v2/assistant/history - the signed-in student's own; a userId in
+// the query string is ignored.
 router.get('/history', async (req, res) => {
   try {
-    const usage = await loadUsage(req.query.userId);
+    const userId = sessionEmployeeId(req);
+    if (!userId) { return res.status(401).json({ error: 'Please sign in.' }); }
+    const usage = await loadUsage(userId);
     const q     = quotaFor(usage);
     if (!usage || !usage.history || q.tier.historyDays === 0) {
       return res.json({ tier: q.tier.key, retained: 0, history: [] });
@@ -1735,11 +1837,51 @@ router.get('/payment-qr', async (req, res) => {
   }
 });
 
-// POST /api/v2/assistant/submit-utr   { userId, tier, utr }
+/*
+ * One payment pays for one plan, once.
+ *
+ * A reference is compared upper-cased: UPI references are not case sensitive,
+ * and "abc123" must not pass as new once "ABC123" has paid. Every approval is
+ * recorded in AssistantPaymentRef under the reference itself. Approvals from
+ * before that ledger existed are visible only on the rows - the entitlement's
+ * productId and a verified claim - so those count as spent too.
+ */
+function refKey(utr) { return String(utr || '').trim().toUpperCase(); }
+
+function sameRef(key) {
+  return new RegExp('^' + key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i');
+}
+
+function paidBeforeLedger(key) {
+  return AssistantUsage.exists({ $or: [
+    { 'entitlement.productId': sameRef('upi:' + key) },
+    { 'pendingPayment.status': 'verified', 'pendingPayment.utr': sameRef(key) },
+  ] });
+}
+
+async function referenceSpent(key) {
+  return !!((await AssistantPaymentRef.exists({ _id: key })) || (await paidBeforeLedger(key)));
+}
+
+/*
+ * The id an approval or rejection must name: the claim's own, set afresh on
+ * every submission. A claim submitted before claims had ids is named after
+ * its row instead. Changing such a claim gives it a real id, so that name can
+ * only ever mean the claim the reviewer saw.
+ */
+function claimIdOf(row) {
+  const pp = row && row.pendingPayment;
+  return (pp && pp.claimId) || ('legacy-' + String(row && row._id));
+}
+
+// POST /api/v2/assistant/submit-utr   { tier, utr }
 router.post('/submit-utr', async (req, res) => {
   try {
-    const { userId, tier, utr } = req.body || {};
-    if (!userId) { return res.status(400).json({ error: 'userId required' }); }
+    // The claim is filed for the signed-in student. A userId in the body is
+    // ignored: it would let anyone replace another student's claim.
+    const userId = sessionEmployeeId(req);
+    if (!userId) { return res.status(401).json({ error: 'Please sign in.' }); }
+    const { tier, utr } = req.body || {};
 
     const plan = TIERS[tier];
     if (!plan || !plan.price) { return res.status(400).json({ error: 'unknown or free tier' }); }
@@ -1753,13 +1895,31 @@ router.post('/submit-utr', async (req, res) => {
       });
     }
 
-    if (!AssistantUsage) { return res.status(503).json({ error: 'payments unavailable' }); }
+    if (!AssistantUsage || !AssistantPaymentRef) { return res.status(503).json({ error: 'payments unavailable' }); }
 
+    // Refused here so the student hears it now. The approval checks again,
+    // atomically: these two lookups alone cannot stop a reference submitted
+    // twice at the same moment.
+    const key = refKey(ref);
+    if (await referenceSpent(key)) {
+      return res.status(409).json({
+        error: 'This transaction ID has already been used to activate a plan. If you have paid again, enter the new transaction ID.',
+      });
+    }
+    if (await AssistantUsage.exists({ userId: { $ne: userId }, 'pendingPayment.status': 'pending', 'pendingPayment.utr': sameRef(key) })) {
+      return res.status(409).json({
+        error: 'This transaction ID is already waiting for verification on another account. If the payment is yours, contact HR.',
+      });
+    }
+
+    // A new claim replaces this student's earlier one, and gets a new id, so
+    // an approval of the earlier one no longer applies to it.
     const row = await AssistantUsage.findOneAndUpdate(
       { userId },
       {
         $set: {
           pendingPayment: {
+            claimId: new mongoose.Types.ObjectId().toString(),
             tier: plan.key,
             amount: plan.price,
             utr: ref,
@@ -1817,6 +1977,8 @@ router.get('/payment-requests', async (req, res) => {
       requests: rows.map(function (r) {
         return {
           userId: r.userId,
+          // Pass this back to /verify-payment: it approves this claim only.
+          claimId: claimIdOf(r),
           currentTier: r.tier,
           requested: r.pendingPayment.tier,
           amount: r.pendingPayment.amount,
@@ -1831,11 +1993,16 @@ router.get('/payment-requests', async (req, res) => {
 });
 
 /*
- * POST /api/v2/assistant/verify-payment   { userId, approve, reviewedBy, note }
+ * POST /api/v2/assistant/verify-payment
+ *      { userId, claimId, approve, reviewedBy, note }
  *
  * The only path that grants a paid tier. Guarded by ASSISTANT_ADMIN_TOKEN,
  * required rather than optional: an unset token refuses the request, because
  * an open endpoint here means anyone can approve their own payment.
+ *
+ * claimId is the one /payment-requests listed, and the decision applies to
+ * that claim only. A student who replaces the claim after it was reviewed -
+ * a dearer tier on the same reference, say - gets a 409, not that tier.
  */
 router.post('/verify-payment', async (req, res) => {
   try {
@@ -1848,36 +2015,76 @@ router.post('/verify-payment', async (req, res) => {
       return res.status(401).json({ error: 'unauthorized' });
     }
 
-    const { userId, approve, reviewedBy, note } = req.body || {};
+    const { userId, claimId, approve, reviewedBy, note } = req.body || {};
     if (!userId) { return res.status(400).json({ error: 'userId required' }); }
-    if (!AssistantUsage) { return res.status(503).json({ error: 'payments unavailable' }); }
+    if (!claimId) {
+      return res.status(400).json({ error: 'claimId required: pass the claimId /payment-requests listed for the claim you reviewed' });
+    }
+    if (!AssistantUsage || !AssistantPaymentRef) { return res.status(503).json({ error: 'payments unavailable' }); }
 
     const row = await AssistantUsage.findOne({ userId });
     if (!row || !row.pendingPayment || row.pendingPayment.status !== 'pending') {
       return res.status(404).json({ error: 'no pending payment for this user' });
     }
+    const CHANGED = { error: 'This claim has changed since it was listed. List the payment requests again and review it before deciding.' };
+    if (claimIdOf(row) !== String(claimId)) { return res.status(409).json(CHANGED); }
+    // Every write below is conditional on this exact claim still pending.
+    const sameClaim = { _id: row._id, 'pendingPayment.status': 'pending', 'pendingPayment.claimId': row.pendingPayment.claimId || null };
 
     if (!approve) {
-      row.pendingPayment.status     = 'rejected';
-      row.pendingPayment.reviewedBy = reviewedBy || 'admin';
-      row.pendingPayment.reviewedAt = new Date();
-      row.pendingPayment.note       = note || null;
-      await row.save();
-      return res.json({ ok: true, status: 'rejected', tier: row.tier });
+      const rejected = await AssistantUsage.findOneAndUpdate(sameClaim, { $set: {
+        'pendingPayment.status':     'rejected',
+        'pendingPayment.reviewedBy': reviewedBy || 'admin',
+        'pendingPayment.reviewedAt': new Date(),
+        'pendingPayment.note':       note || null,
+      } }, { new: true });
+      if (!rejected) { return res.status(409).json(CHANGED); }
+      return res.json({ ok: true, status: 'rejected', tier: rejected.tier });
     }
 
+    // One reference pays for one plan, once. Recording it in the ledger is
+    // the check: its _id is unique, so of two approvals of one reference only
+    // one gets past here, whichever students they are for.
     const tierKey = row.pendingPayment.tier;
-    await grantEntitlement(userId, tierKey, {
+    const key = refKey(row.pendingPayment.utr);
+    const USED = { error: 'This UPI reference has already paid for a plan. Reject this claim.' };
+    if (await paidBeforeLedger(key)) { return res.status(409).json(USED); }
+    try {
+      await AssistantPaymentRef.create({
+        _id: key, userId, claimId: String(claimId), tier: tierKey,
+        amount: row.pendingPayment.amount, reviewedBy: reviewedBy || 'admin',
+      });
+    } catch (e) {
+      if (!e || e.code !== 11000) { throw e; }
+      // Already recorded. Only a retry of this same approval may go on.
+      const prior = await AssistantPaymentRef.findById(key).lean();
+      if (!prior || prior.claimId !== String(claimId) || prior.userId !== userId) {
+        return res.status(409).json(USED);
+      }
+    }
+
+    // The grant below replaces this row's entitlement. One from before the
+    // ledger existed is recorded only there, so keep its reference spent.
+    const earlier = /^upi:(.+)$/i.exec(String((row.entitlement && row.entitlement.productId) || ''));
+    if (earlier) {
+      await AssistantPaymentRef.updateOne(
+        { _id: refKey(earlier[1]) },
+        { $setOnInsert: { userId, claimId: 'granted-before-ledger', tier: row.tier } },
+        { upsert: true }
+      );
+    }
+
+    const granted = await grantEntitlement(userId, tierKey, {
       store: 'upi',
       productId: 'upi:' + row.pendingPayment.utr,
       appUserId: userId,
-    });
-
-    const fresh = await AssistantUsage.findOne({ userId });
-    fresh.pendingPayment.status     = 'verified';
-    fresh.pendingPayment.reviewedBy = reviewedBy || 'admin';
-    fresh.pendingPayment.reviewedAt = new Date();
-    await fresh.save();
+    }, { claimId: row.pendingPayment.claimId, reviewedBy: reviewedBy });
+    if (!granted) {
+      // The claim was replaced after the check above. Nothing was granted, so
+      // its reference is not spent.
+      await AssistantPaymentRef.deleteOne({ _id: key, claimId: String(claimId) });
+      return res.status(409).json(CHANGED);
+    }
 
     return res.json({ ok: true, status: 'verified', tier: tierKey });
   } catch (e) {

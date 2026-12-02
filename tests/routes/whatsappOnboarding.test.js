@@ -53,11 +53,19 @@ jest.mock('../../models/Student', () => ({
 }));
 
 // Every collection keyed by employeeId records being moved to a new one.
+// The reads are for the check that a typed ID carries nobody else's records
+// (utils/employeeId.checkOwnEmployeeIdChange, tested on its own in
+// employeeIdSelfChange.test.js): here, nothing is filed under the typed ID.
 const mockMoved = [];
-const mockKeyed = (name) => ({ updateMany: async (filter, update) => { mockMoved.push([name, filter, update]); return {}; } });
+const mockKeyed = (name) => ({
+  updateMany: async (filter, update) => { mockMoved.push([name, filter, update]); return {}; },
+  findOne: () => mockQ(null),
+  find: () => mockQ([])
+});
 
 jest.mock('../../models/Attendance', () => ({
   find: () => mockQ(mockState.attendance),
+  findOne: () => mockQ(null),
   updateMany: async (filter, update) => { mockMoved.push(['Attendance', filter, update]); return {}; },
   countDocuments: async () => 0
 }));
@@ -65,6 +73,8 @@ jest.mock('../../models/Submission', () => mockKeyed('Submission'));
 jest.mock('../../models/TaskAssignment', () => mockKeyed('TaskAssignment'));
 jest.mock('../../models/BadgeAward', () => mockKeyed('BadgeAward'));
 jest.mock('../../models/DocumentHistory', () => mockKeyed('DocumentHistory'));
+jest.mock('../../models/CertificateOverride', () => ({ findOne: () => mockQ(null) }));
+jest.mock('../../models/new/CertificateApplication', () => ({ findOne: () => mockQ(null) }));
 
 jest.mock('../../middleware/sessionAuth', () => ({
   requireStudent: (req, res, next) => { req.student = mockState.student; next(); },

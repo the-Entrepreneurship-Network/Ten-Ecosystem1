@@ -208,7 +208,7 @@ async function verifyDocument() {
         </div>
         <div class="detail-item">
           <div class="label">Document Type</div>
-          <div class="value">${typeName}</div>
+          <div class="value">${escHtml(typeName)}</div>
         </div>
         <div class="detail-item">
           <div class="label">Employee ID</div>
@@ -266,12 +266,11 @@ async function verifyDocument() {
 }
 
 function escHtml(s) {
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 </script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
 <script src="ten-motion.js"></script>
 </body>
 </html>

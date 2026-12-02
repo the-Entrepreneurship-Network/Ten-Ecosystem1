@@ -48,7 +48,7 @@ const upload = multer({
    post arrived with an empty body. Parsed here rather than globally: this
    section is additive and must not change how any existing route reads input.
    Multipart requests pass straight through to multer. */
-router.use(express.urlencoded({ extended: true, limit: '2mb' }));
+router.use(require('../../middleware/requestSafety').formBody({ limit: '2mb' }));   // with the `$`-key stripping JSON gets
 
 /* ── vocabulary ─────────────────────────────────────────────────────────── */
 
@@ -3444,6 +3444,8 @@ function deliver(res, session, packetOrBuilt, kindNote) {
   });
 }
 
+const { ownerTag } = require('../../middleware/studioGate');
+
 router.post('/chat', upload.single('file'), async (req, res) => {
   const b = bodyOf(req);
   const msg = String(b.message || '').trim();
@@ -3452,7 +3454,21 @@ router.post('/chat', upload.single('file'), async (req, res) => {
   /* The session rides the request; a first turn starts one. */
   let session;
   try { session = b.session ? JSON.parse(b.session) : null; } catch (e) { session = null; }
+  /*
+   * ...and it belongs to the account it was handed to.
+   *
+   * The browser keeps the session between visits, and a browser is not an
+   * account: on a shared machine the next student's page sent the previous
+   * student's session, and the reply quoted their name, e-mail and bullets
+   * back to someone else. Every session handed out names its owner; one that
+   * names somebody else, or nobody, is not continued — the caller starts
+   * fresh. (No signed-in subject means the router was mounted without the
+   * studio gate, as in the unit tests, and there is no account to bind to.)
+   */
+  const owner = req.studioSubject ? ownerTag(req.studioSubject) : null;
+  if (owner && session && typeof session === 'object' && session.owner !== owner) session = null;
   if (!session || typeof session !== 'object') session = { command: null, details: {}, resumeText: '', target: '', jd: '', asked: null };
+  if (owner) session.owner = owner;
   if (!session.details) session.details = {};
 
   try {

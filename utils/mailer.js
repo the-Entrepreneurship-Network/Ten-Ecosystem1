@@ -76,10 +76,8 @@ const PORTAL_URL = (process.env.BASE_URL || 'https://virtualinternships.entrepre
 /** Where people write when something is wrong; printed under every email. */
 const COMPLAINTS_EMAIL = 'complaints@entrepreneurshipnetwork.net';
 
-function escapeHtml(value) {
-    return String(value == null ? '' : value)
-        .replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
+// The one escaper, shared with every template that builds its own mail HTML.
+const { escapeHtml } = require('./escapeHtml');
 
 /**
  * @param {object} opts

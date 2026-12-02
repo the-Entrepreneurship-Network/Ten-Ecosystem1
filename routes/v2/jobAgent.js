@@ -39,7 +39,7 @@ const jobReword = require('../../services/v2/jobReword');
 const { Type } = require('../../utils/gemini');
 
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } });
-router.use(express.urlencoded({ extended: true, limit: '2mb' }));
+router.use(require('../../middleware/requestSafety').formBody({ limit: '2mb' }));   // with the `$`-key stripping JSON gets
 
 const bodyOf = (req) => (req.body && typeof req.body === 'object' ? req.body : {});
 
@@ -1290,7 +1290,8 @@ async function verifyLinks(jobs, budgetMs = 4000) {
       try {
         const res = await httpFetch(job.url, {
           method: 'HEAD', headers: UA, redirect: 'follow',
-          timeoutMs: 3000
+          timeoutMs: 3000,
+          untrusted: true   // public addresses only, at every hop
         });
         job.linkChecked = true;
         job.linkStatus = res.status;

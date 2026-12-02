@@ -37,6 +37,11 @@ const PAUSE_MS = 10 * 60 * 1000;
 let pausedUntil = 0;
 const LIMIT = Symbol('limit');
 const inFlight = new Map();
+/* Calls being made right now, by subject. Counted with the saved ones: the
+   limits were read before a call and its row written after it, so a burst of
+   different questions all passed the check before the first answer was saved. */
+const making = new Map();
+let makingAll = 0;
 
 const keyOf = (kind, input) => crypto.createHash('sha256').update(`${kind}\n${JSON.stringify(input)}`).digest('hex');
 const istMidnight = () => new Date(`${istDateKey()}T00:00:00+05:30`);
@@ -60,22 +65,38 @@ async function ask(kind, subject, input, prompt, schema) {
         let call = inFlight.get(key);
         if (!call) {
             call = (async () => {
-                const since = istMidnight();
-                const [mine, all] = await Promise.all([
-                    Call().countDocuments({ subject: String(subject || ''), createdAt: { $gte: since } }),
-                    Call().countDocuments({ createdAt: { $gte: since } }),
-                ]);
-                if (mine >= PER_STUDENT() || all >= PER_DAY()) return LIMIT;
-                return gemini.ask(prompt, schema).then((result) => {
-                    /* A cache that cannot be written costs a repeat call, not this answer. */
-                    Call().create({ key, kind, subject: String(subject || ''), result })
+                const who = String(subject || '');
+                making.set(who, (making.get(who) || 0) + 1);
+                makingAll += 1;
+                try {
+                    const since = istMidnight();
+                    const [mine, all] = await Promise.all([
+                        Call().countDocuments({ subject: who, createdAt: { $gte: since } }),
+                        Call().countDocuments({ createdAt: { $gte: since } }),
+                    ]);
+                    /* This call is one of `making`, hence > rather than >=. */
+                    if (mine + making.get(who) > PER_STUDENT() || all + makingAll > PER_DAY()) return LIMIT;
+                    let result = null;
+                    try {
+                        result = await gemini.ask(prompt, schema);
+                    } catch (err) {
+                        if ([429, 503].includes(err && err.status) || (err && err.timeout)) pausedUntil = Date.now() + PAUSE_MS;
+                        warn(kind, err);
+                    }
+                    /* Saved before this call stops counting as `making`. A failed
+                       call is saved too, under a key no question has: it used the
+                       quota all the same. A row that cannot be written costs a
+                       repeat call, not this answer. */
+                    await Call().create(result != null
+                        ? { key, kind, subject: who, result }
+                        : { key: `failed:${key}:${Date.now()}`, kind, subject: who, result: null })
                         .catch((err) => { if (err.code !== 11000) warn(kind, err); });
                     return result;
-                }, (err) => {
-                    if ([429, 503].includes(err && err.status) || (err && err.timeout)) pausedUntil = Date.now() + PAUSE_MS;
-                    warn(kind, err);
-                    return null;
-                });
+                } finally {
+                    const n = making.get(who) - 1;
+                    if (n > 0) making.set(who, n); else making.delete(who);
+                    makingAll -= 1;
+                }
             })().catch((err) => { warn(kind, err); return null; })
                 .finally(() => inFlight.delete(key));
             inFlight.set(key, call);
@@ -100,4 +121,4 @@ const NOTES = {
     error: 'The AI is busy right now, so this is the agent\'s own reading.',
 };
 
-module.exports = { ask, NOTES, keyOf, _reset: () => { pausedUntil = 0; inFlight.clear(); } };
+module.exports = { ask, NOTES, keyOf, _reset: () => { pausedUntil = 0; inFlight.clear(); making.clear(); makingAll = 0; } };

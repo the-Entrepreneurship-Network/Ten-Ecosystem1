@@ -92,6 +92,13 @@ body{font-family:'Inter',sans-serif;background:var(--dark);color:var(--text);min
 </div>
 
 <script>
+// The holder's name and the other fields are stored text, so they are escaped
+// before they go into the result card.
+function esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
 // Check URL params on load
 const params = new URLSearchParams(window.location.search);
 const paramId = params.get('id') || params.get('certId');
@@ -124,11 +131,11 @@ async function verifyCert() {
           </div>
         </div>
         <div class="detail-grid">
-          <div class="detail-item"><div class="label">Certificate Holder</div><div class="value">${d.studentName || '—'}</div></div>
-          <div class="detail-item"><div class="label">Domain</div><div class="value">${d.domain || '—'}</div></div>
-          <div class="detail-item"><div class="label">Certificate Type</div><div class="value"><span class="cert-type-badge">${typeLabel}</span></div></div>
+          <div class="detail-item"><div class="label">Certificate Holder</div><div class="value">${esc(d.studentName || '—')}</div></div>
+          <div class="detail-item"><div class="label">Domain</div><div class="value">${esc(d.domain || '—')}</div></div>
+          <div class="detail-item"><div class="label">Certificate Type</div><div class="value"><span class="cert-type-badge">${esc(typeLabel)}</span></div></div>
           <div class="detail-item"><div class="label">Issue Date</div><div class="value">${issuedDate}</div></div>
-          <div class="detail-item detail-full"><div class="label">Certificate ID</div><div class="value mono">${d.certificateId}</div></div>
+          <div class="detail-item detail-full"><div class="label">Certificate ID</div><div class="value mono">${esc(d.certificateId)}</div></div>
         </div>
         <div class="verification-badge verified">
           <div class="vb-icon">🏅</div>

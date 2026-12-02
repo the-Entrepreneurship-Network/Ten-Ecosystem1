@@ -8,6 +8,9 @@ const { normalizeDomain } = require('../config/domains');
 const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require('../utils/tenure');
 const { isEmployeeIdAvailable } = require('../utils/employeeId');
 const { propagateStudentChange } = require('../services/studentPropagation');
+// A student record as staff may see it: never the password hash, a legacy
+// cleartext copy, or a reset or session token.
+const { staffStudentView } = require('../utils/studentPrivateFields');
 
 // Brute-force guard on the admin login. Keyed by IP only — there is a single
 // admin account, so there is no per-account key to add and no other user to
@@ -337,6 +340,7 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
       if (isStudio && payment.customerEmail) {
         try {
           const { createEmailTransporter, mailerReady, renderEmail, EMAIL_FROM, PORTAL_URL } = require('../utils/mailer');
+          const { escapeHtml } = require('../utils/escapeHtml');
           const studio = require('../config/studioPricing');
           /*
            * Name the sections. "Your payment is approved" leaves a student
@@ -360,8 +364,8 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
               html: renderEmail({
                 heading: 'It is in your portal',
                 name: payment.customerName || '',
-                bodyHtml: `<p>Your payment of ₹${payment.amountRupees || payment.amount} for
-                  <b>${payment.description || 'the TEN Career Studio'}</b> is approved, and
+                bodyHtml: `<p>Your payment of ₹${escapeHtml(payment.amountRupees || payment.amount)} for
+                  <b>${escapeHtml(payment.description || 'the TEN Career Studio')}</b> is approved, and
                   ${list.length === 1 ? 'this section has' : 'these sections have'} been added to your
                   portal:</p>`
                   + '<ul style="margin:12px 0 0;padding-left:18px;color:#e8e5dd;line-height:1.7;">'
@@ -664,7 +668,7 @@ router.get('/students/:id', requireAdminAPI, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ error: 'Student not found' });
-    res.json({ success: true, data: student });
+    res.json({ success: true, data: staffStudentView(student) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -770,7 +774,7 @@ router.put('/students/:id', requireAdminAPI, async (req, res) => {
 
     res.json({
       success: true,
-      data: student,
+      data: staffStudentView(student),
       propagated: propagation,
       offerLetterNeedsRegeneration: identityChanged && hasIssuedOffer,
       offerLetterMessage: (identityChanged && hasIssuedOffer)
@@ -845,7 +849,7 @@ router.post('/students/:id/extend-tenure', requireAdminAPI, async (req, res) => 
 
     res.json({
       success: true,
-      data: updated,
+      data: staffStudentView(updated),
       propagated: propagation,
       previousTenure: oldState.tenure,
       newTenure: update.tenure,
@@ -973,8 +977,15 @@ async function resetStudentCredentials(req, res) {
 
     // Any session opened with the old credentials ends here. If the reason for
     // the reset was somebody else in the account, leaving their session alive
-    // would defeat the whole exercise.
-    student.activeSessionToken = null;
+    // would defeat the whole exercise. A fresh token no session holds, not null:
+    // the single-session check reads "no token on record" as "nothing replaced
+    // this session", so null left every old session signed in.
+    const revoked = 'revoked_' + require('crypto').randomBytes(24).toString('hex');
+    student.activeSessionToken = revoked;
+    for (const email of new Set([oldState.email, student.email].filter(Boolean))) {
+      const rx = new RegExp('^\\s*' + String(email).replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i');
+      await require('../models/EcosystemUser').updateMany({ email: rx, role: 'student' }, { $set: { activeSessionToken: revoked } });
+    }
     // A pending reset link issued under the old email must not still work.
     student.passwordResetToken = null;
     student.passwordResetExpiry = null;
@@ -1630,6 +1641,22 @@ router.post('/certificate-overrides/:id/revoke', requireAdminAPI, async (req, re
        */
       const gone = certFile.remove({ employeeId: row.employeeId, _id: row.studentId }, row.certificateType);
       console.log(`[revoke] removed ${gone} ${row.certificateType} file(s) for ${row.employeeId}`);
+
+      /* The public verifier reads DocumentHistory and My Documents reads
+         StudentDocument; both still said "issued" after a revoke. */
+      await DocumentHistory.updateMany(
+        { employeeId: row.employeeId, documentKey: String(row.certificateType).toLowerCase(), revokedAt: null },
+        { $set: { revokedAt: new Date() } }
+      ).catch((e) => console.error('[revoke] document history update failed:', e.message));
+      const docFields = {
+        LOC:   { locUrl: null, locSentAt: null, locDocumentNumber: null },
+        LOR:   { lorUrl: null, lorSentAt: null, lorDocumentNumber: null },
+        OFFER: { offerLetterUrl: null, offerLetterSentAt: null, offerLetterDocumentNumber: null }
+      }[row.certificateType];
+      if (docFields) {
+        await require('../models/new/StudentDocument').updateOne({ studentId: row.studentId }, { $set: docFields })
+          .catch((e) => console.error('[revoke] student document update failed:', e.message));
+      }
     }
 
     row.revokedAt = new Date();

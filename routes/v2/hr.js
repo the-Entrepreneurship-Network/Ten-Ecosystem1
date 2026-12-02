@@ -373,17 +373,24 @@ router.post("/admin/certificates/approve", requireHR, validate(hrApproveCertific
         const { studentId, approveLoC, approveLor, approveStarPerformance, notes } = req.body;
         if (!studentId) return res.status(400).json({ success: false, message: "studentId is required" });
 
-        const certReq = await CertificateRequest.findOne({ studentId, status: "awaiting_hr" });
+        // The decision lands in one conditional update, on a request still
+        // waiting for HR. Read-then-save let a second click, or the 24-hour
+        // fallback that takes the request at the same moment, act on it as
+        // well. Once the fallback has taken it there is nothing pending.
+        const certReq = await CertificateRequest.findOneAndUpdate(
+            { studentId, status: "awaiting_hr" },
+            { $set: {
+                hrApproved:             true,
+                hrApprovedAt:           new Date(),
+                hrNotes:                notes || "",
+                approveLoC:             approveLoC       !== false,
+                approveLor:             approveLor       !== false,
+                approveStarPerformance: approveStarPerformance !== false,
+                status:                 "generating"
+            } },
+            { new: true }
+        );
         if (!certReq) return res.status(404).json({ success: false, message: "No pending HR certificate request found" });
-
-        certReq.hrApproved       = true;
-        certReq.hrApprovedAt     = new Date();
-        certReq.hrNotes          = notes || "";
-        certReq.approveLoC       = approveLoC       !== false;
-        certReq.approveLor       = approveLor       !== false;
-        certReq.approveStarPerformance = approveStarPerformance !== false;
-        certReq.status           = "generating";
-        await certReq.save();
 
         await Student.findByIdAndUpdate(studentId, { certificateStatus: "awaiting_hr" });
 
@@ -529,7 +536,10 @@ router.get("/contributors", requireHR, async (req, res) => {
   }
 });
 
-router.post("/contributors", requireHR, photoUpload.single("photo"), async (req, res) => {
+// Level 5 (HR Associate Director) and up, as the HR portal shows it: these
+// go straight onto the public home page.
+const CONTRIBUTORS_MIN_LEVEL = 5;
+router.post("/contributors", requireHR, requireHRLevel(CONTRIBUTORS_MIN_LEVEL), photoUpload.single("photo"), async (req, res) => {
   try {
     const b = req.body || {};
     const name = trim(b.name, 120);
@@ -555,7 +565,7 @@ router.post("/contributors", requireHR, photoUpload.single("photo"), async (req,
   }
 });
 
-router.put("/contributors/:id", requireHR, photoUpload.single("photo"), async (req, res) => {
+router.put("/contributors/:id", requireHR, requireHRLevel(CONTRIBUTORS_MIN_LEVEL), photoUpload.single("photo"), async (req, res) => {
   try {
     const b = req.body || {};
     const set = {};
@@ -578,7 +588,7 @@ router.put("/contributors/:id", requireHR, photoUpload.single("photo"), async (r
   }
 });
 
-router.delete("/contributors/:id", requireHR, async (req, res) => {
+router.delete("/contributors/:id", requireHR, requireHRLevel(CONTRIBUTORS_MIN_LEVEL), async (req, res) => {
   try {
     const row = await Contributor.findByIdAndDelete(req.params.id);
     if (!row) return res.status(404).json({ success: false, message: "Not found." });

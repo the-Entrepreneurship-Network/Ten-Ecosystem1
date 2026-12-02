@@ -11,7 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
 <script src="/session-guard.js"></script>
 <script src="/credential-reset.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
 <style>
 /* NEW FEATURE: Task Portal V2 — full stylesheet matching TEN dark gold theme */
 :root {
@@ -667,6 +667,15 @@ let openWeeks     = new Set();
 let isTasksLoading = false;
 
 // ── Helpers ──────────────────────────────────────
+// Task text comes from the API and goes into markup escaped. A value passed to
+// an inline onclick goes in as a JSON string literal escaped for the attribute;
+// entity-escaping alone is undone by the parser before the handler runs.
+function _v2Esc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function _v2Arg(v) { return _v2Esc(JSON.stringify(v == null ? '' : String(v))); }
+
 function getStudent() {
   try {
     const raw = localStorage.getItem('studentData') || sessionStorage.getItem('studentData') || localStorage.getItem('student') || sessionStorage.getItem('student');
@@ -727,12 +736,12 @@ function statusIcon(status) {
 }
 
 function diffBadge(level) {
-  return `<span class="task-badge diff-${level}">${level}</span>`;
+  return `<span class="task-badge diff-${_v2Esc(level)}">${_v2Esc(level)}</span>`;
 }
 
 function statusPill(status) {
   const labels = { locked:'Locked', available:'Available', in_progress:'In Progress', submitted:'Submitted', approved:'Approved', rejected:'Rejected' };
-  return `<span class="task-status-pill pill-${status}">${labels[status] || status}</span>`;
+  return `<span class="task-status-pill pill-${_v2Esc(status)}">${_v2Esc(labels[status] || status)}</span>`;
 }
 
 function extractYouTubeId(url) {
@@ -956,7 +965,7 @@ async function loadTasks() {
     try { if (window.TENQuiz) window.TENQuiz.initAfterRender(data.weeks); } catch(_) {}
   } catch (err) {
     document.getElementById('taskList').innerHTML =
-      `<div class="empty-state"><div class="icon">⚠️</div><p>${err.message || 'Could not load tasks.'}</p></div>`;
+      `<div class="empty-state"><div class="icon">⚠️</div><p>${_v2Esc(err.message || 'Could not load tasks.')}</p></div>`;
   } finally {
     isTasksLoading = false;
   }
@@ -988,11 +997,11 @@ function renderWeeks(weeks) {
       : '';
 
     section.innerHTML = `
-      <div class="week-header ${isOpen ? 'open-section' : ''}" onclick="toggleWeek(${week.week}, this)">
-        <div class="week-badge ${badgeClass}">W${week.week}</div>
+      <div class="week-header ${isOpen ? 'open-section' : ''}" onclick="toggleWeek(${Number(week.week)}, this)">
+        <div class="week-badge ${badgeClass}">W${_v2Esc(week.week)}</div>
         <div class="week-title">
-          <h3>Week ${week.week}${isDone ? ' — ✅ Complete' : ''}</h3>
-          <div class="week-meta">${week.completedCount}/${week.totalCount} tasks approved${lockMsg ? ' · ' : ''}${lockMsg ? '&nbsp;' : ''}</div>
+          <h3>Week ${_v2Esc(week.week)}${isDone ? ' — ✅ Complete' : ''}</h3>
+          <div class="week-meta">${_v2Esc(week.completedCount)}/${_v2Esc(week.totalCount)} tasks approved${lockMsg ? ' · ' : ''}${lockMsg ? '&nbsp;' : ''}</div>
         </div>
         ${!isLocked ? `
         <div class="week-progress">
@@ -1001,7 +1010,7 @@ function renderWeeks(weeks) {
         </div>` : lockMsg}
         <span class="week-chevron">${isOpen ? '▲' : '▼'}</span>
       </div>
-      <div class="task-list" id="task-list-${week.week}" style="display:${isOpen ? 'block' : 'none'}">
+      <div class="task-list" id="task-list-${_v2Esc(week.week)}" style="display:${isOpen ? 'block' : 'none'}">
         ${week.tasks.map(t => renderTask(t, week.week)).join('')}
       </div>
     `;
@@ -1033,42 +1042,42 @@ function renderTask(task, weekNum) {
   const alreadyWatched  = task.videoWatchedPercent >= 80 || !!localStorage.getItem(videoWatchedKey);
 
   const videoHtml = ytId ? `
-    <div class="task-video" id="video-wrap-${task._id}">
+    <div class="task-video" id="video-wrap-${_v2Esc(task._id)}">
       <div class="video-container">
         <iframe src="https://www.youtube.com/embed/${ytId}?enablejsapi=1" allowfullscreen
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          id="yt-${task._id}">
+          id="yt-${_v2Esc(task._id)}">
         </iframe>
       </div>
       <div class="video-progress-bar">
-        <div class="video-progress-fill" id="vpf-${task._id}" style="width:${task.videoWatchedPercent}%"></div>
+        <div class="video-progress-fill" id="vpf-${_v2Esc(task._id)}" style="width:${_v2Esc(task.videoWatchedPercent)}%"></div>
       </div>
       <!-- FEATURE 5 — Watch gate button -->
-      <div id="video-gate-${task._id}" style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <div id="video-gate-${_v2Esc(task._id)}" style="margin-top:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
         ${alreadyWatched
           ? `<span style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:6px 14px;font-size:12px;color:#10b981;font-weight:700;">✅ Video watched — Quiz unlocked</span>
-             <a href="quiz-portal.html?taskId=${task._id}&domain=${encodeURIComponent(task.domain || '')}&week=${weekNum}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#D4AF37,#b8952e);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;color:#0a0700;text-decoration:none;cursor:pointer;">🎯 Take Quiz →</a>`
-          : `<button onclick="markVideoWatched('${task._id}','${encodeURIComponent(task.domain||'')}',${weekNum})" style="background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.3);border-radius:8px;padding:7px 14px;font-size:12px;color:#D4AF37;font-weight:700;cursor:pointer;font-family:inherit;">▶ I've watched 80%+ of this video (+5 🪙)</button>`
+             <a href="quiz-portal.html?taskId=${encodeURIComponent(task._id)}&domain=${encodeURIComponent(task.domain || '')}&week=${encodeURIComponent(weekNum)}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#D4AF37,#b8952e);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;color:#0a0700;text-decoration:none;cursor:pointer;">🎯 Take Quiz →</a>`
+          : `<button onclick="markVideoWatched(${_v2Arg(task._id)},${_v2Arg(encodeURIComponent(task.domain||''))},${Number(weekNum)})" style="background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.3);border-radius:8px;padding:7px 14px;font-size:12px;color:#D4AF37;font-weight:700;cursor:pointer;font-family:inherit;">▶ I've watched 80%+ of this video (+5 🪙)</button>`
         }
       </div>
       <!-- FEATURE 7 — Broken video report -->
       <div style="margin-top:6px;">
-        <button onclick="reportBrokenVideo(this,'${task._id}','${task.domain || (studentData && studentData.domain) || ''}',${weekNum},'${(task.taskTitle||'').replace(/'/g,"\\'")}','${task.videoUrl||''}')" style="background:transparent;border:none;color:#6a7a94;font-size:11px;cursor:pointer;font-family:inherit;padding:2px 0;text-decoration:underline;">🚨 Video not loading? Report broken video</button>
+        <button onclick="reportBrokenVideo(this,${_v2Arg(task._id)},${_v2Arg(task.domain || (studentData && studentData.domain) || '')},${Number(weekNum)},${_v2Arg(task.taskTitle||'')},${_v2Arg(task.videoUrl||'')})" style="background:transparent;border:none;color:#6a7a94;font-size:11px;cursor:pointer;font-family:inherit;padding:2px 0;text-decoration:underline;">🚨 Video not loading? Report broken video</button>
       </div>
     </div>` : '';
 
   // NEW FEATURE: Quiz System
   const quizHtml = task.status === 'locked' ? '' : `
-    <div class="task-actions" id="quiz-${task._id}"></div>
+    <div class="task-actions" id="quiz-${_v2Esc(task._id)}"></div>
   `;
 
   // Feedback box
   let feedbackHtml = '';
   if (task.status === 'approved' && task.coordinatorFeedback) {
-    feedbackHtml = `<div class="feedback-box approved">✅ ${task.coordinatorFeedback}</div>`;
+    feedbackHtml = `<div class="feedback-box approved">✅ ${_v2Esc(task.coordinatorFeedback)}</div>`;
   }
   if (task.status === 'rejected' && task.coordinatorFeedback) {
-    feedbackHtml = `<div class="feedback-box rejected">❌ Rejected: ${task.coordinatorFeedback}<br><em style="font-size:12px;opacity:0.8">You can resubmit after reviewing the feedback.</em></div>`;
+    feedbackHtml = `<div class="feedback-box rejected">❌ Rejected: ${_v2Esc(task.coordinatorFeedback)}<br><em style="font-size:12px;opacity:0.8">You can resubmit after reviewing the feedback.</em></div>`;
   }
   if (task.status === 'submitted') {
     // NEW FEATURE: Quiz System
@@ -1078,17 +1087,17 @@ function renderTask(task, weekNum) {
   }
 
   return `
-    <div class="task-card status-${task.status}" id="card-${task._id}">
+    <div class="task-card status-${_v2Esc(task.status)}" id="card-${_v2Esc(task._id)}">
       <div class="task-top">
-        <div class="task-status-icon ${task.status}">${statusIcon(task.status)}</div>
+        <div class="task-status-icon ${_v2Esc(task.status)}">${_v2Esc(statusIcon(task.status))}</div>
         <div class="task-info">
-          <div class="task-title">${task.taskTitle}</div>
-          <div class="task-desc">${task.taskDescription}</div>
+          <div class="task-title">${_v2Esc(task.taskTitle)}</div>
+          <div class="task-desc">${_v2Esc(task.taskDescription)}</div>
           <div class="task-meta">
             ${diffBadge(task.difficultyLevel)}
-            <span class="task-badge coins">🪙 ${task.coinReward} coins</span>
+            <span class="task-badge coins">🪙 ${_v2Esc(task.coinReward)} coins</span>
             ${statusPill(task.status)}
-            ${task.status === 'approved' && task.coinsAwarded ? `<span class="task-badge coins">+${task.coinsAwarded} earned</span>` : ''}
+            ${task.status === 'approved' && task.coinsAwarded ? `<span class="task-badge coins">+${_v2Esc(task.coinsAwarded)} earned</span>` : ''}
           </div>
         </div>
       </div>
@@ -1180,10 +1189,10 @@ async function openCoinDrawer() {
       <div class="coin-entry">
         <div class="coin-entry-icon">🪙</div>
         <div>
-          <div class="action">${h.action}</div>
+          <div class="action">${_v2Esc(h.action)}</div>
           <span class="time">${timeAgo(h.timestamp)}</span>
         </div>
-        <div class="amount">+${h.coins} <span style="font-size:10px;color:#10b981;">(₹${(h.coins*0.5).toFixed(2)})</span></div>
+        <div class="amount">+${_v2Esc(h.coins)} <span style="font-size:10px;color:#10b981;">(₹${(h.coins*0.5).toFixed(2)})</span></div>
       </div>`).join('');
   } catch { /* silent */ }
 }
@@ -1283,7 +1292,7 @@ async function markVideoWatched(taskId, domainEncoded, weekNum) {
   if (gateEl) {
     gateEl.innerHTML = `
       <span style="background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:8px;padding:6px 14px;font-size:12px;color:#10b981;font-weight:700;">✅ Video watched — Quiz unlocked (+5 🪙)</span>
-      <a href="quiz-portal.html?taskId=${taskId}&domain=${encodeURIComponent(domain)}&week=${wk}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#D4AF37,#b8952e);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;color:#0a0700;text-decoration:none;cursor:pointer;">🎯 Take Quiz →</a>
+      <a href="quiz-portal.html?taskId=${encodeURIComponent(taskId)}&domain=${encodeURIComponent(domain)}&week=${encodeURIComponent(wk)}" style="display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,#D4AF37,#b8952e);border:none;border-radius:8px;padding:7px 16px;font-size:12px;font-weight:800;color:#0a0700;text-decoration:none;cursor:pointer;">🎯 Take Quiz →</a>
     `;
   }
   // Update progress bar
@@ -1648,9 +1657,9 @@ async function submitDailyJobPosting() {
     showDjpDoneState(awarded);
     Swal.fire({
       icon: 'success',
-      title: '🎉 +' + awarded + ' Coins Earned!',
+      title: '🎉 +' + _v2Esc(awarded) + ' Coins Earned!',
       html: '<p>Great job! Posted on ' + platforms.length + ' platform(s).</p>' +
-            '<p style="opacity:.75;font-size:13px;">New balance: ' + (d.totalCoins || 0) + ' coins.</p>',
+            '<p style="opacity:.75;font-size:13px;">New balance: ' + _v2Esc(d.totalCoins || 0) + ' coins.</p>',
       background: '#0e1428', color: '#F0EEE8', confirmButtonColor: '#D4AF37'
     });
     // Refresh coin badge

@@ -19,7 +19,9 @@ function settings() {
         transport:     String(process.env.ATTENDANCE_TRANSPORT || "auto").toLowerCase(),
         // Environment first, then what HR saved in the portal.
         n8nUrl:        String(process.env.N8N_ATTENDANCE_WEBHOOK_URL || attendanceSettings.fromDb("n8nWebhookUrl") || "").trim(),
-        n8nSecret:     String(process.env.N8N_WEBHOOK_SECRET || "").trim(),
+        // The secret goes only to the address set in .env, never to one saved
+        // from the HR portal: any HR account could otherwise collect it.
+        n8nSecret:     process.env.N8N_ATTENDANCE_WEBHOOK_URL ? String(process.env.N8N_WEBHOOK_SECRET || "").trim() : "",
         token:         String(process.env.WHATSAPP_TOKEN || attendanceSettings.fromDb("whatsappToken") || "").trim(),
         phoneNumberId: String(process.env.WHATSAPP_PHONE_NUMBER_ID || attendanceSettings.fromDb("phoneNumberId") || "").trim(),
         apiVersion:    String(process.env.WHATSAPP_API_VERSION || "v20.0").trim(),

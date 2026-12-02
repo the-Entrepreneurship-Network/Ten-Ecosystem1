@@ -347,11 +347,12 @@ async function runSummaries(now = new Date()) {
 
 /**
  * Gemini's free daily quota is shared with the exam papers and the chat, so the
- * backlog stops asking it once this many pre-checks (of any kind) were made
- * today and carries on tomorrow. A student's own hand-in is checked whatever
- * the count, and a submission whose check is already fresh needs no new one.
+ * backlog stops once today's AI pre-checks reach the limit every pre-check
+ * shares (services/submissionPrecheck.js), skips a student whose own limit is
+ * reached, and carries on tomorrow. A submission whose check is already fresh
+ * needs no new one.
  */
-const PRECHECKS_PER_DAY = 150;
+const { PRECHECKS_PER_DAY, PRECHECKS_PER_STUDENT_DAY } = precheck;
 /** A pre-check this recent is reused rather than made again. */
 const FRESH_MS = 24 * 3600 * 1000;
 /** Submissions handed in within this many days are reviewed by the AI; older
@@ -363,7 +364,6 @@ const PAUSE_MS = 10 * 1000;
 const GITHUB_PAUSE_MS = 150 * 1000;
 /** Waiting for a coordinator (a fresh object each time: mongoose may cast a filter in place). */
 const pending = (extra) => Object.assign({ status: 'Pending', reviewedOnce: { $ne: true } }, extra);
-const istMidnight = (d) => new Date(istDateKey(d) + 'T00:00:00+05:30');
 /** AI_COORDINATOR_REVIEW=off keeps the pre-checks and leaves every decision to a person. */
 const reviewOn = () => !/^(off|false|0|no)$/i.test(String(process.env.AI_COORDINATOR_REVIEW || 'on').trim());
 
@@ -396,10 +396,15 @@ function decide(check) {
     if (check.by !== 'ai') return { wait: 'the AI did not read it' };
     // Nobody saw the files, so neither "approve" nor "add your code" is a decision.
     if (check.repo && check.repo.filesUnread) return { wait: "the repository's files could not be read" };
-    const opened = (check.link && check.link.verdict === 'opens') || (check.repo && check.repo.public && !check.repo.empty);
-    if (!opened) return { wait: 'the link could not be checked' };
+    // The AI decides only work it read: a public repository's files. A link
+    // that merely opens told it the student's own title and note and nothing
+    // of the work, so that waits for a person.
+    const read = check.repo && check.repo.public && !check.repo.empty;
+    if (!read) return { wait: check.link && check.link.verdict === 'opens' ? 'the AI could not read the work behind the link' : 'the link could not be checked' };
     if (check.match === 'no' || check.decision === 'changes') return { status: 'Rejected', feedback: check.draft };
-    return { status: 'Approved', feedback: check.draft };
+    // Exact words only, also for a check stored by older code.
+    if (check.decision === 'approve' && ['yes', 'partly'].includes(check.match)) return { status: 'Approved', feedback: check.draft };
+    return { wait: 'the AI gave no clear answer' };
 }
 
 /**
@@ -471,11 +476,10 @@ async function reviewBacklog() {
             let network = false;
             if (!check) {
                 if (!budgetOut) {
-                    const today = await AiCoordinatorLog.countDocuments({ kind: 'precheck', createdAt: { $gte: istMidnight(new Date()) } });
-                    budgetOut = today >= PRECHECKS_PER_DAY;
+                    budgetOut = await precheck.aiChecksToday() >= PRECHECKS_PER_DAY;
                     if (budgetOut) out.stopped = `today's ${PRECHECKS_PER_DAY} pre-checks are made; the rest go tomorrow`;
                 }
-                if (budgetOut) { out.waited += 1; continue; }
+                if (budgetOut || await precheck.aiChecksToday(sub.employeeId) >= PRECHECKS_PER_STUDENT_DAY) { out.waited += 1; continue; }
                 // A screenshot counts as missing only where one was attached and
                 // is gone: a Task Journey hand-in never has one. The decision
                 // below tells the student what to fix, so the check stays quiet.

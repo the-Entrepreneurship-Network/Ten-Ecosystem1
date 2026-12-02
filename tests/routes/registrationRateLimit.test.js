@@ -35,7 +35,9 @@ describe('registration rate limit', () => {
         expect(regMax).toBeGreaterThan(authMax);
     });
 
-    test('POST /register is still rate limited at all', () => {
-        expect(SERVER).toMatch(/app\.post\("\/register",\s*registerLimiter/);
+    test('the old POST /register stays removed', () => {
+        // Sign-up is /api/register-hub/register. The old route's second-domain
+        // branch returned another account's password hash.
+        expect(SERVER).not.toMatch(/app\.post\("\/register"/);
     });
 });

@@ -435,7 +435,8 @@ describe('the exam works, and looks like it', () => {
     const topic = ROUTE.slice(ROUTE.indexOf("router.get('/module/:slug/topic/:n'"), ROUTE.indexOf("router.post('/module/:slug/topic/:n/video-done'"));
     expect(topic).toMatch(/st\.videoDoneAt && !st\.passedAt && !st\.closedByHRAt[\s\S]*learnExam\.preparePaper\(/);
     const modulePage = ROUTE.slice(ROUTE.indexOf("router.get('/module/:slug'"), ROUTE.indexOf("router.get('/module/:slug/topic/:n'"));
-    expect(modulePage).toContain('learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0)');
+    // ...charged to the learner it is written for (tests/routes/learnExamAllowance.test.js).
+    expect(modulePage).toContain('learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0, who.id)');
   });
 
   it('never leaves the page waiting on a reply that is not coming', () => {

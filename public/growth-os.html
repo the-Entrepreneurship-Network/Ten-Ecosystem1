@@ -607,7 +607,7 @@
 
   async function loadColleges() {
     try { renderColleges(await call('/colleges')); }
-    catch (e) { $('colWrap').innerHTML = '<div class="empty">' + e.message + '</div>'; }
+    catch (e) { $('colWrap').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
 
   // ─── the agent ────────────────────────────────────────────────────────────
@@ -912,8 +912,8 @@
         refreshPickCount();
       });
       var txt = document.createElement('span');
-      txt.innerHTML = '<b>' + (st.name || '—') + '</b> <span style="color:#8b8578">'
-        + st.email + (st.employeeId ? ' · ' + st.employeeId : '') + '</span>';
+      txt.innerHTML = '<b>' + esc(st.name || '—') + '</b> <span style="color:#8b8578">'
+        + esc(st.email) + (st.employeeId ? ' · ' + esc(st.employeeId) : '') + '</span>';
       row.appendChild(cb); row.appendChild(txt);
       wrap.appendChild(row);
     });
@@ -921,7 +921,7 @@
 
   async function searchStudents() {
     try { renderStudents((await call('/students?q=' + encodeURIComponent($('pickQ').value.trim()))).students); }
-    catch (e) { $('pickWrap').innerHTML = '<div class="empty">' + e.message + '</div>'; }
+    catch (e) { $('pickWrap').innerHTML = '<div class="empty">' + esc(e.message) + '</div>'; }
   }
 
   $('pickToggle').addEventListener('click', function () {

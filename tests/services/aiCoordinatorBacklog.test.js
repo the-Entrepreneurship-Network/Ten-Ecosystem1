@@ -56,16 +56,22 @@ jest.mock('../../services/aiCoordinator', () => ({
     HANDOVER_LABEL: { money: 'money', marks: 'marks or a review' }
 }));
 jest.mock('../../services/submissionPrecheck', () => ({
+    PRECHECKS_PER_DAY: 150,
+    PRECHECKS_PER_STUDENT_DAY: 10,
+    // Today's AI pre-checks, all or one student's, as the real one counts them.
+    aiChecksToday: async (employeeId) => mockState.logs.filter((l) => l.kind === 'precheck' && ['gemini', 'claude'].includes(l.engine)
+        && mockSince(l, { $gte: new Date(require('../../utils/dateKey').istDateKey() + 'T00:00:00+05:30') }, 'createdAt')
+        && (employeeId === undefined || l.employeeId === employeeId)).length,
     // Stands in for the pre-check: stores the check this test chose for the
     // submission and logs it, as the real one does.
     run: async (id, opts) => {
         mockState.runs.push({ id: String(id), opts });
         const sub = mockState.submissions.find((s) => s._id === String(id));
         if (!sub || sub.reviewedOnce) return null;
-        const check = Object.assign({ at: new Date(), by: 'ai', engine: 'gemini', match: 'yes', problems: [], draft: 'Good work.', link: { verdict: 'opens' }, repo: null },
+        const check = Object.assign({ at: new Date(), by: 'ai', engine: 'gemini', match: 'yes', decision: 'approve', problems: [], draft: 'Good work.', link: { verdict: 'opens' }, repo: { public: true, empty: false, fullName: 'a/b' } },
             mockState.checks[sub._id] || {});
         sub.aiCheck = check;
-        mockState.logs.push({ kind: 'precheck', employeeId: sub.employeeId, question: sub.task, source: check.problems.length ? 'changes' : 'approve', reply: check.problems.join(' '), createdAt: new Date() });
+        mockState.logs.push({ kind: 'precheck', employeeId: sub.employeeId, question: sub.task, source: check.problems.length ? 'changes' : 'approve', reply: check.problems.join(' '), engine: check.engine || '', createdAt: new Date() });
         return check;
     }
 }));
@@ -101,7 +107,7 @@ const sub = (id, extra) => Object.assign({
     status: 'Pending', reviewedOnce: false, aiCheck: null, githubLink: 'https://site.example.in', image: '',
     submittedAt: ago(10)
 }, extra);
-const freshCheck = (extra) => Object.assign({ at: new Date(Date.now() - 3600 * 1000), by: 'ai', engine: 'gemini', match: 'yes', problems: [], draft: 'Good work.', link: { verdict: 'opens' }, repo: null }, extra);
+const freshCheck = (extra) => Object.assign({ at: new Date(Date.now() - 3600 * 1000), by: 'ai', engine: 'gemini', match: 'yes', decision: 'approve', problems: [], draft: 'Good work.', link: { verdict: 'opens' }, repo: { public: true, empty: false, fullName: 'a/b' } }, extra);
 // Undoes quoted-printable soft breaks and header folding.
 const unfold = (mail) => mail.replace(/=\r?\n/g, '').replace(/\r?\n[ \t]+/g, ' ');
 
@@ -120,14 +126,27 @@ afterAll(() => { delete process.env.SUPPORT_COPY_TO; });
 
 describe('the decision on a pre-checked submission', () => {
     const { decide } = jobs._internal;
-    const check = (extra) => Object.assign({ by: 'ai', match: 'yes', problems: [], draft: 'Nice.', link: { verdict: 'opens' }, repo: null }, extra);
+    const check = (extra) => Object.assign({ by: 'ai', match: 'yes', decision: 'approve', problems: [], draft: 'Nice.', link: { verdict: 'opens' }, repo: { public: true, empty: false } }, extra);
 
-    it('approves only when every check passed and the AI read it', () => {
+    it('approves only when every check passed and the AI read the work', () => {
         expect(decide(check())).toEqual({ status: 'Approved', feedback: 'Nice.' });
         expect(decide(check({ match: 'partly' }))).toEqual({ status: 'Approved', feedback: 'Nice.' });
-        expect(decide(check({ match: 'unclear' }))).toEqual({ status: 'Approved', feedback: 'Nice.' });
         // A public repository counts as opened even when the link check was unsure.
-        expect(decide(check({ link: { verdict: 'unknown' }, repo: { public: true, empty: false } }))).toEqual({ status: 'Approved', feedback: 'Nice.' });
+        expect(decide(check({ link: { verdict: 'unknown' } }))).toEqual({ status: 'Approved', feedback: 'Nice.' });
+    });
+
+    it('a link that only opens is no work read: it waits for a person, whatever the AI said', () => {
+        // The AI saw the student's own title and note, not the site, document or design behind the link.
+        expect(decide(check({ repo: null }))).toEqual({ wait: 'the AI could not read the work behind the link' });
+        expect(decide(check({ repo: null, match: 'no', decision: 'changes' }))).toEqual({ wait: 'the AI could not read the work behind the link' });
+        expect(decide(check({ repo: { public: true, empty: true } }))).toEqual({ wait: 'the AI could not read the work behind the link' });
+    });
+
+    it('approves only on the exact words: anything else waits', () => {
+        expect(decide(check({ match: 'unclear' }))).toEqual({ wait: 'the AI gave no clear answer' });
+        expect(decide(check({ decision: undefined }))).toEqual({ wait: 'the AI gave no clear answer' });
+        expect(decide(check({ decision: 'disapprove' }))).toEqual({ wait: 'the AI gave no clear answer' });
+        expect(decide(check({ match: 'maybe' }))).toEqual({ wait: 'the AI gave no clear answer' });
     });
 
     it('asks for changes when a check failed or the work is not the task', () => {
@@ -144,8 +163,8 @@ describe('the decision on a pre-checked submission', () => {
     it('waits for a person otherwise, and never decides without Gemini', () => {
         expect(decide(null)).toEqual({ wait: 'no pre-check yet' });
         expect(decide(check({ by: 'rules' }))).toEqual({ wait: 'the AI did not read it' });
-        expect(decide(check({ link: { verdict: 'unknown' } }))).toEqual({ wait: 'the link could not be checked' });
-        expect(decide(check({ link: { verdict: 'down' } }))).toEqual({ wait: 'the link could not be checked' });
+        expect(decide(check({ link: { verdict: 'unknown' }, repo: null }))).toEqual({ wait: 'the link could not be checked' });
+        expect(decide(check({ link: { verdict: 'down' }, repo: null }))).toEqual({ wait: 'the link could not be checked' });
         // Files GitHub would not list were not read: the AI's "add your code" is no decision.
         expect(decide(check({ decision: 'changes', match: 'no', draft: 'Your repository is empty.', repo: { public: true, empty: false, filesUnread: true } })))
             .toEqual({ wait: "the repository's files could not be read" });
@@ -162,18 +181,20 @@ describe('the review of the waiting submissions', () => {
             sub('s3', { submittedAt: ago(12), image: '/uploads/shot.png' }),                                          // checked now, private: changes
             sub('s4', { submittedAt: ago(8), aiCheck: freshCheck({ by: 'rules' }) }),                                // checked again (Gemini may be back); still none: waits
             sub('s5', { submittedAt: ago(90) }),                                                                     // older than 60 days: checked, not decided
-            sub('s6', { submittedAt: ago(5), aiCheck: freshCheck({ link: { verdict: 'unknown' } }) }),               // waits: link not checked
+            sub('s6', { submittedAt: ago(5), aiCheck: freshCheck({ link: { verdict: 'unknown' }, repo: null }) }),   // waits: link not checked
             sub('s7', { submittedAt: ago(30), reviewedOnce: true, status: 'Approved' }),                             // a person's: untouched
-            sub('s8', { submittedAt: ago(3), aiCheck: freshCheck({ at: new Date(Date.now() - 2 * DAY) }) })          // stale check: made again
+            sub('s8', { submittedAt: ago(3), aiCheck: freshCheck({ at: new Date(Date.now() - 2 * DAY) }) }),         // stale check: made again
+            sub('s9', { submittedAt: ago(2) })                                                                       // a site that opens, not read: waits
         ];
+        mockState.checks.s9 = { repo: null };
         mockState.checks.s3 = { problems: ['The GitHub repository is private or does not exist. Make it public.'], draft: 'Before it can be approved: make it public.', repo: { public: false } };
         mockState.checks.s4 = { by: 'rules' };
 
         const { backlog: out } = await jobs.dailyRun();
 
-        expect(out).toMatchObject({ waiting: 7, older: 1, checked: 5, approved: 3, changes: 1, waited: 2, left: 3, stopped: '' });
+        expect(out).toMatchObject({ waiting: 8, older: 1, checked: 6, approved: 3, changes: 1, waited: 3, left: 4, stopped: '' });
         // Oldest first within the 60 days, the older one last; a screenshot is expected only where one was attached.
-        expect(mockState.runs.map((r) => r.id)).toEqual(['s2', 's3', 's4', 's8', 's5']);
+        expect(mockState.runs.map((r) => r.id)).toEqual(['s2', 's3', 's4', 's8', 's9', 's5']);
         expect(mockState.runs.every((r) => r.opts.notify === false)).toBe(true);
         expect(mockState.runs[1].opts.screenshotExpected).toBe(true);
 
@@ -183,7 +204,7 @@ describe('the review of the waiting submissions', () => {
         expect(review.mock.calls.every((c) => c[0].from === 'TEN Coordinator Team' && c[0].reviewedBy === 'ai')).toBe(true);
         const s3 = mockState.submissions.find((s) => s._id === 's3');
         expect(s3).toMatchObject({ status: 'Rejected', reviewedOnce: true, reviewedBy: 'ai', feedback: 'Before it can be approved: make it public.' });
-        for (const id of ['s4', 's5', 's6']) expect(mockState.submissions.find((s) => s._id === id)).toMatchObject({ status: 'Pending', reviewedOnce: false });
+        for (const id of ['s4', 's5', 's6', 's9']) expect(mockState.submissions.find((s) => s._id === id)).toMatchObject({ status: 'Pending', reviewedOnce: false });
         expect(mockState.submissions.find((s) => s._id === 's7').reviewedBy).toBeUndefined();
 
         // Logged, and reported to the team inbox.
@@ -192,17 +213,18 @@ describe('the review of the waiting submissions', () => {
             ['TEN/WEB/0003', 'changes', 'Week 1: Landing page'], ['TEN/WEB/0008', 'approve', 'Week 1: Landing page']
         ]);
         const mail = unfold(mockState.sent[0]);
-        expect(mail).toContain('Subject: [ai-coordinator] daily run: 3 approved, 1 asked for changes, 3 still waiting; 0 sent to HR for certificates');
-        expect(mail).toContain('1. Reviewed submissions: 4 (3 approved, 1 asked for changes), after 5 pre-check(s).');
+        expect(mail).toContain('Subject: [ai-coordinator] daily run: 3 approved, 1 asked for changes, 4 still waiting; 0 sent to HR for certificates');
+        expect(mail).toContain('1. Reviewed submissions: 4 (3 approved, 1 asked for changes), after 6 pre-check(s).');
         expect(mail).toContain('"Week 1: Landing page" -> asked for changes: Before it can be approved: make it public.');
-        expect(mail).toContain('Still waiting for a coordinator: 3. Of these, 0 have no pre-check yet, 2 could not be checked automatically or the AI did not read them (a person should look), and 1 are older than 60 days (left for a person).');
+        expect(mail).toContain('Still waiting for a coordinator: 4. Of these, 0 have no pre-check yet, 3 could not be checked automatically or the AI did not read them (a person should look), and 1 are older than 60 days (left for a person).');
         // A pause only after a check that went to the network.
-        expect(wait).toHaveBeenCalledTimes(5);
+        expect(wait).toHaveBeenCalledTimes(6);
     });
 
     it('after a GitHub repository without GITHUB_TOKEN, the long pause; with it, the short one', async () => {
         mockState.submissions = [sub('s1', { githubLink: 'https://github.com/a/b' }), sub('s2', { submittedAt: ago(9) })];
         mockState.checks.s1 = { repo: { public: true, fullName: 'a/b' } };
+        mockState.checks.s2 = { repo: null };
         await jobs.reviewBacklog();
         expect(wait.mock.calls).toEqual([[150 * 1000], [10 * 1000]]);
 
@@ -230,13 +252,22 @@ describe('the review of the waiting submissions', () => {
 
     it('past the day\'s pre-check limit it makes no new checks but still decides the fresh ones', async () => {
         const limit = jobs._internal.PRECHECKS_PER_DAY;
-        mockState.logs = Array.from({ length: limit }, () => ({ kind: 'precheck', createdAt: new Date() }));
+        mockState.logs = Array.from({ length: limit }, () => ({ kind: 'precheck', engine: 'gemini', createdAt: new Date() }));
         mockState.submissions = [sub('s1'), sub('s2', { submittedAt: ago(9), aiCheck: freshCheck() })];
         const { backlog: out } = await jobs.dailyRun();
         expect(mockState.runs).toEqual([]);
         expect(out).toMatchObject({ checked: 0, approved: 1, waited: 1, left: 1 });
         expect(out.stopped).toMatch(/the rest go tomorrow/);
         expect(unfold(mockState.sent[0])).toContain('daily run: 1 approved, 0 asked for changes, 1 still waiting; 0 sent to HR for certificates');
+    });
+
+    it('checks made without the AI do not count; a student at their own limit is skipped, the rest go on', async () => {
+        mockState.logs = Array.from({ length: 200 }, () => ({ kind: 'precheck', engine: '', createdAt: new Date() }))
+            .concat(Array.from({ length: 10 }, () => ({ kind: 'precheck', engine: 'gemini', employeeId: 'TEN/WEB/0001', createdAt: new Date() })));
+        mockState.submissions = [sub('s1'), sub('s2', { submittedAt: ago(9) })];
+        const out = await jobs.reviewBacklog();
+        expect(mockState.runs.map((r) => r.id)).toEqual(['s2']);
+        expect(out).toMatchObject({ checked: 1, approved: 1, waited: 1, stopped: '' });
     });
 
     it('with AI_COORDINATOR_REVIEW=off it pre-checks and decides nothing', async () => {

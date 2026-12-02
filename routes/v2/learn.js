@@ -20,6 +20,9 @@ const router = express.Router();
 const curriculum = require('../../config/learnCurriculum');
 const learnExam = require('../../services/learnExam');
 const studioAccess = require('../../services/studioAccess');
+// A new session id at sign-in; the session ends when the account is suspended
+// or its password changes (checked for every request in server.js).
+const { rotateSession, passwordTag } = require('../../middleware/sessionRevalidate');
 
 const WARN_LIMIT = 3;
 
@@ -88,11 +91,35 @@ router.post('/signup', async (req, res) => {
 
         const EcosystemUser = require('../../models/EcosystemUser');
         const existing = await EcosystemUser.findOne({ email }).select('_id role').lean();
-        if (existing) {
+        // A staff address is never a learner's: chat would read this account as them.
+        if (existing || await require('../../utils/staffEmail').isStaffEmail(req.app, email)) {
             return res.status(409).json({
                 success: false,
                 message: 'An account already exists for this address — sign in instead.'
             });
+        }
+
+        /*
+         * An internship account already uses this address: only its owner may
+         * open a learner account on it. Nothing here proves an address belongs
+         * to whoever types it, and the Studio, sign-in and chat then treat the
+         * learner as that intern — their paid access included. The intern's
+         * own password is the proof.
+         */
+        const Student = require('../../models/Student');
+        const sameAddress = new RegExp('^\\s*' + email.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + '\\s*$', 'i');
+        const interns = await Student.find({ email: sameAddress }).select('password').lean();
+        if (interns.length) {
+            let owner = false;
+            for (const s of interns) {
+                try { if (await bcrypt.compare(password, s.password || '')) { owner = true; break; } } catch (_) { /* not a hash */ }
+            }
+            if (!owner) {
+                return res.status(409).json({
+                    success: false,
+                    message: 'This address belongs to an internship account. Use the same password as on the internship portal.'
+                });
+            }
         }
 
         const user = await EcosystemUser.create({
@@ -104,7 +131,8 @@ router.post('/signup', async (req, res) => {
             isActive: true
         });
 
-        req.session.learner = { id: String(user._id), name, email };
+        await rotateSession(req);
+        req.session.learner = { id: String(user._id), name, email, pv: passwordTag(user.password) };
         return res.status(201).json({ success: true, name, email });
     } catch (err) {
         console.error('[learn] signup:', err.message);
@@ -125,7 +153,8 @@ router.post('/login', async (req, res) => {
         const ok = await bcrypt.compare(password, user.password || '');
         if (!ok) return res.status(401).json(BAD);
 
-        req.session.learner = { id: String(user._id), name: user.fullName, email: user.email };
+        await rotateSession(req);
+        req.session.learner = { id: String(user._id), name: user.fullName, email: user.email, pv: passwordTag(user.password) };
         return res.json({ success: true, name: user.fullName, email: user.email });
     } catch (err) {
         console.error('[learn] login:', err.message);
@@ -336,7 +365,7 @@ router.get('/module/:slug', requireLearner(async (req, res, who) => {
     // The final is open: write its paper now, so "Start the final" does not wait on the model.
     if (open > mod.topics.length && !progress.finalExam.passedAt && !progress.finalExam.closedByHRAt
         && !hold && learnExam.ready()) {
-        learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0);
+        learnExam.preparePaper(paperKey(who, mod.slug, 0), mod, 0, who.id);
     }
 
     res.json({
@@ -391,7 +420,7 @@ router.get('/module/:slug/topic/:n', requireLearner(async (req, res, who) => {
     const st = topicState(await progressFor(who, mod.slug), n);
     // The exam is unlocked: write its paper now, so "Start the exam" does not wait on the model.
     if (st && st.videoDoneAt && !st.passedAt && !st.closedByHRAt && learnExam.ready()) {
-        learnExam.preparePaper(paperKey(who, mod.slug, n), mod, n);
+        learnExam.preparePaper(paperKey(who, mod.slug, n), mod, n, who.id);
     }
     res.json({
         success: true,
@@ -458,6 +487,18 @@ function clientQuestions(attempt) {
     }));
 }
 
+/**
+ * Today's papers, or today's markings, are used up (the examiner's daily
+ * allowance, services/learnExam.js). Nothing is wrong and nothing is lost:
+ * the learner is told so, and when it opens again.
+ */
+function refuseForToday(res, err) {
+    return res.status(429).json({ success: false, reason: 'daily-limit', resetsAt: err.resetsAt,
+        message: err.limit === 'paper'
+            ? `That is all the exam papers one learner can be set in a day (${err.allowance}). Nothing is lost: your progress is saved, and you can sit the exam again tomorrow, from midnight India time.`
+            : `That is all the marking one learner can have in a day (${err.allowance} papers), so this paper cannot be marked now. It is not counted as a fail: sit the exam again tomorrow, from midnight India time.` });
+}
+
 router.post('/exam/start', requireLearner(async (req, res, who) => {
     const slug = String((req.body && req.body.slug) || '');
     const topicN = parseInt((req.body && req.body.topicN), 10);
@@ -516,11 +557,13 @@ router.post('/exam/start', requireLearner(async (req, res, who) => {
     }
 
     // Usually written already, while the learner was on the topic page; see
-    // preparePaper in services/learnExam.js. Either way it is used once.
+    // preparePaper in services/learnExam.js. Either way it is used once, and
+    // a paper written for this learner counts against their day.
     let paper = null;
     try {
-        paper = await learnExam.takePaper(paperKey(who, mod.slug, topicN), mod, topicN);
+        paper = await learnExam.takePaper(paperKey(who, mod.slug, topicN), mod, topicN, who.id);
     } catch (err) {
+        if (err.limit) return refuseForToday(res, err);
         console.error('[learn] paper generation failed:', err.message);
     }
     if (!paper) {
@@ -578,13 +621,16 @@ router.post('/exam/:id/warning', requireLearner(async (req, res, who) => {
 
     // Tell HR, in the portal and by mail — the same way the fee-deferral queue
     // does, through the one helper that owns both halves and swallows neither.
+    // bodyHtml is HTML as given, and the name is whatever the learner typed at
+    // sign-up, so every value in it is escaped.
+    const { escapeHtml } = require('../../utils/escapeHtml');
     await require('../../services/hrAlert').alertHR({
         title: 'Proctoring limit crossed — decision needed',
         message: `${who.name} (${who.email}) crossed ${WARN_LIMIT} camera warnings in the ${attempt.domainSlug} exam. Approve a retake or close the topic.`,
         link: '/hr-proctor.html',
         data: { incidentId: String(incident._id) },
         subject: `[TEN] Proctoring review needed — ${who.name}`,
-        bodyHtml: `<p>${who.name} (${who.email}) crossed ${WARN_LIMIT} camera warnings during the <b>${attempt.domainSlug}</b> exam (topic ${attempt.topicN || 'final'}). Their exams are on hold until a decision.</p>`,
+        bodyHtml: `<p>${escapeHtml(who.name)} (${escapeHtml(who.email)}) crossed ${WARN_LIMIT} camera warnings during the <b>${escapeHtml(attempt.domainSlug)}</b> exam (topic ${escapeHtml(attempt.topicN || 'final')}). Their exams are on hold until a decision.</p>`,
         ctaLabel: 'Open the review queue'
     });
 
@@ -624,7 +670,7 @@ async function markAttempt(attempt, answers, who) {
         }
     });
 
-    const verdicts = await learnExam.gradeWritten(mod, attempt.topicN, writtenPairs);
+    const verdicts = await learnExam.gradeWritten(mod, attempt.topicN, writtenPairs, who.id);
     verdicts.forEach((v, k) => {
         const q = attempt.questions[writtenIdx[k]];
         q.correct = v.correct;
@@ -686,6 +732,7 @@ router.post('/exam/:id/submit', requireLearner(async (req, res, who) => {
     try {
         result = await marking.get(id);
     } catch (err) {
+        if (err.limit) return refuseForToday(res, err);
         console.error('[learn] grading failed:', err.message);
         // The paper is kept, nothing is lost, and the learner is not failed by
         // an outage — they are told to submit again in a moment.
@@ -756,6 +803,7 @@ router.post('/hr/incidents/:id/decide', requireHR(async (req, res) => {
     if (mailStudent && incident.learnerEmail) {
         try {
             const { createEmailTransporter, mailerReady, renderEmail, EMAIL_FROM, PORTAL_URL } = require('../../utils/mailer');
+            const { escapeHtml } = require('../../utils/escapeHtml');
             if (mailerReady()) {
                 await createEmailTransporter().sendMail({
                     from: EMAIL_FROM, to: incident.learnerEmail,
@@ -768,7 +816,7 @@ router.post('/hr/incidents/:id/decide', requireHR(async (req, res) => {
                         bodyHtml: `<p>${action === 'approve'
                             ? 'HR reviewed the camera warnings from your exam and has unlocked a retake. Set up in a quiet spot, keep your face in frame, and take it again when ready.'
                             : 'HR reviewed the camera warnings from your exam and has closed that topic\'s exam. Your course continues from the next topic.'}</p>`
-                            + (note ? `<p style="margin-top:10px;"><b>From HR:</b> ${note.replace(/</g, '&lt;')}</p>` : ''),
+                            + (note ? `<p style="margin-top:10px;"><b>From HR:</b> ${escapeHtml(note)}</p>` : ''),
                         cta: { label: 'Back to my course', url: PORTAL_URL + '/learn' },
                         footerWhy: 'You are receiving this about your TEN LLM portal exam.'
                     })

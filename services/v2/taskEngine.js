@@ -259,7 +259,17 @@ async function tryUnlockNextWeek(student, approvedTaskId) {
 }
 
 /**
+ * The coin key for a task's approval award: one per student per task, whichever
+ * path approves it (this file, or the quiz in services/v2/quizEngine.js).
+ */
+const taskApprovalRefKey = (taskId) => "task-approved:" + String(taskId);
+
+/**
  * Approve a task: update StudentTaskProgress → approved, award coins, try unlock next week.
+ *
+ * The coins are paid once per task. Only a row that is approved right now was
+ * refused, so a task sent back and approved again paid its coins (and, when it
+ * was the only approved one, the first-task bonus) every time.
  */
 async function approveTask(student, progressId, coordinatorId, feedback) {
     const progress = await StudentTaskProgress.findById(progressId).populate("taskId");
@@ -281,16 +291,17 @@ async function approveTask(student, progressId, coordinatorId, feedback) {
     progress.coinsAwarded = coinReward;
     await progress.save();
 
-    // Award task coins
-    await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward);
+    // Award task coins, once for this task
+    const paid = await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward,
+        { refKey: taskApprovalRefKey((task && task._id) || progress._id) });
 
-    // First-task bonus
-    if (isFirst) await coinService.awardCoins(student._id, "TASK_FIRST");
+    // First-task bonus, once
+    if (isFirst) await coinService.awardCoins(student._id, "TASK_FIRST", undefined, { refKey: "task-first" });
 
     // Try to unlock next week
     const unlock = await tryUnlockNextWeek(student, progress.taskId._id || progress.taskId);
 
-    return { approved: true, coinsAwarded: coinReward, unlock };
+    return { approved: true, coinsAwarded: (paid && paid.awarded) || 0, unlock };
 }
 
 /**
@@ -395,4 +406,4 @@ async function getStudentTasks(student) {
     return { weeks, domain, durationType };
 }
 
-module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tryUnlockNextWeek, approveTask, getStudentTasks, tenureToDurationType, resolveStudentDuration };
+module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tryUnlockNextWeek, approveTask, taskApprovalRefKey, getStudentTasks, tenureToDurationType, resolveStudentDuration };

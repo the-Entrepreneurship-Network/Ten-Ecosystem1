@@ -5,7 +5,7 @@ const express      = require("express");
 const router       = express.Router();
 const Student      = require("../../models/Student");
 const { isInternshipComplete } = require("../../utils/internshipStatus");
-const { typedEmployeeId, moveEmployeeIdRecords } = require("../../utils/employeeId");
+const { typedEmployeeId, moveEmployeeIdRecords, checkOwnEmployeeIdChange } = require("../../utils/employeeId");
 
 const {
   validate,
@@ -112,90 +112,6 @@ async function notifyCoordinatorOfSubmission(student, taskId) {
 }
 const taskEngine   = require("../../services/v2/taskEngine");
 const coinService  = require("../../services/v2/coinService");
-
-// ============================================================
-// TASK FALLBACK POOL — used only when Gemini API call fails
-// ============================================================
-const TASK_FALLBACK_POOLS = {
-  default: {
-    easy: [
-      { title: "Introduction to Core Concepts", 
-        description: "Research and document the fundamental concepts of your domain. Create a structured summary with examples.",
-        deliverables: "1. Detailed PDF/Markdown summary document.\n2. Code snippets demonstrating core principles." },
-      { title: "Environment Setup & Configuration",
-        description: "Set up your local development environment. Document each step with screenshots and notes.",
-        deliverables: "1. Environment setup guide with screenshots.\n2. Verification script output." },
-      { title: "Hello World Project",
-        description: "Build a minimal working project demonstrating the basic structure of your domain's tech stack.",
-        deliverables: "1. GitHub repository link.\n2. Working application demo." },
-      { title: "Reading & Summarizing Documentation",
-        description: "Read the official documentation for the primary tool in your domain. Write a 300-word summary of key features.",
-        deliverables: "1. 300-word summary document.\n2. Key features diagram or mindmap." },
-      { title: "Basic Syntax & Pattern Practice",
-        description: "Complete 5 basic syntax exercises relevant to your domain. Share your code with comments explaining each line.",
-        deliverables: "1. Commented code files.\n2. Execution logs or test output." }
-    ],
-    medium: [
-      { title: "Build a Mini Project",
-        description: "Create a small functional project using the core tools of your domain. Include error handling and basic tests.",
-        deliverables: "1. GitHub repository link with clean commits.\n2. Unit test reports." },
-      { title: "API Integration Exercise",
-        description: "Integrate a public API relevant to your domain. Handle responses, errors, and edge cases.",
-        deliverables: "1. Working integration code.\n2. API response handling documentation." },
-      { title: "Debugging Challenge",
-        description: "Analyze the provided buggy code, identify issues, fix them, and document your debugging process.",
-        deliverables: "1. Bug fix pull request / diff.\n2. Root cause analysis write-up." },
-      { title: "Refactoring Exercise",
-        description: "Take an existing piece of code and refactor it for better readability, performance, and maintainability.",
-        deliverables: "1. Before/After code comparison.\n2. Performance benchmark result." },
-      { title: "Database & Data Model Task",
-        description: "Design a data schema for a real-world use case in your domain. Explain your design decisions.",
-        deliverables: "1. ER diagram or schema definition.\n2. Design decision write-up." }
-    ],
-    hard: [
-      { title: "Full Feature Implementation",
-        description: "Implement a complete feature end-to-end including frontend, backend logic, and data persistence.",
-        deliverables: "1. End-to-end working feature code.\n2. Video walkthrough demonstration." },
-      { title: "Performance Optimization",
-        description: "Profile an application and implement at least 3 measurable performance improvements. Document before/after metrics.",
-        deliverables: "1. Profiling analysis report.\n2. Optimized codebase with benchmark comparison." },
-      { title: "Security Audit & Hardening",
-        description: "Conduct a security review of a sample codebase, identify vulnerabilities, and implement fixes with explanation.",
-        deliverables: "1. Vulnerability assessment report.\n2. Security patches with tests." },
-      { title: "System Architecture Design",
-        description: "Design a scalable system architecture for a high-traffic use case. Create diagrams and justify your choices.",
-        deliverables: "1. Architecture design specification.\n2. Component interaction diagrams." },
-      { title: "Automated Testing Suite",
-        description: "Write a comprehensive test suite covering unit, integration, and edge case scenarios for a given module.",
-        deliverables: "1. Test suite codebase.\n2. Code coverage report (>80%)." }
-    ],
-    expert: [
-      { title: "Production-Grade Application",
-        description: "Build a production-ready application with CI/CD pipeline, monitoring, logging, and deployment documentation.",
-        deliverables: "1. Live deployed application URL.\n2. CI/CD pipeline config and deployment guide." },
-      { title: "Architecture Decision Record (ADR)",
-        description: "Write a formal ADR for a complex technical decision in your domain with proof-of-concept code.",
-        deliverables: "1. Formal ADR document.\n2. Proof-of-concept codebase." },
-      { title: "Open Source Contribution",
-        description: "Identify a relevant open-source project, fix a bug or add a feature, and document your contribution process.",
-        deliverables: "1. Link to merged or submitted Pull Request.\n2. Contribution journey write-up." },
-      { title: "Technical Specification & Plan",
-        description: "Create a technical specification document for a new feature, including API design, data models, and implementation plan.",
-        deliverables: "1. Comprehensive RFC / Spec document.\n2. Prototype implementation." },
-      { title: "Innovation Proof of Concept",
-        description: "Identify a problem in your domain, propose a novel solution, build a proof-of-concept, and present findings.",
-        deliverables: "1. Working POC application.\n2. Presentation deck or video." }
-    ]
-  }
-};
-
-function getFallbackTask(domain, difficulty, recentTitles = []) {
-  const pool = TASK_FALLBACK_POOLS[domain] || TASK_FALLBACK_POOLS.default;
-  const diffPool = pool[difficulty] || pool.medium || TASK_FALLBACK_POOLS.default.medium;
-  const available = diffPool.filter(t => !recentTitles.includes(t.title));
-  const source = available.length > 0 ? available : diffPool;
-  return source[Math.floor(Math.random() * source.length)];
-}
 
 // FEATURE 7 — Fallback video map (domain → week → YouTube URL)
 const FALLBACK_VIDEOS = {
@@ -304,6 +220,9 @@ const FALLBACK_VIDEOS = {
 // their employee ID. It also crashed on GET requests (`req.body.employeeId`
 // with no body parsed), which surfaced as a 500 "Auth error".
 const { requireStudent, requireStaff, sessionEmployeeId } = require("../../middleware/sessionAuth");
+// A coordinator acts on their own domain's students; HR and admins on everyone's.
+const staffScope = require("../../utils/staffScope");
+const { domainKey, studentDomains } = require("../../utils/attendanceDomain");
 const { normalizeTenure, getTenureLabel } = require("../../utils/tenure");
 const { requireTenurePaid } = require("../../middleware/tenurePaymentGate");
 
@@ -611,14 +530,21 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
                     return res.status(400).json({ success: false, message: typed.reason });
                 }
                 if (typed.id !== student.employeeId) {
-                    const existing = await Student.findOne({ employeeId: typed.id });
-                    if (existing) {
-                        return res.status(400).json({ success: false, message: "This Employee ID is already registered by another student." });
+                    // Refused only when somebody held it at that moment, so an ID
+                    // released by a change or a deletion came with the previous
+                    // holder's records and documents. One check for both doors
+                    // a student changes their own ID through; see
+                    // utils/employeeId.checkOwnEmployeeIdChange. A preview asks
+                    // it too, so the card never shows figures for someone else's ID.
+                    const verdict = await checkOwnEmployeeIdChange(student, typed.id);
+                    if (!verdict.ok) {
+                        return res.status(409).json({ success: false, message: verdict.reason });
                     }
                     updates.employeeId = typed.id;
                     updates.employeeIdOverride = typed.id;
                     // The one it replaces, so HR can put it back after a typo.
                     updates.employeeIdBeforeOverride = student.employeeId;
+                    updates.employeeIdChangedAt = new Date();
                 }
             }
 
@@ -818,27 +744,34 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
 
 // ────────────────────────────────────────────────
 // FEATURE 7 — POST /api/v2/student/report-broken-video
-// Auto-replaces broken YouTube video with fallback
+// A replacement for a lesson video that will not play
 // ────────────────────────────────────────────────
+/*
+ * The replacement is for the student who reported it. This used to write the
+ * fallback into the shared DomainTask row, for any task id and from a domain
+ * and week the request named, so one student could change the lesson video
+ * every student on any track is shown. The report is logged for staff to swap
+ * the video, and the shared task is left as it is.
+ */
 router.post("/student/report-broken-video", requireStudent, async (req, res) => {
     try {
-        const { taskId, domain, weekNumber, taskTitle } = req.body;
+        const { taskId } = req.body;
         if (!taskId) return res.status(400).json({ success: false, message: "taskId required" });
 
-        const week = parseInt(weekNumber) || 1;
-        const domainFallbacks = FALLBACK_VIDEOS[domain] || {};
-        const fallbackUrl = domainFallbacks[week];
+        // The student's own task, with its own domain and week.
+        const assigned = mongoose.Types.ObjectId.isValid(String(taskId))
+            && await StudentTaskProgress.exists({ studentId: req.student._id, taskId: String(taskId) });
+        const task = assigned && await DomainTask.findById(String(taskId)).select("domain weekNumber taskTitle").lean();
+        if (!task) return res.status(404).json({ success: false, message: "Task not assigned" });
 
-        if (fallbackUrl) {
-            await DomainTask.updateOne(
-                { _id: taskId },
-                { $set: { videoUrl: fallbackUrl, fallbackVideoUrl: fallbackUrl } }
-            );
-            return res.json({ success: true, newVideoUrl: fallbackUrl, replaced: true });
-        }
+        console.warn("[V2] lesson video reported broken: task %s (%s, week %s) by %s",
+            task._id, task.domain, task.weekNumber, req.student.employeeId);
+
+        const fallbackUrl = (FALLBACK_VIDEOS[task.domain] || {})[parseInt(task.weekNumber) || 1];
+        if (fallbackUrl) return res.json({ success: true, newVideoUrl: fallbackUrl, replaced: true });
 
         // No fallback in map — return YouTube search link
-        const searchQuery = encodeURIComponent(`${domain || ""} ${taskTitle || "tutorial"} tutorial`);
+        const searchQuery = encodeURIComponent(`${task.domain || ""} ${task.taskTitle || "tutorial"} tutorial`);
         const searchUrl = `https://www.youtube.com/results?search_query=${searchQuery}`;
         return res.json({ success: true, searchUrl, replaced: false });
     } catch (err) {
@@ -861,7 +794,13 @@ router.post("/student/report-broken-video", requireStudent, async (req, res) => 
  * The coins are computed here from the number of platforms, using the
  * DJP_* actions that have been sitting unused in coinService since it was
  * written. The client's `coins` field is read but not trusted.
+ *
+ * The day is the server's, for this route and the status route below alike.
+ * It used to be the `date` the page sent, so every other date the request
+ * named was another first post of the day, paid again.
  */
+const jobPostDay = () => new Date().toISOString().slice(0, 10);
+
 router.post("/student/daily-job-post", requireStudent, async (req, res) => {
     try {
         const student = req.student;
@@ -874,11 +813,8 @@ router.post("/student/daily-job-post", requireStudent, async (req, res) => {
             return res.status(400).json({ success: false, message: "Tick the platforms you posted on." });
         }
 
-        // The portal's own day key, so "today" means the same thing on both
-        // sides of the request.
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || ""))
-            ? String(body.date)
-            : new Date().toISOString().slice(0, 10);
+        // Today, as the server counts it; `body.date` is not used.
+        const date = jobPostDay();
 
         const action = platforms.length >= 6 ? "DJP_6_PLUS_PLATFORMS"
             : platforms.length >= 3 ? "DJP_3_5_PLATFORMS"
@@ -908,7 +844,8 @@ router.post("/student/daily-job-post", requireStudent, async (req, res) => {
             throw err;
         }
 
-        const { awarded } = await coinService.awardCoins(student._id, action);
+        // Paid once for the day, even if the row above were ever written twice.
+        const { awarded } = await coinService.awardCoins(student._id, action, undefined, { refKey: "job-post:" + date });
         entry.coinsAwarded = awarded;
         await entry.save();
 
@@ -923,7 +860,7 @@ router.post("/student/daily-job-post", requireStudent, async (req, res) => {
 /** GET /api/v2/student/daily-job-post/today — has today already been logged? */
 router.get("/student/daily-job-post/today", requireStudent, async (req, res) => {
     try {
-        const date = new Date().toISOString().slice(0, 10);
+        const date = jobPostDay();
         const entry = await DailyJobPost.findOne({ studentId: req.student._id, date }).lean();
         res.json({
             success: true,
@@ -1189,10 +1126,15 @@ function getGenericQuestions(domain, week) {
  * Mark a submitted quiz on the server.
  *
  * `answers` is what the browser picked: [{ id, selected }]. Ids from the
- * editable bank are looked up; ids of the form "builtin:N" index the literal
- * above for the same domain and week the questions came from. Anything that
- * cannot be resolved is counted wrong rather than skipped, so padding the
- * array with invented ids cannot raise a score.
+ * editable bank are looked up among that domain and week's questions; ids of
+ * the form "builtin:N" index the literal above for the same domain and week
+ * the questions came from. Anything that cannot be resolved is counted wrong
+ * rather than skipped, so padding the array with invented ids cannot raise a
+ * score.
+ *
+ * Each question counts once, and a pass is three in five of at least the five
+ * questions a quiz serves. A repeated id used to score again on every copy, so
+ * three copies of one known question passed.
  *
  * @returns {Promise<{score:number,total:number,passed:boolean}|{error:string}>}
  */
@@ -1203,6 +1145,13 @@ async function gradeQuiz(answers, domain, weekNumber) {
     if (answers.length > 20) {
         return { error: "Too many answers submitted." };
     }
+    const seen = new Set();
+    answers = answers.filter((a) => {
+        const id = String((a && a.id) || "");
+        if (seen.has(id)) return false;
+        seen.add(id);
+        return true;
+    });
 
     const week = parseInt(weekNumber) || 1;
 
@@ -1216,7 +1165,7 @@ async function gradeQuiz(answers, domain, weekNumber) {
     let correctById = new Map();
     if (bankIds.length) {
         try {
-            const rows = await QuizQuestion.find({ _id: { $in: bankIds } })
+            const rows = await QuizQuestion.find({ _id: { $in: bankIds }, domain: String(domain || ""), week_number: week })
                 .select("_id correct_answer")
                 .lean();
             correctById = new Map(rows.map((r) => [String(r._id), LETTERS.indexOf(r.correct_answer)]));
@@ -1246,7 +1195,7 @@ async function gradeQuiz(answers, domain, weekNumber) {
 
     const total = answers.length;
     // Three of five, the pass mark generate-quiz advertises.
-    return { score, total, passed: score >= 3 };
+    return { score, total, passed: total >= 5 && score * 5 >= total * 3 };
 }
 
 /**
@@ -1759,6 +1708,9 @@ router.post("/tasks/:progressId/approve", requireStaff, validate(mongoIdParamSch
 
         const student = await Student.findOne({ employeeId: studentEmployeeId });
         if (!student) return res.status(404).json({ success: false, message: "Student not found" });
+        if (!staffScope.mayActOnStudent(req, student)) {
+            return res.status(403).json({ success: false, message: "That student is not in your domain." });
+        }
 
         const progressDoc = await StudentTaskProgress.findById(req.params.progressId).lean();
 
@@ -1785,6 +1737,9 @@ router.post("/tasks/:progressId/reject", requireStaff, validate(mongoIdParamSche
 
         const student = await Student.findOne({ employeeId: studentEmployeeId });
         if (!student) return res.status(404).json({ success: false, message: "Student not found" });
+        if (!staffScope.mayActOnStudent(req, student)) {
+            return res.status(403).json({ success: false, message: "That student is not in your domain." });
+        }
 
         const progress = await StudentTaskProgress.findById(req.params.progressId);
         if (!progress) return res.status(404).json({ success: false, message: "Progress not found" });
@@ -1809,7 +1764,10 @@ router.post("/tasks/:progressId/reject", requireStaff, validate(mongoIdParamSche
 // ────────────────────────────────────────────────
 router.get("/coordinator/submissions", requireStaff, async (req, res) => {
     try {
-        let domain = req.query.domain;
+        // HR and admins name the domain; a coordinator gets their own, whatever
+        // the query says, and only their own domain's students (two domains
+        // share one track, below).
+        let domain = staffScope.domainForStaff(req, req.query.domain);
         if (!domain) return res.status(400).json({ success: false, message: "domain query param required" });
         if (domain === "Artificial Intelligence" || domain === "AI") domain = "Data Science";
         if (domain === "Finance" || domain === "Finance and Accounts" || domain === "Finance & Accounts") domain = "Venture Capital";
@@ -1822,9 +1780,9 @@ router.get("/coordinator/submissions", requireStaff, async (req, res) => {
         const submissions = await StudentTaskProgress.find({
             taskId: { $in: taskIds },
             status: "submitted"
-        }).populate("studentId", "firstName lastName employeeId email domain").lean();
+        }).populate("studentId", "firstName lastName employeeId email domain domains linkedDomains").lean();
 
-        const result = submissions.map(s => ({
+        const result = submissions.filter(s => staffScope.mayActOnStudent(req, s.studentId)).map(s => ({
             progressId:      s._id,
             studentName:     s.studentId ? `${s.studentId.firstName} ${s.studentId.lastName}`.trim() : "Unknown",
             employeeId:      s.studentId ? s.studentId.employeeId : "",
@@ -1898,82 +1856,77 @@ router.get("/leaderboard", requireStudent, async (req, res) => {
 // ────────────────────────────────────────────────
 router.post("/student/quiz-result", requireStudent, async (req, res) => {
     try {
-        const { taskId, domain, weekNumber, answers, attempt } = req.body;
+        const { domain, answers } = req.body;
+        const taskId = String(req.body.taskId || "");
         const student = req.student;
 
         /*
-         * The score is computed here, from answers the browser never had.
+         * Marked here, for one of the student's own open tasks, and paid once.
          *
-         * This handler used to read `passed` and `coins` straight off the
-         * request body and award on that — the client both took the quiz and
-         * decided whether it had passed. Anyone who could open a console could
-         * approve their own task and mint 50 coins. Now the browser sends what
-         * it picked and the server marks it.
+         * The browser sends what it picked and the server marks it (this route
+         * once believed the browser's `passed`). The task, domain and week used
+         * to come from the request too, so a pass approved any task id named,
+         * locked weeks included, marked on any bank, and paid again every time.
+         * Now the task is this student's and open, the week is that task's,
+         * and the bank is the student's own domain or the task's.
          */
-        const marked = await gradeQuiz(answers, domain, weekNumber);
+        const progress = mongoose.Types.ObjectId.isValid(taskId)
+            ? await StudentTaskProgress.findOne({ studentId: student._id, taskId }).lean()
+            : null;
+        const task = progress && await DomainTask.findById(progress.taskId).select("domain weekNumber").lean();
+        if (!task) return res.status(404).json({ success: false, message: "This quiz is not for one of your tasks." });
+        if (progress.status === "locked") return res.status(409).json({ success: false, message: "This task is not open yet." });
+
+        const asked = String(domain || "");
+        const bankDomain = [task.domain, ...studentDomains(student)].some((d) => domainKey(d) === domainKey(asked)) ? asked : task.domain;
+        const marked = await gradeQuiz(answers, bankDomain, task.weekNumber);
         if (marked.error) {
             return res.status(400).json({ success: false, message: marked.error });
         }
 
         const { score, total, passed } = marked;
+        const firstAttempt = !progress.quiz_attempts;
 
-        // First attempt is worth more than a retry, and "first" is a question
-        // for the progress record, not for the client to assert.
-        let previousAttempts = 0;
-        if (taskId) {
-            try {
-                const progress = await StudentTaskProgress.findOne({ studentId: student._id, taskId }).lean();
-                // The schema spells these quiz_attempts / quiz_best_score.
-                previousAttempts = (progress && progress.quiz_attempts) || 0;
-            } catch (_e) { previousAttempts = Number(attempt) > 1 ? 1 : 0; }
+        // Every attempt is counted, passed or not — that is what decides
+        // whether the next pass is a first-attempt award. The schema spells
+        // these quiz_attempts / quiz_best_score.
+        try {
+            await StudentTaskProgress.updateOne(
+                { _id: progress._id },
+                {
+                    $inc: { quiz_attempts: 1 },
+                    $max: { quiz_best_score: score },
+                    $set: { quiz_last_attempt_at: new Date() }
+                }
+            );
+        } catch (e) {
+            console.error("[V2] quiz attempt count failed:", e.message);
         }
 
         let awarded = 0;
+        let unlock = null;
         if (passed) {
+            // First attempt is worth more than a retry; either is paid once a task.
             const result = await coinService.awardCoins(
                 student._id,
-                previousAttempts === 0 ? "QUIZ_PASSED_FIRST" : "QUIZ_PASSED_RETRY"
+                firstAttempt ? "QUIZ_PASSED_FIRST" : "QUIZ_PASSED_RETRY",
+                undefined,
+                { refKey: "quiz:" + String(progress.taskId) }
             );
             awarded = result.awarded;
-        }
-
-        // Every attempt is counted, passed or not — that is what decides
-        // whether the next pass is a first-attempt award.
-        if (taskId) {
-            try {
-                await StudentTaskProgress.updateOne(
-                    { studentId: student._id, taskId },
-                    {
-                        $inc: { quiz_attempts: 1 },
-                        $max: { quiz_best_score: score },
-                        $set: { quiz_last_attempt_at: new Date() }
-                    }
-                );
-            } catch (e) {
-                console.error("[V2] quiz attempt count failed:", e.message);
-            }
-        }
-
-        // Mark task as approved if passed and taskId provided
-        let unlock = null;
-        if (passed && taskId) {
             try {
                 // quizPassed is kept for the field name this route has always
-                // written; quiz_passed is the one the schema actually declares,
-                // so the camelCase key was being dropped by strict mode and the
-                // pass was never recorded on the progress row.
-                await StudentTaskProgress.updateOne(
-                    { studentId: student._id, taskId },
+                // written; quiz_passed is the one the schema actually declares.
+                // Only a task not yet approved is approved here.
+                const done = await StudentTaskProgress.updateOne(
+                    { _id: progress._id, status: { $nin: ["approved", "locked"] } },
                     { $set: { status: "approved", quizPassed: true, quiz_passed: true, approvedAt: new Date(), coinsAwarded: awarded } }
                 );
 
-                // ...and open the next week. This was the missing half: passing
-                // the quiz is the ONLY way most students finish a task, and this
-                // path approved it without ever asking whether the week was now
-                // complete. So Week 1 read "APPROVED" while Week 2 still said
-                // "Complete Week 1 to unlock", with nothing the student could do
-                // about it. The coordinator approval path has always called this.
-                unlock = await taskEngine.tryUnlockNextWeek(student, taskId);
+                // ...and open the next week. Passing the quiz is how most
+                // students finish a task, and this path once approved it without
+                // asking whether the week was now complete.
+                if (done.modifiedCount) unlock = await taskEngine.tryUnlockNextWeek(student, taskId);
             } catch (e) {
                 console.error("[V2] quiz approval/unlock failed:", e.message);
             }
@@ -1991,404 +1944,27 @@ router.post("/student/quiz-result", requireStudent, async (req, res) => {
 
 // ────────────────────────────────────────────────
 // POST /api/v2/automated-tasks/generate
-// ────────────────────────────────────────────────
-router.post("/automated-tasks/generate", requireStudent, async (req, res) => {
-    try {
-        const student = req.student;
-        const gemini = require("../../utils/gemini");
-        const { Type } = gemini;
-
-        const Submission = require("../../models/Submission");
-        const domain = student.domain || "Web Development";
-        const durationMap = { "1 Month": "1month", "3 Months": "3months", "6 Months": "6months" };
-        const durationType = durationMap[student.tenure] || student.v2DurationType || "3months";
-
-        // Count approved tasks from V2 and legacy system
-        const v2Approved = await StudentTaskProgress.countDocuments({ studentId: student._id, status: "approved" });
-        const legacyApproved = await Submission.countDocuments({ employeeId: student.employeeId, status: "Approved" });
-        const approvedCount = v2Approved + legacyApproved;
-
-        let difficultyLevel = req.body.difficultyLevel;
-        if (!difficultyLevel) {
-            difficultyLevel = approvedCount >= 15 ? "expert" : approvedCount >= 9 ? "hard" : approvedCount >= 4 ? "medium" : "easy";
-        }
-
-        // Fetch recent task titles for this student to avoid duplicates
-        const recentProgress = await StudentTaskProgress.find({ studentId: student._id })
-            .sort({ updatedAt: -1 })
-            .limit(5)
-            .populate('taskId', 'taskTitle');
-        const recentTitles = recentProgress.map(p => p.taskId?.taskTitle).filter(Boolean);
-
-
-        const prompt = `Generate a highly professional, domain-specific, resume-building internship task.
-Domain: ${domain}
-Skill level: ${difficultyLevel} (easy, medium, hard, expert).
-
-You MUST return a JSON object following the format below. Create a realistic, challenging, and detailed real-world scenario.`;
-
-        let generated;
-        try {
-            generated = await gemini.ask(prompt, {
-                        type: Type.OBJECT,
-                        properties: {
-                            title: { type: Type.STRING },
-                            description: { type: Type.STRING },
-                            deliverables: { type: Type.STRING },
-                            complexity: { type: Type.STRING },
-                            learningVideos: {
-                                type: Type.ARRAY,
-                                items: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        title: { type: Type.STRING },
-                                        description: { type: Type.STRING },
-                                        url: { type: Type.STRING }
-                                    },
-                                    required: ["title", "description", "url"]
-                                },
-                                required: ["title", "description", "url"]
-                            }
-                        },
-                        required: ["title", "description", "deliverables", "complexity", "learningVideos"]
-                    });
-        } catch(e) {
-            console.warn("[V2] Gemini task generation failed or quota exceeded, using rotating fallback pool:", e.message);
-            const fbTask = getFallbackTask(domain, difficultyLevel, recentTitles);
-            generated = {
-                title: fbTask.title,
-                description: fbTask.description,
-                deliverables: fbTask.deliverables || "1. Working repository link.\n2. Architecture & design notes.",
-                complexity: difficultyLevel,
-                learningVideos: [
-                    { title: "Industrial Software Layouts", description: "Design principles of production systems.", url: "https://www.youtube.com/watch?v=mU6anWqZJcc" },
-                    { title: "System Execution & Scaling", description: "Techniques for managing enterprise data loads safely.", url: "https://www.youtube.com/watch?v=G3e-cpL7ofc" },
-                    { title: "Defensive Coding and Coverage", description: "Formulating proper unit regression plans.", url: "https://www.youtube.com/watch?v=Oe421EPjeBE" }
-                ]
-            };
-        }
-
-        const maxTask = await DomainTask.findOne({ domain, durationType }).sort({ weekNumber: -1 });
-        const nextWeek = maxTask ? maxTask.weekNumber + 1 : 1;
-
-        const newTask = new DomainTask({
-            domain,
-            durationType,
-            weekNumber: nextWeek,
-            taskTitle: generated.title,
-            taskDescription: `${generated.description}\n\nDeliverables:\n${generated.deliverables}`,
-            videoUrl: generated.learningVideos?.[0]?.url || "https://www.youtube.com/watch?v=mU6anWqZJcc",
-            fallbackVideoUrl: generated.learningVideos?.[1]?.url || "https://www.youtube.com/watch?v=G3e-cpL7ofc",
-            coinReward: 20,
-            difficultyLevel: generated.complexity || difficultyLevel
-        });
-
-        newTask.set("learningVideos", generated.learningVideos || [], { strict: false });
-        await newTask.save();
-
-        const newProgress = new StudentTaskProgress({
-            studentId: student._id,
-            taskId: newTask._id,
-            status: "available",
-            videoWatchedPercent: 0
-        });
-        await newProgress.save();
-
-        try {
-            const Notification = require("../../models/Notification");
-            await Notification.notifyStudent(student, {
-                // In-app only. All three of these are generated WHILE the
-                // student is looking at the dashboard that requested them, so
-                // an email is telling someone about a thing already on their
-                // screen — and a refresh generates another one. That is a mail
-                // loop, and a mail loop is what gets a sending account
-                // suspended.
-                email: false,
-                title: "New Automated Task Assigned",
-                message: `An automated ${difficultyLevel} task: "${generated.title}" has been added to your curriculum space!`,
-                type: "success"
-            });
-        } catch(e) { /* silent */ }
-
-        res.json({
-            success: true,
-            taskId: newTask._id,
-            task: {
-                title: newTask.taskTitle,
-                description: newTask.taskDescription,
-                weekNumber: newTask.weekNumber,
-                difficultyLevel: newTask.difficultyLevel,
-                learningVideos: generated.learningVideos || []
-            }
-        });
-
-    } catch(err) {
-        console.error("[V2] automated-tasks generator error:", err.message);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
-});
-
-// ────────────────────────────────────────────────
 // POST /api/v2/coding-challenges/generate
-// ────────────────────────────────────────────────
-router.post("/coding-challenges/generate", requireStudent, async (req, res) => {
-    try {
-        const student = req.student;
-        const gemini = require("../../utils/gemini");
-        const { Type } = gemini;
-
-        const domain = student.domain || "Web Development";
-        const approvedCount = await StudentTaskProgress.countDocuments({ studentId: student._id, status: "approved" });
-        const level = approvedCount >= 5 ? "Hard" : approvedCount >= 2 ? "Medium" : "Easy";
-
-
-        const prompt = `Generate a modern algorithmic programming problem targeting ${domain} concepts.
-Difficulty: ${level} (choose from Easy, Medium, Hard).
-Output strict schema JSON format with input/output cases.`;
-
-        let generated;
-        try {
-            generated = await gemini.ask(prompt, {
-                        type: Type.OBJECT,
-                        properties: {
-                            title: { type: Type.STRING },
-                            problemStatement: { type: Type.STRING },
-                            inputFormat: { type: Type.STRING },
-                            outputFormat: { type: Type.STRING },
-                            sampleInput: { type: Type.STRING },
-                            sampleOutput: { type: Type.STRING },
-                            testCases: {
-                                type: Type.ARRAY,
-                                items: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        input: { type: Type.STRING },
-                                        output: { type: Type.STRING }
-                                    },
-                                    required: ["input", "output"]
-                                }
-                            }
-                        },
-                        required: ["title", "problemStatement", "inputFormat", "outputFormat", "sampleInput", "sampleOutput", "testCases"]
-                    });
-        } catch(e) {
-            console.warn("[V2] Gemini coding challange generation failed or quota exceeded, using fallback:", e.message);
-            generated = {
-                title: `Resource Tuning Optimization in ${domain}`,
-                problemStatement: `Develop a runtime solver to eliminate redundant payload latency overhead in ${domain}. All logic must adhere to clean modular execution patterns.`,
-                inputFormat: "An array of integers specifying query durations.",
-                outputFormat: "Minimum aggregate resource delay value.",
-                sampleInput: "4 8 1 2",
-                sampleOutput: "15",
-                testCases: [
-                    { input: "4 8 1 2", output: "15" },
-                    { input: "1 2 3", output: "6" }
-                ]
-            };
-        }
-
-        const CodingQuestion = mongoose.model("CodingQuestion");
-        const parsedCases = (generated.testCases || []).map(tc => ({
-            input: tc.input || "",
-            expectedOutput: tc.output || "",
-            isHidden: false
-        }));
-
-        const newQuestion = new CodingQuestion({
-            domain,
-            title: generated.title,
-            description: `${generated.problemStatement}\n\nInput Format:\n${generated.inputFormat}\n\nOutput Format:\n${generated.outputFormat}`,
-            inputFormat: generated.inputFormat,
-            outputFormat: generated.outputFormat,
-            sampleInput: generated.sampleInput,
-            sampleOutput: generated.sampleOutput,
-            difficulty: level,
-            testCases: parsedCases
-        });
-        await newQuestion.save();
-
-        try {
-            const Notification = require("../../models/Notification");
-            await Notification.notifyStudent(student, {
-                email: false,   // in-app only — see the note above
-                title: "New Automated Coding Challenge",
-                message: `The dynamic custom coding exercise: "${newQuestion.title}" is ready on your dashboard!`,
-                type: "info"
-            });
-        } catch(e) { /* silent */ }
-
-        res.json({
-            success: true,
-            challengeId: newQuestion._id,
-            challenge: {
-                title: newQuestion.title,
-                problemStatement: generated.problemStatement,
-                inputFormat: newQuestion.inputFormat,
-                outputFormat: newQuestion.outputFormat,
-                sampleInput: newQuestion.sampleInput,
-                sampleOutput: newQuestion.sampleOutput,
-                difficulty: newQuestion.difficulty,
-                testCasesCount: parsedCases.length
-            }
-        });
-
-    } catch(err) {
-        console.error("[V2] coding-challenges dynamic generation error:", err.message);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
-});
-
-// ────────────────────────────────────────────────
 // POST /api/v2/quizzes/generate
 // ────────────────────────────────────────────────
-router.post("/quizzes/generate", requireStudent, async (req, res) => {
-    try {
-        const student = req.student;
-        const { taskId } = req.body;
-        const gemini = require("../../utils/gemini");
-        const { Type } = gemini;
-
-        let targetTaskId = taskId;
-        if (!targetTaskId) {
-            const activeProgress = await StudentTaskProgress.findOne({ studentId: student._id, status: { $in: ["available", "in_progress"] } });
-            if (activeProgress) targetTaskId = activeProgress.taskId;
-        }
-
-        if (!targetTaskId) {
-            return res.status(400).json({ success: false, message: "No active task found to generate quiz questions for." });
-        }
-
-        const task = await DomainTask.findById(targetTaskId);
-        if (!task) return res.status(404).json({ success: false, message: "Reference task not found." });
-
-
-        const prompt = `Generate exactly 5 highly technical, distinct multiple-choice questions matching domain: ${task.domain} and topic: ${task.taskTitle || ""}.
-For each question, formulate very clear conceptual options, specify the single correct choice (A, B, C, or D), and write a robust, diagnostic explanation explaining why the correct and incorrect answers behave the way they do (to serve as diagnostic learning feedback for students).`;
-
-        let generatedQuestions;
-        try {
-            generatedQuestions = await gemini.ask(prompt, {
-                        type: Type.ARRAY,
-                        items: {
-                            type: Type.OBJECT,
-                            properties: {
-                                question: { type: Type.STRING },
-                                options: {
-                                    type: Type.OBJECT,
-                                    properties: {
-                                        A: { type: Type.STRING },
-                                        B: { type: Type.STRING },
-                                        C: { type: Type.STRING },
-                                        D: { type: Type.STRING }
-                                    },
-                                    required: ["A", "B", "C", "D"]
-                                },
-                                correct: { type: Type.STRING, description: "A, B, C, or D" },
-                                explanation: { type: Type.STRING, description: "In-depth explanation with diagnostic details" }
-                            },
-                            required: ["question", "options", "correct", "explanation"]
-                        }
-                    });
-        } catch(e) {
-            console.warn("[V2] Gemini quiz generation failed or quota exceeded, using high quality local fallback:", e.message);
-            generatedQuestions = [
-                {
-                    question: `Which pattern is ideal for managing asynchronous state changes in highly concurrent ${task.domain} components?`,
-                    options: {
-                        A: "Synchronous blocking wrappers",
-                        B: "Stateless queue pipelines (Idempotent worker style)",
-                        C: "Poll loops with fixed sleep intervals",
-                        D: "Global absolute registers with strict mutex"
-                    },
-                    correct: "B",
-                    explanation: "B is correct because stateless pipelines allow massive scaling without concurrent locking deadlocks or memory leak overhead."
-                },
-                {
-                    question: `What is the primary benefit of deploying modularized microservice patterns in ${task.domain} environments?`,
-                    options: {
-                        A: "Guaranteed absolute execution lockouts",
-                        B: "Strict linear call constraints",
-                        C: "Independent horizontal scaling capabilities",
-                        D: "Complete elimination of interface structures"
-                    },
-                    correct: "C",
-                    explanation: "C is correct as microservices decoupled along domain boundaries allow targeted scaling of heavily loaded segments without scaling the entire architecture."
-                },
-                {
-                    question: `How does a custom throttle debouncer secure resource interfaces on high-frequency visual user events?`,
-                    options: {
-                        A: "By multiplying state transitions exponentially",
-                        B: "By pooling API invocations into a delayed single execution trigger",
-                        C: "By converting visual UI components into static images",
-                        D: "By disabling user interactions completely"
-                    },
-                    correct: "B",
-                    explanation: "B is correct. Debouncing groups rapid sequential calls into one delayed invocation to reduce redundant payload performance bottlenecks."
-                },
-                {
-                    question: `Which mechanism handles thread/process safety best in non-blocking asynchronous runtimes?`,
-                    options: {
-                        A: "Single-threaded event loops with event queue architectures",
-                        B: "Continuous busy-wait spinlocks",
-                        C: "Direct hardware level interrupts on client machines",
-                        D: "Manual register swapping on runtime engines"
-                    },
-                    correct: "A",
-                    explanation: "A is correct. An event-loop style processes visual and network callbacks sequentially, preventing concurrent write clashes on the single main execution thread."
-                },
-                {
-                    question: `In production application architecture, what is the core purpose of a circuit breaker pattern?`,
-                    options: {
-                        A: "To increase structural hardware electric impedance",
-                        B: "To prevent a single trailing downstream API failure from cascading across system layers",
-                        C: "To format diagnostic logs to visual panels",
-                        D: "To lock user accounts upon incorrect credential checks"
-                    },
-                    correct: "B",
-                    explanation: "B is correct. Short-circuiting dead services shields upstream system threads from indefinitely blocking on non-responsive external dependencies."
-                }
-            ];
-        }
-
-        const QuizQuestion = require("../../models/new/QuizQuestion");
-        const inserted = [];
-        for (const item of generatedQuestions) {
-            const newQ = new QuizQuestion({
-                task_id: task._id,
-                domain: task.domain,
-                week_number: task.weekNumber,
-                duration_type: task.durationType,
-                question_text: item.question,
-                options: {
-                    A: item.options.A,
-                    B: item.options.B,
-                    C: item.options.C,
-                    D: item.options.D
-                },
-                correct_answer: item.correct,
-                explanation: item.explanation,
-                difficulty: "hard"
-            });
-            await newQ.save();
-            inserted.push(newQ);
-        }
-
-        res.json({
-            success: true,
-            taskId: task._id,
-            generatedCount: inserted.length,
-            questions: inserted.map(q => ({
-                question_text: q.question_text,
-                options: q.options,
-                difficulty: q.difficulty
-            }))
-        });
-
-    } catch(err) {
-        console.error("[V2] quizzes generator error:", err.message);
-        res.status(500).json({ success: false, message: "Internal server error" });
-    }
+/*
+ * Curriculum is written by coordinators, not by a student's request.
+ *
+ * These three turned one student's call into rows every other student is
+ * taught or marked on: a DomainTask week appended to the whole track (and
+ * assigned to everyone on it), a CodingQuestion on the domain's list, and five
+ * questions in any task's quiz bank. Each also made a paid model call per
+ * request outside the daily AI limits, with the student's own text (the
+ * difficulty) in a prompt whose output became that shared task text. No page
+ * calls them, so a student is told who adds new work instead.
+ */
+const curriculumIsWrittenByStaff = (req, res) => res.status(403).json({
+    success: false,
+    message: "New tasks, coding challenges and quiz questions are added by your coordinator."
 });
+router.post("/automated-tasks/generate", requireStudent, curriculumIsWrittenByStaff);
+router.post("/coding-challenges/generate", requireStudent, curriculumIsWrittenByStaff);
+router.post("/quizzes/generate", requireStudent, curriculumIsWrittenByStaff);
 
 // ────────────────────────────────────────────────
 // POST /api/v2/daily-learning/generate
@@ -2396,8 +1972,9 @@ For each question, formulate very clear conceptual options, specify the single c
 router.post("/daily-learning/generate", requireStudent, async (req, res) => {
     try {
         const student = req.student;
-        const gemini = require("../../utils/gemini");
-        const { Type } = gemini;
+        const { Type } = require("../../utils/gemini");
+        const careerAi = require("../../services/v2/careerAi");
+        const { istDateKey } = require("../../utils/dateKey");
 
         const domain = student.domain || "Web Development";
 
@@ -2405,9 +1982,16 @@ router.post("/daily-learning/generate", requireStudent, async (req, res) => {
         const prompt = `Formulate a short 5-minute micro-learning topic card with real practical guidance and a miniature diagnostic quiz question for the domain: ${domain}.
 The response MUST follow the strict JSON format matching the schema rules. Make sure the technical tips are actionable.`;
 
+        /*
+         * At most one model call per domain a day, inside the daily limits that
+         * every student-asked AI call shares (services/v2/careerAi.js: a cap
+         * per student and for everyone, a cache, a pause when Gemini is busy).
+         * This called Gemini directly on every request, with nothing counting
+         * it. When the AI does not answer, the card below is the answer.
+         */
         let generated;
         try {
-            generated = await gemini.ask(prompt, {
+            ({ result: generated } = await careerAi.ask("daily-learning", student.employeeId, { domain, day: istDateKey() }, prompt, {
                         type: Type.OBJECT,
                         properties: {
                             conceptTitle: { type: Type.STRING },
@@ -2433,7 +2017,8 @@ The response MUST follow the strict JSON format matching the schema rules. Make 
                             }
                         },
                         required: ["conceptTitle", "quickTipBody", "quickQuiz"]
-                    });
+                    }));
+            if (!generated || !generated.conceptTitle || !generated.quickTipBody || !generated.quickQuiz) throw new Error("no AI card today");
         } catch(e) {
             console.warn("[V2] Gemini daily-learning generation failed or quota exceeded, using fallback:", e.message);
             generated = {
@@ -2457,7 +2042,7 @@ The response MUST follow the strict JSON format matching the schema rules. Make 
         try {
             const Notification = require("../../models/Notification");
             await Notification.notifyStudent(student, {
-                email: false,   // in-app only — see the note above
+                email: false,   // in-app only: the student is looking at the card already
                 title: `Daily Micro-Learning: ${generated.conceptTitle}`,
                 message: `Morning boost is live! Tip of the day: ${generated.conceptTitle}. Tap card to expand!`,
                 type: "info"

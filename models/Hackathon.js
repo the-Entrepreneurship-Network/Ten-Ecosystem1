@@ -61,10 +61,14 @@ const hackathonSchema = new mongoose.Schema({
 
 hackathonSchema.index({ published: 1, startsAt: -1 });
 
-/** Can a team register for this event right now? */
+/**
+ * Can a team register for this event right now? Every registration route asks
+ * this. Only an event staff have opened counts: "announced" is what the admin
+ * console's Close reg writes, so it has to read as closed.
+ */
 hackathonSchema.methods.registrationOpen = function registrationOpen() {
     if (!this.published) return false;
-    if (this.status !== "registration_open" && this.status !== "announced") return false;
+    if (this.status !== "registration_open") return false;
     const now = Date.now();
     if (this.registrationOpensAt  && this.registrationOpensAt.getTime()  > now) return false;
     if (this.registrationClosesAt && this.registrationClosesAt.getTime() < now) return false;

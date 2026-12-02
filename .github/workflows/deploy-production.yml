@@ -15,7 +15,7 @@ jobs:
     environment: production
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262  # v1.0.3, pinned to the commit the tag points to
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_SSH_USER }}
@@ -51,7 +51,12 @@ jobs:
             #
             # -a keeps timestamps; -n never overwrites a file that is already
             # there, so a newer upload always wins over the backup.
+            #
+            # The copy is taken fresh each deploy. Kept across deploys, it put
+            # back every file the app had deleted since, a revoked certificate
+            # included, so a deleted document never stayed deleted.
             if [ -d uploads ]; then
+              rm -rf ../ten-uploads-backup
               mkdir -p ../ten-uploads-backup
               cp -a uploads/. ../ten-uploads-backup/ 2>/dev/null || true
             fi
@@ -86,7 +91,7 @@ jobs:
             # green whether or not anything is serving.
             sleep 10
             pm2 describe ten-portal-production | grep -q "status.*online" \
-              || { echo "::error::ten-portal-production is not online after restart."; pm2 logs ten-portal-production --lines 40 --nostream; exit 1; }
+              || { echo "::error::ten-portal-production is not online after restart. Read its log on the server (pm2 logs ten-portal-production --lines 80). It is not printed here: this job log is public and the app log holds students' data."; exit 1; }
 
             # Online is not the same as working. The app stays up with no
             # database behind it, so say so here — a green deploy with a dead

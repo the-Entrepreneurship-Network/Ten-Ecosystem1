@@ -121,6 +121,12 @@ function esc(s){
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
+/* Where a notification may take you: an http(s) address or a path on this
+   site. Anything else (javascript:, data:, ...) is not offered as a link. */
+function safeUrl(u){
+  var s = String(u == null ? "" : u).trim();
+  return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "";
+}
 
 function ago(iso){
   if (!iso) return "";
@@ -267,7 +273,7 @@ function render(){
 
   box.innerHTML = list.map(function (n) {
     var kind = ["info","success","warning","urgent"].indexOf(n.type) !== -1 ? n.type : "info";
-    var clickable = n.url ? ' onclick="open_(' + JSON.stringify(n.url).replace(/"/g,"&quot;") + ')" style="cursor:pointer;"' : "";
+    var clickable = safeUrl(n.url) ? ' onclick="open_(' + esc(JSON.stringify(safeUrl(n.url))) + ')" style="cursor:pointer;"' : "";
     return '<div class="note' + (n.read ? "" : " unread") + '"' + clickable + ">" +
       '<div class="dot' + (n.read ? " read" : "") + '"></div>' +
       '<div class="note-main">' +
@@ -280,7 +286,7 @@ function render(){
   }).join("");
 }
 
-function open_(url){ window.location.href = url; }
+function open_(url){ if (safeUrl(url)) window.location.href = url; }
 
 async function markAllRead(){
   try {

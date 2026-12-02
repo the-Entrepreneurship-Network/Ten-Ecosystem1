@@ -632,12 +632,12 @@ function aiRender(p, d) {
   document.querySelectorAll(`input[name=${p}Engine]`).forEach(r => { r.checked = r.value === d.engine; });
   aiModels[p] = d.models || [];
   const sel = aiEl(p, 'Model');
-  sel.innerHTML = aiModels[p].map(m => `<option value="${m.id}">${AI_NAMES[m.id] || m.id} · about ₹${m[c.cost]} ${c.unit}</option>`).join('');
+  sel.innerHTML = aiModels[p].map(m => `<option value="${_aEsc(m.id)}">${_aEsc(AI_NAMES[m.id] || m.id)} · about ₹${_aEsc(m[c.cost])} ${c.unit}</option>`).join('');
   sel.value = d.claudeModel;
   aiEl(p, 'Cap').value = d.claudeMonthlyCap;
   sel.onchange = () => aiCost(p); aiEl(p, 'Cap').oninput = () => aiCost(p);
   aiCost(p);
-  const chip = (label, ok, text) => `<div class="stat-card"><div class="label">${label}</div><div class="value" style="font-size:15px;color:${ok ? '#34d399' : '#fbbf24'}">${text}</div></div>`;
+  const chip = (label, ok, text) => `<div class="stat-card"><div class="label">${_aEsc(label)}</div><div class="value" style="font-size:15px;color:${ok ? '#34d399' : '#fbbf24'}">${_aEsc(text)}</div></div>`;
   const now = d.engine === 'claude' && !d.claudeReady ? 'Gemini (no Claude key)'
     : d.engine === 'claude' && d.claudeThisMonth >= d.claudeMonthlyCap ? 'Gemini (Claude limit reached)'
     : d.engine === 'claude' ? (AI_NAMES[d.claudeModel] || 'Claude') : 'Gemini';
@@ -724,10 +724,10 @@ async function loadStats() {
   const maxCount = Math.max(...d.domainBreakdown.map(x => x.count), 1);
   document.getElementById('domainChart').innerHTML = d.domainBreakdown.map(db => `
     <div class="domain-bar-row">
-      <div class="domain-bar-label">${db.domain || 'Unknown'}</div>
+      <div class="domain-bar-label">${_aEsc(db.domain || 'Unknown')}</div>
       <div class="domain-bar-track">
         <div class="domain-bar-fill" style="width:${Math.round((db.count/maxCount)*100)}%">
-          <span class="domain-bar-count">${db.count}</span>
+          <span class="domain-bar-count">${_aEsc(db.count)}</span>
         </div>
       </div>
     </div>
@@ -748,17 +748,17 @@ async function loadPendingPayments() {
     <div class="table-wrap"><table>
       <thead><tr><th>Employee ID</th><th>Name</th><th>Domain</th><th>Purpose</th><th>Amount</th><th>UTR / Transaction ID</th><th>Submitted</th><th>Actions</th></tr></thead>
       <tbody>${rows.map(p => `
-        <tr id="prow-${p._id}">
-          <td><code>${p.studentEmployeeId}</code></td>
-          <td>${p.studentName}</td>
-          <td>${p.studentDomain}</td>
-          <td>${PURPOSE_LABELS[p.purpose] || p.purpose}</td>
-          <td>₹${p.amount}</td>
-          <td><code>${p.providerPaymentId || '—'}</code></td>
+        <tr id="prow-${_aEsc(p._id)}">
+          <td><code>${_aEsc(p.studentEmployeeId)}</code></td>
+          <td>${_aEsc(p.studentName)}</td>
+          <td>${_aEsc(p.studentDomain)}</td>
+          <td>${_aEsc(PURPOSE_LABELS[p.purpose] || p.purpose)}</td>
+          <td>₹${_aEsc(p.amount)}</td>
+          <td><code>${_aEsc(p.providerPaymentId || '—')}</code></td>
           <td>${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '—'}</td>
           <td style="display:flex;gap:8px;flex-wrap:wrap">
-            <button class="btn btn-green" onclick="approvePayment('${p._id}', '${p.studentName}', ${p.amount})">✓ Approve</button>
-            <button class="btn btn-red" onclick="rejectPayment('${p._id}')">✗ Reject</button>
+            <button class="btn btn-green" onclick="approvePayment(${_arg(p._id)}, ${_arg(p.studentName)}, ${_arg(p.amount)})">✓ Approve</button>
+            <button class="btn btn-red" onclick="rejectPayment(${_arg(p._id)})">✗ Reject</button>
           </td>
         </tr>`).join('')}
       </tbody>
@@ -772,19 +772,19 @@ async function loadAllPayments() {
   const rows = data.data;
   const statusBadge = (s) => {
     const map = { success: 'green', pending: 'grey', pending_verification: 'orange', failed: 'red' };
-    return `<span class="badge badge-${map[s]||'grey'}">${s}</span>`;
+    return `<span class="badge badge-${map[s]||'grey'}">${_aEsc(s)}</span>`;
   };
   document.getElementById('paymentsContent').innerHTML = `
     <div class="table-wrap"><table>
       <thead><tr><th>Employee ID</th><th>Name</th><th>Domain</th><th>Purpose</th><th>Amount</th><th>Status</th><th>UTR</th><th>Date</th></tr></thead>
       <tbody>${rows.map(p => `<tr>
-        <td><code>${p.studentEmployeeId}</code></td>
-        <td>${p.studentName}</td>
-        <td>${p.studentDomain}</td>
-        <td>${PURPOSE_LABELS[p.purpose] || p.purpose}</td>
-        <td>₹${p.amount}</td>
+        <td><code>${_aEsc(p.studentEmployeeId)}</code></td>
+        <td>${_aEsc(p.studentName)}</td>
+        <td>${_aEsc(p.studentDomain)}</td>
+        <td>${_aEsc(PURPOSE_LABELS[p.purpose] || p.purpose)}</td>
+        <td>₹${_aEsc(p.amount)}</td>
         <td>${statusBadge(p.status)}</td>
-        <td><code>${p.providerPaymentId || '—'}</code></td>
+        <td><code>${_aEsc(p.providerPaymentId || '—')}</code></td>
         <td>${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '—'}</td>
       </tr>`).join('')}</tbody>
     </table></div>
@@ -814,7 +814,7 @@ function rejectPayment(id) {
     <textarea id="rejectReason" rows="3" placeholder="Explain why this payment is being rejected..." style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px;resize:vertical"></textarea></div>`,
     [
       { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-      { label: '✗ Confirm Reject', cls: 'red', fn: `doReject('${id}')` }
+      { label: '✗ Confirm Reject', cls: 'red', fn: `doReject(${_arg(id)})` }
     ]
   );
 }
@@ -846,17 +846,17 @@ async function loadTenurePayments() {
     <div class="table-wrap"><table>
       <thead><tr><th>Employee ID</th><th>Name</th><th>Domain</th><th>Tenure</th><th>Amount</th><th>UTR</th><th>Date</th><th>Actions</th></tr></thead>
       <tbody>${data.data.map(p => `
-        <tr id="trow-${p.orderId}">
-          <td><code>${p.studentEmployeeId||'—'}</code></td>
-          <td>${p.studentName||'—'}</td>
-          <td>${p.studentDomain||'—'}</td>
-          <td>${PURPOSE_LABEL[p.purpose]||p.purpose}</td>
-          <td>₹${p.amount}</td>
-          <td><code>${p.providerPaymentId||'—'}</code></td>
+        <tr id="trow-${_aEsc(p.orderId)}">
+          <td><code>${_aEsc(p.studentEmployeeId||'—')}</code></td>
+          <td>${_aEsc(p.studentName||'—')}</td>
+          <td>${_aEsc(p.studentDomain||'—')}</td>
+          <td>${_aEsc(PURPOSE_LABEL[p.purpose]||p.purpose)}</td>
+          <td>₹${_aEsc(p.amount)}</td>
+          <td><code>${_aEsc(p.providerPaymentId||'—')}</code></td>
           <td>${p.createdAt?new Date(p.createdAt).toLocaleDateString('en-IN'):'—'}</td>
           <td style="display:flex;gap:6px">
-            <button class="btn btn-green" onclick="approveTenure('${p.orderId}')">✓ Approve</button>
-            <button class="btn btn-red" onclick="rejectTenure('${p.orderId}')">✗ Reject</button>
+            <button class="btn btn-green" onclick="approveTenure(${_arg(p.orderId)})">✓ Approve</button>
+            <button class="btn btn-red" onclick="rejectTenure(${_arg(p.orderId)})">✗ Reject</button>
           </td>
         </tr>`).join('')}</tbody>
     </table></div>`;
@@ -871,7 +871,7 @@ async function approveTenure(orderId) {
 
 function rejectTenure(orderId) {
   openModal('Reject Tenure Payment', `<div class="form-group"><label>Reason</label><textarea id="tenureRejectReason" rows="3" style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px"></textarea></div>`,
-    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: 'Reject', cls: 'red', fn: `doRejectTenure('${orderId}')` }]);
+    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: 'Reject', cls: 'red', fn: `doRejectTenure(${_arg(orderId)})` }]);
 }
 
 async function doRejectTenure(orderId) {
@@ -914,13 +914,13 @@ async function loadStudents() {
     <div class="table-wrap"><table>
       <thead><tr><th>Employee ID</th><th>Name</th><th>Email</th><th>Domain</th><th>Tenure</th><th>LOC</th><th>LOR</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody>${data.data.map(s => { const nm = _studentName(s); return `<tr>
-        <td><code>${s.employeeId || '—'}</code></td>
+        <td><code>${_aEsc(s.employeeId || '—')}</code></td>
         <td>${nm ? _aEsc(nm) : '<span style="color:#f87171" title="No name on this record — press Edit to set it">— missing —</span>'}</td>
         <td>${_aEsc(s.email || '—')}</td>
-        <td>${s.domain || '—'}</td>
-        <td>${s.tenure || '—'}</td>
-        <td><span class="badge badge-grey">${s.locStatus || '—'}</span></td>
-        <td><span class="badge badge-grey">${s.lorStatus || '—'}</span></td>
+        <td>${_aEsc(s.domain || '—')}</td>
+        <td>${_aEsc(s.tenure || '—')}</td>
+        <td><span class="badge badge-grey">${_aEsc(s.locStatus || '—')}</span></td>
+        <td><span class="badge badge-grey">${_aEsc(s.lorStatus || '—')}</span></td>
         <td>${s.isLockedOut ? '<span class="badge badge-red">Locked 🔒</span>' : '<span class="badge badge-green">Active</span>'}${
           // Shows that a reset was done and the student has not yet chosen
           // their own — otherwise there is no way to tell an account still
@@ -928,17 +928,17 @@ async function loadStudents() {
           (s.mustChangePassword || s.mustChangeEmail)
             ? ' <span class="badge badge-grey" title="Waiting for the student to set their own">Reset pending</span>' : ''}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
-          ${s.isLockedOut ? `<button class="btn btn-green" onclick="unlockStudent('${s._id}')">🔓 Unlock</button>` : ''}
-          <button class="btn btn-grey" onclick="editStudent('${s._id}',${_arg(nm)},${_arg(s.email)},${_arg(s.domain)},${_arg(s.tenure)},${_arg(s.whatsapp)},${_arg(s.gender)},${_arg(s.college||s.collegeName)})">✏️ Edit</button>
-          <button class="btn btn-grey" onclick="extendTenure('${s._id}',${_arg(s.employeeId)},${_arg(s.tenure)})">📅 Tenure</button>
-          <button class="btn btn-grey" onclick="resetStudentPw('${s._id}',${_arg(nm)},${_arg(s.email)})" title="Set a working password or correct the email so they can sign in again">🔑 Sign-in</button>
-          <button class="btn btn-red" onclick="deleteStudent('${s._id}',${_arg(s.employeeId)})">🗑</button>
+          ${s.isLockedOut ? `<button class="btn btn-green" onclick="unlockStudent(${_arg(s._id)})">🔓 Unlock</button>` : ''}
+          <button class="btn btn-grey" onclick="editStudent(${_arg(s._id)},${_arg(nm)},${_arg(s.email)},${_arg(s.domain)},${_arg(s.tenure)},${_arg(s.whatsapp)},${_arg(s.gender)},${_arg(s.college||s.collegeName)})">✏️ Edit</button>
+          <button class="btn btn-grey" onclick="extendTenure(${_arg(s._id)},${_arg(s.employeeId)},${_arg(s.tenure)})">📅 Tenure</button>
+          <button class="btn btn-grey" onclick="resetStudentPw(${_arg(s._id)},${_arg(nm)},${_arg(s.email)})" title="Set a working password or correct the email so they can sign in again">🔑 Sign-in</button>
+          <button class="btn btn-red" onclick="deleteStudent(${_arg(s._id)},${_arg(s.employeeId)})">🗑</button>
         </td>
       </tr>`; }).join('')}</tbody>
     </table></div>
     <div class="pagination">
       <button onclick="currentStudentPage--;loadStudents()" ${currentStudentPage<=1?'disabled':''}>← Prev</button>
-      <span>Page ${currentStudentPage} · ${data.total} total</span>
+      <span>Page ${currentStudentPage} · ${_aEsc(data.total)} total</span>
       <button onclick="currentStudentPage++;loadStudents()" ${currentStudentPage*50>=data.total?'disabled':''}>Next →</button>
     </div>`;
 }
@@ -992,7 +992,7 @@ function editStudent(id, name, email, domain, tenure, whatsapp, gender, college)
     <div class="form-group"><label>Internship start date</label><input id="ed-start" type="date"></div>`,
     [
       { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-      { label: '💾 Save', cls: 'blue', fn: `saveStudent('${id}')` }
+      { label: '💾 Save', cls: 'blue', fn: `saveStudent(${_arg(id)})` }
     ]
   );
 }
@@ -1041,7 +1041,7 @@ function extendTenure(id, empId, currentTenure) {
     <div class="form-group"><label>Internship start date (optional — leave blank to keep)</label><input id="ext-start" type="date"></div>`,
     [
       { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-      { label: '📅 Extend', cls: 'blue', fn: `doExtendTenure('${id}')` }
+      { label: '📅 Extend', cls: 'blue', fn: `doExtendTenure(${_arg(id)})` }
     ]
   );
 }
@@ -1096,7 +1096,7 @@ function resetStudentPw(id, name, email) {
       Untick only when correcting an obvious typo.</span>
     </label>
     <p id="resetMsg" style="font-size:12.5px;color:#ef4444;margin:12px 0 0;min-height:1px;"></p>`,
-    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Update', cls: 'red', fn: `doResetPw('${id}')` }]);
+    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Update', cls: 'red', fn: `doResetPw(${_arg(id)})` }]);
 }
 
 async function doResetPw(id) {
@@ -1154,18 +1154,18 @@ async function loadHRs() {
     <div class="table-wrap"><table>
       <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Employee ID</th><th>Actions</th></tr></thead>
       <tbody>${data.data.map(h => `<tr>
-        <td><code>${h.username}</code></td><td>${h.name||'—'}</td><td>${h.email||'—'}</td>
-        <td><span class="badge badge-blue">${h.role||'hr'}</span></td><td>${h.employeeId||'—'}</td>
+        <td><code>${_aEsc(h.username)}</code></td><td>${_aEsc(h.name||'—')}</td><td>${_aEsc(h.email||'—')}</td>
+        <td><span class="badge badge-blue">${_aEsc(h.role||'hr')}</span></td><td>${_aEsc(h.employeeId||'—')}</td>
         <td style="display:flex;gap:6px">
-          <button class="btn btn-grey" onclick="resetHRPw('${h._id}','${h.username}')">🔑 Reset PW</button>
-          <button class="btn btn-red" onclick="deleteHR('${h._id}','${h.username}')">🗑</button>
+          <button class="btn btn-grey" onclick="resetHRPw(${_arg(h._id)},${_arg(h.username)})">🔑 Reset PW</button>
+          <button class="btn btn-red" onclick="deleteHR(${_arg(h._id)},${_arg(h.username)})">🗑</button>
         </td></tr>`).join('')}</tbody>
     </table></div>`;
 }
 
 function resetHRPw(id, name) {
   openModal(`Reset HR Password — ${name}`, `<div class="form-group"><label>New Password</label><input id="hrPw" type="password"></div>`,
-    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Reset', cls: 'red', fn: `doResetHRPw('${id}')` }]);
+    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Reset', cls: 'red', fn: `doResetHRPw(${_arg(id)})` }]);
 }
 async function doResetHRPw(id) {
   const pw = document.getElementById('hrPw').value;
@@ -1189,18 +1189,18 @@ async function loadCoordinators() {
     <div class="table-wrap"><table>
       <thead><tr><th>Username</th><th>Name</th><th>Domain</th><th>Employee ID</th><th>Status</th><th>Actions</th></tr></thead>
       <tbody>${data.data.map(c => `<tr>
-        <td><code>${c.username}</code></td><td>${c.name||'—'}</td><td>${c.domain||'—'}</td>
-        <td>${c.employeeId||'—'}</td>
-        <td><span class="badge badge-${c.verificationStatus==='approved'?'green':'grey'}">${c.verificationStatus||'pending'}</span></td>
+        <td><code>${_aEsc(c.username)}</code></td><td>${_aEsc(c.name||'—')}</td><td>${_aEsc(c.domain||'—')}</td>
+        <td>${_aEsc(c.employeeId||'—')}</td>
+        <td><span class="badge badge-${c.verificationStatus==='approved'?'green':'grey'}">${_aEsc(c.verificationStatus||'pending')}</span></td>
         <td style="display:flex;gap:6px">
-          <button class="btn btn-grey" onclick="resetCoordPw('${c._id}','${c.username}')">🔑 Reset PW</button>
-          <button class="btn btn-red" onclick="deleteCoord('${c._id}','${c.username}')">🗑</button>
+          <button class="btn btn-grey" onclick="resetCoordPw(${_arg(c._id)},${_arg(c.username)})">🔑 Reset PW</button>
+          <button class="btn btn-red" onclick="deleteCoord(${_arg(c._id)},${_arg(c.username)})">🗑</button>
         </td></tr>`).join('')}</tbody>
     </table></div>`;
 }
 function resetCoordPw(id, name) {
   openModal(`Reset Coordinator Password — ${name}`, `<div class="form-group"><label>New Password</label><input id="coordPw" type="password"></div>`,
-    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Reset', cls: 'red', fn: `doResetCoordPw('${id}')` }]);
+    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: '🔑 Reset', cls: 'red', fn: `doResetCoordPw(${_arg(id)})` }]);
 }
 async function doResetCoordPw(id) {
   const pw = document.getElementById('coordPw').value;
@@ -1226,12 +1226,12 @@ async function loadPendingCerts() {
     <div class="table-wrap"><table>
       <thead><tr><th>Student</th><th>Employee ID</th><th>Domain</th><th>LOC Eligible</th><th>LOR Eligible</th><th>Star Eligible</th><th>Requested</th><th>Actions</th></tr></thead>
       <tbody>${data.data.map(r => `<tr>
-        <td>${r.studentName||'—'}</td><td>${r.studentEmployeeId||'—'}</td><td>${r.studentDomain||'—'}</td>
-        <td>${r.locEligible?'✓':'—'}</td><td>${r.lorEligible?'✓':'—'}</td><td>${r.starPerformanceGrade||'—'}</td>
+        <td>${_aEsc(r.studentName||'—')}</td><td>${_aEsc(r.studentEmployeeId||'—')}</td><td>${_aEsc(r.studentDomain||'—')}</td>
+        <td>${r.locEligible?'✓':'—'}</td><td>${r.lorEligible?'✓':'—'}</td><td>${_aEsc(r.starPerformanceGrade||'—')}</td>
         <td>${r.createdAt?new Date(r.createdAt).toLocaleDateString('en-IN'):'—'}</td>
         <td style="display:flex;gap:6px">
-          <button class="btn btn-green" onclick="approveCert('${r._id}')">✓ Approve</button>
-          <button class="btn btn-red" onclick="rejectCert('${r._id}')">✗ Reject</button>
+          <button class="btn btn-green" onclick="approveCert(${_arg(r._id)})">✓ Approve</button>
+          <button class="btn btn-red" onclick="rejectCert(${_arg(r._id)})">✗ Reject</button>
         </td></tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -1244,7 +1244,7 @@ async function approveCert(id) {
 }
 function rejectCert(id) {
   openModal('Reject Certificate Request', `<div class="form-group"><label>Reason</label><textarea id="certRejectReason" rows="3" style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px"></textarea></div>`,
-    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: 'Reject', cls: 'red', fn: `doRejectCert('${id}')` }]);
+    [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: 'Reject', cls: 'red', fn: `doRejectCert(${_arg(id)})` }]);
 }
 async function doRejectCert(id) {
   const reason = document.getElementById('certRejectReason').value.trim();
@@ -1261,11 +1261,11 @@ async function loadCertHistory() {
     <div class="table-wrap"><table>
       <thead><tr><th>Student</th><th>Emp ID</th><th>Document Type</th><th>Doc Number</th><th>Sent On</th><th>Method</th><th>Email</th></tr></thead>
       <tbody>${data.data.map(d => `<tr>
-        <td>${d.studentName||'—'}</td><td><code>${d.employeeId||'—'}</code></td>
-        <td>${d.documentType||'—'}</td><td><code>${d.documentNumber||'—'}</code></td>
+        <td>${_aEsc(d.studentName||'—')}</td><td><code>${_aEsc(d.employeeId||'—')}</code></td>
+        <td>${_aEsc(d.documentType||'—')}</td><td><code>${_aEsc(d.documentNumber||'—')}</code></td>
         <td>${d.sentAt?new Date(d.sentAt).toLocaleDateString('en-IN'):'—'}</td>
-        <td><span class="badge badge-grey">${d.method||'—'}</span></td>
-        <td><span class="badge badge-${d.emailStatus==='sent'?'green':'grey'}">${d.emailStatus||'—'}</span></td>
+        <td><span class="badge badge-grey">${_aEsc(d.method||'—')}</span></td>
+        <td><span class="badge badge-${d.emailStatus==='sent'?'green':'grey'}">${_aEsc(d.emailStatus||'—')}</span></td>
       </tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -1303,9 +1303,9 @@ async function loadSystemInfo() {
     <div class="stat-card ${d.mongoConnected?'green':'red'}"><div class="label">MongoDB</div><div class="value" style="font-size:18px">${d.mongoConnected?'Connected ✓':'Disconnected ✗'}</div></div>
     <div class="stat-card ${d.usingLocalDb?'orange':''}"><div class="label">Database Mode</div><div class="value" style="font-size:14px">${d.usingLocalDb?'Local JSON ⚠️':'MongoDB Atlas'}</div></div>
     <div class="stat-card ${d.paymentEnabled?'green':'grey'}"><div class="label">Payment Gateway</div><div class="value" style="font-size:14px">${d.paymentEnabled?'Enabled':'Disabled'}</div></div>
-    <div class="stat-card"><div class="label">Environment</div><div class="value" style="font-size:16px">${d.nodeEnv}</div></div>
-    <div class="stat-card"><div class="label">Port</div><div class="value">${d.port}</div></div>
-    <div class="stat-card green"><div class="label">Uptime</div><div class="value" style="font-size:18px">${d.uptimeFormatted}</div></div>`;
+    <div class="stat-card"><div class="label">Environment</div><div class="value" style="font-size:16px">${_aEsc(d.nodeEnv)}</div></div>
+    <div class="stat-card"><div class="label">Port</div><div class="value">${_aEsc(d.port)}</div></div>
+    <div class="stat-card green"><div class="label">Uptime</div><div class="value" style="font-size:18px">${_aEsc(d.uptimeFormatted)}</div></div>`;
 }
 
 // ── AUDIT LOG ─────────────────────────────────────────────────────────────────
@@ -1362,16 +1362,16 @@ async function loadAdminAttendance(domain) {
         d.domains.map(function (dom) {
           const on = dom === d.domain;
           return '<button class="btn ' + (on ? '' : 'btn-secondary') +
-            '" onclick="loadAdminAttendance(' + JSON.stringify(dom).replace(/"/g, '&quot;') + ')">' +
+            '" onclick="loadAdminAttendance(' + _arg(dom) + ')">' +
             _aEsc(dom) + '</button>';
         }).join('') + '</div>'
       : '';
 
     const perDomain = (d.perDomain || []).map(function (p) {
       return '<div class="stat-card"><div class="label">' + _aEsc(p.domain) + '</div>' +
-        '<div class="value">' + (p.summary.percentage || 0) + '%</div>' +
-        '<div style="font-size:11px;color:#64748b;">' + (p.summary.daysPresent || 0) + ' of ' +
-        (p.summary.workingDaysElapsed || 0) + ' working days · needs ' + (p.summary.requiredDays || 0) + '</div></div>';
+        '<div class="value">' + _aEsc(p.summary.percentage || 0) + '%</div>' +
+        '<div style="font-size:11px;color:#64748b;">' + _aEsc(p.summary.daysPresent || 0) + ' of ' +
+        _aEsc(p.summary.workingDaysElapsed || 0) + ' working days · needs ' + _aEsc(p.summary.requiredDays || 0) + '</div></div>';
     }).join('');
 
     const rows = (d.records || []).slice(0, 200).map(function (r) {
@@ -1381,7 +1381,7 @@ async function loadAdminAttendance(domain) {
         '<td>' + _aEsc(r.domain || '—') + '</td>' +
         '<td style="color:' + (r.status === 'Present' ? '#10b981' : '#f43f5e') + '">' + _aEsc(r.status) + '</td>' +
         '<td><button class="btn btn-red" style="padding:4px 10px;font-size:11px;" onclick="deleteAttendanceRecord(' +
-          JSON.stringify(String(r._id)).replace(/"/g, '&quot;') + ')">Delete</button></td>' +
+          _arg(r._id) + ')">Delete</button></td>' +
         '</tr>';
     }).join('');
 
@@ -1466,8 +1466,8 @@ async function loadAdminDocuments() {
     }).join('');
 
     box.innerHTML =
-      '<p style="color:#64748b;font-size:12px;margin:0 0 10px;">' + (d.total || 0) + ' documents · ' +
-      (d.counts ? (d.counts.manual + ' manual, ' + d.counts.automation + ' automation') : '') +
+      '<p style="color:#64748b;font-size:12px;margin:0 0 10px;">' + _aEsc(d.total || 0) + ' documents · ' +
+      (d.counts ? (_aEsc(d.counts.manual) + ' manual, ' + _aEsc(d.counts.automation) + ' automation') : '') +
       ' — only documents that were actually generated are listed.</p>' +
       '<table class="data-table"><thead><tr><th>Student</th><th>Employee ID</th><th>Type</th><th>Document No.</th><th>Sent</th><th>Method</th></tr></thead>' +
       '<tbody>' + (rows || '<tr><td colspan="6" style="color:#64748b;">Nothing matches.</td></tr>') + '</tbody></table>';
@@ -1517,8 +1517,8 @@ async function loadChatReports(status) {
         + '<div style="color:#475569;font-size:11px;margin-top:6px;">Room: ' + _aEsc(x.chatRoom || '—') + '</div>'
         + (x.status === 'open'
             ? '<div style="display:flex;gap:8px;margin-top:10px;">'
-              + '<button class="btn" onclick="reviewChatReport(&quot;' + _aEsc(x._id) + '&quot;,&quot;actioned&quot;)">✅ Actioned</button>'
-              + '<button class="btn btn-secondary" onclick="reviewChatReport(&quot;' + _aEsc(x._id) + '&quot;,&quot;dismissed&quot;)">Dismiss</button>'
+              + '<button class="btn" onclick="reviewChatReport(' + _arg(x._id) + ',&quot;actioned&quot;)">✅ Actioned</button>'
+              + '<button class="btn btn-secondary" onclick="reviewChatReport(' + _arg(x._id) + ',&quot;dismissed&quot;)">Dismiss</button>'
               + '</div>'
             : '<div style="color:#64748b;font-size:12px;margin-top:8px;">' + _aEsc(x.status) + (x.reviewedBy ? ' by ' + _aEsc(x.reviewedBy) : '') + (x.reviewNote ? ' — ' + _aEsc(x.reviewNote) : '') + '</div>')
         + '</div>';
@@ -1556,7 +1556,7 @@ async function loadChatRooms() {
           return '<tr style="border-top:1px solid #1e293b;color:#e2e8f0;font-size:13px;">'
             + '<td style="padding:8px;font-family:monospace;font-size:12px;">' + _aEsc(x.room) + '</td>'
             + '<td>' + (x.isPrivate ? '<span style="color:#f59e0b;">🔒 Private</span>' : 'Group') + '</td>'
-            + '<td>' + x.messages + '</td>'
+            + '<td>' + _aEsc(x.messages) + '</td>'
             + '<td>' + (x.last ? new Date(x.last).toLocaleString('en-IN') : '—') + '</td>'
             + '</tr>';
         }).join('')
@@ -1676,8 +1676,8 @@ async function loadIdeas(status) {
         ${i.reviewedBy ? ' · reviewed by ' + escIdea(i.reviewedBy) : ''}
       </div>
       ${canReview ? `<div style="display:flex;gap:8px;margin-top:12px;">
-        <button class="btn btn-primary" onclick="reviewIdea('${escIdea(i._id)}','approve')">Approve</button>
-        <button class="btn btn-secondary" onclick="reviewIdea('${escIdea(i._id)}','reject')">Reject</button>
+        <button class="btn btn-primary" onclick="reviewIdea(${_arg(i._id)},'approve')">Approve</button>
+        <button class="btn btn-secondary" onclick="reviewIdea(${_arg(i._id)},'reject')">Reject</button>
       </div>` : ''}
     </div>`;
   }).join('');
@@ -1731,12 +1731,12 @@ async function loadReferrals() {
       data.applications.map((a) => `<tr>
         <td>${escIdea(a.name)}<div style="color:#64748b;font-size:11px">${escIdea(a.employeeId)} · ${escIdea(a.email)}</div></td>
         <td>${escIdea(a.college)}${a.collegeTaken ? '<div><span class="badge badge-red">College already has an ambassador</span></div>' : ''}</td>
-        <td>${a.paying}</td>
+        <td>${escIdea(a.paying)}</td>
         <td><span class="badge ${a.status === 'approved' ? 'badge-green' : 'badge-orange'}">${escIdea(a.status)}</span>${a.frozen ? ' <span class="badge badge-red">frozen</span>' : ''}</td>
         <td style="white-space:nowrap">${a.status === 'applied'
-          ? `<button class="btn btn-green" onclick="decideAmbassador('${escIdea(a.id)}','approve')">Approve</button>
-             <button class="btn btn-red" onclick="decideAmbassador('${escIdea(a.id)}','reject')">Reject</button>`
-          : `<button class="btn btn-grey" onclick="decideAmbassador('${escIdea(a.id)}','revoke')">Revoke</button>`}</td>
+          ? `<button class="btn btn-green" onclick="decideAmbassador(${_arg(a.id)},'approve')">Approve</button>
+             <button class="btn btn-red" onclick="decideAmbassador(${_arg(a.id)},'reject')">Reject</button>`
+          : `<button class="btn btn-grey" onclick="decideAmbassador(${_arg(a.id)},'revoke')">Revoke</button>`}</td>
       </tr>`).join('')}</tbody></table></div>`;
 
   refHost.innerHTML = !data.referrers.length
@@ -1744,11 +1744,11 @@ async function loadReferrals() {
     : `<div class="table-wrap"><table><thead><tr><th>Referrer</th><th>Joined</th><th>Paying</th><th>Coins</th><th>Pending</th><th>Available</th><th>Reversed</th><th></th></tr></thead><tbody>${
       data.referrers.map((r) => `<tr>
         <td>${escIdea(r.name)}<div style="color:#64748b;font-size:11px">${escIdea(r.employeeId)} · stu-${escIdea(r.code)}${r.ambassador === 'approved' ? ' · ambassador' : ''}</div></td>
-        <td>${r.joined}</td><td>${r.paying}</td><td>${Number(r.coins).toLocaleString('en-IN')}</td>
+        <td>${escIdea(r.joined)}</td><td>${escIdea(r.paying)}</td><td>${Number(r.coins).toLocaleString('en-IN')}</td>
         <td>${rupeesAdmin(r.pending)}</td><td>${rupeesAdmin(r.available)}</td><td>${rupeesAdmin(r.reversed)}</td>
         <td>${r.frozen
-          ? `<button class="btn btn-green" onclick="freezeReferrer('${escIdea(r.id)}', false)">Unfreeze</button>`
-          : `<button class="btn btn-red" onclick="freezeReferrer('${escIdea(r.id)}', true)">Freeze</button>`}</td>
+          ? `<button class="btn btn-green" onclick="freezeReferrer(${_arg(r.id)}, false)">Unfreeze</button>`
+          : `<button class="btn btn-red" onclick="freezeReferrer(${_arg(r.id)}, true)">Freeze</button>`}</td>
       </tr>`).join('')}</tbody></table></div>`;
 }
 
@@ -1790,9 +1790,9 @@ async function loadAuditLog() {
       <thead><tr><th>Timestamp</th><th>Action</th><th>Performed By</th><th>Description</th></tr></thead>
       <tbody>${data.data.map(l => `<tr>
         <td style="white-space:nowrap">${l.createdAt?new Date(l.createdAt).toLocaleString('en-IN'):'—'}</td>
-        <td><span class="badge badge-blue">${l.actionType||'—'}</span></td>
-        <td><code>${l.performedBy||'—'}</code></td>
-        <td style="max-width:400px;overflow:hidden;text-overflow:ellipsis">${l.description||'—'}</td>
+        <td><span class="badge badge-blue">${_aEsc(l.actionType||'—')}</span></td>
+        <td><code>${_aEsc(l.performedBy||'—')}</code></td>
+        <td style="max-width:400px;overflow:hidden;text-overflow:ellipsis">${_aEsc(l.description||'—')}</td>
       </tr>`).join('')}</tbody>
     </table></div>`;
 }
@@ -1837,7 +1837,7 @@ async function loadHackathonRegs(filter) {
   const pill = (s) => {
     const map = { pending: ['#fbbf24', 'Pending'], confirmed: ['#34d399', 'Confirmed'], rejected: ['#f87171', 'Rejected'] };
     const [c, t] = map[s] || ['#94a3b8', s];
-    return '<span class="badge" style="background:' + c + '22;color:' + c + ';border:1px solid ' + c + '55">' + t + '</span>';
+    return '<span class="badge" style="background:' + c + '22;color:' + c + ';border:1px solid ' + c + '55">' + _aEsc(t) + '</span>';
   };
 
   box.innerHTML = '<div class="table-wrap"><table><thead><tr>' +
@@ -1845,8 +1845,8 @@ async function loadHackathonRegs(filter) {
     '</tr></thead><tbody>' + d.registrations.map(r => {
       const lead = r.lead || {};
       const acts = r.paymentStatus === 'pending'
-        ? '<button class="btn btn-green" onclick="approveHackathon(\'' + r.id + '\',' + _arg(r.team) + ')">✅ Approve</button>' +
-          '<button class="btn btn-red" onclick="rejectHackathon(\'' + r.id + '\',' + _arg(r.team) + ')">✖️ Reject</button>'
+        ? '<button class="btn btn-green" onclick="approveHackathon(' + _arg(r.id) + ',' + _arg(r.team) + ')">✅ Approve</button>' +
+          '<button class="btn btn-red" onclick="rejectHackathon(' + _arg(r.id) + ',' + _arg(r.team) + ')">✖️ Reject</button>'
         : (r.paymentStatus === 'rejected' && r.rejectionReason
             ? '<span style="color:#94a3b8;font-size:12px">' + _aEsc(r.rejectionReason) + '</span>'
             : '<span style="color:#64748b;font-size:12px">' + _aEsc(r.verifiedBy ? 'by ' + r.verifiedBy : '—') + '</span>');
@@ -1857,8 +1857,8 @@ async function loadHackathonRegs(filter) {
         '<td>' + _aEsc(r.event || '—') + '</td>' +
         '<td>' + _aEsc(lead.name || '—') + '</td>' +
         '<td style="font-size:12px">' + _aEsc(r.leadEmail || '') + '<br>' + _aEsc(r.leadPhone || '') + '</td>' +
-        '<td>' + r.memberCount + '</td>' +
-        '<td>₹' + (r.amount || 0) + '</td>' +
+        '<td>' + _aEsc(r.memberCount) + '</td>' +
+        '<td>₹' + _aEsc(r.amount || 0) + '</td>' +
         '<td><code>' + _aEsc(r.utr || '—') + '</code></td>' +
         '<td>' + pill(r.paymentStatus) + '</td>' +
         '<td style="display:flex;gap:6px;flex-wrap:wrap">' + acts + '</td>' +
@@ -1869,7 +1869,7 @@ async function loadHackathonRegs(filter) {
 function approveHackathon(id, team) {
   openModal('Approve registration', '<p style="color:#cbd5e1">Confirm that you received the payment for <b>' + _aEsc(team) + '</b>? This confirms the team.</p>', [
     { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-    { label: 'Approve', cls: 'green', fn: 'doVerifyHackathon(\'' + id + '\',\'approve\')' }
+    { label: 'Approve', cls: 'green', fn: 'doVerifyHackathon(' + _arg(id) + ',\'approve\')' }
   ]);
 }
 function rejectHackathon(id, team) {
@@ -1877,7 +1877,7 @@ function rejectHackathon(id, team) {
     '<p style="color:#cbd5e1;margin-bottom:10px">Rejecting <b>' + _aEsc(team) + '</b>. Give a reason (they can see it and re-register).</p>' +
     '<input class="search-input" id="hkRejectReason" placeholder="e.g. no payment found for this UTR" style="width:100%">', [
     { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-    { label: 'Reject', cls: 'red', fn: 'doVerifyHackathon(\'' + id + '\',\'reject\')' }
+    { label: 'Reject', cls: 'red', fn: 'doVerifyHackathon(' + _arg(id) + ',\'reject\')' }
   ]);
 }
 async function doVerifyHackathon(id, action) {
@@ -1930,23 +1930,23 @@ async function loadHackathonEvents() {
               : '<span class="badge" style="background:#94a3b822;color:#94a3b8;border:1px solid #94a3b855">Draft</span>');
       let acts = '';
       if (e.status !== 'cancelled') {
-        if (!e.published) acts += '<button class="btn btn-green" onclick="hkEventAction(\'' + e.id + '\',\'publish\')">🚀 Publish &amp; open</button>';
-        else if (e.status === 'registration_open') acts += '<button class="btn btn-secondary" onclick="hkEventAction(\'' + e.id + '\',\'close\')">Close reg</button>';
-        else acts += '<button class="btn btn-green" onclick="hkEventAction(\'' + e.id + '\',\'open\')">Open reg</button>';
-        if (e.published) acts += '<button class="btn btn-secondary" onclick="hkEventAction(\'' + e.id + '\',\'unpublish\')">Unpublish</button>';
+        if (!e.published) acts += '<button class="btn btn-green" onclick="hkEventAction(' + _arg(e.id) + ',\'publish\')">🚀 Publish &amp; open</button>';
+        else if (e.status === 'registration_open') acts += '<button class="btn btn-secondary" onclick="hkEventAction(' + _arg(e.id) + ',\'close\')">Close reg</button>';
+        else acts += '<button class="btn btn-green" onclick="hkEventAction(' + _arg(e.id) + ',\'open\')">Open reg</button>';
+        if (e.published) acts += '<button class="btn btn-secondary" onclick="hkEventAction(' + _arg(e.id) + ',\'unpublish\')">Unpublish</button>';
       }
       acts += (e.teamCount > 0
-        ? '<button class="btn btn-red" onclick="hkEventAction(\'' + e.id + '\',\'cancel\')">Cancel</button>'
-        : '<button class="btn btn-red" onclick="deleteHackathonEvent(\'' + e.id + '\',' + _arg(e.title) + ')">🗑 Delete</button>');
+        ? '<button class="btn btn-red" onclick="hkEventAction(' + _arg(e.id) + ',\'cancel\')">Cancel</button>'
+        : '<button class="btn btn-red" onclick="deleteHackathonEvent(' + _arg(e.id) + ',' + _arg(e.title) + ')">🗑 Delete</button>');
       return '<tr>' +
         '<td><b>' + _aEsc(e.title) + '</b><br><span style="color:#64748b;font-size:11px">/' + _aEsc(e.slug) + '</span>' +
           (e.tracks && e.tracks.length ? '<br><span style="color:#64748b;font-size:11px">' + _aEsc(e.tracks.join(', ')) + '</span>' : '') + '</td>' +
         '<td>' + (e.mode === 'ideathon' ? 'Ideathon' : 'Hackathon') + '</td>' +
-        '<td>₹' + (e.entryFee || 0) + '</td>' +
-        '<td>' + (e.minTeamSize === e.maxTeamSize ? e.maxTeamSize : e.minTeamSize + '–' + e.maxTeamSize) + '</td>' +
+        '<td>₹' + _aEsc(e.entryFee || 0) + '</td>' +
+        '<td>' + _aEsc(e.minTeamSize === e.maxTeamSize ? e.maxTeamSize : e.minTeamSize + '–' + e.maxTeamSize) + '</td>' +
         '<td>' + _hkEventDate(e.startsAt) + '</td>' +
         '<td>' + _hkEventDate(e.registrationClosesAt) + '</td>' +
-        '<td>' + e.teamCount + '</td>' +
+        '<td>' + _aEsc(e.teamCount) + '</td>' +
         '<td>' + state + '</td>' +
         '<td style="display:flex;gap:6px;flex-wrap:wrap">' + acts + '</td>' +
       '</tr>';
@@ -2007,7 +2007,7 @@ async function hkEventAction(id, action) {
 function deleteHackathonEvent(id, title) {
   openModal('Delete event', '<p style="color:#cbd5e1">Delete <b>' + _aEsc(title) + '</b>? This cannot be undone.</p>', [
     { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
-    { label: 'Delete', cls: 'red', fn: 'doDeleteHackathonEvent(\'' + id + '\')' }
+    { label: 'Delete', cls: 'red', fn: 'doDeleteHackathonEvent(' + _arg(id) + ')' }
   ]);
 }
 async function doDeleteHackathonEvent(id) {
@@ -2074,20 +2074,20 @@ async function loadOverrides(filter) {
         '<td style="max-width:320px">' + met + checks +
           (o.reason ? '<div style="margin-top:6px;font-size:11.5px;color:#cbd5e1"><b>Reason:</b> ' + ovEsc(o.reason) + '</div>' : '') + '</td>' +
         '<td style="white-space:nowrap;font-size:12px;color:#94a3b8">' +
-          'Attendance ' + (snap.attendancePercentage || 0) + '%<br>' +
-          'Performance ' + (snap.performanceScore || 0) + '%<br>' +
-          'Tasks ' + (snap.taskCompletionPct || 0) + '%<br>' +
+          'Attendance ' + ovEsc(snap.attendancePercentage || 0) + '%<br>' +
+          'Performance ' + ovEsc(snap.performanceScore || 0) + '%<br>' +
+          'Tasks ' + ovEsc(snap.taskCompletionPct || 0) + '%<br>' +
           (snap.hadApplication ? 'Applied' : 'Never applied') + '</td>' +
         '<td>' + (o.revokedAt
           ? '<span style="color:#64748b;font-size:12px">Revoked</span>'
-          : '<button class="btn btn-secondary" style="font-size:12px;padding:6px 12px" onclick="revokeOverride(\'' +
-            o._id + '\',\'' + ovEsc(o.certificateType) + '\',\'' + ovEsc(o.employeeId) + '\')">Revoke</button>') +
+          : '<button class="btn btn-secondary" style="font-size:12px;padding:6px 12px" onclick="revokeOverride(' +
+            _arg(o._id) + ',' + _arg(o.certificateType) + ',' + _arg(o.employeeId) + ')">Revoke</button>') +
         '</td>' +
       '</tr>';
     }).join('') +
     '</tbody></table></div>' +
     '<p style="color:#64748b;font-size:12px;padding:12px 4px">Showing ' + data.overrides.length +
-      ' of ' + data.total + '.</p>';
+      ' of ' + ovEsc(data.total) + '.</p>';
 }
 
 function revokeOverride(id, type, employeeId) {
@@ -2099,7 +2099,7 @@ function revokeOverride(id, type, employeeId) {
       'style="width:100%;padding:10px;border-radius:8px;border:1px solid #2a3550;background:#0e1628;color:#e2e8f0;font-family:inherit"></textarea>',
     [
       { cls: 'secondary', label: 'Cancel', fn: 'closeModal()' },
-      { cls: 'danger', label: 'Revoke', fn: 'confirmRevokeOverride(\'' + id + '\')' }
+      { cls: 'danger', label: 'Revoke', fn: 'confirmRevokeOverride(' + _arg(id) + ')' }
     ]);
 }
 

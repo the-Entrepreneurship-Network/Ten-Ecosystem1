@@ -37,7 +37,7 @@ const { ROLES } = require('../../config/roles');
 
 const router = express.Router();
 router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
+router.use(require('../../middleware/requestSafety').formBody());   // with the `$`-key stripping JSON gets
 
 const staffOnly = requireRole(ROLES.HR, ROLES.ADMIN);
 
@@ -92,6 +92,9 @@ function publicEvent(doc, teamCount) {
         endsAt: doc.endsAt,
         venue: doc.venue,
         status: doc.status,
+        // The same check every registration route makes, so the portal can stop
+        // offering the form (and the QR) once staff close it — before anyone pays.
+        registrationOpen: doc.registrationOpen(),
         teamCount: teamCount || 0,
         // What the entrant scans and pays. qrImage is generated below from this
         // same UPI identity, with the amount baked in; the id and payee are also
@@ -217,6 +220,10 @@ router.get('/me/teams', requireStudent, async (req, res) => {
  * mailed to. Declared before /:slug for the same reason as /me/teams above —
  * otherwise the parameterised route swallows it. Returns each matching team's
  * payment/confirmation state so the portal can unlock once an admin approves.
+ *
+ * Never the team code: it is the team's only sign-in, and neither an email nor
+ * a reference id (the board shows every listed team's) is a secret. The code
+ * reaches the lead once, when they register, and travels in their invite link.
  */
 router.get('/registration-status', async (req, res) => {
     try {
@@ -232,7 +239,6 @@ router.get('/registration-status', async (req, res) => {
             success: true,
             registrations: teams.map((t) => ({
                 reference: String(t._id),
-                code: t.code || '',
                 team: t.name,
                 event: t.eventTitle,
                 paymentStatus: t.paymentStatus,
@@ -410,26 +416,39 @@ router.post('/team/:code/submit', joinLimiter, async (req, res) => {
     try {
         const { team, event } = await findByCode(req.params.code);
         if (!team) return res.status(404).json({ success: false, message: 'No team found for that code.' });
-        if (team.paymentStatus !== 'confirmed') {
-            return res.status(409).json({ success: false, message: 'Submissions open once an admin confirms your payment.' });
-        }
 
-        const raw = String((req.body && req.body.submissionUrl) || '').trim();
-        let parsed;
-        try { parsed = new URL(raw); } catch (_e) { parsed = null; }
-        if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
-            return res.status(400).json({ success: false, message: 'Give a link starting with http:// or https://' });
-        }
-
-        team.submissionUrl = parsed.toString().slice(0, 2000);
-        team.submittedAt = new Date();
-        await team.save();
+        const refused = await recordSubmission(team, req.body && req.body.submissionUrl);
+        if (refused) return res.status(refused.status).json({ success: false, message: refused.message });
         res.json({ success: true, message: 'Submission recorded.', team: teamPayload(team, event) });
     } catch (err) {
         console.error('[hackathons] code submit failed:', err.message);
         res.status(500).json({ success: false, message: 'Could not record that submission.' });
     }
 });
+
+/**
+ * Record a team's build. Both submit routes — the code route above and the
+ * signed-in /teams/:id/submit below — go through here, so the paid-before-
+ * submit rule holds whichever way a team comes in. Resolves to null once the
+ * submission is saved, or to the status and message to refuse it with.
+ */
+async function recordSubmission(team, rawUrl) {
+    if (team.paymentStatus !== 'confirmed') {
+        return { status: 409, message: 'Submissions open once an admin confirms your payment.' };
+    }
+
+    const raw = String(rawUrl || '').trim();
+    let parsed;
+    try { parsed = new URL(raw); } catch (_e) { parsed = null; }
+    if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
+        return { status: 400, message: 'Give a link starting with http:// or https://' };
+    }
+
+    team.submissionUrl = parsed.toString().slice(0, 2000);
+    team.submittedAt = new Date();
+    await team.save();
+    return null;
+}
 
 /** GET /api/v2/hackathons/:slug — one event. */
 router.get('/:slug', async (req, res) => {
@@ -502,6 +521,10 @@ router.get('/:slug/teams', async (req, res) => {
  * A solo entrant is a one-member team with lookingForMembers set, which is what
  * puts them on the board above. That is the whole of "solo entry is fine, we
  * pair you by stack" — no separate matching table, no matching cron.
+ *
+ * Signing in names the lead; it does not waive the entry fee. The team is
+ * charged exactly as the public form charges (entryFee below): a UPI reference,
+ * pending until an admin verifies it.
  */
 router.post('/:slug/teams', requireStudent, registerLimiter, async (req, res) => {
     try {
@@ -526,6 +549,11 @@ router.post('/:slug/teams', requireStudent, registerLimiter, async (req, res) =>
         const leadEmail = String(student.email || body.email || '').toLowerCase().trim();
         if (!leadEmail) {
             return res.status(400).json({ success: false, message: 'No email on your account to register with.' });
+        }
+
+        const fee = entryFee(event, body.utr);
+        if (!fee) {
+            return res.status(400).json({ success: false, message: 'Enter the UPI reference (UTR) from your payment app.' });
         }
 
         // The lead is always a member, so a "team" is never empty and the size
@@ -574,9 +602,13 @@ router.post('/:slug/teams', requireStudent, registerLimiter, async (req, res) =>
                 lookingForMembers: members.length < event.maxTeamSize && body.lookingForMembers !== false,
                 wantedSkills: Array.isArray(body.wantedSkills) ? body.wantedSkills.slice(0, 12).map(String) : [],
                 timezone: String(body.timezone || 'IST').slice(0, 60),
-                leadEmail
+                leadEmail,
+                ...fee
             });
         } catch (err) {
+            if (HackathonTeam.isPaymentRefInUse(err)) {
+                return res.status(409).json({ success: false, message: `${err.message} Check the reference in your payment app.` });
+            }
             if (err && err.code === 11000) {
                 // Which unique index tripped decides which message is useful.
                 const dupName = String(err.message || '').includes('name');
@@ -590,7 +622,7 @@ router.post('/:slug/teams', requireStudent, registerLimiter, async (req, res) =>
             throw err;
         }
 
-        res.json({ success: true, message: `${team.name} is registered for ${event.title}.`, team });
+        res.json({ success: true, message: `${team.name} is registered for ${event.title}. An admin will verify your payment shortly.`, team });
     } catch (err) {
         console.error('[hackathons] registration failed:', err.message);
         res.status(500).json({ success: false, message: 'Could not register your team.' });
@@ -622,7 +654,7 @@ router.post('/:slug/register-public', registerLimiter, async (req, res) => {
         const leadName  = String(body.leadName || '').trim();
         const leadEmail = String(body.leadEmail || '').toLowerCase().trim();
         const leadPhone = String(body.leadPhone || '').replace(/[^\d+]/g, '').slice(0, 20);
-        const utr       = String(body.utr || '').trim();
+        const fee       = entryFee(event, body.utr);
 
         if (teamName.length < 2) return res.status(400).json({ success: false, message: 'Give your team a name.' });
         if (leadName.length  < 2) return res.status(400).json({ success: false, message: 'Enter your name.' });
@@ -632,9 +664,8 @@ router.post('/:slug/register-public', registerLimiter, async (req, res) => {
         if (leadPhone.replace(/\D/g, '').length < 10) {
             return res.status(400).json({ success: false, message: 'Enter a valid phone number.' });
         }
-        // The UTR is the proof of payment the admin verifies. Bank UTRs are 12
-        // digits; other UPI refs vary, so accept 6+ alphanumerics.
-        if (!/^[a-zA-Z0-9]{6,}$/.test(utr)) {
+        // The UTR is the proof of payment the admin verifies.
+        if (!fee) {
             return res.status(400).json({ success: false, message: 'Enter the UPI reference (UTR) from your payment app.' });
         }
 
@@ -679,14 +710,13 @@ router.post('/:slug/register-public', registerLimiter, async (req, res) => {
                 leadEmail,
                 leadPhone,
                 status: 'registered',
-                // Pending until an admin verifies the reference. The amount is
-                // the event's own fee, never anything the form sent.
-                paymentStatus: 'pending',
-                paymentRef: utr.slice(0, 60),
-                paymentAmount: event.entryFee == null ? 200 : event.entryFee,
-                paidAt: new Date()
+                // Pending until an admin verifies the reference (entryFee below).
+                ...fee
             });
         } catch (err) {
+            if (HackathonTeam.isPaymentRefInUse(err)) {
+                return res.status(409).json({ success: false, message: `${err.message} Check the reference in your payment app.` });
+            }
             if (err && err.code === 11000) {
                 // A code clash is ours to fix, not the entrant's — try again.
                 if (/code_1|\bcode\b/.test(String(err.message || ''))) continue;
@@ -716,6 +746,23 @@ router.post('/:slug/register-public', registerLimiter, async (req, res) => {
     }
 });
 
+/**
+ * The entry fee, charged the same way by both registration routes above: the
+ * event's own figure (never an amount the browser sent), against the UPI
+ * reference the entrant paid with, pending until an admin verifies it. Returns
+ * null when there is no usable reference. Bank UTRs are 12 digits; other UPI
+ * refs vary, so 6+ alphanumerics are accepted once spaces and case are gone.
+ */
+function entryFee(event, rawUtr) {
+    const utr = HackathonTeam.normalizePaymentRef(rawUtr);
+    if (!/^[A-Z0-9]{6,}$/.test(utr)) return null;
+    return {
+        paymentStatus: 'pending',
+        paymentRef: utr.slice(0, 60),
+        paymentAmount: event.entryFee == null ? 200 : event.entryFee,
+        paidAt: new Date()
+    };
+}
 
 /** POST /api/v2/hackathons/teams/:id/submit — hand in the build. */
 router.post('/teams/:id/submit', requireStudent, async (req, res) => {
@@ -726,17 +773,8 @@ router.post('/teams/:id/submit', requireStudent, async (req, res) => {
             return res.status(404).json({ success: false, message: 'Only the team lead can submit.' });
         }
 
-        const url = String((req.body && req.body.submissionUrl) || '').trim();
-        let parsed;
-        try { parsed = new URL(url); } catch (_e) { parsed = null; }
-        if (!parsed || (parsed.protocol !== 'http:' && parsed.protocol !== 'https:')) {
-            return res.status(400).json({ success: false, message: 'Give a link starting with http:// or https://' });
-        }
-
-        team.submissionUrl = parsed.toString().slice(0, 2000);
-        team.submittedAt = new Date();
-        await team.save();
-
+        const refused = await recordSubmission(team, req.body && req.body.submissionUrl);
+        if (refused) return res.status(refused.status).json({ success: false, message: refused.message });
         res.json({ success: true, message: 'Submission recorded.', team });
     } catch (err) {
         console.error('[hackathons] submit failed:', err.message);

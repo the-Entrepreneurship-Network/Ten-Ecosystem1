@@ -161,6 +161,7 @@ async function resolveDirectUrl(job, options) {
       headers: { 'User-Agent': 'TEN-JobAgent/1.0 (+https://entrepreneurshipnetwork.net)' },
       redirect: 'follow',
       timeoutMs: opts.timeoutMs || 6000,
+      untrusted: true,   // public addresses only, at every hop (utils/publicAddress.js)
     });
 
     /* Redirect capture: the request may already have left the board. */

@@ -180,7 +180,8 @@ describe('the payment QR cannot be a broken image', () => {
   it('the corrupt file is no longer the fallback', () => {
     const buf = fs.readFileSync(path.join(root, 'public/paytm-qr.jpeg'));
     expect(buf.slice(0, 3).toString('hex')).not.toBe('ffd8ff');   // not a JPEG
-    expect(dashboard).toMatch(/this\.src = '\/api\/upi-qr\?amount=/);
+    // The generated QR is the image itself now, not a fallback behind a third-party QR site.
+    expect(dashboard).toMatch(/getElementById\('tenureQrImg'\)\.src = '\/api\/upi-qr\?amount=/);
     // Not the fallback and not the initial src either — a page whose JS has not
     // run yet must not paint a broken image where the QR belongs.
     expect(dashboard).toMatch(/id="tenureQrImg" src="\/api\/upi-qr"/);

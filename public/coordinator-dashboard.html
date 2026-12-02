@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="ten-theme.css">
 <link rel="stylesheet" href="ten-motion.css">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
 <style>
 
 :root {
@@ -1636,7 +1636,10 @@ function doLogout(){
       sessionStorage.removeItem("coordinatorLoggedIn");
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
-      window.location.replace("coordinator-login.html");
+      // End the server session too, not only this tab's copy.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+        .catch(function () {})
+        .then(function () { window.location.replace("coordinator-login.html"); });
     }
   });
 }
@@ -1694,7 +1697,10 @@ window.addEventListener('popstate', function (e) {
       sessionStorage.removeItem("coordinatorLoggedIn");
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
-      window.location.replace("coordinator-login.html");
+      // End the server session too, not only this tab's copy.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+        .catch(function () {})
+        .then(function () { window.location.replace("coordinator-login.html"); });
     }
   });
 });
@@ -1774,29 +1780,29 @@ function renderAttendanceTab(){
     if(rec.source === "qr" || rec.coordSource === "qr") qrCount++;
 
     const selfBadge = selfStatus
-      ? `<span class="status-pill ${selfStatus==="Present"?"approved":"rejected"}">Self: ${selfStatus}</span>`
+      ? `<span class="status-pill ${selfStatus==="Present"?"approved":"rejected"}">Self: ${_esc(selfStatus)}</span>`
       : `<span class="status-pill pending">Self: not marked</span>`;
     const qrTag = (rec.source === "qr" || rec.coordSource === "qr")
       ? `<span class="status-pill" style="background:rgba(245,197,66,0.12);color:#f5c542;border:1px solid rgba(245,197,66,0.28);">📱 QR</span>` : "";
     const current = coordStatus
-      ? `<span class="status-pill ${coordStatus==="Present"?"approved":"rejected"}">Class: ${coordStatus}</span>`
+      ? `<span class="status-pill ${coordStatus==="Present"?"approved":"rejected"}">Class: ${_esc(coordStatus)}</span>`
       : `<span class="status-pill pending">Class: not marked</span>`;
     let actions;
     if(coordStatus){
-      actions = `<button class="btn" style="background:rgba(245,197,66,0.12);border:1px solid rgba(245,197,66,0.3);color:#f5c542;" onclick="editCoordAttendance('${s.employeeId}','${coordStatus}')">✏️ Edit</button>`;
+      actions = `<button class="btn" style="background:rgba(245,197,66,0.12);border:1px solid rgba(245,197,66,0.3);color:#f5c542;" onclick="editCoordAttendance(${_escArg(s.employeeId)},${_escArg(coordStatus)})">✏️ Edit</button>`;
     } else {
-      const pBtn = `<button class="btn btn-approve" onclick="markCoordAttendance('${s.employeeId}','Present')">✅ Present</button>`;
-      const aBtn = `<button class="btn btn-reject"  onclick="markCoordAttendance('${s.employeeId}','Absent')">❌ Absent</button>`;
+      const pBtn = `<button class="btn btn-approve" onclick="markCoordAttendance(${_escArg(s.employeeId)},'Present')">✅ Present</button>`;
+      const aBtn = `<button class="btn btn-reject"  onclick="markCoordAttendance(${_escArg(s.employeeId)},'Absent')">❌ Absent</button>`;
       actions = pBtn + " " + aBtn;
     }
     return `
       <div class="submission-card">
         <div class="card-top">
           <div style="display:flex;align-items:center;gap:12px;">
-            <input type="checkbox" class="att-cb" data-emp="${s.employeeId}" onchange="onAttCb()">
-            <div class="employee-avatar">${getInitial(s.employeeId)}</div>
+            <input type="checkbox" class="att-cb" data-emp="${_esc(s.employeeId)}" onchange="onAttCb()">
+            <div class="employee-avatar">${_esc(getInitial(s.employeeId))}</div>
             <div>
-              <div class="employee-id">${s.name} · ${s.employeeId}</div>
+              <div class="employee-id">${_esc(s.name)} · ${_esc(s.employeeId)}</div>
               <div class="employee-domain">${current} &nbsp; ${selfBadge} &nbsp; ${qrTag}</div>
             </div>
           </div>
@@ -1859,7 +1865,7 @@ async function bulkAtt(status){
     });
     const d = await r.json();
     if(d.success){
-      Swal.fire({toast:true,position:"top-end",icon:"success",title:`${(d.created||0)+(d.updated||0)} marked ${status}`,showConfirmButton:false,timer:1800,background:"#090e1a",color:"#e2eaf7"});
+      Swal.fire({toast:true,position:"top-end",icon:"success",title:`${_esc((d.created||0)+(d.updated||0))} marked ${_esc(status)}`,showConfirmButton:false,timer:1800,background:"#090e1a",color:"#e2eaf7"});
       clearAttSelection();
       // Re-fetch the day's attendance for instant feedback
       const ar = await fetch("/coordinator/attendance/" + encodeURIComponent(domainStr) + "?date=" + dateKey);
@@ -1891,7 +1897,7 @@ async function loadCoordQR(){
 }
 
 function showQR(qr, imgId, downloadId, openId, file){
-  document.getElementById(imgId).innerHTML = '<img src="' + qr.dataUrl + '" alt="QR code" style="width:100%;height:100%;border-radius:8px;">';
+  document.getElementById(imgId).innerHTML = '<img src="' + _esc(qr.dataUrl) + '" alt="QR code" style="width:100%;height:100%;border-radius:8px;">';
   document.getElementById(downloadId).onclick = () => {
     const a = document.createElement("a");
     a.href = qr.dataUrl; a.download = file; a.click();
@@ -1966,8 +1972,8 @@ function renderOverview(){
     const elig = st.combinedPct>=75;
     const tasksHtml = (s.submissions&&s.submissions.length)
       ? s.submissions.map(t=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:13px;">
-            <span style="color:#cdd9ec;">${t.task||"Task"}</span>
-            <span class="status-pill ${getStatusClass(t.status)}" style="font-size:11px;">${t.status}</span></div>`).join("")
+            <span style="color:#cdd9ec;">${_esc(t.task||"Task")}</span>
+            <span class="status-pill ${getStatusClass(t.status)}" style="font-size:11px;">${_esc(t.status)}</span></div>`).join("")
       : `<div style="font-size:13px;color:var(--muted);">No tasks submitted</div>`;
 
     let approvalBlock = "";
@@ -1977,30 +1983,30 @@ function renderOverview(){
       approvalBlock = `<div class="locked-notice">${s.approvedByCoordinatorId === "TEN AI Coordinator"
           ? "🤖 The AI Coordinator approved this student (" + aiEsc(s.coordinatorRemarks || "both criteria met") + ") — awaiting HR final review. You can revoke it."
           : "✅ You approved this student — awaiting HR final review."}</div>
-        <div class="feedback-actions"><button class="btn btn-reject" onclick="revokeStudent('${s._id}')">↩ Revoke Approval</button></div>`;
+        <div class="feedback-actions"><button class="btn btn-reject" onclick="revokeStudent(${_escArg(s._id)})">↩ Revoke Approval</button></div>`;
     } else {
       const rej = s.hrRejected
-        ? `<div class="locked-notice" style="color:#f59e0b;">⚠️ HR returned this student. Reason: ${s.hrRejectionReason||"—"}</div>` : "";
-      approvalBlock = `${rej}<div class="feedback-actions"><button class="btn btn-approve" onclick="approveStudent('${s._id}','${(s.name||'').replace(/'/g,"")}')">🎖 Approve for Certificate</button></div>`;
+        ? `<div class="locked-notice" style="color:#f59e0b;">⚠️ HR returned this student. Reason: ${_esc(s.hrRejectionReason||"—")}</div>` : "";
+      approvalBlock = `${rej}<div class="feedback-actions"><button class="btn btn-approve" onclick="approveStudent(${_escArg(s._id)},${_escArg(s.name||'')})">🎖 Approve for Certificate</button></div>`;
     }
 
     return `
       <div class="submission-card">
         <div class="card-top">
           <div class="card-employee">
-            <div class="employee-avatar">${getInitial(s.employeeId)}</div>
+            <div class="employee-avatar">${_esc(getInitial(s.employeeId))}</div>
             <div>
-              <div class="employee-id">${s.name} · ${s.employeeId}</div>
-              <div class="employee-domain">Joined: ${s.joiningDate||"—"} · ${s.tenure||""}</div>
+              <div class="employee-id">${_esc(s.name)} · ${_esc(s.employeeId)}</div>
+              <div class="employee-domain">Joined: ${_esc(s.joiningDate||"—")} · ${_esc(s.tenure||"")}</div>
             </div>
           </div>
-          <div class="status-pill ${elig?"approved":"rejected"}">${st.combinedPct||0}% ${elig?"Eligible":"Below 75%"}</div>
+          <div class="status-pill ${elig?"approved":"rejected"}">${_esc(st.combinedPct||0)}% ${elig?"Eligible":"Below 75%"}</div>
         </div>
         <div class="info-grid">
-          <div class="info-chip"><div class="info-chip-label">Self Attendance</div><div class="info-chip-value">${st.selfPct||0}% (${st.selfTotal||0})</div></div>
-          <div class="info-chip"><div class="info-chip-label">Class Attendance</div><div class="info-chip-value">${st.coordPct||0}% (${st.coordPresent||0}/${st.coordTotal||0})</div></div>
-          <div class="info-chip"><div class="info-chip-label">Combined</div><div class="info-chip-value">${st.combinedPct||0}%</div></div>
-          <div class="info-chip"><div class="info-chip-label">Performance</div><div class="info-chip-value">${s.performance||"B"}</div></div>
+          <div class="info-chip"><div class="info-chip-label">Self Attendance</div><div class="info-chip-value">${_esc(st.selfPct||0)}% (${_esc(st.selfTotal||0)})</div></div>
+          <div class="info-chip"><div class="info-chip-label">Class Attendance</div><div class="info-chip-value">${_esc(st.coordPct||0)}% (${_esc(st.coordPresent||0)}/${_esc(st.coordTotal||0)})</div></div>
+          <div class="info-chip"><div class="info-chip-label">Combined</div><div class="info-chip-value">${_esc(st.combinedPct||0)}%</div></div>
+          <div class="info-chip"><div class="info-chip-label">Performance</div><div class="info-chip-value">${_esc(s.performance||"B")}</div></div>
         </div>
         <div class="feedback-area">
           <div class="feedback-label">Submitted Tasks</div>
@@ -2014,7 +2020,7 @@ function renderOverview(){
 async function approveStudent(id, name){
   const { value: remarks, isConfirmed } = await Swal.fire({
     title: "Approve for Certificate?",
-    html: `Approve <b>${name||"this student"}</b> for certificate consideration?<br><small>They will be sent to HR for final review.</small>`,
+    html: `Approve <b>${_esc(name||"this student")}</b> for certificate consideration?<br><small>They will be sent to HR for final review.</small>`,
     input: "textarea",
     inputPlaceholder: "Optional remarks for HR...",
     showCancelButton: true,
@@ -2098,7 +2104,7 @@ async function loadSubmissions(){
         <div class="empty-state">
           <div class="empty-icon">📭</div>
           <div class="empty-text">No submissions yet</div>
-          <div class="empty-sub">No submissions found for ${domainStr}</div>
+          <div class="empty-sub">No submissions found for ${_esc(domainStr)}</div>
         </div>`;
       return;
     }
@@ -2129,34 +2135,34 @@ async function loadSubmissions(){
       <div class="${cardClass}">
         <div class="card-top">
           <div class="card-employee">
-            <div class="employee-avatar">${getInitial(sub.employeeId)}</div>
+            <div class="employee-avatar">${_esc(getInitial(sub.employeeId))}</div>
             <div>
-              <div class="employee-id">${sub.employeeId}</div>
-              <div class="employee-domain">${sub.domain} · ${dur}</div>
+              <div class="employee-id">${_esc(sub.employeeId)}</div>
+              <div class="employee-domain">${_esc(sub.domain)} · ${_esc(dur)}</div>
             </div>
           </div>
-          <div class="status-pill ${getStatusClass(sub.status)}">${sub.status}</div>
+          <div class="status-pill ${getStatusClass(sub.status)}">${_esc(sub.status)}</div>
         </div>
         <div class="info-grid">
           <div class="info-chip">
             <div class="info-chip-label">Task</div>
-            <div class="info-chip-value">${sub.task || "Submitted Task"}</div>
+            <div class="info-chip-value">${_esc(sub.task || "Submitted Task")}</div>
           </div>
           <div class="info-chip">
             <div class="info-chip-label">Attendance</div>
-            <div class="info-chip-value">${attStatus}</div>
+            <div class="info-chip-value">${_esc(attStatus)}</div>
           </div>
           <div class="info-chip">
             <div class="info-chip-label">Duration</div>
-            <div class="info-chip-value">${dur}</div>
+            <div class="info-chip-value">${_esc(dur)}</div>
           </div>
           <div class="info-chip">
             <div class="info-chip-label">Meetings Joined</div>
-            <div class="info-chip-value">${sub.meetingsJoined||0}</div>
+            <div class="info-chip-value">${_esc(sub.meetingsJoined||0)}</div>
           </div>
           <div class="info-chip">
             <div class="info-chip-label">Performance</div>
-            <div class="info-chip-value">${sub.performance||"B"}</div>
+            <div class="info-chip-value">${_esc(sub.performance||"B")}</div>
           </div>
           <div class="info-chip">
             <div class="info-chip-label">Review Status</div>
@@ -2164,19 +2170,19 @@ async function loadSubmissions(){
           </div>
         </div>
         <div class="links-row">
-          <a class="link-chip" href="${sub.githubLink||'#'}" target="_blank">🔗 GitHub</a>
-          <a class="link-chip" href="${sub.image||'#'}" target="_blank">🖼 Screenshot</a>
-          <a class="link-chip" href="${sub.pdf||'#'}" target="_blank">📄 PDF</a>
+          <a class="link-chip" href="${_esc(_escUrl(sub.githubLink))}" target="_blank">🔗 GitHub</a>
+          <a class="link-chip" href="${_esc(_escUrl(sub.image))}" target="_blank">🖼 Screenshot</a>
+          <a class="link-chip" href="${_esc(_escUrl(sub.pdf))}" target="_blank">📄 PDF</a>
         </div>
         <div class="feedback-area">
           <div class="feedback-label">Coordinator Feedback</div>
           ${isReviewed
-            ? `<div style="padding:10px;color:var(--muted);font-size:13px;">📝 ${sub.feedback||"No feedback provided"}</div>
-               <div class="locked-notice">🔒 You have already reviewed this submission (${sub.status}). Reviews are final and cannot be changed.</div>`
-            : `<textarea id="feedback-${sub._id}" placeholder="Write feedback for this submission...">${sub.feedback||""}</textarea>
+            ? `<div style="padding:10px;color:var(--muted);font-size:13px;">📝 ${_esc(sub.feedback||"No feedback provided")}</div>
+               <div class="locked-notice">🔒 You have already reviewed this submission (${_esc(sub.status)}). Reviews are final and cannot be changed.</div>`
+            : `<textarea id="feedback-${_esc(sub._id)}" placeholder="Write feedback for this submission...">${_esc(sub.feedback||"")}</textarea>
                <div class="feedback-actions">
-                 <button class="btn btn-approve" onclick="updateStatus('${sub._id}','Approved')">✅ Approve</button>
-                 <button class="btn btn-reject" onclick="updateStatus('${sub._id}','Rejected')">❌ Reject</button>
+                 <button class="btn btn-approve" onclick="updateStatus(${_escArg(sub._id)},'Approved')">✅ Approve</button>
+                 <button class="btn btn-reject" onclick="updateStatus(${_escArg(sub._id)},'Rejected')">❌ Reject</button>
                </div>
                <p style="font-size:11px;color:var(--muted);margin-top:8px;">⚠️ Once you approve or reject, this decision is permanent and cannot be changed.</p>`
           }
@@ -2242,12 +2248,12 @@ function addQuestion(q){
   div.innerHTML = `
     <div class="q-number">Question ${idx}</div>
     <button class="remove-q-btn" onclick="removeQuestion(${idx})">🗑 Remove</button>
-    <input class="q-input" id="q-text-${idx}" placeholder="Enter question text..." value="${q?.question||""}">
+    <input class="q-input" id="q-text-${idx}" placeholder="Enter question text..." value="${_esc(q?.question||"")}">
     <div class="options-grid">
-      <div class="option-wrap"><span class="option-label">A)</span><input class="q-input" id="q-opt-${idx}-0" placeholder="Option A" value="${q?.options?.[0]||""}"></div>
-      <div class="option-wrap"><span class="option-label">B)</span><input class="q-input" id="q-opt-${idx}-1" placeholder="Option B" value="${q?.options?.[1]||""}"></div>
-      <div class="option-wrap"><span class="option-label">C)</span><input class="q-input" id="q-opt-${idx}-2" placeholder="Option C" value="${q?.options?.[2]||""}"></div>
-      <div class="option-wrap"><span class="option-label">D)</span><input class="q-input" id="q-opt-${idx}-3" placeholder="Option D" value="${q?.options?.[3]||""}"></div>
+      <div class="option-wrap"><span class="option-label">A)</span><input class="q-input" id="q-opt-${idx}-0" placeholder="Option A" value="${_esc(q?.options?.[0]||"")}"></div>
+      <div class="option-wrap"><span class="option-label">B)</span><input class="q-input" id="q-opt-${idx}-1" placeholder="Option B" value="${_esc(q?.options?.[1]||"")}"></div>
+      <div class="option-wrap"><span class="option-label">C)</span><input class="q-input" id="q-opt-${idx}-2" placeholder="Option C" value="${_esc(q?.options?.[2]||"")}"></div>
+      <div class="option-wrap"><span class="option-label">D)</span><input class="q-input" id="q-opt-${idx}-3" placeholder="Option D" value="${_esc(q?.options?.[3]||"")}"></div>
     </div>
     <div style="display:flex;align-items:center;gap:10px;">
       <span class="form-label" style="white-space:nowrap;">Correct Answer:</span>
@@ -2351,14 +2357,14 @@ async function parsePdfQuestions(){
     const r = await fetch("/coordinator/test/upload-pdf", { method:"POST", body: fd });
     const d = await r.json();
     if(!d.success){
-      status.innerHTML = '<span style="color:#f43f5e;">' + (d.message || "Could not parse PDF") + '</span>';
+      status.innerHTML = '<span style="color:#f43f5e;">' + _esc(d.message || "Could not parse PDF") + '</span>';
       return;
     }
     _pdfParsedQuestions = d.questions || [];
     status.innerHTML = '<span style="color:#10b981;">✅ ' + _pdfParsedQuestions.length + ' question' + (_pdfParsedQuestions.length===1?"":"s") + ' extracted</span>';
     renderPdfPreview();
   }catch(e){
-    status.innerHTML = '<span style="color:#f43f5e;">Network error: ' + (e.message||e) + '</span>';
+    status.innerHTML = '<span style="color:#f43f5e;">Network error: ' + _esc(e.message||e) + '</span>';
   }
 }
 function renderPdfPreview(){
@@ -2410,9 +2416,19 @@ function importParsedQuestions(){
 function _diffPill(d){
   const colors = { Easy:"#10b981", Medium:"#f59e0b", Hard:"#f43f5e" };
   const c = colors[d] || "#9aa4bf";
-  return '<span style="display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;color:' + c + ';background:' + c + '22;border:1px solid ' + c + '55;">' + d + '</span>';
+  return '<span style="display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;color:' + c + ';background:' + c + '22;border:1px solid ' + c + '55;">' + _esc(d) + '</span>';
 }
 function _esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
+// A value passed to an inline onclick="fn(...)": entity-escaping alone is undone
+// by the parser before the script runs, so it goes in as a JSON string literal,
+// then escaped for the attribute.
+function _escArg(v){ return _esc(JSON.stringify(v == null ? "" : String(v))); }
+// A stored link placed in href/src: only http(s) or a same-site path,
+// anything else (javascript:, data:, ...) becomes an inert "#".
+function _escUrl(u){
+  const s = String(u == null ? "" : u).trim();
+  return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "#";
+}
 
 let _cqTcCount = 0;
 function addCqTestCase(initial){
@@ -2469,7 +2485,7 @@ async function loadCodingQuestionsCoord(){
       +       '<div><div class="employee-id">' + _esc(q.title) + '</div>'
       +       '<div class="employee-domain">' + _diffPill(q.difficulty) + ' &nbsp;·&nbsp; ' + (q.testCases||[]).length + ' test case' + ((q.testCases||[]).length===1?"":"s") + '</div></div>'
       +     '</div>'
-      +     '<button class="btn btn-reject" onclick="deleteCodingQuestion(\'' + q._id + '\')">🗑 Delete</button>'
+      +     '<button class="btn btn-reject" onclick="deleteCodingQuestion(' + _escArg(q._id) + ')">🗑 Delete</button>'
       +   '</div>'
       +   '<div style="font-size:13px;color:#cdd9ec;margin-top:8px;line-height:1.55;white-space:pre-wrap;max-height:120px;overflow:auto;">' + _esc((q.description||"").slice(0,400)) + ((q.description||"").length>400?"…":"") + '</div>'
       + '</div>'
@@ -2660,9 +2676,9 @@ async function loadCodingSubmissionsCoord(){
             + '<td style="padding:8px 10px;font-family:\'JetBrains Mono\',Consolas,monospace;color:var(--accent);font-size:12px;">' + _esc(s.employeeId) + '</td>'
             + '<td style="padding:8px 10px;">' + _esc(s.language) + '</td>'
             + '<td style="padding:8px 10px;"><span class="status-pill ' + stClass + '">' + _esc(s.status) + '</span></td>'
-            + '<td style="padding:8px 10px;">' + s.passedCases + '/' + s.totalCases + '</td>'
+            + '<td style="padding:8px 10px;">' + _esc(s.passedCases) + '/' + _esc(s.totalCases) + '</td>'
             + '<td style="padding:8px 10px;color:#9aa4bf;">' + new Date(s.submittedAt).toLocaleString("en-IN") + '</td>'
-            + '<td style="padding:8px 10px;"><button class="btn" style="padding:5px 10px;font-size:12px;background:rgba(99,140,210,0.10);border:1px solid rgba(99,140,210,0.25);color:#cdd9ec;" onclick="viewCodingSubmission(\'' + s._id + '\')">View Code</button></td>'
+            + '<td style="padding:8px 10px;"><button class="btn" style="padding:5px 10px;font-size:12px;background:rgba(99,140,210,0.10);border:1px solid rgba(99,140,210,0.25);color:#cdd9ec;" onclick="viewCodingSubmission(' + _escArg(s._id) + ')">View Code</button></td>'
             + '</tr>';
         }).join("")
       + '</tbody></table></div>';
@@ -2675,7 +2691,7 @@ function viewCodingSubmission(id){
   Swal.fire({
     title: "Submission · " + _esc(s.employeeId) + " (" + _esc(s.language) + ")",
     html: '<div style="text-align:left;">'
-        + '<div style="font-size:12px;color:#9aa4bf;margin-bottom:8px;">Status: <b style="color:' + (s.status==="Accepted"?"#10b981":(s.status==="Wrong Answer"?"#f43f5e":"#f59e0b")) + ';">' + _esc(s.status) + '</b> · ' + s.passedCases + '/' + s.totalCases + ' test cases</div>'
+        + '<div style="font-size:12px;color:#9aa4bf;margin-bottom:8px;">Status: <b style="color:' + (s.status==="Accepted"?"#10b981":(s.status==="Wrong Answer"?"#f43f5e":"#f59e0b")) + ';">' + _esc(s.status) + '</b> · ' + _esc(s.passedCases) + '/' + _esc(s.totalCases) + ' test cases</div>'
         + '<pre style="background:#0d1117;color:#cdd9ec;padding:14px;border-radius:10px;font-family:Consolas,Monaco,monospace;font-size:12px;text-align:left;max-height:50vh;overflow:auto;">' + _esc(s.code) + '</pre>'
         + '</div>',
     width: 720, background:"#090e1a", color:"#e2eaf7", confirmButtonColor:"#4f9fff"
@@ -2708,13 +2724,13 @@ async function loadLeaderboard(){
           ${d.leaderboard.map((r,i)=>`
             <tr>
               <td><span class="rank-badge ${i===0?'rank-1':i===1?'rank-2':i===2?'rank-3':'rank-other'}">${i+1}</span></td>
-              <td style="font-weight:600;">${r.studentName}</td>
-              <td style="color:var(--muted);font-size:13px;">${r.employeeId}</td>
-              <td>${r.score}/${r.totalQuestions}</td>
+              <td style="font-weight:600;">${_esc(r.studentName)}</td>
+              <td style="color:var(--muted);font-size:13px;">${_esc(r.employeeId)}</td>
+              <td>${_esc(r.score)}/${_esc(r.totalQuestions)}</td>
               <td>
                 <div class="score-bar-wrap">
-                  <div class="score-bar-bg"><div class="score-bar-fill" style="width:${r.percentage}%"></div></div>
-                  <span style="font-weight:700;color:var(--accent);font-size:13px;">${r.percentage}%</span>
+                  <div class="score-bar-bg"><div class="score-bar-fill" style="width:${_esc(r.percentage)}%"></div></div>
+                  <span style="font-weight:700;color:var(--accent);font-size:13px;">${_esc(r.percentage)}%</span>
                 </div>
               </td>
               <td style="color:var(--muted);font-size:12px;">${new Date(r.submittedAt).toLocaleDateString()}</td>
@@ -2775,10 +2791,10 @@ function renderCoordNotifications(){
   const readerId = 'coord:' + coordDomain;
   scroll.innerHTML = coordNotifData.map(n=>{
     const isUnread = !n.readBy.includes(readerId);
-    return `<div class="notif-card ${isUnread?'unread':''} type-${n.type||'info'}" onclick="markCoordRead('${n._id}',this,'${readerId}')">
-      <div class="nc-from">From: ${n.from||'HR'}</div>
-      <div class="nc-title">${n.title}</div>
-      <div class="nc-msg">${n.message}</div>
+    return `<div class="notif-card ${isUnread?'unread':''} type-${_esc(n.type||'info')}" onclick="markCoordRead(${_escArg(n._id)},this,${_escArg(readerId)})">
+      <div class="nc-from">From: ${_esc(n.from||'HR')}</div>
+      <div class="nc-title">${_esc(n.title)}</div>
+      <div class="nc-msg">${_esc(n.message)}</div>
       <div class="nc-time">${new Date(n.createdAt).toLocaleString('en-IN')}</div>
     </div>`;
   }).join('');
@@ -2811,7 +2827,7 @@ function startCoordSSE(){
           Swal.fire({
             toast:true,position:'top-end',showConfirmButton:false,timer:4000,
             icon: n.type==='success'?'success':n.type==='warning'||n.type==='urgent'?'warning':'info',
-            title:n.title, text:n.message,
+            title:_esc(n.title), text:n.message,
             background:'#090e1a',color:'#e2eaf7'
           });
           loadCoordNotifications();
@@ -2857,7 +2873,7 @@ function addTaskInput(value=""){
   div.style.cssText = "display:flex;gap:8px;align-items:center;";
   div.innerHTML = `
     <span style="color:var(--muted);font-size:13px;min-width:60px;">Task ${idx}</span>
-    <input type="text" value="${value}" placeholder="Enter task description..."
+    <input type="text" value="${_esc(value)}" placeholder="Enter task description..."
       style="flex:1;background:rgba(255,255,255,0.05);border:1px solid rgba(79,159,255,0.2);
       color:white;padding:10px 14px;border-radius:10px;font-size:14px;outline:none;">
     <button onclick="removeTaskAndSave(this)"
@@ -2963,11 +2979,11 @@ async function uploadCoordFile(){
       document.getElementById("uploadFileBtn").style.display = "none";
       fileInput.value = "";
     } else {
-      statusEl.innerHTML = '<span style="color:#ef4444;">Upload failed: ' + (data.message || "Unknown error") + '</span>';
+      statusEl.innerHTML = '<span style="color:#ef4444;">Upload failed: ' + _esc(data.message || "Unknown error") + '</span>';
     }
   }catch(e){
     console.error("Upload fetch error:", e);
-    statusEl.innerHTML = '<span style="color:#ef4444;">Connection error: ' + e.message + '</span>';
+    statusEl.innerHTML = '<span style="color:#ef4444;">Connection error: ' + _esc(e.message) + '</span>';
   }
 }
 
@@ -3005,7 +3021,7 @@ async function loadSubmissions(){
         <div class="empty-state">
           <div class="empty-icon">📭</div>
           <div class="empty-text">No submissions yet</div>
-          <div class="empty-sub">No submissions found for ${domainStr}</div>
+          <div class="empty-sub">No submissions found for ${_esc(domainStr)}</div>
         </div>`;
       return;
     }
@@ -3042,7 +3058,7 @@ function aiEsc(x){ return String(x==null?"":x).replace(/[&<>"']/g, c => ({"&":"&
 function aiCheckBlock(sub){
   if (sub.reviewedOnce) return "";
   const c = sub.aiCheck;
-  const recheck = `<button class="ai-recheck" onclick="aiRecheck('${aiEsc(sub._id)}', this)">${c ? "Re-check" : "Check now"}</button>`;
+  const recheck = `<button class="ai-recheck" onclick="aiRecheck(${_escArg(sub._id)}, this)">${c ? "Re-check" : "Check now"}</button>`;
   if (!c) return `<div class="ai-check"><div class="ai-check-head">🤖 AI pre-check <span>not run for this submission yet</span>${recheck}</div></div>`;
   const row = (r) => r ? `<li class="${r[0] === true ? "ok" : r[0] === false ? "bad" : "unk"}">${r[0] === true ? "✓" : r[0] === false ? "✗" : "?"} ${aiEsc(r[1])}</li>` : "";
   const L = c.link || {};
@@ -3093,11 +3109,11 @@ async function loadAiSummary(){
     const P = d.pending, A = d.lowAttendance;
     box.innerHTML = `
       ${d.enabled ? "" : '<div class="ai-box" style="grid-column:1/-1;color:var(--amber);">The AI Coordinator is switched off on this server (AI_COORDINATOR=off).</div>'}
-      <div class="ai-box"><h4>Waiting for your review</h4><div class="ai-big">${P.count}</div>
-        <small style="color:var(--muted)">${P.count ? "the oldest for " + P.oldestDays + " day(s)" : "nothing waiting"}</small>
-        <ul>${P.items.map(i => `<li>${aiEsc(i.name)} <small>${aiEsc(i.employeeId)} · ${aiEsc(i.task)} · ${i.days} day(s) · ${i.ai === "ready" ? "AI: looks ready" : i.ai === "problems" ? "AI: " + aiEsc(i.problems.join(" ")) : "AI: not checked"}</small></li>`).join("")}</ul></div>
+      <div class="ai-box"><h4>Waiting for your review</h4><div class="ai-big">${aiEsc(P.count)}</div>
+        <small style="color:var(--muted)">${P.count ? "the oldest for " + aiEsc(P.oldestDays) + " day(s)" : "nothing waiting"}</small>
+        <ul>${P.items.map(i => `<li>${aiEsc(i.name)} <small>${aiEsc(i.employeeId)} · ${aiEsc(i.task)} · ${aiEsc(i.days)} day(s) · ${i.ai === "ready" ? "AI: looks ready" : i.ai === "problems" ? "AI: " + aiEsc(i.problems.join(" ")) : "AI: not checked"}</small></li>`).join("")}</ul></div>
       <div class="ai-box"><h4>Attendance under 75%</h4><div class="ai-big">${A.length}</div>
-        <ul>${A.slice(0, 20).map(a => `<li>${aiEsc(a.name)} <small>${aiEsc(a.employeeId)} · ${a.percentage}% · ${a.canStillQualify ? "needs " + a.stillNeedsByEnd + " more day(s) by the end" : "cannot reach 75% by the end date"}</small></li>`).join("") || "<li><small>Everyone is at 75% or more.</small></li>"}</ul></div>
+        <ul>${A.slice(0, 20).map(a => `<li>${aiEsc(a.name)} <small>${aiEsc(a.employeeId)} · ${aiEsc(a.percentage)}% · ${a.canStillQualify ? "needs " + aiEsc(a.stillNeedsByEnd) + " more day(s) by the end" : "cannot reach 75% by the end date"}</small></li>`).join("") || "<li><small>Everyone is at 75% or more.</small></li>"}</ul></div>
 `;
   } catch (e) {
     box.innerHTML = '<div class="ai-box" style="color:var(--red);">' + aiEsc(e.message) + "</div>";
@@ -3128,38 +3144,38 @@ function renderSubmissions(submissions){
     <div class="${cardClass}">
       <div class="card-top">
         <div class="card-employee">
-          <div class="employee-avatar">${getInitial(sub.employeeId)}</div>
+          <div class="employee-avatar">${_esc(getInitial(sub.employeeId))}</div>
           <div>
-            <div class="employee-id">${sub.employeeId||"—"}</div>
-            <div class="employee-domain">${sub.domain||""} · ${dur}</div>
+            <div class="employee-id">${_esc(sub.employeeId||"—")}</div>
+            <div class="employee-domain">${_esc(sub.domain||"")} · ${_esc(dur)}</div>
           </div>
         </div>
-        <div class="status-pill ${getStatusClass(sub.status)}">${sub.status||"Pending"}</div>
+        <div class="status-pill ${getStatusClass(sub.status)}">${_esc(sub.status||"Pending")}</div>
       </div>
       <div class="info-grid">
-        <div class="info-chip"><div class="info-chip-label">Task</div><div class="info-chip-value">${sub.task||"Submitted Task"}</div></div>
-        <div class="info-chip"><div class="info-chip-label">Attendance</div><div class="info-chip-value">${attStatus}</div></div>
-        <div class="info-chip"><div class="info-chip-label">Duration</div><div class="info-chip-value">${dur}</div></div>
-        <div class="info-chip"><div class="info-chip-label">Meetings</div><div class="info-chip-value">${sub.meetingsJoined||0}</div></div>
-        <div class="info-chip"><div class="info-chip-label">Performance</div><div class="info-chip-value">${sub.performance||"B"}</div></div>
+        <div class="info-chip"><div class="info-chip-label">Task</div><div class="info-chip-value">${_esc(sub.task||"Submitted Task")}</div></div>
+        <div class="info-chip"><div class="info-chip-label">Attendance</div><div class="info-chip-value">${_esc(attStatus)}</div></div>
+        <div class="info-chip"><div class="info-chip-label">Duration</div><div class="info-chip-value">${_esc(dur)}</div></div>
+        <div class="info-chip"><div class="info-chip-label">Meetings</div><div class="info-chip-value">${_esc(sub.meetingsJoined||0)}</div></div>
+        <div class="info-chip"><div class="info-chip-label">Performance</div><div class="info-chip-value">${_esc(sub.performance||"B")}</div></div>
         <div class="info-chip"><div class="info-chip-label">Review</div><div class="info-chip-value">${isReviewed?"🔒 Done":"⏳ Pending"}</div></div>
       </div>
       <div class="links-row">
-        <a class="link-chip" href="${sub.githubLink||'#'}" target="_blank">🔗 GitHub</a>
-        <a class="link-chip" href="${sub.image||'#'}" target="_blank">🖼 Screenshot</a>
-        <a class="link-chip" href="${sub.pdf||'#'}" target="_blank">📄 PDF</a>
+        <a class="link-chip" href="${_esc(_escUrl(sub.githubLink))}" target="_blank">🔗 GitHub</a>
+        <a class="link-chip" href="${_esc(_escUrl(sub.image))}" target="_blank">🖼 Screenshot</a>
+        <a class="link-chip" href="${_esc(_escUrl(sub.pdf))}" target="_blank">📄 PDF</a>
       </div>
       ${aiCheckBlock(sub)}
       <div class="feedback-area">
         <div class="feedback-label">${sub.reviewedBy === "ai" ? "Feedback sent (automatic review)" : "Coordinator Feedback"}</div>
         ${isReviewed && sub.reviewedBy !== "ai"
-          ? `<div style="padding:10px;color:var(--muted);font-size:13px;">📝 ${sub.feedback||"No feedback provided"}</div>
-             <div class="locked-notice">🔒 Already reviewed (${sub.status}). Decision is permanent.</div>`
+          ? `<div style="padding:10px;color:var(--muted);font-size:13px;">📝 ${_esc(sub.feedback||"No feedback provided")}</div>
+             <div class="locked-notice">🔒 Already reviewed (${_esc(sub.status)}). Decision is permanent.</div>`
           : `${sub.reviewedBy === "ai" ? `<div class="locked-notice" style="margin-bottom:8px;">Reviewed automatically: ${sub.status === "Rejected" ? "changes asked" : "approved"}. The intern can submit again and it is checked afresh; you can change the decision below, and yours is then final.</div>` : ``}
-             <textarea id="feedback-${sub._id}" placeholder="Write feedback for this submission...">${(sub.feedback && sub.feedback !== "No Feedback Yet") ? aiEsc(sub.feedback) : aiEsc((sub.aiCheck && sub.aiCheck.draft) || "")}</textarea>
+             <textarea id="feedback-${_esc(sub._id)}" placeholder="Write feedback for this submission...">${(sub.feedback && sub.feedback !== "No Feedback Yet") ? aiEsc(sub.feedback) : aiEsc((sub.aiCheck && sub.aiCheck.draft) || "")}</textarea>
              <div class="feedback-actions">
-               <button class="btn btn-approve" onclick="updateStatus('${sub._id}','Approved')">✅ Approve</button>
-               <button class="btn btn-reject" onclick="updateStatus('${sub._id}','Rejected')">❌ Reject</button>
+               <button class="btn btn-approve" onclick="updateStatus(${_escArg(sub._id)},'Approved')">✅ Approve</button>
+               <button class="btn btn-reject" onclick="updateStatus(${_escArg(sub._id)},'Rejected')">❌ Reject</button>
              </div>
              <p style="font-size:11px;color:var(--muted);margin-top:8px;">⚠️ Once reviewed, decision is permanent.</p>`
         }
@@ -3211,7 +3227,7 @@ async function parseCodingPdf() {
         }).join('');
         importRow.style.display = 'block';
     } catch(e) {
-        status.innerHTML = '<span style="color:#f43f5e;">❌ Error: ' + (e.message||e) + '</span>';
+        status.innerHTML = '<span style="color:#f43f5e;">❌ Error: ' + _esc(e.message||e) + '</span>';
     }
 }
 
@@ -3259,7 +3275,7 @@ async function loadProctoringViolations() {
         container.innerHTML = d.violations.map(function(v) {
             return '<div style="background:rgba(244,63,94,0.07);border:1px solid rgba(244,63,94,0.2);border-radius:8px;padding:10px 14px;margin-bottom:8px;">'
                 + '<b style="color:#f0eee8;">' + _esc(v.studentName || v.employeeId) + '</b>'
-                + '<span style="color:#f43f5e;margin-left:10px;">Violation #' + v.violationNumber + '</span>'
+                + '<span style="color:#f43f5e;margin-left:10px;">Violation #' + _esc(v.violationNumber) + '</span>'
                 + '<span style="color:#8aa4c8;margin-left:10px;font-size:12px;">' + new Date(v.timestamp).toLocaleString() + '</span>'
                 + '<div style="margin-top:4px;color:#9aa4bf;">' + _esc(v.reason) + '</div>'
                 + '</div>';
@@ -3296,7 +3312,7 @@ async function loadProctoringViolations() {
 <script src="/session-timeout.js"></script>
 <script>
 (function(){
-  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/coordinator-login.html" });
+  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/coordinator-login.html", endServerSession: true });
 })();
 </script>
 
@@ -3374,12 +3390,12 @@ async function pmLoadSent(){
       var review = (a.kind==='project' && a.status==='submitted')
         ? '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">'
           + '<input id="fb_'+pmEsc(a.id)+'" placeholder="Feedback (needed to ask for changes)" style="flex:1;min-width:200px;min-height:38px;padding:8px 11px;border-radius:8px;border:1px solid #26334d;background:#0a1120;color:#e2e8f0;font-size:13px;">'
-          + '<button onclick="pmReview(\''+pmEsc(a.id)+'\',\'approve\')" style="min-height:38px;padding:8px 15px;border-radius:8px;border:none;background:#34d399;color:#05070e;font-weight:800;cursor:pointer;">Approve</button>'
-          + '<button onclick="pmReview(\''+pmEsc(a.id)+'\',\'changes\')" style="min-height:38px;padding:8px 15px;border-radius:8px;border:none;background:#f87171;color:#05070e;font-weight:800;cursor:pointer;">Changes</button>'
+          + '<button onclick="pmReview('+_escArg(a.id)+',\'approve\')" style="min-height:38px;padding:8px 15px;border-radius:8px;border:none;background:#34d399;color:#05070e;font-weight:800;cursor:pointer;">Approve</button>'
+          + '<button onclick="pmReview('+_escArg(a.id)+',\'changes\')" style="min-height:38px;padding:8px 15px;border-radius:8px;border:none;background:#f87171;color:#05070e;font-weight:800;cursor:pointer;">Changes</button>'
           + '</div>'
         : '';
       var link = a.submissionUrl
-        ? '<div style="font-size:12.5px;margin-top:5px;"><a href="'+pmEsc(a.submissionUrl)+'" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;">'+pmEsc(a.submissionUrl)+'</a></div>'
+        ? '<div style="font-size:12.5px;margin-top:5px;"><a href="'+pmEsc(_escUrl(a.submissionUrl))+'" target="_blank" rel="noopener noreferrer" style="color:#60a5fa;">'+pmEsc(a.submissionUrl)+'</a></div>'
         : '';
       return '<div style="background:#0a1120;border:1px solid #1e293b;border-radius:12px;padding:14px;margin-bottom:9px;">'
         + '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">'
@@ -3705,7 +3721,7 @@ async function loadMentorshipBookingsQueue() {
         `<option value="shindedevaraj0@gmail.com|Senior Web Engineer Mentor">shindedevaraj0@gmail.com (Senior Web Engineer)</option>`,
         ...matchingMentors.map(m => {
           const displayTitle = m.profile ? `${m.profile.headline || 'Domain Mentor'}` : 'Domain Mentor';
-          return `<option value="${m.email.toLowerCase().trim()}|${m.fullName.replace(/"/g, '&quot;')}">${m.email} (${displayTitle})</option>`;
+          return `<option value="${_esc(m.email.toLowerCase().trim())}|${_esc(m.fullName)}">${_esc(m.email)} (${_esc(displayTitle)})</option>`;
         })
       ].join('');
 
@@ -3723,25 +3739,25 @@ async function loadMentorshipBookingsQueue() {
         assignSection = "<div style='border-top:1px solid rgba(255,255,255,0.08);padding-top:14px;display:flex;flex-direction:column;gap:12px;'>" +
                         "<div style='font-size:11px;color:#ef4444;font-weight:800;text-transform:uppercase;letter-spacing:1px;'>💳 Verify Student Payment Proof (Step 1):</div>" +
                         "<div style='background:rgba(239,68,68,0.04);border:1px dashed rgba(239,68,68,0.2);padding:14px;border-radius:10px;font-size:11px;line-height:1.6;color:#cbd5e1;'>" +
-                        "<p style='margin-bottom:8px;'>The student has claimed payment proof using the following UTR Number. Please check your bank statement to verify that the amount of <b>₹" + amountPaid + "</b> has been received.</p>" +
+                        "<p style='margin-bottom:8px;'>The student has claimed payment proof using the following UTR Number. Please check your bank statement to verify that the amount of <b>₹" + _esc(amountPaid) + "</b> has been received.</p>" +
                         "<div style='display:flex;align-items:center;gap:8px;margin-bottom:12px;'>" +
                         "<span>UTR / Transaction ID:</span>" +
-                        "<b style='color:#f5c542;font-family:monospace;font-size:13px;background:rgba(245,197,66,0.1);padding:4px 8px;border-radius:4px;'>" + utr + "</b>" +
-                        "<button onclick=\"navigator.clipboard.writeText('" + utr + "'); alert('UTR Copied!')\" style='background:#1e293b;border:1px solid rgba(255,255,255,0.15);color:#94a3b8;padding:4px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:700;'>📋 Copy UTR</button>" +
+                        "<b style='color:#f5c542;font-family:monospace;font-size:13px;background:rgba(245,197,66,0.1);padding:4px 8px;border-radius:4px;'>" + _esc(utr) + "</b>" +
+                        "<button onclick=\"navigator.clipboard.writeText(" + _escArg(utr) + "); alert('UTR Copied!')\" style='background:#1e293b;border:1px solid rgba(255,255,255,0.15);color:#94a3b8;padding:4px 8px;border-radius:4px;font-size:10px;cursor:pointer;font-weight:700;'>📋 Copy UTR</button>" +
                         "</div>" +
                         "<div style='border-top:1px solid rgba(255,255,255,0.06);padding-top:10px;margin-top:10px;'>" +
                         "<div style='font-weight:800;color:#94a3b8;margin-bottom:6px;font-size:10px;text-transform:uppercase;letter-spacing:0.5px;'>🔍 Verification Checklist:</div>" +
                         "<ul style='margin:0;padding-left:14px;display:flex;flex-direction:column;gap:4px;color:#94a3b8;list-style-type:disc;'>" +
                         "<li>Open your company's Merchant dashboard (e.g. Paytm Business, PhonePe Merchant).</li>" +
                         "<li>Copy the UTR above and search for it in your transactions.</li>" +
-                        "<li>Verify that exactly ₹" + amountPaid + " was received.</li>" +
+                        "<li>Verify that exactly ₹" + _esc(amountPaid) + " was received.</li>" +
                         "<li>If matching: click Approve. Otherwise: click Reject / Fake.</li>" +
                         "</ul>" +
                         "</div>" +
                         "</div>" +
                         "<div style='display:flex;gap:10px;'>" +
-                        "<button onclick=\"verifyBookingPayment('" + b._id + "', 'approve')\" style='flex:1;background:#10b981;color:#000;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;'>✅ Approve & Verify Payment</button>" +
-                        "<button onclick=\"verifyBookingPayment('" + b._id + "', 'reject')\" style='flex:1;background:#ef4444;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;'>❌ Reject / Fake Payment</button>" +
+                        "<button onclick=\"verifyBookingPayment(" + _escArg(b._id) + ", 'approve')\" style='flex:1;background:#10b981;color:#000;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;'>✅ Approve & Verify Payment</button>" +
+                        "<button onclick=\"verifyBookingPayment(" + _escArg(b._id) + ", 'reject')\" style='flex:1;background:#ef4444;color:#fff;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:12px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;'>❌ Reject / Fake Payment</button>" +
                         "</div>" +
                         "<div style='background:rgba(245,197,66,0.06);border:1px dashed rgba(245,197,66,0.2);padding:10px;border-radius:8px;color:#f5c542;font-size:10px;font-weight:700;text-align:center;margin-top:4px;'>⚠️ Mentor assignment is locked until the payment proof is verified and approved.</div>" +
                         "</div>";
@@ -3759,17 +3775,17 @@ async function loadMentorshipBookingsQueue() {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
               <div>
                 <label style="font-size:10px;color:#9aa4bf;display:block;margin-bottom:4px;font-weight:700;">SELECT EXPERT MENTOR</label>
-                <select id="mentorSelect_${b._id}" style="width:100%;background:#080c16;border:1px solid rgba(212,175,55,0.4);color:#fff;padding:9px 12px;border-radius:8px;font-size:12px;outline:none;font-weight:700;cursor:pointer;">
+                <select id="mentorSelect_${_esc(b._id)}" style="width:100%;background:#080c16;border:1px solid rgba(212,175,55,0.4);color:#fff;padding:9px 12px;border-radius:8px;font-size:12px;outline:none;font-weight:700;cursor:pointer;">
                   \${mentorOptionsHtml}
                 </select>
               </div>
               <div>
                 <label style="font-size:10px;color:#9aa4bf;display:block;margin-bottom:4px;font-weight:700;">SCHEDULE DATE & HOUR</label>
-                <input type="text" id="slotTime_${b._id}" value="Tomorrow, 5:00 PM" placeholder="e.g. Tomorrow, 5:00 PM" style="width:100%;background:#080c16;border:1px solid rgba(212,175,55,0.4);color:#fff;padding:9px 12px;border-radius:8px;font-size:12px;outline:none;font-weight:700;">
+                <input type="text" id="slotTime_${_esc(b._id)}" value="Tomorrow, 5:00 PM" placeholder="e.g. Tomorrow, 5:00 PM" style="width:100%;background:#080c16;border:1px solid rgba(212,175,55,0.4);color:#fff;padding:9px 12px;border-radius:8px;font-size:12px;outline:none;font-weight:700;">
               </div>
             </div>
 
-            <button onclick="assignMentorToBooking('${b._id}')" style="margin-top:6px;width:100%;background:linear-gradient(135deg,#f5c542,#c9a227);color:#0c1220;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(245,197,66,0.3);display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s ease-in-out;" onmouseover="this.style.filter='brightness(1.15)'; this.style.transform='translateY(-1px)'" onmouseout="this.style.filter='brightness(1)'; this.style.transform='translateY(0)'">
+            <button onclick="assignMentorToBooking(${_escArg(b._id)})" style="margin-top:6px;width:100%;background:linear-gradient(135deg,#f5c542,#c9a227);color:#0c1220;border:none;padding:12px;border-radius:10px;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 16px rgba(245,197,66,0.3);display:flex;align-items:center;justify-content:center;gap:8px;transition:all 0.2s ease-in-out;" onmouseover="this.style.filter='brightness(1.15)'; this.style.transform='translateY(-1px)'" onmouseout="this.style.filter='brightness(1)'; this.style.transform='translateY(0)'">
               <span>🚀 Confirm Mentor & Dispatch Automatic Emails</span>
             </button>
           </div>
@@ -3796,8 +3812,8 @@ async function loadMentorshipBookingsQueue() {
         assignSection = `
           <div style="border-top:1px dashed rgba(255,255,255,0.1);padding-top:14px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:#cbd5e1;">
             <div style="color:#10b981;font-weight:800;font-size:12px;">✅ Mentor Confirmed & Emails Dispatched!</div>
-            <div>👤 <b>Assigned Mentor:</b> <span style="color:#fff;font-weight:700;">${b.mentorName || 'Senior Mentor'}</span></div>
-            <div>⏰ <b>Confirmed Slot:</b> <span style="color:#fff;font-weight:700;">${b.slotTime || 'Tomorrow, 5:00 PM'}</span></div>
+            <div>👤 <b>Assigned Mentor:</b> <span style="color:#fff;font-weight:700;">${_esc(b.mentorName || 'Senior Mentor')}</span></div>
+            <div>⏰ <b>Confirmed Slot:</b> <span style="color:#fff;font-weight:700;">${_esc(b.slotTime || 'Tomorrow, 5:00 PM')}</span></div>
           </div>
         `;
       }
@@ -3807,11 +3823,11 @@ async function loadMentorshipBookingsQueue() {
         
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;border-bottom:1px solid rgba(255,255,255,0.06);padding-bottom:12px;">
           <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-weight:900;font-size:16px;color:#fff;">${b.studentName || 'Student Intern'}</span>
-            <button onclick="viewStudentProfileFromCoord('${b.employeeId}')" style="background:none;border:none;color:#f5c542;cursor:pointer;font-size:13px;padding:4px;" title="View Intern Profile">
+            <span style="font-weight:900;font-size:16px;color:#fff;">${_esc(b.studentName || 'Student Intern')}</span>
+            <button onclick="viewStudentProfileFromCoord(${_escArg(b.employeeId)})" style="background:none;border:none;color:#f5c542;cursor:pointer;font-size:13px;padding:4px;" title="View Intern Profile">
               <i class="fa-solid fa-user-astronaut"></i>
             </button>
-            <span style="font-size:11px;color:#38bdf8;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.25);padding:3px 10px;border-radius:8px;font-weight:800;">${b.domain || 'Web Development'}</span>
+            <span style="font-size:11px;color:#38bdf8;background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.25);padding:3px 10px;border-radius:8px;font-weight:800;">${_esc(b.domain || 'Web Development')}</span>
           </div>
           <div style="display:flex;gap:6px;align-items:center;">
             ${statusBadge}
@@ -3819,10 +3835,10 @@ async function loadMentorshipBookingsQueue() {
         </div>
 
         <div style="font-size:12px;color:var(--muted);display:grid;grid-template-columns:1fr 1fr;gap:10px;background:rgba(255,255,255,0.02);padding:12px;border-radius:10px;">
-          <div>📌 <b>Mentorship Item:</b> <span style="color:#fff;font-weight:700;">${b.itemTitle || b.title || '45-Min 1-on-1 Mentorship'}</span></div>
-          <div>💳 <b>UTR / Payment Ref:</b> <span style="color:#f5c542;font-family:monospace;font-weight:900;">${utr}</span></div>
-          <div>💰 <b>Coins Saved:</b> <span style="color:#f5c542;font-weight:800;">🪙 ${coinsSaved} Coins</span></div>
-          <div>💵 <b>Net Paid:</b> <span style="color:#10b981;font-weight:800;">₹${amountPaid}</span> <span style="font-size:9px;color:#9aa4bf;">(Original: ₹${retailPrice})</span></div>
+          <div>📌 <b>Mentorship Item:</b> <span style="color:#fff;font-weight:700;">${_esc(b.itemTitle || b.title || '45-Min 1-on-1 Mentorship')}</span></div>
+          <div>💳 <b>UTR / Payment Ref:</b> <span style="color:#f5c542;font-family:monospace;font-weight:900;">${_esc(utr)}</span></div>
+          <div>💰 <b>Coins Saved:</b> <span style="color:#f5c542;font-weight:800;">🪙 ${_esc(coinsSaved)} Coins</span></div>
+          <div>💵 <b>Net Paid:</b> <span style="color:#10b981;font-weight:800;">₹${_esc(amountPaid)}</span> <span style="font-size:9px;color:#9aa4bf;">(Original: ₹${_esc(retailPrice)})</span></div>
           <div style="grid-column: span 2; border-top: 1px dashed rgba(255,255,255,0.04); padding-top: 6px;">📅 <b>Booking Complete Date/Time:</b> <span style="color:#22d3ee;font-weight:700;">${bDate}</span></div>
         </div>
 
@@ -3913,27 +3929,27 @@ async function viewStudentProfileFromCoord(employeeId) {
     if (data.success && data.student) {
       const s = data.student;
       Swal.fire({
-        title: `👤 Student Profile: ${s.name}`,
+        title: `👤 Student Profile: ${_esc(s.name)}`,
         html: `
           <div class="text-left space-y-3 font-sans text-xs" style="max-height: 400px; overflow-y: auto; color: #e2eaf7; line-height: 1.6;">
             <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div><b>Employee ID:</b><br><span style="color:#f5c542; font-family: monospace; font-size:11px;">${employeeId}</span></div>
-              <div><b>Email:</b><br><span style="color:#fff;">${s.email || 'N/A'}</span></div>
-              <div><b>WhatsApp:</b><br><span style="color:#fff;">${s.whatsapp || 'N/A'}</span></div>
-              <div><b>Domain:</b><br><span style="color:#38bdf8;">${s.domain || 'N/A'}</span></div>
-              <div><b>Joining Date:</b><br><span style="color:#fff;">${s.joiningDate || 'N/A'}</span></div>
-              <div><b>Streak (Active / Best):</b><br><span style="color:#10b981;">🔥 ${s.currentStreak} / ${s.bestStreak}</span></div>
+              <div><b>Employee ID:</b><br><span style="color:#f5c542; font-family: monospace; font-size:11px;">${_esc(employeeId)}</span></div>
+              <div><b>Email:</b><br><span style="color:#fff;">${_esc(s.email || 'N/A')}</span></div>
+              <div><b>WhatsApp:</b><br><span style="color:#fff;">${_esc(s.whatsapp || 'N/A')}</span></div>
+              <div><b>Domain:</b><br><span style="color:#38bdf8;">${_esc(s.domain || 'N/A')}</span></div>
+              <div><b>Joining Date:</b><br><span style="color:#fff;">${_esc(s.joiningDate || 'N/A')}</span></div>
+              <div><b>Streak (Active / Best):</b><br><span style="color:#10b981;">🔥 ${_esc(s.currentStreak)} / ${_esc(s.bestStreak)}</span></div>
             </div>
 
             <div style="background: rgba(255,255,255,0.05); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.08); display:grid; grid-template-columns: 1fr 1fr; gap: 8px;">
               <div style="text-align: center; border-right: 1px solid rgba(255,255,255,0.1);">
                 <div style="font-size:20px;">📋</div>
-                <div style="font-size:16px; font-weight:800; color:#f5c542; margin-top:2px;">${s.attendanceCount} Days</div>
+                <div style="font-size:16px; font-weight:800; color:#f5c542; margin-top:2px;">${_esc(s.attendanceCount)} Days</div>
                 <div style="color:#9aa4bf; font-size:10px; text-transform:uppercase;">Attendance Count</div>
               </div>
               <div style="text-align: center;">
                 <div style="font-size:20px;">🚀</div>
-                <div style="font-size:16px; font-weight:800; color:#10b981; margin-top:2px;">${s.approvedCount} / ${s.submissionsCount}</div>
+                <div style="font-size:16px; font-weight:800; color:#10b981; margin-top:2px;">${_esc(s.approvedCount)} / ${_esc(s.submissionsCount)}</div>
                 <div style="color:#9aa4bf; font-size:10px; text-transform:uppercase;">Tasks Approved / Sent</div>
               </div>
             </div>
@@ -3984,11 +4000,11 @@ async function assignMentorToBooking(bookingId) {
     html: `
       <div style="text-align:left;font-size:13px;color:#cbd5e1;line-height:1.6;padding-top:8px;">
         <p style="color:#10b981;font-weight:800;margin-bottom:8px;">✅ Live Integration & Mail Dispatch Complete:</p>
-        <div>👤 <b>Assigned Mentor:</b> ${mentorName} (${mentorEmail})</div>
-        <div>⏱️ <b>Confirmed Slot:</b> ${slotTime}</div>
+        <div>👤 <b>Assigned Mentor:</b> ${_esc(mentorName)} (${_esc(mentorEmail)})</div>
+        <div>⏱️ <b>Confirmed Slot:</b> ${_esc(slotTime)}</div>
         <div>📧 <b>Real Emails Sent:</b> Confirmation emails with Google Meet links dispatched via Nodemailer!</div>
         <div style="margin-top:10px;padding:8px;background:rgba(56,189,248,0.1);border-radius:8px;color:#38bdf8;font-size:11px;font-weight:700;">
-          💡 Check your inbox (${mentorEmail}) and open Mentor Dashboard -> Mentoring Calendar to see the live session!
+          💡 Check your inbox (${_esc(mentorEmail)}) and open Mentor Dashboard -> Mentoring Calendar to see the live session!
         </div>
       </div>
     `,

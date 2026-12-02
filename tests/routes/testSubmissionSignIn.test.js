@@ -27,7 +27,8 @@ test('a student submits only their own test, found from the session', () => {
 });
 
 test('saving a domain\'s questions needs a coordinator, HR or admin sign-in', () => {
-  expect(routeOf('app.post("/save-test-questions",').split('\n')[0]).toMatch(/requireStaffSession, async/);
+  // ...and a coordinator saves only their own domain's (requireStaffForDomain).
+  expect(routeOf('app.post("/save-test-questions",').split('\n')[0]).toMatch(/requireStaffForDomain\(bodyDomain\), async/);
 });
 
 test.each([

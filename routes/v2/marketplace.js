@@ -174,9 +174,6 @@ router.post('/quote', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
 
         // Check single redemption rule for certificate
         if (item.certType) {
@@ -242,9 +239,6 @@ router.post('/checkout', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
         if (studentCoins < MIN_COIN_THRESHOLD) {
             return res.status(400).json({
                 success: false,
@@ -380,9 +374,6 @@ router.post('/verify-payment', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
 
         let redemption = null;
 
@@ -419,6 +410,9 @@ router.post('/verify-payment', async (req, res) => {
         }
 
         let utrNumber = String(utr || paymentId || transactionRef || '').trim();
+        // Only a payment the gateway itself confirms completes on its own. The
+        // provider name and the reference are typed by the student.
+        let gatewayVerified = false;
 
         if (utrNumber === '421987654321' || utrNumber.toLowerCase().includes('demo') || utrNumber.toLowerCase().includes('test')) {
             return res.status(400).json({
@@ -456,7 +450,8 @@ router.post('/verify-payment', async (req, res) => {
                         const paidAmt = matched.amount / 100;
                         if (Math.abs(paidAmt - redemption.netPaidAmount) <= 2) {
                             // Valid transaction! Auto-complete redemption instantly
-                            paymentProvider = 'razorpay'; 
+                            paymentProvider = 'razorpay';
+                            gatewayVerified = true;
                         } else {
                             return res.status(400).json({
                                 success: false,
@@ -498,6 +493,15 @@ router.post('/verify-payment', async (req, res) => {
                 redemption
             });
         }
+        // Sent again: the coins are already held and the payment already recorded.
+        if (redemption.status === 'pending' && redemption.paymentId) {
+            return res.json({
+                success: true,
+                message: "Your payment proof is already with the coordinator.",
+                redemption
+            });
+        }
+        const settled = gatewayVerified || redemption.netPaidAmount === 0;
 
         // Ensure coinsRedeemed does not exceed student's actual coin balance
         const actualCoinsToDebit = Math.min(studentCoins, redemption.coinsRedeemed || 0);
@@ -528,7 +532,8 @@ router.post('/verify-payment', async (req, res) => {
                 amountPaisa: Math.round((redemption.netPaidAmount || 0) * 100),
                 provider: validProvider,
                 purpose: `Marketplace Redemption: ${redemption.title}`,
-                status: 'success',
+                // 'success' feeds referral commissions, so only once it is real.
+                status: settled ? 'success' : 'pending_verification',
                 customerName: student.name || '',
                 customerEmail: student.email || '',
                 description: `Marketplace Redemption: ${redemption.title}`,
@@ -540,8 +545,9 @@ router.post('/verify-payment', async (req, res) => {
             console.error("[Marketplace] Error saving Payment record:", payErr.message);
         }
 
-        // Auto-complete certificate upgrades, razorpay gateway transactions, and zero-amount checkouts for instant testing
-        if (redemption.itemType === 'certificate' || redemption.netPaidAmount === 0 || paymentProvider === 'razorpay') {
+        // Completes now only when the gateway confirmed it or nothing is owed;
+        // everything else waits for the coordinator.
+        if (settled) {
             redemption.status = 'completed';
             redemption.completedAt = new Date();
             
@@ -680,33 +686,6 @@ router.get('/mentor/assigned-sessions', (req, res, next) => (req.session && (req
     }
 });
 
-// ─────────────────────────────────────────────────────────────
-// 8.1 GET /api/v2/marketplace/mentor/profile — Fetch Mentor Profile Details & Expertise Areas
-// ─────────────────────────────────────────────────────────────
-router.get('/mentor/profile', async (req, res) => {
-    try {
-        const { email } = req.query || {};
-        if (!email) {
-            return res.status(400).json({ success: false, message: "Email is required" });
-        }
-        const EcosystemUser = require('../../models/EcosystemUser');
-        const MentorProfile = require('../../models/MentorProfile');
-        
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
-        if (!user) {
-            return res.status(404).json({ success: false, message: "Mentor not found" });
-        }
-        const profile = await MentorProfile.findOne({ userId: user._id }).lean();
-        
-        return res.json({
-            success: true,
-            user,
-            profile: profile || { expertise: [] }
-        });
-    } catch (err) {
-        return res.status(500).json({ success: false, message: err.message });
-    }
-});
 
 // A debugging listing of every mentor account and profile, whole, used to
 // stand here with no sign-in check. Gone: nothing called it, and an account
@@ -743,7 +722,7 @@ router.post('/redeem-booster', async (req, res) => {
             coinDoc = await StudentCoin.create({
                 studentId: student._id,
                 employeeId: student.employeeId,
-                totalCoins: 500
+                totalCoins: 0
             });
         }
 

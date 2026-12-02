@@ -17,7 +17,7 @@
 <meta name="robots" content="noindex">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500&family=Dancing+Script:wght@700&family=Cinzel:wght@700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="ten-motion.css">
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
 <style>
@@ -2027,6 +2027,16 @@ function _hrEsc(s){
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
+// A value passed to an inline onclick="fn(...)". Entity-escaping alone is not
+// enough there: the parser turns &#39; back into a quote before the script
+// runs. So it goes in as a JSON string literal, then escaped for the attribute.
+function _hrArg(v){ return _hrEsc(JSON.stringify(v == null ? '' : String(v))); }
+// A stored link placed in href/src: only http(s) or a same-site path.
+// Anything else (javascript:, data:, ...) becomes an inert '#'.
+function _hrUrl(u){
+  const s = String(u == null ? '' : u).trim();
+  return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : '#';
+}
 
 async function loadHRFeedback(){
   const box = document.getElementById('hrFeedbackList');
@@ -2070,17 +2080,17 @@ async function loadHRFeedback(){
         '<div style="color:#cdd9ec;font-size:13px;white-space:pre-wrap;line-height:1.55;">' + _hrEsc(f.message) + '</div>' +
         '<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">' +
           (isNew
-            ? '<button onclick="markFeedback(\'' + _hrEsc(f._id) + '\',\'read\')" style="background:rgba(99,140,210,0.15);color:#8aa4c8;border:1px solid rgba(99,140,210,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Mark read</button>'
+            ? '<button onclick="markFeedback(' + _hrArg(f._id) + ',\'read\')" style="background:rgba(99,140,210,0.15);color:#8aa4c8;border:1px solid rgba(99,140,210,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Mark read</button>'
             : '<span style="color:#5a7299;font-size:11px;">' + _hrEsc(f.status) + (f.readBy ? ' by ' + _hrEsc(f.readBy) : '') + '</span>') +
-          '<button onclick="markFeedback(\'' + _hrEsc(f._id) + '\',\'actioned\')" style="background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Mark actioned</button>' +
+          '<button onclick="markFeedback(' + _hrArg(f._id) + ',\'actioned\')" style="background:rgba(16,185,129,0.12);color:#10b981;border:1px solid rgba(16,185,129,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Mark actioned</button>' +
           // Section 4 of the home page (testimonials) renders ONLY feedback HR
           // has published — the backend has supported this since the
           // StudentFeedback.published field landed, but no button ever called
           // it, so the testimonial section could never appear.
           (f.published
             ? '<span style="background:rgba(212,175,55,0.12);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:99px;padding:4px 11px;font-size:11px;font-weight:700;">🌐 On home page</span>' +
-              '<button onclick="publishFeedback(\'' + _hrEsc(f._id) + '\',false)" style="background:rgba(244,63,94,0.1);color:#f43f5e;border:1px solid rgba(244,63,94,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Unpublish</button>'
-            : '<button onclick="publishFeedback(\'' + _hrEsc(f._id) + '\',true)" style="background:rgba(212,175,55,0.1);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">🌐 Publish as testimonial</button>') +
+              '<button onclick="publishFeedback(' + _hrArg(f._id) + ',false)" style="background:rgba(244,63,94,0.1);color:#f43f5e;border:1px solid rgba(244,63,94,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">Unpublish</button>'
+            : '<button onclick="publishFeedback(' + _hrArg(f._id) + ',true)" style="background:rgba(212,175,55,0.1);color:#f5c542;border:1px solid rgba(212,175,55,0.3);border-radius:7px;padding:5px 12px;cursor:pointer;font-size:12px;">🌐 Publish as testimonial</button>') +
         '</div>' +
       '</div>';
     }).join('');
@@ -2154,7 +2164,7 @@ async function loadCertQueues(){
           + (status==='pending' ? '<td><input type="checkbox" class="certChk-'+type+'" value="'+_hrEsc(a._id)+'"></td>' : '')
           + '<td><strong>'+_hrEsc(a.studentName||a.employeeId)+'</strong><div style="color:#5a7299;font-size:11px;">'+_hrEsc(a.employeeId)+'</div></td>'
           + '<td>'+_hrEsc(a.domain||'—')+'</td>'
-          + '<td style="font-size:12px;">Attendance <strong>'+(snap.attendancePercentage||0)+'%</strong><br>Performance <strong>'+(snap.performanceScore||0)+'%</strong><br>Tasks <strong>'+(snap.taskCompletionPercent||0)+'%</strong></td>'
+          + '<td style="font-size:12px;">Attendance <strong>'+_hrEsc(snap.attendancePercentage||0)+'%</strong><br>Performance <strong>'+_hrEsc(snap.performanceScore||0)+'%</strong><br>Tasks <strong>'+_hrEsc(snap.taskCompletionPercent||0)+'%</strong></td>'
           + '<td style="font-size:12px;">'+(a.appliedAt ? new Date(a.appliedAt).toLocaleDateString('en-IN') : '—')+'</td>'
           + '<td style="font-size:12px;">'+_hrEsc(a.documentNumber||a.status)+'</td>'
           + '</tr>';
@@ -2217,7 +2227,7 @@ async function reviewCertQueue(type, action){
     if(failures.length){
       Swal.fire({
         icon: d.succeeded ? 'warning' : 'error',
-        title: d.succeeded+' done, '+failures.length+' could not be processed',
+        title: _hrEsc(d.succeeded)+' done, '+failures.length+' could not be processed',
         html: '<div style="text-align:left;max-height:240px;overflow:auto;font-size:13px;">'
           + failures.map(function(f){ return '<div><strong>'+_hrEsc(f.employeeId||f.id)+'</strong>: '+_hrEsc(f.message||'failed')+'</div>'; }).join('')
           + '</div>',
@@ -2391,7 +2401,7 @@ async function loadInsightsMonthly(){
       if(box && Array.isArray(d)){
         const wrap=box.parentElement;
         wrap.innerHTML='<div style="display:flex;gap:18px;flex-wrap:wrap;padding:14px 4px;">'+
-          d.map(x=>'<div style="text-align:center;"><div style="font-size:22px;font-weight:800;color:var(--gold);">'+(x.count||0)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;">'+x.month+'</div></div>').join('')+'</div>';
+          d.map(x=>'<div style="text-align:center;"><div style="font-size:22px;font-weight:800;color:var(--gold);">'+_hrEsc(x.count||0)+'</div><div style="font-size:11px;color:var(--muted);text-transform:uppercase;">'+_hrEsc(x.month)+'</div></div>').join('')+'</div>';
       }
       return;
     }
@@ -2472,8 +2482,8 @@ function renderInsightsMailHistory(list){
     const sent=r.sentAt?new Date(r.sentAt).toLocaleDateString('en-IN'):'—';
     const type=(r.mailType||'').trim();
     const bc=type==='active-appreciation'?'green':type==='inactive-reengagement'?'orange':'';
-    const typeHtml=type?`<span class="ins-badge ${bc}">${type}</span>`:'—';
-    return `<tr><td>${r.studentName||'—'}</td><td>${r.employeeId||'—'}</td><td>${typeHtml}</td><td>${sent}</td></tr>`;
+    const typeHtml=type?`<span class="ins-badge ${bc}">${_hrEsc(type)}</span>`:'—';
+    return `<tr><td>${_hrEsc(r.studentName||'—')}</td><td>${_hrEsc(r.employeeId||'—')}</td><td>${typeHtml}</td><td>${sent}</td></tr>`;
   }).join('');
 }
 
@@ -2514,11 +2524,11 @@ function _showVerifyResult(d, box, err, notFoundMsg){
   const docNumVal=d.documentNumber||d.document_number||'—';
   const empIdVal=d.employeeId||d.employee_id||'—';
   box.innerHTML=`<div style="display:grid;grid-template-columns:160px 1fr;gap:10px 18px;font-size:14px;">
-    <div style="color:var(--muted);font-weight:700;">Name:</div><div style="font-weight:700;">${nameVal}</div>
-    <div style="color:var(--muted);font-weight:700;">Employee ID:</div><div style="font-family:'JetBrains Mono',monospace;color:var(--gold);">${empIdVal}</div>
-    <div style="color:var(--muted);font-weight:700;">College:</div><div>${collegeVal}</div>
-    <div style="color:var(--muted);font-weight:700;">Document Type:</div><div>${docTypeVal}</div>
-    <div style="color:var(--muted);font-weight:700;">Document No:</div><div style="font-family:'JetBrains Mono',monospace;color:var(--gold);">${docNumVal}</div>
+    <div style="color:var(--muted);font-weight:700;">Name:</div><div style="font-weight:700;">${_hrEsc(nameVal)}</div>
+    <div style="color:var(--muted);font-weight:700;">Employee ID:</div><div style="font-family:'JetBrains Mono',monospace;color:var(--gold);">${_hrEsc(empIdVal)}</div>
+    <div style="color:var(--muted);font-weight:700;">College:</div><div>${_hrEsc(collegeVal)}</div>
+    <div style="color:var(--muted);font-weight:700;">Document Type:</div><div>${_hrEsc(docTypeVal)}</div>
+    <div style="color:var(--muted);font-weight:700;">Document No:</div><div style="font-family:'JetBrains Mono',monospace;color:var(--gold);">${_hrEsc(docNumVal)}</div>
     <div style="color:var(--muted);font-weight:700;">Verified:</div><div>${vt}</div>
     <div style="color:var(--muted);font-weight:700;">Date:</div><div>${verifiedOn}</div>
   </div>`;
@@ -2567,14 +2577,14 @@ async function insightsVerifyStudent(){
     const issuedOn=d.issued_date?new Date(d.issued_date).toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'}):'—';
     box.innerHTML=`<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px">
       <div style="font-size:16px;font-weight:900;color:var(--green)">✅ Document Verified</div>
-      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${d.document_number||'—'}</div>
+      <div style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(d.document_number||'—')}</div>
     </div>
     <div style="display:grid;grid-template-columns:150px 1fr;gap:10px 18px;font-size:14px;">
-      <div style="color:var(--muted);font-weight:700;">Student Name:</div><div style="font-weight:700;">${d.student_name||'—'}</div>
-      <div style="color:var(--muted);font-weight:700;">Document Type:</div><div>${d.document_type||'—'}</div>
-      <div style="color:var(--muted);font-weight:700;">Domain:</div><div>${d.domain||'N/A'}</div>
+      <div style="color:var(--muted);font-weight:700;">Student Name:</div><div style="font-weight:700;">${_hrEsc(d.student_name||'—')}</div>
+      <div style="color:var(--muted);font-weight:700;">Document Type:</div><div>${_hrEsc(d.document_type||'—')}</div>
+      <div style="color:var(--muted);font-weight:700;">Domain:</div><div>${_hrEsc(d.domain||'N/A')}</div>
       <div style="color:var(--muted);font-weight:700;">Issued On:</div><div>${issuedOn}</div>
-      <div style="color:var(--muted);font-weight:700;">Issued By:</div><div>${d.organization||'The Entrepreneurship Network (TEN)'}</div>
+      <div style="color:var(--muted);font-weight:700;">Issued By:</div><div>${_hrEsc(d.organization||'The Entrepreneurship Network (TEN)')}</div>
     </div>`;
   }catch(e){
     box.style.display='none';
@@ -2590,11 +2600,11 @@ async function loadOverview(){
     if(!d.success)return;
     const{stats,domainStats,notifications}=d;
     document.getElementById('statsGrid').innerHTML=`
-      <div class="stat-card" data-c="gold" onclick="showView('students')"><div class="stat-icon">🎓</div><div class="stat-label">Total Students</div><div class="stat-value">${stats.totalStudents}</div><div class="stat-sub">Registered interns</div></div>
-      <div class="stat-card" data-c="green" onclick="openSubmissionModal('Approved')"><div class="stat-icon">✅</div><div class="stat-label">Approved Tasks</div><div class="stat-value">${stats.approved}</div><div class="stat-sub">Click to view</div></div>
-      <div class="stat-card" data-c="red" onclick="openSubmissionModal('Rejected')"><div class="stat-icon">❌</div><div class="stat-label">Rejected Tasks</div><div class="stat-value">${stats.rejected}</div><div class="stat-sub">Click to view</div></div>
-      <div class="stat-card" data-c="amber" onclick="openSubmissionModal('Pending')"><div class="stat-icon">⏳</div><div class="stat-label">Pending Review</div><div class="stat-value">${stats.pending}</div><div class="stat-sub">Click to view</div></div>
-      <div class="stat-card" data-c="cyan" onclick="openSubmissionModal('All')"><div class="stat-icon">📋</div><div class="stat-label">Total Submissions</div><div class="stat-value">${stats.totalSubmissions}</div><div class="stat-sub">Click to view</div></div>`;
+      <div class="stat-card" data-c="gold" onclick="showView('students')"><div class="stat-icon">🎓</div><div class="stat-label">Total Students</div><div class="stat-value">${_hrEsc(stats.totalStudents)}</div><div class="stat-sub">Registered interns</div></div>
+      <div class="stat-card" data-c="green" onclick="openSubmissionModal('Approved')"><div class="stat-icon">✅</div><div class="stat-label">Approved Tasks</div><div class="stat-value">${_hrEsc(stats.approved)}</div><div class="stat-sub">Click to view</div></div>
+      <div class="stat-card" data-c="red" onclick="openSubmissionModal('Rejected')"><div class="stat-icon">❌</div><div class="stat-label">Rejected Tasks</div><div class="stat-value">${_hrEsc(stats.rejected)}</div><div class="stat-sub">Click to view</div></div>
+      <div class="stat-card" data-c="amber" onclick="openSubmissionModal('Pending')"><div class="stat-icon">⏳</div><div class="stat-label">Pending Review</div><div class="stat-value">${_hrEsc(stats.pending)}</div><div class="stat-sub">Click to view</div></div>
+      <div class="stat-card" data-c="cyan" onclick="openSubmissionModal('All')"><div class="stat-icon">📋</div><div class="stat-label">Total Submissions</div><div class="stat-value">${_hrEsc(stats.totalSubmissions)}</div><div class="stat-sub">Click to view</div></div>`;
     renderHRCharts(stats, domainStats);
     // complaints@ auto-reply: how many said it answered them, last 30 days.
     fetch('/api/complaint-feedback/summary').then(x=>x.json()).then(c=>{
@@ -2635,23 +2645,23 @@ function renderStudents(list){
 
   tb.innerHTML=list.map((s,i)=>{
     const name=`${s.firstName||''} ${s.lastName||''}`.trim();
-    const safeN=name.replace(/'/g,"\\'");
-    return`<tr id="srow-${s._id}">
+    const id=_hrArg(s._id), nameArg=_hrArg(name);
+    return`<tr id="srow-${_hrEsc(s._id)}">
       <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px">${i+1}</td>
-      <td style="font-weight:600;cursor:pointer" onclick="openSidePanel('${s._id}')">${name}</td>
-      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||''}${joinerBadge(s)}</td>
-      <td><span class="tag tag-pending">${s.domain||''}</span></td>
-      <td class="tbl-clip" title="${collegeText(s)}" style="color:var(--muted);font-size:13px">${collegeText(s)}</td>
-      <td class="tbl-clip" title="${s.email||''}" style="color:var(--muted);font-size:13px">${s.email||''}</td>
-      <td style="color:var(--muted);font-size:13px">${s.whatsapp||''}</td>
-      <td style="font-size:13px">${s.tenure||'—'}</td>
-      <td style="color:var(--muted);font-size:12px">${s.joiningDate||'—'}</td>
+      <td style="font-weight:600;cursor:pointer" onclick="openSidePanel(${id})">${_hrEsc(name)}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'')}${joinerBadge(s)}</td>
+      <td><span class="tag tag-pending">${_hrEsc(s.domain||'')}</span></td>
+      <td class="tbl-clip" title="${_hrEsc(collegeText(s))}" style="color:var(--muted);font-size:13px">${_hrEsc(collegeText(s))}</td>
+      <td class="tbl-clip" title="${_hrEsc(s.email||'')}" style="color:var(--muted);font-size:13px">${_hrEsc(s.email||'')}</td>
+      <td style="color:var(--muted);font-size:13px">${_hrEsc(s.whatsapp||'')}</td>
+      <td style="font-size:13px">${_hrEsc(s.tenure||'—')}</td>
+      <td style="color:var(--muted);font-size:12px">${_hrEsc(s.joiningDate||'—')}</td>
       <td><div class="action-btns">
-        <button class="btn-view-hr" onclick="openSidePanel('${s._id}')">👁 Details</button>
-        <button class="btn-edit-hr" onclick="openEditStudent('${s._id}')">✏️ Edit</button>
-        <button class="btn-lor-hr" onclick="generateLOR('${s._id}','${safeN}')">📄 LOR</button>
-        <button class="btn-edit-hr" onclick="openJoinerReset('${s.employeeId||''}','${safeN}')">🔁 Joiner</button>
-        <button class="btn-del-hr" onclick="confirmDelStudent('${s._id}','${safeN}')">🗑 Delete</button>
+        <button class="btn-view-hr" onclick="openSidePanel(${id})">👁 Details</button>
+        <button class="btn-edit-hr" onclick="openEditStudent(${id})">✏️ Edit</button>
+        <button class="btn-lor-hr" onclick="generateLOR(${id},${nameArg})">📄 LOR</button>
+        <button class="btn-edit-hr" onclick="openJoinerReset(${_hrArg(s.employeeId||'')},${nameArg})">🔁 Joiner</button>
+        <button class="btn-del-hr" onclick="confirmDelStudent(${id},${nameArg})">🗑 Delete</button>
       </div></td>
     </tr>`;
   }).join('');
@@ -2734,11 +2744,11 @@ async function loadStudentSubmissionsInPanel(){
       const sc=s.status==='Approved'?'approved':s.status==='Rejected'?'rejected':'pending';
       const date=s.submittedAt?new Date(s.submittedAt).toLocaleDateString('en-IN',{month:'short',day:'numeric'}):'-';
       return`<div class="sp-submission-item">
-        <div class="sp-sub-task">${s.task||'Task Submission'}</div>
+        <div class="sp-sub-task">${_hrEsc(s.task||'Task Submission')}</div>
         <div class="sp-sub-meta">
-          <span class="sp-sub-status ${sc}">${s.status||'Pending'}</span>
+          <span class="sp-sub-status ${sc}">${_hrEsc(s.status||'Pending')}</span>
           <span class="sp-sub-date">📅 ${date}</span>
-          ${s.attendanceCount?`<span class="sp-sub-date">✓ ${s.attendanceCount}d</span>`:''}
+          ${s.attendanceCount?`<span class="sp-sub-date">✓ ${_hrEsc(s.attendanceCount)}d</span>`:''}
         </div>
       </div>`;
     }).join('');
@@ -2765,7 +2775,7 @@ async function loadTenOptions(){
     const list = tenOptions[sel.dataset.options] || [];
     if(!list.length) return;
     const current = sel.value;
-    sel.innerHTML = list.map(v=>`<option value="${v}">${v}</option>`).join('');
+    sel.innerHTML = list.map(v=>`<option value="${_hrEsc(v)}">${_hrEsc(v)}</option>`).join('');
     if(current) setTenSelect(sel, current);
   });
   return tenOptions;
@@ -2860,8 +2870,8 @@ function loadTracker(force=false){
     onUnauthorized:handleHRSessionExpired,
     onLoad:rows=>{allTrackerStudents=rows;if(!allStudents.length)allStudents=allTrackerStudents.map(s=>({...s}));},
     actions:s=>{
-      const safeN=`${s.firstName||''} ${s.lastName||''}`.trim().replace(/'/g,"\\'");
-      return`<div class="action-btns"><button class="btn-doc-hr" onclick="quickGenCerts('${s._id}')">📄 Certs</button><button class="btn-view-hr" onclick="openSidePanel('${s._id}')">👁 View</button><button class="btn-del-hr" onclick="confirmDelStudent('${s._id}','${safeN}')">🗑</button></div>`;
+      const id=_hrArg(s._id), nameArg=_hrArg(`${s.firstName||''} ${s.lastName||''}`.trim());
+      return`<div class="action-btns"><button class="btn-doc-hr" onclick="quickGenCerts(${id})">📄 Certs</button><button class="btn-view-hr" onclick="openSidePanel(${id})">👁 View</button><button class="btn-del-hr" onclick="confirmDelStudent(${id},${nameArg})">🗑</button></div>`;
     }
   });
 }
@@ -2887,7 +2897,7 @@ function renderSubmissions(list){
   if(!list.length){tb.innerHTML='<tr><td colspan="9"><div class="empty-state"><div class="es-icon">📋</div><p>No submissions yet</p></div></td></tr>';return;}
   tb.innerHTML=list.map((s,i)=>{
     const sc=s.status==='Approved'?'tag-approved':s.status==='Rejected'?'tag-rejected':'tag-pending';
-    return`<tr><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||''}</td><td style="font-size:12px;color:var(--muted)">${s.domain||''}</td><td style="font-size:13px;color:var(--muted)">${collegeText(s)}</td><td style="font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.task||'—'}</td><td><span class="tag ${sc}">${s.status}</span></td><td style="font-weight:700;color:var(--gold)">${s.performance||'—'}</td><td style="font-size:13px">${s.attendanceCount||0} days</td><td style="color:var(--muted);font-size:12px">${new Date(s.submittedAt).toLocaleDateString('en-IN')}</td></tr>`;
+    return`<tr><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'')}</td><td style="font-size:12px;color:var(--muted)">${_hrEsc(s.domain||'')}</td><td style="font-size:13px;color:var(--muted)">${_hrEsc(collegeText(s))}</td><td style="font-size:13px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_hrEsc(s.task||'—')}</td><td><span class="tag ${sc}">${_hrEsc(s.status)}</span></td><td style="font-weight:700;color:var(--gold)">${_hrEsc(s.performance||'—')}</td><td style="font-size:13px">${_hrEsc(s.attendanceCount||0)} days</td><td style="color:var(--muted);font-size:12px">${new Date(s.submittedAt).toLocaleDateString('en-IN')}</td></tr>`;
   }).join('');
 }
 function filterSubmissions(){
@@ -2900,7 +2910,7 @@ async function loadDomains(){
     const r=await fetch('/hr/stats',{headers:{Authorization:hrToken}});
     const d=await r.json();
     const max=Math.max(...(d.domainStats||[]).map(x=>x.count),1);
-    document.getElementById('domainGrid').innerHTML=(d.domainStats||[]).map(ds=>`<div class="domain-card" onclick="openDomainStudents('${ds.domain}')"><div class="domain-name">${ds.domain}</div><div class="domain-bar-wrap"><div class="domain-bar" style="width:${(ds.count/max)*100}%"></div></div><div class="domain-count">${ds.count} student${ds.count!==1?'s':''} &nbsp;👁 Click to view</div></div>`).join('')||'<div class="empty-state"><div class="es-icon">🏢</div><p>No data yet</p></div>';
+    document.getElementById('domainGrid').innerHTML=(d.domainStats||[]).map(ds=>`<div class="domain-card" onclick="openDomainStudents(${_hrArg(ds.domain)})"><div class="domain-name">${_hrEsc(ds.domain)}</div><div class="domain-bar-wrap"><div class="domain-bar" style="width:${(ds.count/max)*100}%"></div></div><div class="domain-count">${_hrEsc(ds.count)} student${ds.count!==1?'s':''} &nbsp;👁 Click to view</div></div>`).join('')||'<div class="empty-state"><div class="es-icon">🏢</div><p>No data yet</p></div>';
   }catch(e){}
 }
 
@@ -2936,10 +2946,10 @@ async function loadNotifHistory(){
 }
 function notifItemHTML(n,showDelete=false){
   const tl={all:'Everyone',domain:`Domain: ${n.targetDomain}`,coordinator:'All Coordinators','coordinator-domain':`Coord: ${n.targetDomain}`,student:`Student: ${n.targetEmployeeId}`};
-  return`<div class="notif-item" id="ni-${n._id}"><div class="notif-dot nd-${n.type||'info'}"></div><div class="notif-content"><div class="notif-title-row"><span class="notif-ntitle">${n.title}</span><span class="notif-target-tag">${tl[n.targetType]||n.targetType}</span></div><div class="notif-msg">${n.message}</div><div class="notif-time">${new Date(n.createdAt).toLocaleString('en-IN')}</div></div>${showDelete?`<button class="notif-delete" onclick="deleteNotif('${n._id}')">🗑</button>`:''}</div>`;
+  return`<div class="notif-item" id="ni-${_hrEsc(n._id)}"><div class="notif-dot nd-${_hrEsc(n.type||'info')}"></div><div class="notif-content"><div class="notif-title-row"><span class="notif-ntitle">${_hrEsc(n.title)}</span><span class="notif-target-tag">${_hrEsc(tl[n.targetType]||n.targetType)}</span></div><div class="notif-msg">${_hrEsc(n.message)}</div><div class="notif-time">${new Date(n.createdAt).toLocaleString('en-IN')}</div></div>${showDelete?`<button class="notif-delete" onclick="deleteNotif(${_hrArg(n._id)})">🗑</button>`:''}</div>`;
 }
 async function deleteNotif(id){const r=await fetch(`/hr/notifications/${id}`,{method:'DELETE',headers:{Authorization:hrToken}});const d=await r.json();if(d.success)document.getElementById('ni-'+id)?.remove();}
-function doLogout(){Swal.fire({title:'Sign out?',icon:'question',showCancelButton:true,confirmButtonText:'Yes, sign out',background:'#0c1220',color:'#f0eee8',confirmButtonColor:'#f5c542'}).then(r=>{if(r.isConfirmed){sessionStorage.removeItem('hrUser');window.location.href='/hr-login';}});}
+function doLogout(){Swal.fire({title:'Sign out?',icon:'question',showCancelButton:true,confirmButtonText:'Yes, sign out',background:'#0c1220',color:'#f0eee8',confirmButtonColor:'#f5c542'}).then(r=>{if(r.isConfirmed){sessionStorage.removeItem('hrUser');(window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' })).catch(()=>{}).then(()=>{window.location.href='/hr-login';});}});}
 
 let pendingDelId=null;
 async function openEditStudent(id){
@@ -2972,7 +2982,7 @@ async function generateLOR(studentId, studentName, force = false) {
   if (!force) {
     const confirm = await Swal.fire({
       title: `Generate LOR`,
-      html: `Generate Letter of Recommendation for <strong>${studentName}</strong>?<br><small style="color:#9a9080;">Student must have completed at least 50% of internship.</small>`,
+      html: `Generate Letter of Recommendation for <strong>${_hrEsc(studentName)}</strong>?<br><small style="color:#9a9080;">Student must have completed at least 50% of internship.</small>`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: '📄 Generate LOR',
@@ -2994,7 +3004,7 @@ async function generateLOR(studentId, studentName, force = false) {
       Swal.fire({
         icon: 'success',
         title: '✅ LOR Generated',
-        html: `LOR sent to student's email.<br>Completion: ${d.completionPercent}%`,
+        html: `LOR sent to student's email.<br>Completion: ${_hrEsc(d.completionPercent)}%`,
         background: '#0e1428',
         color: '#F0EEE8',
         confirmButtonColor: '#8b5cf6'
@@ -3003,7 +3013,7 @@ async function generateLOR(studentId, studentName, force = false) {
     } else if (d.warning) {
       const confirmBypass = await Swal.fire({
         title: '⚠️ Bypassing Criteria Warning',
-        html: `${d.message}<br><br>Do you still want to force generate and sync the LOR anyway?`,
+        html: `${_hrEsc(d.message)}<br><br>Do you still want to force generate and sync the LOR anyway?`,
         icon: 'warning',
         showCancelButton: true,
         confirmButtonText: 'Yes, force generate LOR',
@@ -3044,7 +3054,7 @@ function _preportalPanel(claim){
   if(!claim) return '';
   const fmtd = (v) => v ? new Date(v).toLocaleDateString() : '—';
   const span = 'They say they started <b>' + fmtd(claim.claimedStart) + '</b>, and their account exists from <b>'
-             + fmtd(claim.accountExistedFrom) + '</b> — a claim of <b>' + claim.days + ' working day'
+             + fmtd(claim.accountExistedFrom) + '</b> — a claim of <b>' + _hrEsc(claim.days) + ' working day'
              + (claim.days === 1 ? '' : 's') + '</b> with no record behind them.';
 
   if(claim.held){
@@ -3056,9 +3066,9 @@ function _preportalPanel(claim){
   }
   if(claim.confirmedAt){
     return '<div style="margin-top:12px;font-size:12.5px;color:#8aa4c8;line-height:1.65;">'
-         + span + '<br>Confirmed by ' + String(claim.confirmedBy || 'HR').replace(/</g,'&lt;') + ' on '
+         + span + '<br>Confirmed by ' + _hrEsc(claim.confirmedBy || 'HR') + ' on '
          + fmtd(claim.confirmedAt)
-         + (claim.absentAdjustment ? ', less ' + claim.absentAdjustment + ' day(s) marked absent' : '') + '.</div>';
+         + (claim.absentAdjustment ? ', less ' + _hrEsc(claim.absentAdjustment) + ' day(s) marked absent' : '') + '.</div>';
   }
   return '<div style="margin-top:12px;font-size:12.5px;color:#8aa4c8;line-height:1.65;">' + span
        + '<br>Counted automatically — on its own it does not reach the 75% requirement, so they still have to '
@@ -3115,15 +3125,15 @@ async function openJoinerReset(employeeId, name){
                              : 'not answered yet';
   const history = (st.resets || []).map(rr =>
       '<div style="font-size:12px;color:#8aa4c8;margin-top:4px;">'
-    + new Date(rr.at).toLocaleString() + ' — ' + (rr.by || 'HR')
-    + (rr.reason ? ': ' + String(rr.reason).replace(/</g,'&lt;') : '') + '</div>').join('');
+    + new Date(rr.at).toLocaleString() + ' — ' + _hrEsc(rr.by || 'HR')
+    + (rr.reason ? ': ' + _hrEsc(rr.reason) : '') + '</div>').join('');
 
   const body =
       '<div style="text-align:left;font-size:13.5px;line-height:1.7;">'
     + '<div><b>Answered:</b> ' + answer + '</div>'
     + '<div><b>Internship start on file:</b> ' + fmt(st.internshipStartDate) + '</div>'
     + '<div><b>Portal registration:</b> ' + fmt(st.portalRegistered) + '</div>'
-    + '<div><b>Attendance credited:</b> ' + (st.calculatedAttendance == null ? '—' : st.calculatedAttendance + ' days') + '</div>'
+    + '<div><b>Attendance credited:</b> ' + (st.calculatedAttendance == null ? '—' : _hrEsc(st.calculatedAttendance) + ' days') + '</div>'
     + (st.resets && st.resets.length ? '<div style="margin-top:10px;"><b>Reset before:</b>' + history + '</div>' : '')
     + _preportalPanel(st.preportalClaim)
     + '<div style="margin-top:12px;padding:10px 12px;border-radius:8px;background:rgba(245,197,66,0.08);'
@@ -3134,8 +3144,8 @@ async function openJoinerReset(employeeId, name){
     + '</div>';
 
   if(!d.canReset){
-    Swal.fire({ title:(name||employeeId), html: body + '<div style="margin-top:12px;color:#fda4af;font-size:12.5px;">'
-      + 'Resetting needs HR level ' + d.minLevel + ' or above.</div>',
+    Swal.fire({ title:_hrEsc(name||employeeId), html: body + '<div style="margin-top:12px;color:#fda4af;font-size:12.5px;">'
+      + 'Resetting needs HR level ' + _hrEsc(d.minLevel) + ' or above.</div>',
       background:'#0d1124', color:'#f0eee8', confirmButtonColor:'#3b82f6', confirmButtonText:'Close' });
     return;
   }
@@ -3144,9 +3154,9 @@ async function openJoinerReset(employeeId, name){
   // a different decision from reopening the questions.
   if(st.preportalClaim && st.preportalClaim.held){
     const ask = await Swal.fire({
-      title:(name||employeeId), html: body,
+      title:_hrEsc(name||employeeId), html: body,
       showDenyButton:true, showCancelButton:true,
-      confirmButtonText:'Confirm the ' + st.preportalClaim.days + ' days',
+      confirmButtonText:'Confirm the ' + _hrEsc(st.preportalClaim.days) + ' days',
       denyButtonText:'Credit none of them',
       cancelButtonText:'Only part of it…',
       background:'#0d1124', color:'#f0eee8',
@@ -3159,7 +3169,7 @@ async function openJoinerReset(employeeId, name){
   }
 
   const res = await Swal.fire({
-    title:(name||employeeId), html: body,
+    title:_hrEsc(name||employeeId), html: body,
     input:'text', inputPlaceholder:'Why are you resetting this? (optional, kept on the record)',
     showCancelButton:true, confirmButtonText:'Reset the joining questions',
     background:'#0d1124', color:'#f0eee8', confirmButtonColor:'#f5c542', cancelButtonColor:'#374151'
@@ -3220,7 +3230,7 @@ async function openSubmissionModal(status){
 function filterSubModal(){const f=document.getElementById('subDomainFilter').value;renderSubModal(f?allSubModalData.filter(s=>s.domain===f):allSubModalData);}
 function renderSubModal(list){
   document.getElementById('subCountBadge').textContent=list.length+' records';
-  document.getElementById('subModalTable').innerHTML=list.length?list.map((s,i)=>`<tr><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||'—'}</td><td><span class="tag tag-pending" style="font-size:11px">${s.domain||'—'}</span></td><td style="font-size:13px;color:var(--muted)">${collegeText(s)}</td><td style="font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.task||'—'}</td><td><span class="tag ${s.status==='Approved'?'tag-approved':s.status==='Rejected'?'tag-rejected':'tag-pending'}">${s.status||'Pending'}</span></td><td style="font-size:13px">${s.performance||'—'}</td><td style="font-size:12px;color:var(--muted)">${s.submittedAt?new Date(s.submittedAt).toLocaleDateString():'-'}</td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No records.</td></tr>';
+  document.getElementById('subModalTable').innerHTML=list.length?list.map((s,i)=>`<tr><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'—')}</td><td><span class="tag tag-pending" style="font-size:11px">${_hrEsc(s.domain||'—')}</span></td><td style="font-size:13px;color:var(--muted)">${_hrEsc(collegeText(s))}</td><td style="font-size:13px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${_hrEsc(s.task||'—')}</td><td><span class="tag ${s.status==='Approved'?'tag-approved':s.status==='Rejected'?'tag-rejected':'tag-pending'}">${_hrEsc(s.status||'Pending')}</span></td><td style="font-size:13px">${_hrEsc(s.performance||'—')}</td><td style="font-size:12px;color:var(--muted)">${s.submittedAt?new Date(s.submittedAt).toLocaleDateString():'-'}</td></tr>`).join(''):'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No records.</td></tr>';
 }
 function closeSubmissionModal(){document.getElementById('submissionDetailModal').classList.remove('open');}
 async function openDomainStudents(domain){
@@ -3232,8 +3242,8 @@ async function openDomainStudents(domain){
     const d=await r.json();const students=d.students||[];
     document.getElementById('domainStudentCount').textContent=students.length+' students';
     document.getElementById('domainStudentsTable').innerHTML=students.length?students.map((s,i)=>{
-      const safeN=`${s.firstName||''} ${s.lastName||''}`.trim().replace(/'/g,"\\'");
-      return`<tr id="ds-${s._id}"><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-weight:600">${s.firstName||''} ${s.lastName||''}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||'—'}</td><td style="color:var(--muted);font-size:13px">${collegeText(s)}</td><td style="color:var(--muted);font-size:13px">${s.email||'—'}</td><td style="font-size:13px">${s.whatsapp||'—'}</td><td style="font-size:13px">${s.tenure||'—'}</td><td><div class="action-btns"><button class="btn-edit-hr" onclick="openEditStudent('${s._id}')">✏️ Edit</button><button class="btn-del-hr" onclick="confirmDelStudent('${s._id}','${safeN}')">🗑 Delete</button></div></td></tr>`;
+      const id=_hrArg(s._id), nameArg=_hrArg(`${s.firstName||''} ${s.lastName||''}`.trim());
+      return`<tr id="ds-${_hrEsc(s._id)}"><td style="color:var(--muted);font-size:12px">${i+1}</td><td style="font-weight:600">${_hrEsc(s.firstName||'')} ${_hrEsc(s.lastName||'')}</td><td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'—')}</td><td style="color:var(--muted);font-size:13px">${_hrEsc(collegeText(s))}</td><td style="color:var(--muted);font-size:13px">${_hrEsc(s.email||'—')}</td><td style="font-size:13px">${_hrEsc(s.whatsapp||'—')}</td><td style="font-size:13px">${_hrEsc(s.tenure||'—')}</td><td><div class="action-btns"><button class="btn-edit-hr" onclick="openEditStudent(${id})">✏️ Edit</button><button class="btn-del-hr" onclick="confirmDelStudent(${id},${nameArg})">🗑 Delete</button></div></td></tr>`;
     }).join(''):'<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--muted)">No students in this domain.</td></tr>';
   }catch(e){document.getElementById('domainStudentsTable').innerHTML='<tr><td colspan="8" style="text-align:center;padding:40px;color:var(--red)">Failed.</td></tr>';}
 }
@@ -3287,22 +3297,22 @@ function renderPickerList(list){
   container.innerHTML = list.map(s => {
     const fullName   = ((s.firstName||'') + ' ' + (s.lastName||'')).trim() || '—';
     const isSelected = selectedStudentsForDocs.some(x => x._id === s._id);
-    return `<div id="picker-row-${s._id}"
+    return `<div id="picker-row-${_hrEsc(s._id)}"
       style="padding:12px 14px;border:1px solid ${isSelected ? 'rgba(212,175,55,0.5)' : 'rgba(245,197,66,0.1)'};border-radius:10px;cursor:pointer;margin-bottom:8px;background:${isSelected ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.02)'};display:flex;justify-content:space-between;align-items:center;transition:all 0.2s;"
-      onclick="toggleStudentSelection('${s._id}')">
+      onclick="toggleStudentSelection(${_hrArg(s._id)})">
       <div style="display:flex;align-items:center;gap:12px;">
-        <div id="chk-${s._id}" style="width:20px;height:20px;border-radius:5px;border:2px solid ${isSelected ? '#D4AF37' : 'rgba(212,175,55,0.3)'};background:${isSelected ? '#D4AF37' : 'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:#000;font-weight:900;transition:all 0.15s;">
+        <div id="chk-${_hrEsc(s._id)}" style="width:20px;height:20px;border-radius:5px;border:2px solid ${isSelected ? '#D4AF37' : 'rgba(212,175,55,0.3)'};background:${isSelected ? '#D4AF37' : 'transparent'};display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:12px;color:#000;font-weight:900;transition:all 0.15s;">
           ${isSelected ? '✓' : ''}
         </div>
         <div>
-          <div style="font-weight:600;font-size:14px;color:var(--text);">${fullName}</div>
-          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${s.domain||''} — ${s.tenure||''}</div>
-          ${(s.collegeName||s.college) ? `<div style="font-size:11px;color:var(--muted);">${s.collegeName||s.college}</div>` : ''}
+          <div style="font-weight:600;font-size:14px;color:var(--text);">${_hrEsc(fullName)}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">${_hrEsc(s.domain||'')} — ${_hrEsc(s.tenure||'')}</div>
+          ${(s.collegeName||s.college) ? `<div style="font-size:11px;color:var(--muted);">${_hrEsc(s.collegeName||s.college)}</div>` : ''}
         </div>
       </div>
       <div style="text-align:right;">
-        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);">${s.employeeId||''}</div>
-        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${s.email||''}</div>
+        <div style="font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--gold);">${_hrEsc(s.employeeId||'')}</div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px;">${_hrEsc(s.email||'')}</div>
       </div>
     </div>`;
   }).join('');
@@ -3364,7 +3374,7 @@ function updateMultiSelectSummary() {
     if (count) count.textContent = n;
     if (names) names.innerHTML = selectedStudentsForDocs.map(s =>
         `<span style="display:inline-block;background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.2);border-radius:6px;padding:2px 8px;margin:2px;font-size:11px;color:var(--text);">
-          ${((s.firstName||'') + ' ' + (s.lastName||'')).trim()} <span style="color:var(--gold);">(${s.employeeId||'?'})</span>
+          ${_hrEsc(((s.firstName||'') + ' ' + (s.lastName||'')).trim())} <span style="color:var(--gold);">(${_hrEsc(s.employeeId||'?')})</span>
         </span>`
     ).join('');
 }
@@ -3437,7 +3447,7 @@ async function bulkEmailDocs() {
     const confirmed = await Swal.fire({
         title: 'Email ' + docLabels[docType],
         html:  `Send <b>${docLabels[docType]}</b> to <b>${selectedStudentsForDocs.length}</b> student(s)?<br><br>` +
-               selectedStudentsForDocs.map(s => `<div style="font-size:12px;color:#9a8a6a;">📧 ${s.email}</div>`).join(''),
+               selectedStudentsForDocs.map(s => `<div style="font-size:12px;color:#9a8a6a;">📧 ${_hrEsc(s.email)}</div>`).join(''),
         icon: 'question', showCancelButton: true, confirmButtonText: '📧 Send to All',
         confirmButtonColor: '#10b981', background: '#0c1220', color: '#f0eee8'
     });
@@ -3546,17 +3556,18 @@ function renderReviewPreview() {
     if (!s) return;
     updateReviewCounts();
     const docType = document.getElementById('reviewDocType').value;
-    const name = ((s.firstName||'') + ' ' + (s.lastName||'')).trim();
-    const empId = s.employeeId || '';
-    const role = s.domain || '';
-    const college = s.collegeName || s.college || '';
-    const tenure = s.tenure || '';
+    // These are written into the preview iframe as HTML, so escape them here.
+    const name = _hrEsc(((s.firstName||'') + ' ' + (s.lastName||'')).trim());
+    const empId = _hrEsc(s.employeeId || '');
+    const role = _hrEsc(s.domain || '');
+    const college = _hrEsc(s.collegeName || s.college || '');
+    const tenure = _hrEsc(s.tenure || '');
     const docId = generateUniqueDocId(docType, empId);
     const verifyUrl = 'https://virtualinternships.entrepreneurshipnetwork.net/verify?id=' + docId;
 
     let html = '';
     if (docType === 'offer') {
-        const jf = fmtDate(s.joiningDate || '');
+        const jf = _hrEsc(fmtDate(s.joiningDate || ''));
         const lf = fmtDate(new Date().toISOString().split('T')[0]);
         html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}*{margin:0;padding:0;box-sizing:border-box}body{font-family:'EB Garamond',Georgia,serif;background:#f5f5f5;color:#1a1a1a;font-size:14px;line-height:1.7}.page{width:210mm;min-height:297mm;margin:0 auto;padding:20mm 24mm 24mm;background:#fff;position:relative}.page::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#1a1a2e,#0f3460,#D4AF37,#0f3460,#1a1a2e)}.page::after{content:"";position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#D4AF37,#c9a227,#D4AF37)}.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.05;z-index:0}.header{text-align:center;margin-bottom:28px;border-bottom:3px double #1a1a2e;padding-bottom:20px}.header img{max-height:80px;margin-bottom:10px}.org-name{font-size:13px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#1a1a2e;margin-bottom:4px}.org-sub{font-size:10px;color:#666;letter-spacing:2px;text-transform:uppercase}.addr{margin:18px 0;font-size:13px;line-height:1.8;word-break:break-word}.ref-line{display:flex;justify-content:space-between;font-size:12px;color:#444;margin:18px 0;padding:10px 14px;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px}.title{text-align:center;font-size:20px;font-weight:700;letter-spacing:3px;text-transform:uppercase;margin:24px 0;padding:12px;border:2px solid #1a1a2e;background:#f9f9f9}.addr{margin:18px 0;font-size:13px;line-height:1.8}.addr strong{display:block;margin-bottom:2px}.body-text{text-align:justify;font-size:14px;line-height:1.9;margin-bottom:16px;text-indent:30px}.body-text:first-of-type{text-indent:0}.terms{margin:20px 0;padding:16px 20px;border:1px solid #ddd;border-radius:6px;background:#fdfdfd}.terms h4{font-size:13px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;color:#333}.terms ol{margin-left:18px;font-size:13px;line-height:2}.sig-area{display:flex;justify-content:space-between;margin-top:40px;gap:40px}.sig-block{text-align:center}.sig-line{border-bottom:1px solid #333;width:200px;margin:0 auto 6px}.sig-name{font-family:'Dancing Script',cursive;font-size:32px;color:#1a1a2e}.sig-title{font-size:12px;font-weight:600;color:#333}.sig-org{font-size:11px;color:#666}.verify-box{margin-top:24px;padding:12px 16px;border:1px solid #D4AF37;border-radius:6px;background:#fffdf5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#333;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#1a5fb4;margin-top:2px}.verify-box img{border:1px solid #ddd;border-radius:4px}</style></head><body>
 <div class="page">
@@ -3580,7 +3591,7 @@ function renderReviewPreview() {
 <div class="sig-area"><div class="sig-block"><div class="sig-name">Kamlesh Gupta</div><div class="sig-line"></div><div class="sig-title">Kamlesh Gupta</div><div class="sig-org">Director</div><div class="sig-org">The Entrepreneurship Network</div></div></div>
 <div class="verify-box"><div style="display:inline-flex;align-items:center;gap:5px;background:#10b981;color:#fff;font-size:10px;font-weight:800;padding:5px 12px;border-radius:20px;letter-spacing:1.5px;box-shadow:0 2px 4px rgba(16,185,129,0.35);white-space:nowrap" data-testid="verified-badge">✓ VERIFIED</div><div><div class="vlabel">Document Verification</div><div class="vid">${docId}</div><div class="vlink">Verify at: ${verifyUrl}</div></div></div></div></body></html>`;
     } else if (docType === 'loc') {
-        const sd = fmtDate(s.joiningDate || '');
+        const sd = _hrEsc(fmtDate(s.joiningDate || ''));
         const ed = fmtDate(new Date().toISOString().split('T')[0]);
         const id_ = ed;
         html = `<!DOCTYPE html><html><head><meta charset="UTF-8"><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#1a1a1a;font-family:'EB Garamond',Georgia,serif}.cert{width:210mm;min-height:280mm;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%);margin:0 auto;padding:28px 34px;position:relative;border:3px solid #c9a227;display:flex;flex-direction:column;align-items:center}.cert::before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,162,39,0.3)}.cert::after{content:"";display:none}.wm-img{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.07;z-index:0}.la{text-align:center;margin-bottom:8px}.la img{max-height:72px;margin-bottom:12px}.on{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#c9a227;font-weight:700;margin-top:4px}.ctb{font-family:'Cinzel',serif;font-size:56px;font-weight:700;color:#fff;letter-spacing:3px;text-align:center;margin:8px 0}.cst{font-family:'Cinzel',serif;font-size:18px;color:#c9a227;letter-spacing:6px;text-align:center;margin-bottom:18px}.meta-bar{display:flex;justify-content:center;gap:30px;font-size:11px;color:#c9a227;margin-bottom:18px;padding:8px 16px;border:1px solid rgba(201,162,39,0.2);border-radius:4px;background:rgba(201,162,39,0.05);text-align:center;flex-wrap:wrap}.bt{font-size:14px;color:#e0e0e0;line-height:1.95;text-align:justify;width:100%;margin-bottom:14px}.bt strong{color:#f5c542}.details-box{width:100%;padding:16px 20px;border:1px solid rgba(201,162,39,0.25);border-radius:6px;background:rgba(201,162,39,0.04);margin-bottom:16px}.details-box h4{font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:#c9a227;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;text-align:center}.details-box table{width:100%;border-collapse:collapse;font-size:12px;color:#e0e0e0}.details-box td{padding:7px 12px;border-bottom:1px solid rgba(201,162,39,0.12)}.details-box td:first-child{font-weight:600;color:#c9a227;width:180px}.terms-box{width:100%;padding:14px 18px;border:1px solid rgba(201,162,39,0.2);border-radius:6px;margin-bottom:16px}.terms-box h4{font-family:'Cinzel',serif;font-size:12px;color:#c9a227;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}.terms-box ol{margin-left:16px;font-size:11px;color:#ccc;line-height:2}.br{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;padding-top:14px}.sc{width:88px;height:88px;border:3px solid #c9a227;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#c9a227;font-weight:700;text-align:center}.sa{text-align:right}.sn{font-family:'Dancing Script',cursive;font-size:34px;color:#f5c542;display:block}.sl{border-bottom:1px solid #c9a227;margin-bottom:5px}.sd{font-size:12px;color:#e0e0e0;font-weight:600}.verify-box{width:100%;margin-top:20px;padding:12px 16px;border:1px solid rgba(201,162,39,0.3);border-radius:6px;background:rgba(201,162,39,0.05);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c9a227;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#f5c542;background:rgba(201,162,39,0.1);border:1px solid rgba(201,162,39,0.3);border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#999;margin-top:2px}.verify-box .vlink a{color:#f5c542}.verify-box img{border:1px solid rgba(201,162,39,0.3);border-radius:4px}</style></head><body>
@@ -3642,7 +3653,7 @@ async function sendReviewedDocs() {
     const confirmed = await Swal.fire({
         title: 'Send ' + docLabels[docType],
         html: `Send <b>${docLabels[docType]}</b> to <b>${toSend.length}</b> reviewed student(s)?<br><br>` +
-              toSend.map(s => `<div style="font-size:12px;color:#9a8a6a;">📧 ${s.email} — ${((s.firstName||'') + ' ' + (s.lastName||'')).trim()}</div>`).join(''),
+              toSend.map(s => `<div style="font-size:12px;color:#9a8a6a;">📧 ${_hrEsc(s.email)} — ${_hrEsc(((s.firstName||'') + ' ' + (s.lastName||'')).trim())}</div>`).join(''),
         icon: 'question', showCancelButton: true, confirmButtonText: '📧 Send to Reviewed',
         confirmButtonColor: '#10b981', background: '#0c1220', color: '#f0eee8'
     });
@@ -3700,16 +3711,15 @@ function renderAttendanceMonitor(){
   tb.innerHTML=list.map((s,i)=>{
     const st=s.stats||{};
     const elig=st.eligible;
-    const safeName=(s.name||'').replace(/'/g,'');
     return `<tr>
       <td style="color:var(--muted);font-size:12px">${i+1}</td>
-      <td style="font-weight:600;cursor:pointer;color:var(--gold)" onclick="openAttHistory('${encodeURIComponent(s.employeeId)}','${safeName}')">${s.name||'—'}</td>
-      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||'—'}</td>
-      <td><span class="tag tag-pending">${s.domain||'—'}</span></td>
-      <td style="font-size:13px;color:var(--muted)">${collegeText(s)}</td>
-      <td>${st.selfPresent||0}</td>
-      <td>${st.coordPresent||0}/${st.coordTotal||0}</td>
-      <td style="font-weight:700">${st.combinedPct||0}%</td>
+      <td style="font-weight:600;cursor:pointer;color:var(--gold)" onclick="openAttHistory(${_hrArg(encodeURIComponent(s.employeeId))},${_hrArg(s.name||'')})">${_hrEsc(s.name||'—')}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'—')}</td>
+      <td><span class="tag tag-pending">${_hrEsc(s.domain||'—')}</span></td>
+      <td style="font-size:13px;color:var(--muted)">${_hrEsc(collegeText(s))}</td>
+      <td>${_hrEsc(st.selfPresent||0)}</td>
+      <td>${_hrEsc(st.coordPresent||0)}/${_hrEsc(st.coordTotal||0)}</td>
+      <td style="font-weight:700">${_hrEsc(st.combinedPct||0)}%</td>
       <td><span class="elig-badge ${elig?'elig-yes':'elig-no'}">${elig?'Eligible ✅':'Not Eligible ❌'}</span></td>
     </tr>`;
   }).join('');
@@ -3723,15 +3733,15 @@ async function openAttHistory(encId, name){
     const byDate={};
     recs.forEach(x=>{ if(!byDate[x.dateKey]) byDate[x.dateKey]={}; byDate[x.dateKey][x.markedBy]=x.status; });
     const keys=Object.keys(byDate).sort((a,b)=>b.localeCompare(a));
-    const pill=(x)=>!x?'<span style="color:#6a6255">—</span>':`<span class="elig-badge ${x==='Present'?'elig-yes':'elig-no'}">${x}</span>`;
+    const pill=(x)=>!x?'<span style="color:#6a6255">—</span>':`<span class="elig-badge ${x==='Present'?'elig-yes':'elig-no'}">${_hrEsc(x)}</span>`;
     let rows=keys.map(k=>{
       const fmt=new Date(k).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
       return `<tr><td style="padding:6px">${fmt}</td><td style="padding:6px">${pill(byDate[k].self)}</td><td style="padding:6px">${pill(byDate[k].coordinator)}</td></tr>`;
     }).join('');
     if(!keys.length) rows='<tr><td colspan="3" style="text-align:center;color:#6a6255;padding:20px">No records</td></tr>';
     Swal.fire({
-      title:name+' — Attendance',
-      html:`<div style="text-align:left;font-size:13px;margin-bottom:10px">Self: <b>${st.selfPct||0}%</b> · Class: <b>${st.coordPct||0}%</b> · Combined: <b style="color:${st.eligible?'#10b981':'#f43f5e'}">${st.combinedPct||0}%</b></div><div style="max-height:340px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="color:#9a9080"><th style="text-align:left;padding:6px">Date</th><th style="text-align:left;padding:6px">Self</th><th style="text-align:left;padding:6px">Class</th></tr></thead><tbody>${rows}</tbody></table></div>`,
+      title:_hrEsc(name)+' — Attendance',
+      html:`<div style="text-align:left;font-size:13px;margin-bottom:10px">Self: <b>${_hrEsc(st.selfPct||0)}%</b> · Class: <b>${_hrEsc(st.coordPct||0)}%</b> · Combined: <b style="color:${st.eligible?'#10b981':'#f43f5e'}">${_hrEsc(st.combinedPct||0)}%</b></div><div style="max-height:340px;overflow:auto"><table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr style="color:#9a9080"><th style="text-align:left;padding:6px">Date</th><th style="text-align:left;padding:6px">Self</th><th style="text-align:left;padding:6px">Class</th></tr></thead><tbody>${rows}</tbody></table></div>`,
       width:560, background:'#0c1220', color:'#f0eee8', confirmButtonColor:'#f5c542'
     });
   }catch(e){ Swal.fire({title:'Error',text:'Failed to load history',icon:'error',background:'#0c1220',color:'#f0eee8'}); }
@@ -3772,7 +3782,7 @@ async function generateOfferLetter(silent = false, previewMode = false){
   } else {
     w=window.open('','_blank');
   }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Offer Letter - ${name}</title>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Offer Letter - ${_hrEsc(name)}</title>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   @page{size:A4;margin:0} *{margin:0;padding:0;box-sizing:border-box}
@@ -3817,13 +3827,13 @@ async function generateOfferLetter(silent = false, previewMode = false){
 <div class="header"><img src="/assets/TEN_logo_dark_transparent.png" alt="The Entrepreneurship Network logo">
 <div class="org-name">The Entrepreneurship Network</div>
 <div class="org-sub">Limitless Technologies LLP</div></div>
-<div class="ref-line"><span>Ref: ${docNo}</span><span>Date: ${lf||'—'}</span></div>
+<div class="ref-line"><span>Ref: ${_hrEsc(docNo)}</span><span>Date: ${_hrEsc(lf||'—')}</span></div>
 <div class="title">Internship Offer Letter</div>
-<div class="addr"><strong>To,</strong>${name}<br>${college ? college+'<br>' : ''}</div>
-<p class="body-text">Dear <strong>${name}</strong>,</p>
+<div class="addr"><strong>To,</strong>${_hrEsc(name)}<br>${college ? _hrEsc(college)+'<br>' : ''}</div>
+<p class="body-text">Dear <strong>${_hrEsc(name)}</strong>,</p>
 <p class="body-text">We are delighted and excited to extend this offer of internship to you at <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong>. After careful review of your application and qualifications, we are confident that you will be a valuable addition to our team and will contribute meaningfully to our ongoing projects and initiatives.</p>
-<p class="body-text">You have been selected for the position of <strong>${role}</strong> Intern. We believe that our team is our biggest strength and we take pride in hiring only the best and the brightest minds. We are confident that you would play a significant role in the overall success of the venture and wish you the most enjoyable, learning-packed and truly meaningful internship experience with <strong>The Entrepreneurship Network</strong>.</p>
-<p class="body-text">Your internship is scheduled to commence on <strong>${jf||'—'}</strong>. During the course of your internship, you will be expected to adhere to the professional standards, code of conduct, and company policies as outlined in the Company Policies manual (attached herewith). You are expected to be punctual, dedicated, and proactive in your approach to the assigned tasks and responsibilities.</p>
+<p class="body-text">You have been selected for the position of <strong>${_hrEsc(role)}</strong> Intern. We believe that our team is our biggest strength and we take pride in hiring only the best and the brightest minds. We are confident that you would play a significant role in the overall success of the venture and wish you the most enjoyable, learning-packed and truly meaningful internship experience with <strong>The Entrepreneurship Network</strong>.</p>
+<p class="body-text">Your internship is scheduled to commence on <strong>${_hrEsc(jf||'—')}</strong>. During the course of your internship, you will be expected to adhere to the professional standards, code of conduct, and company policies as outlined in the Company Policies manual (attached herewith). You are expected to be punctual, dedicated, and proactive in your approach to the assigned tasks and responsibilities.</p>
 <div class="terms"><h4>Terms &amp; Conditions</h4>
 <ol>
 <li>The candidate is duly informed that he/she will not be eligible for any fixed stipend over the course of his/her internship unless otherwise agreed upon in writing.</li>
@@ -3838,12 +3848,12 @@ async function generateOfferLetter(silent = false, previewMode = false){
 <p class="body-text" style="margin-top:12px;text-indent:0"><strong>Congratulations! We wish you a productive and rewarding internship.</strong></p>
 <div class="sig-area">
 <div class="sig-block"><div class="sig-name">Kamlesh Gupta</div><div class="sig-line"></div><div class="sig-title">Kamlesh Gupta</div><div class="sig-org">Director</div><div class="sig-org">The Entrepreneurship Network</div></div>
-<div class="sig-block"><div class="sig-name" style="font-size:24px;color:#666">Accepted By</div><div class="sig-line"></div><div class="sig-title">${name}</div><div class="sig-org">Date: _______________</div></div>
+<div class="sig-block"><div class="sig-name" style="font-size:24px;color:#666">Accepted By</div><div class="sig-line"></div><div class="sig-title">${_hrEsc(name)}</div><div class="sig-org">Date: _______________</div></div>
 </div>
 <div class="footer"><span>The Entrepreneurship Network — Limitless Technologies LLP</span><span>Page 1 of 1</span></div>
 <div class="verify-box">
 <div style="display:inline-flex;align-items:center;gap:5px;background:#10b981;color:#fff;font-size:10px;font-weight:800;padding:5px 12px;border-radius:20px;letter-spacing:1.5px;box-shadow:0 2px 4px rgba(16,185,129,0.35);white-space:nowrap" data-testid="verified-badge">✓ VERIFIED</div>
-<div><div class="vlabel">Document Verification</div><div class="vid">${docId}</div><div class="vlink">Verify at: ${verifyUrl}</div></div>
+<div><div class="vlabel">Document Verification</div><div class="vid">${_hrEsc(docId)}</div><div class="vlink">Verify at: ${_hrEsc(verifyUrl)}</div></div>
 ${qrDataUrl ? `<div style="text-align:center"><img src="${qrDataUrl}" width="80" height="80" alt="QR"><div style="font-size:8px;color:#999;margin-top:2px">Scan to verify</div></div>` : ''}
 </div></div></body></html>`);
   w.document.close();
@@ -3877,23 +3887,23 @@ async function generateLOC(silent = false, previewMode = false){
   } else {
     w=window.open('','_blank');
   }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>LOC - ${name}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#1a1a1a;font-family:'EB Garamond',Georgia,serif}.np{background:#1a1a2e;padding:16px;text-align:center}.cert{width:210mm;min-height:280mm;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%);margin:0 auto;padding:28px 34px;position:relative;border:3px solid #c9a227;display:flex;flex-direction:column;align-items:center}.cert::before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,162,39,0.3)}.cert::after{content:"";display:none}.wm-img{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.07;z-index:0}.la{text-align:center;margin-bottom:8px}.la img{max-height:72px;margin-bottom:12px}.ls{font-size:46px;color:#c9a227}.on{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#c9a227;font-weight:700;margin-top:4px}.ctb{font-family:'Cinzel',serif;font-size:56px;font-weight:700;color:#fff;letter-spacing:3px;text-align:center;margin:8px 0}.cst{font-family:'Cinzel',serif;font-size:18px;color:#c9a227;letter-spacing:6px;text-align:center;margin-bottom:18px}.meta-bar{display:flex;justify-content:center;gap:30px;font-size:11px;color:#c9a227;margin-bottom:18px;padding:8px 16px;border:1px solid rgba(201,162,39,0.2);border-radius:4px;background:rgba(201,162,39,0.05);text-align:center;flex-wrap:wrap}.meta-bar span{white-space:nowrap}.bt{font-size:14px;color:#e0e0e0;line-height:1.95;text-align:justify;width:100%;margin-bottom:14px}.bt strong{color:#f5c542}.details-box{width:100%;padding:16px 20px;border:1px solid rgba(201,162,39,0.25);border-radius:6px;background:rgba(201,162,39,0.04);margin-bottom:16px}.details-box h4{font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:#c9a227;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;text-align:center}.details-box table{width:100%;border-collapse:collapse;font-size:12px;color:#e0e0e0}.details-box td{padding:7px 12px;border-bottom:1px solid rgba(201,162,39,0.12)}.details-box td:first-child{font-weight:600;color:#c9a227;width:180px}.terms-box{width:100%;padding:14px 18px;border:1px solid rgba(201,162,39,0.2);border-radius:6px;margin-bottom:16px}.terms-box h4{font-family:'Cinzel',serif;font-size:12px;color:#c9a227;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}.terms-box ol{margin-left:16px;font-size:11px;color:#ccc;line-height:2}.br{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;padding-top:14px}.sc{width:88px;height:88px;border:3px solid #c9a227;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#c9a227;font-weight:700;text-align:center}.sa{text-align:right}.sn{font-family:'Dancing Script',cursive;font-size:34px;color:#f5c542;display:block}.sl{border-bottom:1px solid #c9a227;margin-bottom:5px}.sd{font-size:12px;color:#e0e0e0;font-weight:600}.verify-box{width:100%;margin-top:20px;padding:12px 16px;border:1px solid rgba(201,162,39,0.3);border-radius:6px;background:rgba(201,162,39,0.05);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c9a227;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#f5c542;background:rgba(201,162,39,0.1);border:1px solid rgba(201,162,39,0.3);border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#999;margin-top:2px}.verify-box .vlink a{color:#f5c542}.verify-box img{border:1px solid rgba(201,162,39,0.3);border-radius:4px}@media print{body{background:#fff}.np{display:none}.cert{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>LOC - ${_hrEsc(name)}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#1a1a1a;font-family:'EB Garamond',Georgia,serif}.np{background:#1a1a2e;padding:16px;text-align:center}.cert{width:210mm;min-height:280mm;background:linear-gradient(135deg,#1a1a2e 0%,#16213e 40%,#0f3460 100%);margin:0 auto;padding:28px 34px;position:relative;border:3px solid #c9a227;display:flex;flex-direction:column;align-items:center}.cert::before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,162,39,0.3)}.cert::after{content:"";display:none}.wm-img{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.07;z-index:0}.la{text-align:center;margin-bottom:8px}.la img{max-height:72px;margin-bottom:12px}.ls{font-size:46px;color:#c9a227}.on{font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#c9a227;font-weight:700;margin-top:4px}.ctb{font-family:'Cinzel',serif;font-size:56px;font-weight:700;color:#fff;letter-spacing:3px;text-align:center;margin:8px 0}.cst{font-family:'Cinzel',serif;font-size:18px;color:#c9a227;letter-spacing:6px;text-align:center;margin-bottom:18px}.meta-bar{display:flex;justify-content:center;gap:30px;font-size:11px;color:#c9a227;margin-bottom:18px;padding:8px 16px;border:1px solid rgba(201,162,39,0.2);border-radius:4px;background:rgba(201,162,39,0.05);text-align:center;flex-wrap:wrap}.meta-bar span{white-space:nowrap}.bt{font-size:14px;color:#e0e0e0;line-height:1.95;text-align:justify;width:100%;margin-bottom:14px}.bt strong{color:#f5c542}.details-box{width:100%;padding:16px 20px;border:1px solid rgba(201,162,39,0.25);border-radius:6px;background:rgba(201,162,39,0.04);margin-bottom:16px}.details-box h4{font-family:'Cinzel',serif;font-size:13px;font-weight:700;color:#c9a227;letter-spacing:2px;text-transform:uppercase;margin-bottom:10px;text-align:center}.details-box table{width:100%;border-collapse:collapse;font-size:12px;color:#e0e0e0}.details-box td{padding:7px 12px;border-bottom:1px solid rgba(201,162,39,0.12)}.details-box td:first-child{font-weight:600;color:#c9a227;width:180px}.terms-box{width:100%;padding:14px 18px;border:1px solid rgba(201,162,39,0.2);border-radius:6px;margin-bottom:16px}.terms-box h4{font-family:'Cinzel',serif;font-size:12px;color:#c9a227;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px}.terms-box ol{margin-left:16px;font-size:11px;color:#ccc;line-height:2}.br{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;padding-top:14px}.sc{width:88px;height:88px;border:3px solid #c9a227;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#c9a227;font-weight:700;text-align:center}.sa{text-align:right}.sn{font-family:'Dancing Script',cursive;font-size:34px;color:#f5c542;display:block}.sl{border-bottom:1px solid #c9a227;margin-bottom:5px}.sd{font-size:12px;color:#e0e0e0;font-weight:600}.verify-box{width:100%;margin-top:20px;padding:12px 16px;border:1px solid rgba(201,162,39,0.3);border-radius:6px;background:rgba(201,162,39,0.05);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#c9a227;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#f5c542;background:rgba(201,162,39,0.1);border:1px solid rgba(201,162,39,0.3);border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#999;margin-top:2px}.verify-box .vlink a{color:#f5c542}.verify-box img{border:1px solid rgba(201,162,39,0.3);border-radius:4px}@media print{body{background:#fff}.np{display:none}.cert{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
 <div class="np"><button onclick="window.print()" style="background:#f5c542;border:none;padding:12px 32px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:'EB Garamond',serif">🖨️ Print / Save as PDF</button><span style="color:#aaa;margin-left:16px;font-size:13px;font-family:'EB Garamond',serif">Save as PDF → send to student email</span></div>
 <div class="cert"><div class="wm-img"><img src="/assets/TEN_logo_gold_for_navy_bg.png" alt="" style="width:100%;display:block"></div><div class="la"><img src="/assets/TEN_logo_gold_for_navy_bg.png" alt="The Entrepreneurship Network logo"><div class="on">The Entrepreneurship Network</div></div>
 <div class="ctb">CERTIFICATE</div><div class="cst">OF COMPLETION</div>
-<div class="meta-bar"><span><strong>Doc No:</strong> ${docNo}</span><span><strong>Date of Issue:</strong> ${id_||'—'}</span><span><strong>Employee ID:</strong> ${empId||'—'}</span></div>
-<p class="bt">This is to certify that <strong>${name}</strong>, ${college ? 'a student of <strong>'+college+'</strong> pursuing <strong>'+course+'</strong>,' : ''} has successfully completed the internship programme with <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong> as a <strong>${role}</strong> Intern.</p>
+<div class="meta-bar"><span><strong>Doc No:</strong> ${_hrEsc(docNo)}</span><span><strong>Date of Issue:</strong> ${_hrEsc(id_||'—')}</span><span><strong>Employee ID:</strong> ${_hrEsc(empId||'—')}</span></div>
+<p class="bt">This is to certify that <strong>${_hrEsc(name)}</strong>, ${college ? 'a student of <strong>'+_hrEsc(college)+'</strong> pursuing <strong>'+_hrEsc(course)+'</strong>,' : ''} has successfully completed the internship programme with <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong> as a <strong>${_hrEsc(role)}</strong> Intern.</p>
 <div class="details-box"><h4>Internship Details</h4>
 <table>
-<tr><td>Full Name</td><td>${name}</td></tr>
-${college ? `<tr><td>College / University</td><td>${college}</td></tr>` : ''}
-<tr><td>Programme / Course</td><td>${course}</td></tr>
-<tr><td>Role / Designation</td><td>${role}</td></tr>
-<tr><td>Start Date</td><td>${sd||'—'}</td></tr>
-<tr><td>End Date</td><td>${ed||'—'}</td></tr>
+<tr><td>Full Name</td><td>${_hrEsc(name)}</td></tr>
+${college ? `<tr><td>College / University</td><td>${_hrEsc(college)}</td></tr>` : ''}
+<tr><td>Programme / Course</td><td>${_hrEsc(course)}</td></tr>
+<tr><td>Role / Designation</td><td>${_hrEsc(role)}</td></tr>
+<tr><td>Start Date</td><td>${_hrEsc(sd||'—')}</td></tr>
+<tr><td>End Date</td><td>${_hrEsc(ed||'—')}</td></tr>
 </table></div>
-<p class="bt">During the internship tenure from <strong>${sd||'—'}</strong> to <strong>${ed||'—'}</strong>, ${name} was actively involved in various projects and assignments related to the role. The intern demonstrated a strong work ethic, a proactive approach to problem-solving, and a genuine commitment to the objectives of the organisation.</p>
-<p class="bt">Throughout the duration of the programme, the intern exhibited professionalism, reliability, and an impressive ability to adapt and learn. The contributions made by ${name} were valuable to the team and reflected a thorough understanding of the responsibilities entrusted.</p>
+<p class="bt">During the internship tenure from <strong>${_hrEsc(sd||'—')}</strong> to <strong>${_hrEsc(ed||'—')}</strong>, ${_hrEsc(name)} was actively involved in various projects and assignments related to the role. The intern demonstrated a strong work ethic, a proactive approach to problem-solving, and a genuine commitment to the objectives of the organisation.</p>
+<p class="bt">Throughout the duration of the programme, the intern exhibited professionalism, reliability, and an impressive ability to adapt and learn. The contributions made by ${_hrEsc(name)} were valuable to the team and reflected a thorough understanding of the responsibilities entrusted.</p>
 <p class="bt">We appreciate the dedication and effort put forth during this period and are confident that the experience gained will serve as a strong foundation for a successful professional career ahead.</p>
 <div class="terms-box"><h4>Declaration</h4>
 <ol>
@@ -3902,11 +3912,11 @@ ${college ? `<tr><td>College / University</td><td>${college}</td></tr>` : ''}
 <li>The conduct and performance of the intern during the entire tenure have been satisfactory and professional.</li>
 <li>This document is digitally verifiable via the unique Document ID and QR code provided below.</li>
 </ol></div>
-<p class="bt" style="text-indent:0">We wish <strong>${name}</strong> all the very best in future academic and professional endeavours.</p>
+<p class="bt" style="text-indent:0">We wish <strong>${_hrEsc(name)}</strong> all the very best in future academic and professional endeavours.</p>
 <div class="br"><div class="sc"><div>©Limitless</div><div>Technologies</div></div><div class="sa"><span class="sn">Kamlesh Gupta</span><div class="sl"></div><div class="sd">Kamlesh Gupta</div><div class="sd">Director</div><div class="sd">The Entrepreneurship Network</div><div class="sd">Limitless Technologies LLP</div></div></div>
 <div class="verify-box">
 <div style="display:inline-flex;align-items:center;gap:5px;background:#10b981;color:#fff;font-size:10px;font-weight:800;padding:5px 12px;border-radius:20px;letter-spacing:1.5px;box-shadow:0 2px 4px rgba(16,185,129,0.35);white-space:nowrap" data-testid="verified-badge">✓ VERIFIED</div>
-<div><div class="vlabel">Document Verification</div><div class="vid">${docId}</div><div class="vlink">Verify at: <a href="${verifyUrl}">${verifyUrl}</a></div></div>
+<div><div class="vlabel">Document Verification</div><div class="vid">${_hrEsc(docId)}</div><div class="vlink">Verify at: <a href="${_hrEsc(verifyUrl)}">${_hrEsc(verifyUrl)}</a></div></div>
 ${qrDataUrl ? `<div style="text-align:center"><img src="${qrDataUrl}" width="80" height="80" alt="QR"><div style="font-size:8px;color:#c9a227;margin-top:2px">Scan to verify</div></div>` : ''}
 </div></div></body></html>`);
   w.document.close();
@@ -3947,7 +3957,7 @@ async function generateLORManual(silent = false, previewMode = false){
   } else {
     w=window.open('','_blank');
   }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>LOR - ${name}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'EB Garamond',Georgia,serif;background:#fff;color:#1a1a1a;font-size:14px;line-height:1.7}.np{background:#1a1a2e;padding:16px;text-align:center;position:fixed;top:0;left:0;right:0;z-index:10}.page{width:210mm;min-height:297mm;margin:56px auto 0;padding:20mm 24mm 24mm;background:#fff;position:relative}.page::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.page::after{content:"";position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.05;z-index:0}.header{text-align:center;margin-bottom:28px;border-bottom:3px double #1a1a2e;padding-bottom:20px}.header img{max-height:80px;margin-bottom:10px}.org-name{font-size:13px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#1a1a2e;margin-bottom:4px}.org-sub{font-size:10px;color:#666;letter-spacing:2px;text-transform:uppercase}.title{text-align:center;font-size:20px;font-weight:700;letter-spacing:2px;color:#8B0000;text-transform:uppercase;border:2px solid #c9a227;padding:10px;margin:14px 0 20px;background:rgba(245,197,66,0.06)}.meta-bar{display:flex;justify-content:space-between;font-size:12px;color:#444;margin:18px 0;padding:10px 14px;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px}.subj{text-align:center;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:2px;text-decoration:underline;margin:14px 0 18px}.body-text{text-align:justify;font-size:14px;line-height:1.95;margin-bottom:16px;text-indent:30px}.body-text:first-of-type{text-indent:0}.qualities{margin:18px 0;padding:16px 20px;border:1px solid #e8e8e8;border-radius:6px;background:#fafafa}.qualities h4{font-size:13px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;color:#333}.qualities ul{margin-left:18px;font-size:13px;line-height:2;color:#444}.sig-area{display:flex;justify-content:space-between;margin-top:36px;gap:40px}.sig-block{text-align:center}.sig-line{border-bottom:1px solid #333;width:200px;margin:0 auto 6px}.sig-name{font-family:'Dancing Script',cursive;font-size:32px;color:#1a1a2e}.sig-title{font-size:12px;font-weight:600;color:#333}.sig-org{font-size:11px;color:#666}.footer{margin-top:24px;padding-top:12px;border-top:2px solid #c9a227;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:#666}.verify-box{margin-top:24px;padding:12px 16px;border:1px solid #c9a227;border-radius:6px;background:#fffdf5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#333;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#1a5fb4;margin-top:2px}.verify-box img{border:1px solid #ddd;border-radius:4px}@media print{.np{display:none}.page{margin:0;box-shadow:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>LOR - ${_hrEsc(name)}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'EB Garamond',Georgia,serif;background:#fff;color:#1a1a1a;font-size:14px;line-height:1.7}.np{background:#1a1a2e;padding:16px;text-align:center;position:fixed;top:0;left:0;right:0;z-index:10}.page{width:210mm;min-height:297mm;margin:56px auto 0;padding:20mm 24mm 24mm;background:#fff;position:relative}.page::before{content:"";position:absolute;top:0;left:0;right:0;height:6px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.page::after{content:"";position:absolute;bottom:0;left:0;right:0;height:4px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.watermark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:45%;pointer-events:none;opacity:0.05;z-index:0}.header{text-align:center;margin-bottom:28px;border-bottom:3px double #1a1a2e;padding-bottom:20px}.header img{max-height:80px;margin-bottom:10px}.org-name{font-size:13px;font-weight:700;letter-spacing:5px;text-transform:uppercase;color:#1a1a2e;margin-bottom:4px}.org-sub{font-size:10px;color:#666;letter-spacing:2px;text-transform:uppercase}.title{text-align:center;font-size:20px;font-weight:700;letter-spacing:2px;color:#8B0000;text-transform:uppercase;border:2px solid #c9a227;padding:10px;margin:14px 0 20px;background:rgba(245,197,66,0.06)}.meta-bar{display:flex;justify-content:space-between;font-size:12px;color:#444;margin:18px 0;padding:10px 14px;background:#fafafa;border:1px solid #e8e8e8;border-radius:4px}.subj{text-align:center;font-size:16px;font-weight:900;text-transform:uppercase;letter-spacing:2px;text-decoration:underline;margin:14px 0 18px}.body-text{text-align:justify;font-size:14px;line-height:1.95;margin-bottom:16px;text-indent:30px}.body-text:first-of-type{text-indent:0}.qualities{margin:18px 0;padding:16px 20px;border:1px solid #e8e8e8;border-radius:6px;background:#fafafa}.qualities h4{font-size:13px;font-weight:700;margin-bottom:8px;text-transform:uppercase;letter-spacing:1px;color:#333}.qualities ul{margin-left:18px;font-size:13px;line-height:2;color:#444}.sig-area{display:flex;justify-content:space-between;margin-top:36px;gap:40px}.sig-block{text-align:center}.sig-line{border-bottom:1px solid #333;width:200px;margin:0 auto 6px}.sig-name{font-family:'Dancing Script',cursive;font-size:32px;color:#1a1a2e}.sig-title{font-size:12px;font-weight:600;color:#333}.sig-org{font-size:11px;color:#666}.footer{margin-top:24px;padding-top:12px;border-top:2px solid #c9a227;display:flex;justify-content:space-between;align-items:flex-end;font-size:10px;color:#666}.verify-box{margin-top:24px;padding:12px 16px;border:1px solid #c9a227;border-radius:6px;background:#fffdf5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#333;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#1a5fb4;margin-top:2px}.verify-box img{border:1px solid #ddd;border-radius:4px}@media print{.np{display:none}.page{margin:0;box-shadow:none}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
 <div class="np"><button onclick="window.print()" style="background:#D4AF37;border:none;padding:12px 32px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:'EB Garamond',serif">🖨️ Print / Save as PDF</button><span style="color:#aaa;margin-left:16px;font-size:13px;font-family:'EB Garamond',serif">Save as PDF → send to student email</span></div>
 <div class="page">
 <div class="watermark"><img src="/assets/TEN_logo_dark_transparent.png" alt="" style="width:100%;display:block"></div>
@@ -3955,10 +3965,10 @@ async function generateLORManual(silent = false, previewMode = false){
 <div class="org-name">The Entrepreneurship Network</div>
 <div class="org-sub">Limitless Technologies LLP</div></div>
 <div class="title">Letter of Recommendation</div>
-<div class="meta-bar"><span><strong>Date:</strong> ${dl||'�'}</span><span><strong>Employee ID:</strong> ${empId||'�'}</span><span><strong>Document No:</strong> ${docNo}</span></div>
+<div class="meta-bar"><span><strong>Date:</strong> ${_hrEsc(dl||'�')}</span><span><strong>Employee ID:</strong> ${_hrEsc(empId||'�')}</span><span><strong>Document No:</strong> ${_hrEsc(docNo)}</span></div>
 <div class="subj">To Whom It May Concern</div>
-<p class="body-text">I am writing this letter to wholeheartedly recommend <strong>${name}</strong> for any professional position that ${pr.sub} may choose to pursue. During ${pr.obj} tenure at <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong> as a <strong>${role}</strong> Intern, I had the privilege of working closely with ${pr.obj} and was consistently impressed by ${pr.obj} professional capabilities and personal qualities.</p>
-<p class="body-text">From the very beginning of ${pr.obj} association with our organisation, ${name} demonstrated an exceptional level of dedication, initiative, and a genuine eagerness to learn and contribute. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} was entrusted with significant responsibilities and consistently exceeded expectations through ${pr.obj} thorough approach, attention to detail, and ability to deliver results under challenging conditions.</p>
+<p class="body-text">I am writing this letter to wholeheartedly recommend <strong>${_hrEsc(name)}</strong> for any professional position that ${pr.sub} may choose to pursue. During ${pr.obj} tenure at <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong> as a <strong>${_hrEsc(role)}</strong> Intern, I had the privilege of working closely with ${pr.obj} and was consistently impressed by ${pr.obj} professional capabilities and personal qualities.</p>
+<p class="body-text">From the very beginning of ${pr.obj} association with our organisation, ${_hrEsc(name)} demonstrated an exceptional level of dedication, initiative, and a genuine eagerness to learn and contribute. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} was entrusted with significant responsibilities and consistently exceeded expectations through ${pr.obj} thorough approach, attention to detail, and ability to deliver results under challenging conditions.</p>
 <div class="qualities"><h4>Key Strengths &amp; Competencies</h4>
 <ul>
 <li><strong>Professionalism:</strong> Maintained the highest standards of professional conduct and workplace ethics throughout the internship period.</li>
@@ -3968,9 +3978,9 @@ async function generateLORManual(silent = false, previewMode = false){
 <li><strong>Reliability:</strong> Consistently met deadlines and followed through on commitments, earning the trust and respect of peers and supervisors alike.</li>
 <li><strong>Leadership:</strong> Displayed initiative by taking ownership of projects and guiding fellow team members when required.</li>
 </ul></div>
-<p class="body-text">Throughout the internship period from <strong>${sd||'�'}</strong> to <strong>${ed||'�'}</strong>, ${name} was actively involved in key projects and made tangible contributions that positively impacted the team's performance. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} proved to be an invaluable team member whose work ethic and attitude were exemplary at all times.</p>
-<p class="body-text">In summary, I give <strong>${name}</strong> my strongest and most unreserved recommendation. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} would be a tremendous asset to any organisation, and I am confident that ${pr.sub} will continue to excel and make meaningful contributions in ${pr.obj} future professional endeavours.</p>
-<p class="body-text" style="text-indent:0">Please do not hesitate to contact us at <strong>ten.hr.contact@gmail.com</strong> should you require any additional information or perspective regarding ${name}'s candidacy.</p>
+<p class="body-text">Throughout the internship period from <strong>${_hrEsc(sd||'�')}</strong> to <strong>${_hrEsc(ed||'�')}</strong>, ${_hrEsc(name)} was actively involved in key projects and made tangible contributions that positively impacted the team's performance. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} proved to be an invaluable team member whose work ethic and attitude were exemplary at all times.</p>
+<p class="body-text">In summary, I give <strong>${_hrEsc(name)}</strong> my strongest and most unreserved recommendation. ${pr.sub.charAt(0).toUpperCase()+pr.sub.slice(1)} would be a tremendous asset to any organisation, and I am confident that ${pr.sub} will continue to excel and make meaningful contributions in ${pr.obj} future professional endeavours.</p>
+<p class="body-text" style="text-indent:0">Please do not hesitate to contact us at <strong>ten.hr.contact@gmail.com</strong> should you require any additional information or perspective regarding ${_hrEsc(name)}'s candidacy.</p>
 <div class="sig-area">
 <div class="sig-block"><div class="sig-name">Kamlesh Gupta</div><div class="sig-line"></div><div class="sig-title">Kamlesh Gupta</div><div class="sig-org">Director</div><div class="sig-org">The Entrepreneurship Network</div></div>
 <div class="sig-block"><div class="sig-line" style="margin-top:60px"></div><div class="sig-title">Authorised Signatory</div><div class="sig-org">The Entrepreneurship Network</div></div>
@@ -3978,7 +3988,7 @@ async function generateLORManual(silent = false, previewMode = false){
 <div class="footer"><span>📧 ten.hr.contact@gmail.com | The Entrepreneurship Network � Limitless Technologies LLP</span><span>Page 1 of 1</span></div>
 <div class="verify-box">
 <div style="display:inline-flex;align-items:center;gap:5px;background:#10b981;color:#fff;font-size:10px;font-weight:800;padding:5px 12px;border-radius:20px;letter-spacing:1.5px;box-shadow:0 2px 4px rgba(16,185,129,0.35);white-space:nowrap" data-testid="verified-badge">✓ VERIFIED</div>
-<div><div class="vlabel">Document Verification</div><div class="vid">${docId}</div><div class="vlink">Verify at: <a href="${verifyUrl}">${verifyUrl}</a></div></div>
+<div><div class="vlabel">Document Verification</div><div class="vid">${_hrEsc(docId)}</div><div class="vlink">Verify at: <a href="${_hrEsc(verifyUrl)}">${_hrEsc(verifyUrl)}</a></div></div>
 ${qrDataUrl ? `<div style="text-align:center"><img src="${qrDataUrl}" width="80" height="80" alt="QR"><div style="font-size:8px;color:#999;margin-top:2px">Scan to verify</div></div>` : ''}
 </div></div></body></html>`);
   w.document.close();
@@ -4012,21 +4022,21 @@ async function generateStarCert(silent = false, previewMode = false){
   } else {
     w=window.open('','_blank');
   }
-  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Star Performer - ${name}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#111;font-family:'EB Garamond',Georgia,serif}.np{background:#1a1a2e;padding:16px;text-align:center}.cert{width:297mm;height:200mm;background:#fff;margin:0 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;border:6px solid #c9a227;box-shadow:inset 0 0 0 2px #f5c542,inset 0 0 0 10px #fff,inset 0 0 0 11px #c9a227}.bl{position:absolute;left:0;top:0;bottom:0;width:38px;background:linear-gradient(180deg,#111,#2a2a2a,#111)}.br2{position:absolute;right:0;top:0;bottom:0;width:38px;background:linear-gradient(180deg,#111,#2a2a2a,#111)}.bl::before,.br2::before{content:"";position:absolute;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#c9a227,#f5c542,#c9a227)}.bl::before{left:7px}.br2::before{right:7px}.tr{position:absolute;top:0;left:38px;right:38px;height:5px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.btr{position:absolute;bottom:0;left:38px;right:38px;height:5px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.content{padding:16px 70px;text-align:center;width:100%}.content img{max-height:72px;margin-bottom:16px}.cs{font-family:'Dancing Script',cursive;font-size:50px;color:#1a1a1a;display:block}.cst{font-family:'Cinzel',serif;font-size:14px;font-weight:900;letter-spacing:6px;text-transform:uppercase;color:#1a1a1a;margin-bottom:8px}.at{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#999;margin-bottom:3px}.stn{font-family:'Cinzel Decorative','Cinzel',serif;font-size:36px;font-weight:900;color:#1a1a1a;display:block;margin:4px 0 6px;word-break:break-word}.nu{border-bottom:2px solid #c9a227;width:60%;margin:0 auto 12px}.awtxt{font-size:13px;color:#444;line-height:1.7;max-width:520px;margin:0 auto 10px;text-align:center}.mr{font-size:12px;font-weight:700;color:#333;margin-bottom:14px;letter-spacing:1px}.br3{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;padding:0 8px}.sc{width:88px;height:88px;border:3px solid #c9a227;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#c9a227;font-weight:700;text-align:center}.sga{text-align:right}.sgn{font-family:'Dancing Script',cursive;font-size:34px;color:#1a1a1a;display:block}.sgl{border-bottom:1px solid #c9a227;margin-bottom:5px}.sgd{font-size:12px;color:#333;font-weight:600}.cid{font-size:10px;color:#999;letter-spacing:1px;margin-top:10px}.desc{margin-top:8px;padding:0 20px;font-size:12px;color:#555;line-height:1.7;text-align:justify;max-width:600px;margin-left:auto;margin-right:auto}.verify-box{margin-top:16px;padding:12px 16px;border:1px solid #c9a227;border-radius:6px;background:#fffdf5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:600px;margin-left:auto;margin-right:auto}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#333;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#1a5fb4;margin-top:2px}.verify-box img{border:1px solid #ddd;border-radius:4px}@media print{body{background:#fff}.np{display:none}.cert{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
+  w.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Star Performer - ${_hrEsc(name)}</title><link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Cinzel+Decorative:wght@700&family=Cinzel:wght@700&family=EB+Garamond:wght@400;500;600;700&display=swap" rel="stylesheet"><style>*{margin:0;padding:0;box-sizing:border-box}body{background:#111;font-family:'EB Garamond',Georgia,serif}.np{background:#1a1a2e;padding:16px;text-align:center}.cert{width:297mm;height:200mm;background:#fff;margin:0 auto;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;border:6px solid #c9a227;box-shadow:inset 0 0 0 2px #f5c542,inset 0 0 0 10px #fff,inset 0 0 0 11px #c9a227}.bl{position:absolute;left:0;top:0;bottom:0;width:38px;background:linear-gradient(180deg,#111,#2a2a2a,#111)}.br2{position:absolute;right:0;top:0;bottom:0;width:38px;background:linear-gradient(180deg,#111,#2a2a2a,#111)}.bl::before,.br2::before{content:"";position:absolute;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#c9a227,#f5c542,#c9a227)}.bl::before{left:7px}.br2::before{right:7px}.tr{position:absolute;top:0;left:38px;right:38px;height:5px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.btr{position:absolute;bottom:0;left:38px;right:38px;height:5px;background:linear-gradient(90deg,#c9a227,#f5c542,#c9a227)}.content{padding:16px 70px;text-align:center;width:100%}.content img{max-height:72px;margin-bottom:16px}.cs{font-family:'Dancing Script',cursive;font-size:50px;color:#1a1a1a;display:block}.cst{font-family:'Cinzel',serif;font-size:14px;font-weight:900;letter-spacing:6px;text-transform:uppercase;color:#1a1a1a;margin-bottom:8px}.at{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:#999;margin-bottom:3px}.stn{font-family:'Cinzel Decorative','Cinzel',serif;font-size:36px;font-weight:900;color:#1a1a1a;display:block;margin:4px 0 6px;word-break:break-word}.nu{border-bottom:2px solid #c9a227;width:60%;margin:0 auto 12px}.awtxt{font-size:13px;color:#444;line-height:1.7;max-width:520px;margin:0 auto 10px;text-align:center}.mr{font-size:12px;font-weight:700;color:#333;margin-bottom:14px;letter-spacing:1px}.br3{display:flex;justify-content:space-between;align-items:flex-end;width:100%;margin-top:auto;padding:0 8px}.sc{width:88px;height:88px;border:3px solid #c9a227;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:9px;color:#c9a227;font-weight:700;text-align:center}.sga{text-align:right}.sgn{font-family:'Dancing Script',cursive;font-size:34px;color:#1a1a1a;display:block}.sgl{border-bottom:1px solid #c9a227;margin-bottom:5px}.sgd{font-size:12px;color:#333;font-weight:600}.cid{font-size:10px;color:#999;letter-spacing:1px;margin-top:10px}.desc{margin-top:8px;padding:0 20px;font-size:12px;color:#555;line-height:1.7;text-align:justify;max-width:600px;margin-left:auto;margin-right:auto}.verify-box{margin-top:16px;padding:12px 16px;border:1px solid #c9a227;border-radius:6px;background:#fffdf5;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:600px;margin-left:auto;margin-right:auto}.verify-box .vlabel{font-size:9px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#999;margin-bottom:3px}.verify-box .vid{font-family:'Courier New',monospace;font-size:11px;color:#333;background:#f5f5f5;border:1px solid #ddd;border-radius:3px;padding:3px 8px;display:inline-block}.verify-box .vlink{font-size:9px;color:#1a5fb4;margin-top:2px}.verify-box img{border:1px solid #ddd;border-radius:4px}@media print{body{background:#fff}.np{display:none}.cert{margin:0;box-shadow:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}.terms,.terms-box,.sig-area,.verify-box,.details-box,.meta-bar{page-break-inside:avoid}.header,.la{page-break-after:avoid}}</style></head><body>
 <div class="np"><button onclick="window.print()" style="background:#f5c542;border:none;padding:12px 32px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;font-family:'EB Garamond',serif">🖨️ Print / Save as PDF</button><span style="color:#aaa;margin-left:16px;font-size:13px;font-family:'EB Garamond',serif">Save as PDF → send to student email</span></div>
 <div class="cert"><div class="bl"></div><div class="br2"></div><div class="tr"></div><div class="btr"></div><div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:38%;pointer-events:none;opacity:0.06;z-index:0"><img src="/assets/TEN_logo_dark_transparent.png" alt="" style="width:100%;display:block"></div>
 <div class="star-badge">⭐</div>
 <div class="content"><img src="/assets/TEN_logo_dark_transparent.png" alt="The Entrepreneurship Network logo"><span class="cs">Certificate</span><div class="cst">of Star Performer</div>
 <div class="at">This is proudly awarded to:</div>
-<span class="stn">${name}</span><div class="nu"></div>
+<span class="stn">${_hrEsc(name)}</span><div class="nu"></div>
 <p class="awtxt">In recognition of your exceptional performance, unwavering dedication, and outstanding contributions during your internship at <strong>The Entrepreneurship Network (Limitless Technologies LLP)</strong>. Your professionalism, creativity, and commitment to excellence have set a benchmark for quality work.</p>
-<div class="mr">Tenure: ${tenure||'�'} &nbsp;&nbsp;&nbsp; Employee ID: ${empId||'�'}</div>
-<p class="desc">This certificate is presented to acknowledge the exemplary effort, initiative, and enthusiasm demonstrated throughout the internship programme. ${name} has consistently shown a remarkable ability to deliver high-quality work, adapt to challenges with resilience, and contribute meaningfully to the team's objectives. The Entrepreneurship Network is proud to recognise this outstanding achievement.</p>
+<div class="mr">Tenure: ${_hrEsc(tenure||'�')} &nbsp;&nbsp;&nbsp; Employee ID: ${_hrEsc(empId||'�')}</div>
+<p class="desc">This certificate is presented to acknowledge the exemplary effort, initiative, and enthusiasm demonstrated throughout the internship programme. ${_hrEsc(name)} has consistently shown a remarkable ability to deliver high-quality work, adapt to challenges with resilience, and contribute meaningfully to the team's objectives. The Entrepreneurship Network is proud to recognise this outstanding achievement.</p>
 <div class="br3"><div class="sc"><div>�Limitless</div><div>Technologies</div></div><div class="sga"><span class="sgn">Kamlesh Gupta</span><div class="sgl"></div><div class="sgd">Kamlesh Gupta</div><div class="sgd">Director</div><div class="sgd">The Entrepreneurship Network</div></div></div></div>
-<div class="cid">Certificate ID: ${certId}</div>
+<div class="cid">Certificate ID: ${_hrEsc(certId)}</div>
 <div class="verify-box">
 <div style="display:inline-flex;align-items:center;gap:5px;background:#10b981;color:#fff;font-size:10px;font-weight:800;padding:5px 12px;border-radius:20px;letter-spacing:1.5px;box-shadow:0 2px 4px rgba(16,185,129,0.35);white-space:nowrap" data-testid="verified-badge">✓ VERIFIED</div>
-<div><div class="vlabel">Document Verification</div><div class="vid">${docId}</div><div class="vlink">Verify at: <a href="${verifyUrl}">${verifyUrl}</a></div></div>
+<div><div class="vlabel">Document Verification</div><div class="vid">${_hrEsc(docId)}</div><div class="vlink">Verify at: <a href="${_hrEsc(verifyUrl)}">${_hrEsc(verifyUrl)}</a></div></div>
 ${qrDataUrl ? `<div style="text-align:center"><img src="${qrDataUrl}" width="80" height="80" alt="QR"><div style="font-size:8px;color:#999;margin-top:2px">Scan to verify</div></div>` : ''}
 </div></div></body></html>`);
   w.document.close();
@@ -4129,13 +4139,13 @@ async function loadContributors(){
       CONTRIB_ROWS.map(function(c, i){
         return '<tr>' +
           '<td><div style="display:flex;align-items:center;gap:10px;">' +
-            (c.photoUrl ? '<img src="' + cbEsc(c.photoUrl) + '" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;">' : '') +
+            (_hrUrl(c.photoUrl) !== '#' ? '<img src="' + cbEsc(_hrUrl(c.photoUrl)) + '" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover;">' : '') +
             '<div><div style="font-weight:700;">' + cbEsc(c.name) + '</div>' +
             (c.employeeId ? '<div style="font-size:11px;color:var(--muted);">' + cbEsc(c.employeeId) + '</div>' : '') +
             '</div></div></td>' +
           '<td style="font-size:12.5px;">' + cbEsc(c.domain || '—') + '</td>' +
           '<td style="font-size:12.5px;max-width:320px;">' + cbEsc(c.contribution || '—') + '</td>' +
-          '<td>' + (c.order || 0) + '</td>' +
+          '<td>' + cbEsc(c.order || 0) + '</td>' +
           '<td>' + (c.published
             ? '<span style="color:#34d399;font-weight:700;font-size:12px;">Published</span>'
             : '<span style="color:#9aa4bf;font-size:12px;">Hidden</span>') + '</td>' +
@@ -4182,7 +4192,7 @@ async function contribDelete(i){
   const c = CONTRIB_ROWS[i];
   if(!c) return;
   const ok = await Swal.fire({
-    icon:'warning', title:'Remove ' + c.name + '?',
+    icon:'warning', title:'Remove ' + cbEsc(c.name) + '?',
     text:'They come off the home page. This does not touch their student record.',
     showCancelButton:true, confirmButtonText:'Remove', confirmButtonColor:'#ef4444',
     background:'#0c1220', color:'#f0eee8'
@@ -4261,7 +4271,7 @@ function _diDates(dates){
     '<div style="font-size:12.5px;font-weight:800;color:var(--gold);margin-bottom:3px;">What this document prints</div>' +
     '<div style="font-size:12px;color:var(--muted);margin-bottom:12px;line-height:1.6;">' +
       (locked
-        ? 'Level ' + (dates.minLevel || 3) + ' and above can correct these. Yours cannot, so they are shown as they will print.'
+        ? 'Level ' + _diEsc(dates.minLevel || 3) + ' and above can correct these. Yours cannot, so they are shown as they will print.'
         : 'Change these only when the student\'s real internship ran differently. They apply to this document alone.') +
       (dates.overriddenBy ? ' Last set by ' + _diEsc(dates.overriddenBy) + '.' : '') +
     '</div>' +
@@ -4315,9 +4325,9 @@ async function directIssueCheck(){
           _diEsc(d.employeeId) + (d.domain ? ' &middot; ' + _diEsc(d.domain) : '') +
           ' &middot; ' + _diEsc(d.certificateLabel) + '</div>' +
         '<div style="display:flex;gap:18px;flex-wrap:wrap;font-size:12.5px;color:#9aa4bf;margin-bottom:14px;">' +
-          '<span>Attendance <b style="color:#e8e6df">' + (snap.attendancePercentage||0) + '%</b></span>' +
-          '<span>Performance <b style="color:#e8e6df">' + (snap.performanceScore||0) + '%</b></span>' +
-          '<span>Tasks <b style="color:#e8e6df">' + (snap.taskCompletionPct||0) + '%</b></span>' +
+          '<span>Attendance <b style="color:#e8e6df">' + _diEsc(snap.attendancePercentage||0) + '%</b></span>' +
+          '<span>Performance <b style="color:#e8e6df">' + _diEsc(snap.performanceScore||0) + '%</b></span>' +
+          '<span>Tasks <b style="color:#e8e6df">' + _diEsc(snap.taskCompletionPct||0) + '%</b></span>' +
           '<span>' + (snap.hadApplication ? 'Applied through the portal' : 'Never applied') + '</span>' +
         '</div>' +
         (d.metRequirements
@@ -4334,7 +4344,7 @@ async function directIssueCheck(){
           'style="width:100%;margin-top:14px;padding:10px;border-radius:8px;border:1px solid rgba(245,197,66,.16);' +
           'background:rgba(0,0,0,.3);color:#e8e6df;font-family:inherit;font-size:13px;"></textarea>' +
         '<button class="send-btn" style="margin-top:12px;padding:12px 24px;font-size:13px;" ' +
-          'onclick="directIssueConfirm(\'' + _diEsc(d.employeeId) + '\',\'' + _diEsc(d.certificateType) + '\',' +
+          'onclick="directIssueConfirm(' + _hrArg(d.employeeId) + ',' + _hrArg(d.certificateType) + ',' +
           (d.metRequirements ? 'true' : 'false') + ')">' +
           (d.metRequirements ? 'Issue certificate' : 'Issue anyway') + '</button>' +
       '</div>';
@@ -4434,44 +4444,44 @@ function renderStarSubmissions() {
         if (s.starContribution.startsWith('{')) {
           const contrib = JSON.parse(s.starContribution);
           if (contrib.track === 'tech') {
-            trackHTML = `<span style="color:#60a5fa;font-weight:700">🛠️ Tech Track</span><br><span style="color:var(--muted);font-size:12px">${s.domain}</span>`;
+            trackHTML = `<span style="color:#60a5fa;font-weight:700">🛠️ Tech Track</span><br><span style="color:var(--muted);font-size:12px">${_hrEsc(s.domain)}</span>`;
             contribHTML = `
               <div style="font-size:13px;line-height:1.5">
-                <p style="margin-bottom:2px"><strong>GitHub User:</strong> <span style="color:#60a5fa">${contrib.githubUsername}</span></p>
-                <p style="margin-bottom:6px"><strong>PR Link:</strong> <a href="${contrib.githubPR}" target="_blank" style="color:#60a5fa;text-decoration:underline">${contrib.githubPR}</a></p>
-                <p style="color:#94a3b8;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;max-width:550px;white-space:pre-wrap;border:1px solid rgba(255,255,255,0.03)">"${contrib.detailedDescription}"</p>
+                <p style="margin-bottom:2px"><strong>GitHub User:</strong> <span style="color:#60a5fa">${_hrEsc(contrib.githubUsername)}</span></p>
+                <p style="margin-bottom:6px"><strong>PR Link:</strong> <a href="${_hrEsc(_hrUrl(contrib.githubPR))}" target="_blank" style="color:#60a5fa;text-decoration:underline">${_hrEsc(contrib.githubPR)}</a></p>
+                <p style="color:#94a3b8;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;max-width:550px;white-space:pre-wrap;border:1px solid rgba(255,255,255,0.03)">"${_hrEsc(contrib.detailedDescription)}"</p>
               </div>`;
           } else {
-            trackHTML = `<span style="color:#fbbf24;font-weight:700">📈 Business Track</span><br><span style="color:var(--muted);font-size:12px">${contrib.businessDomain}</span>`;
+            trackHTML = `<span style="color:#fbbf24;font-weight:700">📈 Business Track</span><br><span style="color:var(--muted);font-size:12px">${_hrEsc(contrib.businessDomain)}</span>`;
             contribHTML = `
               <div style="font-size:13px;line-height:1.5">
-                <p style="margin-bottom:6px"><strong>Proposal Link:</strong> <a href="${contrib.businessLink}" target="_blank" style="color:#60a5fa;text-decoration:underline">${contrib.businessLink}</a></p>
-                <p style="color:#94a3b8;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;max-width:550px;white-space:pre-wrap;border:1px solid rgba(255,255,255,0.03)">"${contrib.detailedDescription}"</p>
+                <p style="margin-bottom:6px"><strong>Proposal Link:</strong> <a href="${_hrEsc(_hrUrl(contrib.businessLink))}" target="_blank" style="color:#60a5fa;text-decoration:underline">${_hrEsc(contrib.businessLink)}</a></p>
+                <p style="color:#94a3b8;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;max-width:550px;white-space:pre-wrap;border:1px solid rgba(255,255,255,0.03)">"${_hrEsc(contrib.detailedDescription)}"</p>
               </div>`;
           }
         } else {
-          trackHTML = `<span style="color:#a78bfa;font-weight:700">📝 General Track</span><br><span style="color:var(--muted);font-size:12px">${s.domain}</span>`;
-          contribHTML = `<p style="color:#94a3b8;font-size:13px;max-width:550px;white-space:pre-wrap;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">"${s.starContribution}"</p>`;
+          trackHTML = `<span style="color:#a78bfa;font-weight:700">📝 General Track</span><br><span style="color:var(--muted);font-size:12px">${_hrEsc(s.domain)}</span>`;
+          contribHTML = `<p style="color:#94a3b8;font-size:13px;max-width:550px;white-space:pre-wrap;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">"${_hrEsc(s.starContribution)}"</p>`;
         }
       } else {
         contribHTML = `<span style="color:var(--muted);font-style:italic">No details provided</span>`;
       }
     } catch(e) {
-      contribHTML = `<p style="color:#94a3b8;font-size:13px;max-width:550px;white-space:pre-wrap;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">"${s.starContribution}"</p>`;
+      contribHTML = `<p style="color:#94a3b8;font-size:13px;max-width:550px;white-space:pre-wrap;background:rgba(0,0,0,0.25);padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.03)">"${_hrEsc(s.starContribution)}"</p>`;
     }
     
     return `
       <tr>
         <td style="padding:16px;vertical-align:top">
-          <strong style="font-size:14px;color:var(--text)">${s.fullName || s.name}</strong><br>
-          <span style="color:var(--muted);font-size:12px">${s.employeeId}</span>
+          <strong style="font-size:14px;color:var(--text)">${_hrEsc(s.fullName || s.name)}</strong><br>
+          <span style="color:var(--muted);font-size:12px">${_hrEsc(s.employeeId)}</span>
         </td>
         <td style="padding:16px;vertical-align:top">${trackHTML}</td>
         <td style="padding:16px;vertical-align:top">${contribHTML}</td>
         <td style="padding:16px;vertical-align:top">
           <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button onclick="reviewStarSubmission('${s._id}', true)" style="padding:8px 14px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:8px;color:#10b981;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s">✅ Approve</button>
-            <button onclick="reviewStarSubmission('${s._id}', false)" style="padding:8px 14px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:8px;color:#f87171;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s">❌ Reject</button>
+            <button onclick="reviewStarSubmission(${_hrArg(s._id)}, true)" style="padding:8px 14px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.3);border-radius:8px;color:#10b981;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s">✅ Approve</button>
+            <button onclick="reviewStarSubmission(${_hrArg(s._id)}, false)" style="padding:8px 14px;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);border-radius:8px;color:#f87171;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s">❌ Reject</button>
           </div>
         </td>
       </tr>`;
@@ -4571,22 +4581,22 @@ function renderCertPending(){
   c.innerHTML=certPendingStudents.map((s,i)=>{
     const st=s.stats||{}; const elig=(st.combinedPct||0)>=75;
     const tasks=(s.submissions&&s.submissions.length)
-      ? s.submissions.map(t=>`<div class="cert-task-row"><span>${t.task||'Task'}</span><span class="elig-badge ${t.status==='Approved'?'elig-yes':t.status==='Rejected'?'elig-no':''}" style="${t.status==='Pending'?'background:rgba(245,158,11,0.12);color:var(--amber)':''}">${t.status}</span></div>`).join('')
+      ? s.submissions.map(t=>`<div class="cert-task-row"><span>${_hrEsc(t.task||'Task')}</span><span class="elig-badge ${t.status==='Approved'?'elig-yes':t.status==='Rejected'?'elig-no':''}" style="${t.status==='Pending'?'background:rgba(245,158,11,0.12);color:var(--amber)':''}">${_hrEsc(t.status)}</span></div>`).join('')
       : '<div style="color:var(--muted);font-size:13px">No tasks submitted</div>';
     const appDate=s.coordinatorApprovedAt?new Date(s.coordinatorApprovedAt).toLocaleDateString('en-IN'):'—';
     return `<div class="cert-card">
       <div class="cert-card-head">
-        <div><div class="cert-name">${s.name}</div><div class="cert-id">${s.employeeId}</div><div class="cert-meta">${s.domain} · ${collegeText(s)} · Joined ${s.joiningDate||'—'} · ${s.tenure||''}</div></div>
-        <span class="elig-badge ${elig?'elig-yes':'elig-no'}">${st.combinedPct||0}% ${elig?'Attendance OK':'Below 75%'}</span>
+        <div><div class="cert-name">${_hrEsc(s.name)}</div><div class="cert-id">${_hrEsc(s.employeeId)}</div><div class="cert-meta">${_hrEsc(s.domain)} · ${_hrEsc(collegeText(s))} · Joined ${_hrEsc(s.joiningDate||'—')} · ${_hrEsc(s.tenure||'')}</div></div>
+        <span class="elig-badge ${elig?'elig-yes':'elig-no'}">${_hrEsc(st.combinedPct||0)}% ${elig?'Attendance OK':'Below 75%'}</span>
       </div>
       <div class="cert-grid">
-        <div class="cert-chip"><div class="cert-chip-l">Self Att.</div><div class="cert-chip-v">${st.selfPct||0}%</div></div>
-        <div class="cert-chip"><div class="cert-chip-l">Class Att.</div><div class="cert-chip-v">${st.coordPct||0}%</div></div>
-        <div class="cert-chip"><div class="cert-chip-l">Combined</div><div class="cert-chip-v">${st.combinedPct||0}%</div></div>
+        <div class="cert-chip"><div class="cert-chip-l">Self Att.</div><div class="cert-chip-v">${_hrEsc(st.selfPct||0)}%</div></div>
+        <div class="cert-chip"><div class="cert-chip-l">Class Att.</div><div class="cert-chip-v">${_hrEsc(st.coordPct||0)}%</div></div>
+        <div class="cert-chip"><div class="cert-chip-l">Combined</div><div class="cert-chip-v">${_hrEsc(st.combinedPct||0)}%</div></div>
         <div class="cert-chip"><div class="cert-chip-l">Approved On</div><div class="cert-chip-v" style="font-size:13px">${appDate}</div></div>
       </div>
       <div class="cert-tasks"><div class="cert-chip-l" style="margin-bottom:6px">Submitted Tasks</div>${tasks}</div>
-      <div class="cert-remark"><b>Coordinator (${s.approvedByCoordinatorId||'—'}):</b> ${s.coordinatorRemarks||'No remarks'}</div>
+      <div class="cert-remark"><b>Coordinator (${_hrEsc(s.approvedByCoordinatorId||'—')}):</b> ${_hrEsc(s.coordinatorRemarks||'No remarks')}</div>
       <div class="cert-actions">
         <button class="cert-approve-btn" onclick="hrApprove(${i})">✅ Approve for Certificates</button>
         <button class="cert-reject-btn" onclick="hrReject(${i})">❌ Reject (send back)</button>
@@ -4598,10 +4608,10 @@ async function hrApprove(i){
   const s=certPendingStudents[i]; if(!s) return;
   const st=s.stats||{};
   if((st.combinedPct||0)<75){
-    const c=await Swal.fire({title:'Attendance below 75%',html:`<b>${s.name}</b> has only ${st.combinedPct||0}% combined attendance. Approve anyway?`,icon:'warning',showCancelButton:true,confirmButtonText:'Approve anyway',confirmButtonColor:'#f5c542',background:'#0c1220',color:'#f0eee8'});
+    const c=await Swal.fire({title:'Attendance below 75%',html:`<b>${_hrEsc(s.name)}</b> has only ${_hrEsc(st.combinedPct||0)}% combined attendance. Approve anyway?`,icon:'warning',showCancelButton:true,confirmButtonText:'Approve anyway',confirmButtonColor:'#f5c542',background:'#0c1220',color:'#f0eee8'});
     if(!c.isConfirmed) return;
   }
-  const {value:remarks,isConfirmed}=await Swal.fire({title:'Final HR Approval',html:`Approve <b>${s.name}</b> for certificates?`,input:'textarea',inputPlaceholder:'Optional HR remarks...',showCancelButton:true,confirmButtonText:'Approve',confirmButtonColor:'#10b981',background:'#0c1220',color:'#f0eee8'});
+  const {value:remarks,isConfirmed}=await Swal.fire({title:'Final HR Approval',html:`Approve <b>${_hrEsc(s.name)}</b> for certificates?`,input:'textarea',inputPlaceholder:'Optional HR remarks...',showCancelButton:true,confirmButtonText:'Approve',confirmButtonColor:'#10b981',background:'#0c1220',color:'#f0eee8'});
   if(!isConfirmed) return;
   try{
     const r=await fetch('/students/'+s._id+'/hr-approve',{method:'POST',headers:{'Content-Type':'application/json',Authorization:hrToken},body:JSON.stringify({hrId:hrIdent,remarks:remarks||''})});
@@ -4612,7 +4622,7 @@ async function hrApprove(i){
 }
 async function hrReject(i){
   const s=certPendingStudents[i]; if(!s) return;
-  const {value:reason,isConfirmed}=await Swal.fire({title:'Reject & Return',html:`Reject <b>${s.name}</b> and send back to coordinator?`,input:'textarea',inputPlaceholder:'Reason for rejection (required)...',inputValidator:(v)=>!v&&'Please provide a reason',showCancelButton:true,confirmButtonText:'Reject',confirmButtonColor:'#f43f5e',background:'#0c1220',color:'#f0eee8'});
+  const {value:reason,isConfirmed}=await Swal.fire({title:'Reject & Return',html:`Reject <b>${_hrEsc(s.name)}</b> and send back to coordinator?`,input:'textarea',inputPlaceholder:'Reason for rejection (required)...',inputValidator:(v)=>!v&&'Please provide a reason',showCancelButton:true,confirmButtonText:'Reject',confirmButtonColor:'#f43f5e',background:'#0c1220',color:'#f0eee8'});
   if(!isConfirmed) return;
   try{
     const r=await fetch('/students/'+s._id+'/hr-reject',{method:'POST',headers:{'Content-Type':'application/json',Authorization:hrToken},body:JSON.stringify({reason})});
@@ -4641,7 +4651,7 @@ function renderCertApproved(){
     const st=s.stats||{}; const elig=(st.combinedPct||0)>=75;
     const gen = `
       <div class="cert-actions">
-        ${!elig ? `<div style="color:#f87171;font-size:12px;font-weight:700;margin-bottom:8px;text-align:left;">⚠️ Warning: Attendance below 75% (${st.combinedPct||0}%). Fines may apply unless bypassed.</div>` : ''}
+        ${!elig ? `<div style="color:#f87171;font-size:12px;font-weight:700;margin-bottom:8px;text-align:left;">⚠️ Warning: Attendance below 75% (${_hrEsc(st.combinedPct||0)}%). Fines may apply unless bypassed.</div>` : ''}
         <button class="cert-gen-btn" onclick="genCert(${i},'loc')">🎓 View/Print LOC</button>
         <button class="cert-gen-btn" onclick="genCert(${i},'lor')">📝 View/Print LOR</button>
         <button class="cert-gen-btn" onclick="genCert(${i},'star')">⭐ View/Print Star</button>
@@ -4654,13 +4664,13 @@ function renderCertApproved(){
       </div>`;
     return `<div class="cert-card">
       <div class="cert-card-head">
-        <div><div class="cert-name">${s.name}</div><div class="cert-id">${s.employeeId}</div><div class="cert-meta">${s.domain} · ${collegeText(s)} · Joined ${s.joiningDate||'—'} · ${s.tenure||''}</div></div>
+        <div><div class="cert-name">${_hrEsc(s.name)}</div><div class="cert-id">${_hrEsc(s.employeeId)}</div><div class="cert-meta">${_hrEsc(s.domain)} · ${_hrEsc(collegeText(s))} · Joined ${_hrEsc(s.joiningDate||'—')} · ${_hrEsc(s.tenure||'')}</div></div>
         <span class="elig-badge elig-yes">✅ HR Approved</span>
       </div>
       <div class="cert-grid">
-        <div class="cert-chip"><div class="cert-chip-l">Combined Att.</div><div class="cert-chip-v">${st.combinedPct||0}%</div></div>
+        <div class="cert-chip"><div class="cert-chip-l">Combined Att.</div><div class="cert-chip-v">${_hrEsc(st.combinedPct||0)}%</div></div>
         <div class="cert-chip"><div class="cert-chip-l">Coordinator</div><div class="cert-chip-v" style="font-size:13px">${s.coordinatorRemarks?'✔ remarks':'—'}</div></div>
-        <div class="cert-chip"><div class="cert-chip-l">HR Remarks</div><div class="cert-chip-v" style="font-size:13px">${s.hrRemarks||'—'}</div></div>
+        <div class="cert-chip"><div class="cert-chip-l">HR Remarks</div><div class="cert-chip-v" style="font-size:13px">${_hrEsc(s.hrRemarks||'—')}</div></div>
       </div>
       ${gen}
     </div>`;
@@ -4678,10 +4688,10 @@ async function emailAndSyncCert(i, docType) {
   
   if (docType === 'loc' && combinedAtt < 75) {
     warn = true;
-    warnMsg = `Warning: Student's attendance is ${combinedAtt}% which is below 75%. LOC requires 75% attendance.`;
+    warnMsg = `Warning: Student's attendance is ${_hrEsc(combinedAtt)}% which is below 75%. LOC requires 75% attendance.`;
   } else if (docType === 'lor' && combinedAtt < 75) {
     warn = true;
-    warnMsg = `Warning: Student's attendance is ${combinedAtt}% which is below 75%. LOR requires 75% attendance.`;
+    warnMsg = `Warning: Student's attendance is ${_hrEsc(combinedAtt)}% which is below 75%. LOR requires 75% attendance.`;
   }
   
   if (warn) {
@@ -4700,7 +4710,7 @@ async function emailAndSyncCert(i, docType) {
   } else {
     const confirm = await Swal.fire({
       title: `Generate & Sync ${labels[docType]}`,
-      html: `Would you like to generate, email, and sync the **${labels[docType]}** for **${s.name}** directly to their student portal?`,
+      html: `Would you like to generate, email, and sync the **${labels[docType]}** for **${_hrEsc(s.name)}** directly to their student portal?`,
       icon: 'question',
       showCancelButton: true,
       confirmButtonText: 'Yes, Send & Sync',
@@ -4769,11 +4779,11 @@ function switchPromoTab(tab, btn){
 function promoErrorBox(msg){
   return '<div class="empty-state" style="padding:30px 20px;background:rgba(244,63,94,0.06);border:1px solid rgba(244,63,94,0.2);border-radius:14px;">'+
     '<div class="es-icon">⚠️</div>'+
-    '<p style="color:#f43f5e;font-weight:700;">'+msg+'</p>'+
+    '<p style="color:#f43f5e;font-weight:700;">'+_hrEsc(msg)+'</p>'+
     '<p style="color:var(--muted);font-size:12px;margin-top:6px;">Open the browser console for details.</p></div>';
 }
 function promoEmptyBox(msg){
-  return '<div class="empty-state" style="padding:30px 20px;"><div class="es-icon">📭</div><p>'+msg+'</p></div>';
+  return '<div class="empty-state" style="padding:30px 20px;"><div class="es-icon">📭</div><p>'+_hrEsc(msg)+'</p></div>';
 }
 
 let promoStudents = [];
@@ -4835,18 +4845,17 @@ function renderPromoStudents(){
     '<thead><tr><th>#</th><th>Student</th><th>Employee ID</th><th>Domain</th><th>College Name</th><th>Joining</th><th>Attendance</th><th>Performance</th><th>Action</th></tr></thead><tbody>'+
     list.map((s,i)=>{
       const att=(s.stats&&s.stats.combinedPct)||0;
-      const perf=s._perf?(s._perf.score+' · '+s._perf.grade):'<span style="color:var(--muted);">computing…</span>';
-      const safeName=String(s.name||'').replace(/'/g,'\\\'');
+      const perf=s._perf?(_hrEsc(s._perf.score)+' · '+_hrEsc(s._perf.grade)):'<span style="color:var(--muted);">computing…</span>';
       return `<tr>
         <td style="color:var(--muted);font-size:12px">${i+1}</td>
-        <td style="font-weight:600">${s.name||'—'}</td>
-        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${s.employeeId||'—'}</td>
-        <td><span class="tag tag-pending">${s.domain||'—'}</span></td>
-        <td style="font-size:12px;color:var(--muted)">${collegeText(s)}</td>
-        <td style="font-size:12px;color:var(--muted)">${s.joiningDate||'—'}</td>
-        <td><span class="elig-badge ${att>=75?'elig-yes':'elig-no'}">${att}%</span></td>
+        <td style="font-weight:600">${_hrEsc(s.name||'—')}</td>
+        <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'—')}</td>
+        <td><span class="tag tag-pending">${_hrEsc(s.domain||'—')}</span></td>
+        <td style="font-size:12px;color:var(--muted)">${_hrEsc(collegeText(s))}</td>
+        <td style="font-size:12px;color:var(--muted)">${_hrEsc(s.joiningDate||'—')}</td>
+        <td><span class="elig-badge ${att>=75?'elig-yes':'elig-no'}">${_hrEsc(att)}%</span></td>
         <td>${perf}</td>
-        <td><button class="cert-approve-btn" onclick="confirmPromoteStudent('${s._id}','${safeName}','${s.employeeId||''}','${(s.domain||'').replace(/'/g,'')}')">⬆️ Promote</button></td>
+        <td><button class="cert-approve-btn" onclick="confirmPromoteStudent(${_hrArg(s._id)},${_hrArg(s.name||'')},${_hrArg(s.employeeId||'')},${_hrArg(s.domain||'')})">⬆️ Promote</button></td>
       </tr>`;
     }).join('')+'</tbody></table></div></div>';
 }
@@ -4854,9 +4863,9 @@ async function confirmPromoteStudent(studentId, name, employeeId, domain){
   const r = await Swal.fire({
     title: 'Promote to Coordinator?',
     html: `<div style="text-align:left;font-size:14px;line-height:1.6;">
-      <b>${name}</b><br>
-      <span style="font-family:'JetBrains Mono',monospace;color:#f5c542;">${employeeId}</span><br>
-      Domain: <b>${domain||'—'}</b>
+      <b>${_hrEsc(name)}</b><br>
+      <span style="font-family:'JetBrains Mono',monospace;color:#f5c542;">${_hrEsc(employeeId)}</span><br>
+      Domain: <b>${_hrEsc(domain||'—')}</b>
     </div><div style="margin-top:16px;font-size:13px;color:#9aa4bf;">A 12-character one-time password will be emailed to the student to complete registration.</div>`,
     icon: 'question', showCancelButton: true,
     confirmButtonText: 'Yes, promote and send email',
@@ -4905,22 +4914,19 @@ async function loadPromoCandidatesCoords(){
     c.innerHTML = '<div class="table-wrap"><div style="overflow-x:auto;"><table>'+
       '<thead><tr><th>#</th><th>Coordinator</th><th>Domain</th><th>Email</th><th>Source</th><th>Action</th></tr></thead><tbody>'+
       promoCoords.map((co,i)=>{
-        const safeName = (co.name||co.username||'').replace(/'/g,'\\\'');
-        const safeEmail = (co.email||'').replace(/'/g,'\\\'');
-        const safeDomain = (co.domain||'').replace(/'/g,'\\\'');
         const sourceTag = co.source === 'db'
           ? '<span class="elig-badge elig-yes">DB</span>'
           : '<span class="elig-badge" style="background:rgba(99,140,210,0.12);color:#9aa4bf;border:1px solid rgba(99,140,210,0.25);">Legacy</span>';
         const emailDisplay = co.email
-          ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:12px;color:#cdd9ec;">'+co.email+'</span>'
+          ? '<span style="font-family:\'JetBrains Mono\',monospace;font-size:12px;color:#cdd9ec;">'+_hrEsc(co.email)+'</span>'
           : '<span style="color:var(--muted);font-size:12px;">— (you\'ll be asked)</span>';
         return `<tr>
           <td style="color:var(--muted);font-size:12px">${i+1}</td>
-          <td style="font-weight:600">${co.name||co.username||'—'}</td>
-          <td><span class="tag tag-pending">${co.domain||'—'}</span></td>
+          <td style="font-weight:600">${_hrEsc(co.name||co.username||'—')}</td>
+          <td><span class="tag tag-pending">${_hrEsc(co.domain||'—')}</span></td>
           <td>${emailDisplay}</td>
           <td>${sourceTag}</td>
-          <td><button class="cert-approve-btn" onclick="confirmPromoteCoord('${co.username||''}','${safeDomain}','${safeName}','${safeEmail}','${co._id||''}')">⭐ Promote to HR</button></td>
+          <td><button class="cert-approve-btn" onclick="confirmPromoteCoord(${_hrArg(co.username||'')},${_hrArg(co.domain||'')},${_hrArg(co.name||co.username||'')},${_hrArg(co.email||'')},${_hrArg(co._id||'')})">⭐ Promote to HR</button></td>
         </tr>`;
       }).join('')+
       '</tbody></table></div></div>';
@@ -4937,8 +4943,8 @@ async function confirmPromoteCoord(coordinatorUsername, domain, name, prefilledE
     const r0 = await Swal.fire({
       title: 'Promote to HR?',
       html: `<div style="text-align:left;font-size:14px;">
-        Coordinator: <b>${name||coordinatorUsername}</b><br>
-        Domain: <b>${domain||'—'}</b>
+        Coordinator: <b>${_hrEsc(name||coordinatorUsername)}</b><br>
+        Domain: <b>${_hrEsc(domain||'—')}</b>
       </div>`,
       input: 'email',
       inputLabel: 'Their email address (to send the credentials)',
@@ -4955,9 +4961,9 @@ async function confirmPromoteCoord(coordinatorUsername, domain, name, prefilledE
     const r0 = await Swal.fire({
       title: 'Promote to HR?',
       html: `<div style="text-align:left;font-size:14px;line-height:1.7;">
-        Coordinator: <b>${name||coordinatorUsername}</b><br>
-        Domain: <b>${domain||'—'}</b><br>
-        Email: <span style="font-family:'JetBrains Mono',monospace;color:#f5c542;">${email}</span>
+        Coordinator: <b>${_hrEsc(name||coordinatorUsername)}</b><br>
+        Domain: <b>${_hrEsc(domain||'—')}</b><br>
+        Email: <span style="font-family:'JetBrains Mono',monospace;color:#f5c542;">${_hrEsc(email)}</span>
       </div><div style="margin-top:16px;font-size:13px;color:#9aa4bf;">A 12-character one-time password will be emailed.</div>`,
       icon: 'question', showCancelButton: true,
       confirmButtonText: 'Send Promotion Email',
@@ -5014,10 +5020,10 @@ async function loadPromoHistory(){
                      : '<span class="elig-badge" style="background:rgba(245,197,66,0.12);color:#f5c542;border:1px solid rgba(245,197,66,0.25);">Pending</span>');
         return `<tr>
           <td style="color:var(--muted);font-size:12px">${i+1}</td>
-          <td style="font-weight:600">${p.name||'—'}</td>
-          <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${p.email||'—'}</td>
-          <td><b>${p.fromRole}</b> → <b>${p.toRole}</b></td>
-          <td>${p.domain||'—'}</td>
+          <td style="font-weight:600">${_hrEsc(p.name||'—')}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(p.email||'—')}</td>
+          <td><b>${_hrEsc(p.fromRole)}</b> → <b>${_hrEsc(p.toRole)}</b></td>
+          <td>${_hrEsc(p.domain||'—')}</td>
           <td style="font-size:12px;color:var(--muted)">${new Date(p.promotedAt).toLocaleString('en-IN')}</td>
           <td>${statusBadge}</td>
         </tr>`;
@@ -5051,7 +5057,7 @@ loadOverview();
 <script src="/session-timeout.js"></script>
 <script>
 (function(){
-  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/hr-login" });
+  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/hr-login", endServerSession: true });
 })();
 </script>
 <script>
@@ -5267,26 +5273,26 @@ function renderPendingDocTable(docs) {
       ? '<span class="tag tag-pending">⏳ Pending</span>'
       : '<span class="tag tag-active">🔍 Under Review</span>';
     const docLinks = [
-      doc.addressProofUrl ? `<a href="${doc.addressProofUrl}" target="_blank" style="color:var(--gold);font-size:12px;display:block;">📄 Address Proof</a>` : '',
-      doc.marksheetUrl    ? `<a href="${doc.marksheetUrl}"    target="_blank" style="color:var(--gold);font-size:12px;display:block;margin-top:4px;">📄 Marksheet</a>` : ''
+      doc.addressProofUrl ? `<a href="${_hrEsc(_hrUrl(doc.addressProofUrl))}" target="_blank" style="color:var(--gold);font-size:12px;display:block;">📄 Address Proof</a>` : '',
+      doc.marksheetUrl    ? `<a href="${_hrEsc(_hrUrl(doc.marksheetUrl))}"    target="_blank" style="color:var(--gold);font-size:12px;display:block;margin-top:4px;">📄 Marksheet</a>` : ''
     ].join('');
     return `
-    <tr style="border-bottom:1px solid rgba(255,255,255,0.04);" id="pdrow-${doc.studentId}">
+    <tr style="border-bottom:1px solid rgba(255,255,255,0.04);" id="pdrow-${_hrEsc(doc.studentId)}">
       <td style="padding:12px;">
-        <input type="checkbox" data-sid="${doc.studentId}" onchange="togglePendingDocRow(this)" style="cursor:pointer;">
+        <input type="checkbox" data-sid="${_hrEsc(doc.studentId)}" onchange="togglePendingDocRow(this)" style="cursor:pointer;">
       </td>
       <td style="padding:12px;">
-        <div style="font-size:13px;font-weight:700;color:var(--text);">${doc.studentName || '—'}</div>
-        <div style="font-size:11px;color:var(--muted);margin-top:2px;font-family:monospace;">${doc.employeeId || '—'}</div>
-        <div style="font-size:11px;color:var(--muted);">${doc.studentEmail || '—'}</div>
+        <div style="font-size:13px;font-weight:700;color:var(--text);">${_hrEsc(doc.studentName || '—')}</div>
+        <div style="font-size:11px;color:var(--muted);margin-top:2px;font-family:monospace;">${_hrEsc(doc.employeeId || '—')}</div>
+        <div style="font-size:11px;color:var(--muted);">${_hrEsc(doc.studentEmail || '—')}</div>
       </td>
-      <td style="padding:12px;font-size:12px;color:var(--muted);">${doc.domain || '—'}<br><span style="font-size:11px;">${doc.tenure || '—'}</span></td>
+      <td style="padding:12px;font-size:12px;color:var(--muted);">${_hrEsc(doc.domain || '—')}<br><span style="font-size:11px;">${_hrEsc(doc.tenure || '—')}</span></td>
       <td style="padding:12px;">${docLinks || '<span style="color:var(--muted);font-size:12px;">—</span>'}</td>
       <td style="padding:12px;">${statusTag}<br><span style="font-size:11px;color:var(--muted);margin-top:4px;display:block;">${submDate}</span></td>
       <td style="padding:12px;">
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <button onclick="approveSingleOfferLetter('${doc.studentId}')" class="btn-edit-hr" title="Generate & email offer letter">📥 Offer Letter</button>
-          <button onclick="rejectPendingDoc('${doc.studentId}')" class="btn-del-hr" title="Reject and request re-upload">✕ Reject</button>
+          <button onclick="approveSingleOfferLetter(${_hrArg(doc.studentId)})" class="btn-edit-hr" title="Generate & email offer letter">📥 Offer Letter</button>
+          <button onclick="rejectPendingDoc(${_hrArg(doc.studentId)})" class="btn-del-hr" title="Reject and request re-upload">✕ Reject</button>
         </div>
       </td>
     </tr>`;
@@ -5524,25 +5530,25 @@ loadPendingDocsBadge();
       }
 
       const approveButton = u.role === 'mentor'
-        ? `<button onclick="openMentorReviewModal('${u._id}', '${u.fullName.replace(/'/g, "\\'")}', '${u.email.replace(/'/g, "\\'")}', '${(pf.company || '').replace(/'/g, "\\'")}', '${(pf.designation || '').replace(/'/g, "\\'")}', '${(pf.linkedinUrl || '').replace(/'/g, "\\'")}')" class="btn-edit-hr" style="background:rgba(212,175,55,0.1); border-color:var(--gold); color:var(--gold);">Review & Interview</button>`
-        : `<button onclick="approveEcosystemUser('${u._id}')" class="btn-edit-hr" style="background:rgba(16,185,129,0.1); border-color:var(--green); color:var(--green);">Approve</button>`;
+        ? `<button onclick="openMentorReviewModal(${_hrArg(u._id)}, ${_hrArg(u.fullName)}, ${_hrArg(u.email)}, ${_hrArg(pf.company || '')}, ${_hrArg(pf.designation || '')}, ${_hrArg(pf.linkedinUrl || '')})" class="btn-edit-hr" style="background:rgba(212,175,55,0.1); border-color:var(--gold); color:var(--gold);">Review & Interview</button>`
+        : `<button onclick="approveEcosystemUser(${_hrArg(u._id)})" class="btn-edit-hr" style="background:rgba(16,185,129,0.1); border-color:var(--green); color:var(--green);">Approve</button>`;
 
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="padding:12px;">
-            <span class="ins-badge ${getRoleColorClass(u.role)}">${u.role.toUpperCase()}</span>
+            <span class="ins-badge ${getRoleColorClass(u.role)}">${_hrEsc(u.role.toUpperCase())}</span>
           </td>
           <td style="font-size:13px; color:var(--muted); padding:12px;">
-            ${attributes.map(attr => `<div>${attr}</div>`).join('')}
+            ${attributes.map(attr => `<div>${_hrEsc(attr)}</div>`).join('')}
           </td>
           <td style="text-align:right; padding:12px;">
             <div style="display:flex; gap:8px; justify-content:flex-end;">
               ${approveButton}
-              <button onclick="rejectEcosystemUser('${u._id}')" class="btn-del-hr">Reject</button>
+              <button onclick="rejectEcosystemUser(${_hrArg(u._id)})" class="btn-del-hr">Reject</button>
             </div>
           </td>
         </tr>
@@ -5592,11 +5598,11 @@ loadPendingDocsBadge();
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted); font-family:monospace;">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted); font-family:monospace;">${_hrEsc(u.email)}</div>
           </td>
           <td style="padding:12px;">
-            <span class="ins-badge ${getRoleColorClass(u.role)}">${u.role.toUpperCase()}</span>
+            <span class="ins-badge ${getRoleColorClass(u.role)}">${_hrEsc(u.role.toUpperCase())}</span>
           </td>
           <td style="padding:12px;">
             <div style="display:flex; gap:8px;">
@@ -5606,9 +5612,9 @@ loadPendingDocsBadge();
           </td>
           <td style="text-align:right; padding:12px;">
             <div style="display:flex; gap:8px; justify-content:flex-end;">
-              <button onclick="openEcoEdit('${u._id}')" class="btn-view-hr" style="border:1px solid rgba(255,255,255,0.15); color:white;">Edit</button>
-              <button onclick="suspendEcosystemUser('${u._id}')" class="btn-doc-hr" style="background:rgba(245,158,11,0.1); border-color:var(--amber); color:var(--amber);">${u.isActive ? 'Suspend' : 'Activate'}</button>
-              <button onclick="deleteEcosystemUser('${u._id}')" class="btn-del-hr">Delete</button>
+              <button onclick="openEcoEdit(${_hrArg(u._id)})" class="btn-view-hr" style="border:1px solid rgba(255,255,255,0.15); color:white;">Edit</button>
+              <button onclick="suspendEcosystemUser(${_hrArg(u._id)})" class="btn-doc-hr" style="background:rgba(245,158,11,0.1); border-color:var(--amber); color:var(--amber);">${u.isActive ? 'Suspend' : 'Activate'}</button>
+              <button onclick="deleteEcosystemUser(${_hrArg(u._id)})" class="btn-del-hr">Delete</button>
             </div>
           </td>
         </tr>
@@ -5628,25 +5634,25 @@ loadPendingDocsBadge();
 
     tbody.innerHTML = students.map(u => {
       const pf = u.profile || {};
-      const resumeBtn = pf.resume ? `<a href="${pf.resume}" target="_blank" class="ins-badge gold">📄 Resume</a>` : `<span style="color:var(--muted);">None</span>`;
+      const resumeBtn = pf.resume ? `<a href="${_hrEsc(_hrUrl(pf.resume))}" target="_blank" class="ins-badge gold">📄 Resume</a>` : `<span style="color:var(--muted);">None</span>`;
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="font-size:13px; color:var(--muted); padding:12px;">
-            <div>${pf.university || 'N/A'}</div>
-            <div style="font-size:11px; color:var(--gold);">${pf.degree || ''} (${pf.graduationYear || 'N/A'})</div>
+            <div>${_hrEsc(pf.university || 'N/A')}</div>
+            <div style="font-size:11px; color:var(--gold);">${_hrEsc(pf.degree || '')} (${_hrEsc(pf.graduationYear || 'N/A')})</div>
           </td>
           <td style="padding:12px;">
-            <div style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:4px; font-size:12px; color:var(--muted);" title="${pf.skills ? pf.skills.join(', ') : 'N/A'}">
-              ${pf.skills ? pf.skills.join(', ') : 'N/A'}
+            <div style="max-width:200px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-bottom:4px; font-size:12px; color:var(--muted);" title="${_hrEsc(pf.skills ? pf.skills.join(', ') : 'N/A')}">
+              ${_hrEsc(pf.skills ? pf.skills.join(', ') : 'N/A')}
             </div>
             ${resumeBtn}
           </td>
-          <td style="font-size:12px; color:var(--muted); padding:12px;">${pf.assignedStartup || 'N/A'}</td>
-          <td style="font-size:12px; color:var(--muted); padding:12px;">${pf.assignedMentor || 'N/A'}</td>
+          <td style="font-size:12px; color:var(--muted); padding:12px;">${_hrEsc(pf.assignedStartup || 'N/A')}</td>
+          <td style="font-size:12px; color:var(--muted); padding:12px;">${_hrEsc(pf.assignedMentor || 'N/A')}</td>
           <td style="padding:12px;">
             <span class="ins-badge ${u.isVerified ? 'green' : 'amber'}">${u.isVerified ? 'Approved' : 'Pending'}</span>
           </td>
@@ -5671,22 +5677,22 @@ loadPendingDocsBadge();
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:var(--gold);">${startup.startupName || 'N/A'}</div>
-            <a href="${startup.website || '#'}" target="_blank" style="font-size:11px; color:var(--blue);">${startup.website || 'No Website'}</a>
+            <div style="font-weight:700; color:var(--gold);">${_hrEsc(startup.startupName || 'N/A')}</div>
+            <a href="${_hrEsc(_hrUrl(startup.website))}" target="_blank" style="font-size:11px; color:var(--blue);">${_hrEsc(startup.website || 'No Website')}</a>
           </td>
           <td style="padding:12px;">
-            <div style="font-weight:600; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:600; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="font-size:13px; color:var(--muted); padding:12px;">
-            <div class="ins-badge blue">${startup.industry || 'N/A'}</div>
-            <div style="font-size:11px; margin-top:2px;">Stage: ${startup.stage || 'N/A'}</div>
+            <div class="ins-badge blue">${_hrEsc(startup.industry || 'N/A')}</div>
+            <div style="font-size:11px; margin-top:2px;">Stage: ${_hrEsc(startup.stage || 'N/A')}</div>
           </td>
           <td style="font-family:'JetBrains Mono',monospace; color:var(--green); font-weight:600; padding:12px;">
-            ₹${startup.revenue || '0'}
+            ₹${_hrEsc(startup.revenue || '0')}
           </td>
           <td style="font-size:12px; color:var(--muted); max-width:240px; white-space:normal; padding:12px;">
-            ${(pf.founderGoals || []).join(', ') || 'N/A'}
+            ${_hrEsc((pf.founderGoals || []).join(', ') || 'N/A')}
           </td>
         </tr>
       `;
@@ -5708,18 +5714,18 @@ loadPendingDocsBadge();
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="font-size:13px; color:var(--muted); padding:12px;">
-            <div>${pf.designation || 'Special Advisor'}</div>
-            <div style="font-size:11px; color:var(--gold);">${pf.company || 'TEN Ecosystem'}</div>
+            <div>${_hrEsc(pf.designation || 'Special Advisor')}</div>
+            <div style="font-size:11px; color:var(--gold);">${_hrEsc(pf.company || 'TEN Ecosystem')}</div>
           </td>
           <td style="padding:12px;">
             <div style="color:var(--gold); font-size:13px;">★★★★★ <span style="color:var(--muted); font-size:11px;">(5.0)</span></div>
           </td>
           <td style="font-size:12px; color:var(--muted); padding:12px;">
-            ${pf.assignedStartups ? pf.assignedStartups.join(', ') : 'N/A'}
+            ${_hrEsc(pf.assignedStartups ? pf.assignedStartups.join(', ') : 'N/A')}
           </td>
         </tr>
       `;
@@ -5741,19 +5747,19 @@ loadPendingDocsBadge();
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${pf.fundName || u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(pf.fundName || u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="font-family:'JetBrains Mono',monospace; color:var(--gold); font-weight:600; padding:12px;">
-            ₹${pf.fundSize || 'N/A'}
+            ₹${_hrEsc(pf.fundSize || 'N/A')}
           </td>
           <td style="padding:12px;">
-            <div style="font-size:12px; color:var(--muted); max-width:180px; overflow:hidden;" title="${pf.industryFocus ? pf.industryFocus.join(', ') : 'N/A'}">
-              ${pf.industryFocus ? pf.industryFocus.join(', ') : 'N/A'}
+            <div style="font-size:12px; color:var(--muted); max-width:180px; overflow:hidden;" title="${_hrEsc(pf.industryFocus ? pf.industryFocus.join(', ') : 'N/A')}">
+              ${_hrEsc(pf.industryFocus ? pf.industryFocus.join(', ') : 'N/A')}
             </div>
           </td>
           <td style="padding:12px;">
-            <span class="ins-badge purple">${pf.investmentStage || 'Pre-Seed'}</span>
+            <span class="ins-badge purple">${_hrEsc(pf.investmentStage || 'Pre-Seed')}</span>
           </td>
         </tr>
       `;
@@ -5775,17 +5781,17 @@ loadPendingDocsBadge();
       return `
         <tr style="border-bottom:1px solid rgba(255,255,255,0.03);">
           <td style="padding:12px;">
-            <div style="font-weight:700; color:white;">${u.fullName}</div>
-            <div style="font-size:12px; color:var(--muted);">${u.email}</div>
+            <div style="font-weight:700; color:white;">${_hrEsc(u.fullName)}</div>
+            <div style="font-size:12px; color:var(--muted);">${_hrEsc(u.email)}</div>
           </td>
           <td style="font-size:12px; color:var(--muted); padding:12px;">
-            ${pf.skills ? pf.skills.join(', ') : 'N/A'}
+            ${_hrEsc(pf.skills ? pf.skills.join(', ') : 'N/A')}
           </td>
           <td style="font-family:'JetBrains Mono',monospace; color:var(--green); font-weight:600; padding:12px;">
-            ₹${pf.hourlyRate || '0'}/hr
+            ₹${_hrEsc(pf.hourlyRate || '0')}/hr
           </td>
           <td style="padding:12px;">
-            <span class="ins-badge ${pf.availability === 'Available' ? 'green' : 'amber'}">${pf.availability || 'Available'}</span>
+            <span class="ins-badge ${pf.availability === 'Available' ? 'green' : 'amber'}">${_hrEsc(pf.availability || 'Available')}</span>
           </td>
           <td style="padding:12px;">
             <div style="color:var(--gold); font-size:13px;">★★★★☆ <span style="color:var(--muted); font-size:11px;">(4.2)</span></div>
@@ -5839,13 +5845,13 @@ loadPendingDocsBadge();
       html: `
         <div style="text-align:left; font-family:'Outfit',sans-serif; color:#f0eee8; max-height:450px; overflow-y:auto; padding:5px 15px;">
           <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.05); padding:12px; border-radius:10px; margin-bottom:15px; font-size:13px;">
-            <div style="margin-bottom:6px;"><strong>Name:</strong> ${name}</div>
-            <div style="margin-bottom:6px;"><strong>Email:</strong> ${email}</div>
-            <div style="margin-bottom:6px;"><strong>Company:</strong> ${company || 'N/A'}</div>
-            <div style="margin-bottom:6px;"><strong>Designation:</strong> ${designation || 'N/A'}</div>
+            <div style="margin-bottom:6px;"><strong>Name:</strong> ${_hrEsc(name)}</div>
+            <div style="margin-bottom:6px;"><strong>Email:</strong> ${_hrEsc(email)}</div>
+            <div style="margin-bottom:6px;"><strong>Company:</strong> ${_hrEsc(company || 'N/A')}</div>
+            <div style="margin-bottom:6px;"><strong>Designation:</strong> ${_hrEsc(designation || 'N/A')}</div>
             <div style="margin-bottom:6px;">
               <strong>LinkedIn:</strong> 
-              ${linkedin ? `<a href="${linkedin}" target="_blank" style="color:#D4AF37; text-decoration:underline;">View Profile <i class="fa-solid fa-up-right-from-square"></i></a>` : 'Not provided'}
+              ${linkedin ? `<a href="${_hrEsc(_hrUrl(linkedin))}" target="_blank" style="color:#D4AF37; text-decoration:underline;">View Profile <i class="fa-solid fa-up-right-from-square"></i></a>` : 'Not provided'}
             </div>
           </div>
 

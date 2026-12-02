@@ -20,7 +20,6 @@
  * looked, and which never opened the link.
  */
 
-const dns = require('dns');
 const net = require('net');
 const http = require('http');
 const https = require('https');
@@ -29,52 +28,15 @@ const path = require('path');
 const mongoose = require('mongoose');
 const gemini = require('../utils/gemini');
 const { httpFetch } = require('./v2/httpFetch');
+const { istDateKey } = require('../utils/dateKey');
 
 const ROOT = path.join(__dirname, '..');
 const UA = 'Mozilla/5.0 (compatible; TEN-portal-link-check)';
 
 // ── Opening a link safely ────────────────────────────────────────────────
 
-/*
- * The address comes from a student, and the server is the one opening it, so
- * it must not be able to reach the server's own network: localhost, the
- * private ranges, or the cloud metadata address (169.254.169.254) that hands
- * out the machine's credentials. Every hop of a redirect is checked again, and
- * the connection goes to the address that was checked, not a second lookup.
- */
-function isPublicAddress(ip) {
-    if (net.isIPv4(ip)) {
-        const [a, b, c] = ip.split('.').map(Number);
-        if (a === 0 || a === 10 || a === 127 || a >= 224) return false;
-        if (a === 100 && b >= 64 && b <= 127) return false;     // shared address space
-        if (a === 169 && b === 254) return false;                // link-local, cloud metadata
-        if (a === 172 && b >= 16 && b <= 31) return false;
-        if (a === 192 && b === 168) return false;
-        if (a === 192 && b === 0 && (c === 0 || c === 2)) return false;
-        if (a === 198 && (b === 18 || b === 19)) return false;
-        return true;
-    }
-    if (net.isIPv6(ip)) {
-        const x = ip.toLowerCase();
-        if (x.startsWith('::ffff:')) return isPublicAddress(x.slice(7));
-        if (x === '::' || x === '::1' || x.startsWith('ff')) return false;
-        if (/^f[cd]/.test(x) || /^fe[89ab]/.test(x)) return false;   // unique-local, link-local
-        return true;
-    }
-    return false;
-}
-
-function guardedLookup(hostname, options, callback) {
-    dns.lookup(hostname, { all: true }, (err, addresses) => {
-        if (err) return callback(err);
-        if (!addresses.length || !addresses.every((a) => isPublicAddress(a.address))) {
-            return callback(Object.assign(new Error('blocked address'), { code: 'EBLOCKED' }));
-        }
-        // Newer Node asks for every address at once.
-        if (options && options.all) return callback(null, addresses);
-        return callback(null, addresses[0].address, addresses[0].family);
-    });
-}
+// isPublicAddress and guardedLookup: see utils/publicAddress.js (shared with the job agent).
+const { isPublicAddress, guardedLookup } = require('../utils/publicAddress');
 
 /** Each one is read after "The link does not open: it …". */
 const WHY = {
@@ -250,6 +212,10 @@ async function githubRepo(gh) {
         if (res.status === 403 || res.status === 429) return withoutApi(gh, 'GitHub\'s hourly limit was reached');
         if (!res.ok) return withoutApi(gh, 'GitHub answered ' + res.status);
         const j = await res.json();
+        // The server's token can read repositories a visitor cannot. A private
+        // one is reported as private and nothing more: its description and file
+        // names went into the review the student reads.
+        if (j.private) return { public: false, fullName: j.full_name || `${owner}/${repo}`, description: '', language: '', empty: false, files: [], readme: '' };
         const out = {
             public: !j.private, fullName: j.full_name || `${owner}/${repo}`, description: String(j.description || '').slice(0, 300),
             language: j.language || '', branch: j.default_branch || 'main', pushedAt: j.pushed_at || null,
@@ -381,6 +347,7 @@ function withoutPromises(text) {
  * @returns {Promise<object|null>} the aiCheck stored, or null
  */
 async function run(id, { screenshotExpected = true, notify = true, review = false } = {}) {
+    let release = null;
     try {
         if (/^(off|false|0|no)$/i.test(String(process.env.AI_COORDINATOR || 'on').trim())) return null;
         const Submission = mongoose.model('Submission');
@@ -423,7 +390,7 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
         };
 
         const ai = require('./aiCoordinator');
-        if (ai.reviewerReady()) {
+        if (ai.reviewerReady() && (release = await reserveAiCheck(sub.employeeId))) {
             try {
                 const DomainTask = require('../models/new/DomainTask');
                 const def = await DomainTask.findOne({ taskTitle: sub.task }).select('taskDescription').lean().catch(() => null);
@@ -464,12 +431,19 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
                 const out = asked && asked.out;
                 // Which AI answered: a Claude review counts towards the month's limit.
                 if (asked) check.engine = asked.engine;
-                const m = String((out && out.match) || '').toLowerCase();
-                const wouldApprove = /approve/i.test(String((out && out.decision) || ''));
+                // The model's answer is untrusted text, read exactly: "disapprove",
+                // "do not approve" or "No." used to pass as approvals or as
+                // "unclear". Anything but the four words and the two decisions
+                // is no answer, and the hand-in waits for a person.
+                const word = (v) => String(v || '').trim().toLowerCase().replace(/[^a-z]/g, '');
+                const m = word(out && out.match);
+                const dec = word(out && out.decision);
+                const wouldApprove = dec === 'approve';
+                const known = ['yes', 'partly', 'no', 'unclear'].includes(m) && ['approve', 'changes'].includes(dec);
                 const draft = withoutPromises(out && out.draft);
                 // "Not this task" with praise for it is no answer: it waits for a person.
-                if (draft && !(m === 'no' && wouldApprove)) {
-                    check.match = ['yes', 'partly', 'no'].includes(m) ? m : 'unclear';
+                if (draft && known && !(m === 'no' && wouldApprove)) {
+                    check.match = m;
                     check.reason = String((out && out.reason) || '').trim().slice(0, 300);
                     check.draft = draft.replace(/[<>]/g, '').slice(0, 1200);
                     // A failed check is never "approve", whatever the model says,
@@ -491,7 +465,7 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
 
         const saved = await Submission.updateOne({ _id: sub._id, reviewedOnce: { $ne: true } }, { $set: { aiCheck: check } });
         const stored = !!(saved && (saved.modifiedCount || saved.nModified));
-        if (stored) logCheck(sub, task, check);
+        if (stored) await logCheck(sub, task, check);
         // Decided now, the student hears the decision itself, not the pre-check.
         let decided = false;
         if (stored && review) {
@@ -503,13 +477,52 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
     } catch (err) {
         console.error('[pre-check] failed:', err.message);
         return null;
+    } finally {
+        if (release) release();   // logged by now, so the count has it
+    }
+}
+
+/**
+ * Gemini's free daily quota is shared with exam marking, the help desk and
+ * chat. AI pre-checks have one daily limit, whoever asks (a hand-in, the
+ * backlog, a coordinator's "check again"), and one student's work a smaller
+ * one: past either, the check is the rules' and the work waits for a person.
+ */
+const PRECHECKS_PER_DAY = 150;
+const PRECHECKS_PER_STUDENT_DAY = 10;
+
+/** AI pre-checks made today (IST): all of them, or one student's. */
+function aiChecksToday(employeeId) {
+    const q = { kind: 'precheck', engine: { $in: ['gemini', 'claude'] }, createdAt: { $gte: new Date(`${istDateKey()}T00:00:00+05:30`) } };
+    if (employeeId !== undefined) q.employeeId = String(employeeId || '');
+    return require('../models/AiCoordinatorLog').countDocuments(q);
+}
+
+// ponytail: checks still being made are counted in this process: one, as
+// ecosystem.config.js and the rate limiters have it. A shared counter if it ever runs more.
+const asking = [];
+/**
+ * A place within today's limits, held until the check is logged, so a burst of
+ * hand-ins cannot all pass a count none of them is in yet. Returns its release,
+ * or null at a limit or when the count fails.
+ */
+async function reserveAiCheck(employeeId) {
+    try {
+        const id = String(employeeId || '');
+        const [all, mine] = await Promise.all([aiChecksToday(), aiChecksToday(id)]);
+        if (all + asking.length >= PRECHECKS_PER_DAY || mine + asking.filter((x) => x === id).length >= PRECHECKS_PER_STUDENT_DAY) return null;
+        asking.push(id);
+        let held = true;
+        return () => { if (held) { held = false; asking.splice(asking.indexOf(id), 1); } };
+    } catch (_) {
+        return null;
     }
 }
 
 /** For the daily report and the backlog's daily limit. A log that fails changes nothing else. */
 function logCheck(sub, task, check) {
     try {
-        require('../models/AiCoordinatorLog').create({
+        return require('../models/AiCoordinatorLog').create({
             kind: 'precheck', employeeId: sub.employeeId || '', domain: sub.domain || '',
             question: task, reply: check.problems.join(' ').slice(0, 1000), source: check.decision, reason: check.by,
             engine: check.engine || ''
@@ -541,6 +554,7 @@ async function tellStudent(sub, task, problems) {
 }
 
 module.exports = {
+    PRECHECKS_PER_DAY, PRECHECKS_PER_STUDENT_DAY, aiChecksToday, reserveAiCheck,
     run, checkLink, parseGitHub, githubRepo, gitRefs, githubTokenWorks, firstUrl, isPublicAddress,
     _internal: { requestOnce, guardedLookup, problemsOf, draftWithoutAi, normalizeUrl, withoutPromises }
 };

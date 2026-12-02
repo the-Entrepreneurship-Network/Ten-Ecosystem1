@@ -79,6 +79,16 @@ describe('setStudentPassword', () => {
         expect(calls.student[0].update.$unset).toHaveProperty('passwordResetExpiry');
     });
 
+    /* A Student row's email is not proof of owning that mailbox. Writing every
+       account with that address let a student who took a mentor's address
+       overwrite the mentor's password. Only the mailed reset link may. */
+    it('writes only the student account row unless the mailbox is proven', async () => {
+        await setStudentPassword('mentor@example.org', 'pw12345678');
+        expect(calls.eco[0].filter.role).toBe('student');
+        await setStudentPassword('mentor@example.org', 'pw12345678', { anyAccountRole: true });
+        expect(calls.eco[1].filter).not.toHaveProperty('role');
+    });
+
     it('refuses to run without an email or a password', async () => {
         await expect(setStudentPassword('', 'pw')).rejects.toThrow(/email/);
         await expect(setStudentPassword('a@b.com', '')).rejects.toThrow(/password/);
@@ -97,5 +107,11 @@ describe('every password-writing path uses it', () => {
         ['routes/studentSecurity.js', "the student's own change"]
     ])('%s (%s)', (file) => {
         expect(read(file)).toMatch(/setStudentPassword/);
+    });
+
+    it('only the mailed reset link writes every account on the address', () => {
+        expect(read('server.js')).toMatch(/setStudentPassword\(user\.email, newPassword, \{ anyAccountRole: true \}\)/);
+        expect(read('routes/adminPortal.js')).not.toMatch(/anyAccountRole/);
+        expect(read('routes/studentSecurity.js')).not.toMatch(/anyAccountRole/);
     });
 });

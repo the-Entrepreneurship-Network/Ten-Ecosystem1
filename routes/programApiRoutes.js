@@ -32,8 +32,10 @@ const { ROLES } = require('../config/roles');
 const staffOnly = requireRole(ROLES.HR, ROLES.ADMIN);
 
 // server.js mounts express.json() app-wide but not urlencoded, and the public
-// application form posts a form body.
-router.use(express.urlencoded({ extended: true }));
+// application form posts a form body. Parsed on that route only: as
+// router.use() at '/api' it parsed forms for every /api route mounted after
+// this router, past the app-wide `$`-key sanitizer.
+const { formBody } = require('../middleware/requestSafety');
 
 // Applying is public, so it is the one endpoint here a stranger can write to.
 const applyLimiter = rateLimit({
@@ -109,7 +111,7 @@ router.get('/programs', async (req, res) => {
     }
 });
 
-router.post('/programs/:id/apply', applyLimiter, async (req, res) => {
+router.post('/programs/:id/apply', applyLimiter, formBody(), async (req, res) => {
     try {
         const program = await Program.findById(req.params.id);
         if (!program || !program.published) {
@@ -328,9 +330,12 @@ router.get('/founder-os/stats', async (req, res) => {
 
 router.get('/talent-network/featured', async (req, res) => {
     try {
+        // Named fields only: this answers anyone, and whole documents
+        // carried everything a profile holds.
         const profiles = await TalentProfile.find({ visibility: 'public' })
             .sort({ profileScore: -1 })
             .limit(6)
+            .select('name fullName headline title skills availability lookingFor cohort profileScore isVerified')
             .lean();
         res.status(200).json({ success: true, data: profiles });
     } catch (err) {
@@ -341,6 +346,8 @@ router.get('/talent-network/featured', async (req, res) => {
 router.get('/talent-network/trending-skills', async (req, res) => {
     try {
         const result = await TalentProfile.aggregate([
+            // Public profiles only, as on the signed-in talent page.
+            { $match: { visibility: 'public' } },
             { $unwind: '$skills' },
             { $group: { _id: '$skills.name', count: { $sum: 1 } } },
             { $sort: { count: -1 } },

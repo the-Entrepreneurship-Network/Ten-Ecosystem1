@@ -88,6 +88,50 @@ async function selfTest() {
  * which has already taken this exam down once. Same code, one home.
  */
 const { ask: gemini, Type } = require('../utils/gemini');
+const { istDateKey } = require('../utils/dateKey');
+
+/*
+ * Papers and markings one learner may cause in a day (IST).
+ *
+ * Each is a Gemini call on the key the whole portal shares — the Career
+ * Studio and the AI Coordinator's pre-checks ration their own calls because
+ * of it — and the exam counted nothing: one learner could start an exam,
+ * hand it in blank and start again all day, a new paper and a marking every
+ * time. So the calls are counted per learner per IST day, the way the Career
+ * Studio counts its own (services/v2/careerAi.js): one LearnAiCall row per
+ * call, and today's rows are the count.
+ *
+ * The row is written BEFORE the count is read, so requests arriving together
+ * cannot all pass a count none of them has added to yet; one that finds itself
+ * over the allowance takes its row back out and is refused. A call that fails
+ * still counts: it used the key all the same.
+ *
+ * Far above what anybody sits: a topic exam takes up to 40 minutes, so 20
+ * papers is a very long day of exams, and marking has room for a second try
+ * at every paper. LEARN_PAPERS_PER_DAY and LEARN_MARKINGS_PER_DAY change them.
+ */
+const intEnv = (name, fallback) => {
+    const n = parseInt(process.env[name], 10);
+    return Number.isFinite(n) && n >= 0 ? n : fallback;
+};
+const ALLOWANCE = {
+    paper:   () => intEnv('LEARN_PAPERS_PER_DAY', 20),
+    marking: () => intEnv('LEARN_MARKINGS_PER_DAY', 40)
+};
+
+/** Count one call against the learner's day, or refuse it: the error carries `limit` (the kind). */
+async function spend(learner, kind) {
+    const Call = require('../models/LearnAiCall');
+    const who = String(learner);
+    const since = new Date(`${istDateKey()}T00:00:00+05:30`);
+    const row = await Call.create({ learner: who, kind });
+    const used = await Call.countDocuments({ learner: who, kind, createdAt: { $gte: since } });
+    const allowance = ALLOWANCE[kind]();
+    if (used <= allowance) return;
+    await Call.deleteOne({ _id: row._id }).catch(() => {});
+    throw Object.assign(new Error(`today's ${kind} allowance (${allowance}) is used up`),
+        { limit: kind, allowance, resetsAt: new Date(since.getTime() + 24 * 3600 * 1000) });
+}
 
 /**
  * A fresh paper for one topic (or the final, topicN = 0).
@@ -167,7 +211,9 @@ ${source.slice(0, 24000)}`;
 const PREPARED_TTL_MS = 30 * 60 * 1000;
 const prepared = new Map();
 
-async function writePaper(mod, topicN) {
+async function writePaper(mod, topicN, learner) {
+    // Charged to the learner's day before the model is asked (see spend above).
+    if (learner) await spend(learner, 'paper');
     // One retry: a short or malformed paper usually comes right the next time.
     try {
         return await generatePaper(mod, topicN);
@@ -177,10 +223,14 @@ async function writePaper(mod, topicN) {
     }
 }
 
-/** Start writing this learner's next paper, unless one is already on its way. */
-function preparePaper(key, mod, topicN) {
+/**
+ * Start writing this learner's next paper, unless one is already on its way.
+ * `learner` is whose day a new paper is charged to; routes/v2/learn.js names
+ * the signed-in learner on every call.
+ */
+function preparePaper(key, mod, topicN, learner) {
     if (!prepared.has(key)) {
-        const paper = writePaper(mod, topicN);
+        const paper = writePaper(mod, topicN, learner);
         const forget = () => { if (prepared.get(key) === paper) prepared.delete(key); };
         prepared.set(key, paper);
         paper.catch(forget);                       // a failed paper is never handed out
@@ -191,8 +241,8 @@ function preparePaper(key, mod, topicN) {
 }
 
 /** The paper for the attempt starting now: the prepared one, or a fresh write. */
-function takePaper(key, mod, topicN) {
-    const paper = preparePaper(key, mod, topicN);
+function takePaper(key, mod, topicN, learner) {
+    const paper = preparePaper(key, mod, topicN, learner);
     prepared.delete(key);
     return paper;
 }
@@ -204,9 +254,11 @@ function takePaper(key, mod, topicN) {
  * @param {object} mod
  * @param {number} topicN
  * @param {Array<{prompt, answer}>} pairs
+ * @param {string} [learner] whose day the marking is charged to (see spend)
  * @returns {Promise<Array<{correct: boolean, feedback: string}>>}
  */
-async function gradeWritten(mod, topicN, pairs) {
+async function gradeWritten(mod, topicN, pairs, learner) {
+    if (learner) await spend(learner, 'marking');
     const topic = topicN > 0 ? mod.topics[topicN - 1] : null;
     const context = topic
         ? `${topic.title}\n${topic.technical}`

@@ -19,7 +19,19 @@ jest.mock('../../models/new/DomainTask', () => ({ find: () => chain([]) }));
 const mockEngine = {};
 jest.mock('../../models/InterviewSetting', () => ({
     findById: (id) => ({ lean: async () => (id === 'coordinator' ? mockEngine.doc : null) }),
-    findByIdAndUpdate: async (id, update) => { mockEngine.saved.push(id); mockEngine.doc = Object.assign({}, mockEngine.doc, update.$set); return mockEngine.doc; }
+    findByIdAndUpdate: async (id, update) => { mockEngine.saved.push(id); mockEngine.doc = Object.assign({}, mockEngine.doc, update.$set); return mockEngine.doc; },
+    // The month's Claude counter: a conditional update, as MongoDB runs it.
+    updateOne: async (f, u) => {
+        const d = mockEngine.doc;
+        if (!d || f._id !== 'coordinator') return { modifiedCount: 0 };
+        if (f.claudeMonth && f.claudeMonth.$ne !== undefined) {
+            if (d.claudeMonth === f.claudeMonth.$ne) return { modifiedCount: 0 };
+            Object.assign(d, u.$set); return { modifiedCount: 1 };
+        }
+        if (d.claudeMonth !== f.claudeMonth || !((d.claudeUsed || 0) < f.claudeUsed.$lt)) return { modifiedCount: 0 };
+        mockEngine.reserved = (mockEngine.reserved || 0) + 1;
+        d.claudeUsed = (d.claudeUsed || 0) + u.$inc.claudeUsed; return { modifiedCount: 1 };
+    }
 }));
 jest.mock('../../models/AiCoordinatorLog', () => ({ countDocuments: async (f) => { mockEngine.counted = f; return mockEngine.claudeThisMonth; } }));
 jest.mock('../../utils/gemini', () => ({
@@ -85,12 +97,16 @@ describe('which AI writes the reviews (the admin portal\'s Coordinator AI)', () 
         expect(mockEngine.saved).toEqual(['coordinator']);
         expect(await ask()).toEqual({ out: { draft: 'from Claude' }, engine: 'claude' });
         expect(mockEngine.asked[0]).toEqual(['claude', 'CLAUDE_SCHEMA', 'claude-haiku-5-5']);
-        // The month's Claude reviews are counted from the pre-check log.
-        expect(mockEngine.counted).toMatchObject({ kind: 'precheck', engine: 'claude' });
+        // Each Claude review is taken from the month's limit BEFORE it is asked.
+        expect(mockEngine.doc.claudeUsed).toBe(1);
+        expect((await ai.engineSummary()).claudeThisMonth).toBe(1);
 
-        mockEngine.claudeThisMonth = 2;
+        // A burst at once cannot pass the limit of 2: one more Claude, the rest Gemini.
+        const burst = await Promise.all([ask(), ask(), ask()]);
+        expect(burst.filter((b) => b.engine === 'claude')).toHaveLength(1);
+        expect(mockEngine.doc.claudeUsed).toBe(2);
         expect((await ask()).engine).toBe('gemini');
-        mockEngine.claudeThisMonth = 0;
+        mockEngine.doc.claudeUsed = 0;
         mockEngine.claudeReady = false;
         expect((await ask()).engine).toBe('gemini');
         mockEngine.claudeReady = true;

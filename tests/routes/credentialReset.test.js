@@ -21,7 +21,10 @@ const express = require('express');
 const request = require('supertest');
 const bcrypt = require('bcryptjs');
 
-const mockState = { student: null, others: [], audit: [], ecoUpdates: [] };
+const mockState = { student: null, others: [], audit: [], ecoUpdates: [], accounts: [], staff: [] };
+
+/** findOne over a list, by the case-insensitive email regex the route builds. */
+const mockByEmail = (list) => (filter) => mockQ(list().find(a => filter && filter.email && filter.email.test(a.email)) || null);
 
 function mockQ(result) {
   const o = {
@@ -90,8 +93,9 @@ jest.mock('../../models/Student', () => ({
  * threw and the route answered 500. The gap was here, not in the route.
  */
 jest.mock('../../models/EcosystemUser', () => ({
-  updateMany: async (filter) => {
-    mockState.ecoUpdates.push(filter);
+  findOne: mockByEmail(() => mockState.accounts),
+  updateMany: async (filter, update) => {
+    mockState.ecoUpdates.push({ ...filter, $update: update });
     return { modifiedCount: 1 };
   }
 }), { virtual: false });
@@ -103,8 +107,8 @@ jest.mock('../../models/AuditLog', () => ({
 // The admin router pulls in a great deal it does not need for these two
 // endpoints. Everything below is stubbed to keep the test on the handler.
 jest.mock('../../models/Payment', () => ({ findOne: () => mockQ(null), find: () => mockQ([]), countDocuments: async () => 0 }));
-jest.mock('../../models/HR', () => ({ find: () => mockQ([]), findById: () => mockQ(null), countDocuments: async () => 0 }));
-jest.mock('../../models/Coordinator', () => ({ find: () => mockQ([]), findById: () => mockQ(null), countDocuments: async () => 0 }));
+jest.mock('../../models/HR', () => ({ findOne: mockByEmail(() => mockState.staff), find: () => mockQ([]), findById: () => mockQ(null), countDocuments: async () => 0 }));
+jest.mock('../../models/Coordinator', () => ({ findOne: mockByEmail(() => mockState.staff), find: () => mockQ([]), findById: () => mockQ(null), countDocuments: async () => 0 }));
 jest.mock('../../services/studentPropagation', () => ({ propagateStudentChange: async () => ({}) }));
 jest.mock('node-cron', () => ({ schedule: () => ({ stop() {} }) }));
 
@@ -133,6 +137,8 @@ beforeEach(() => {
   mockState.others = [];
   mockState.audit = [];
   mockState.ecoUpdates = [];
+  mockState.accounts = [];
+  mockState.staff = [];
 });
 
 describe('the admin sets a working password', () => {
@@ -164,7 +170,12 @@ describe('the admin sets a working password', () => {
       .post('/api/admin/students/stud1/reset-credentials')
       .send({ newPassword: 'TempPass2026' });
 
-    expect(mockState.student.activeSessionToken).toBeNull();
+    // A fresh token no session holds, not null: the single-session check reads
+    // "no token on record" as "nothing replaced this session", so null left
+    // every old session signed in. The email sign-in's record gets it too.
+    const token = mockState.student.activeSessionToken;
+    expect(token).toMatch(/^revoked_[a-f0-9]{48}$/);
+    expect(mockState.ecoUpdates.some((u) => u.$update && u.$update.$set && u.$update.$set.activeSessionToken === token)).toBe(true);
     expect(mockState.student.passwordResetToken).toBeNull();
   });
 
@@ -381,6 +392,20 @@ describe('the student then confirms their email', () => {
       .post('/api/student/security/email').send({ newEmail: 'taken@example.com' });
     expect(res.status).toBe(409);
     expect(mockState.student.mustChangeEmail).toBe(true);
+  });
+
+  /* The address is never verified, and a password change writes to the
+     account rows that share it — so taking a mentor's address, then changing
+     your own password, used to overwrite the mentor's. */
+  it.each([
+    ['a partner account (mentor, founder, ...)', 'accounts'],
+    ['an HR or coordinator account', 'staff']
+  ])('refuses an address that belongs to %s', async (_label, list) => {
+    mockState[list] = [{ email: 'owner@example.com' }];
+    const res = await request(studentApp())
+      .post('/api/student/security/email').send({ newEmail: 'Owner@Example.com' });
+    expect(res.status).toBe(409);
+    expect(mockState.student.email).toBe('admin.guessed@example.com');
   });
 
   it('refuses something that is not an email address', async () => {

@@ -6,6 +6,10 @@
     <title>TEN Job Portal — Your resume does the talking</title>
     <meta name="robots" content="noindex" />
     <link rel="manifest" href="/manifest.webmanifest">
+    <!-- Removes saved work that belongs to another account before the app reads it
+         (public/js/studio-storage.js). A plain script on purpose: it runs before the
+         module bundle, and vite build copies it through unchanged. -->
+    <script src="/js/studio-storage.js"></script>
     <meta name="description" content="The TEN Job Portal — upload your resume and an AI agent finds real, live jobs for you from LinkedIn, Google, Upwork, Fiverr and more." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />

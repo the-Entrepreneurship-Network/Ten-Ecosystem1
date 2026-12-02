@@ -32,7 +32,9 @@ it('today, unmarked, is Pending (class) and Not yet (self); earlier days are sti
 });
 
 it('shows Pending and Not yet in amber, not the red of Absent', () => {
-    const pill = new Function(fn('attPill') + '\n}; return attPill;')();
+    // attPill escapes the status with the page's own one-line helper.
+    const esc = PAGE.match(/^function _cmEsc\(.*$/m)[0];
+    const pill = new Function(esc + '\n' + fn('attPill') + '\n}; return attPill;')();
     expect(pill('Pending')).toContain('#f59e0b');
     expect(pill('Not yet')).toContain('#f59e0b');
     expect(pill('Absent')).toContain('#f43f5e');

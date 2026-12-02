@@ -90,7 +90,7 @@ from the owner, then check it works. Values are never written down here.
 | What | Why you need it | Where it lives |
 |---|---|---|
 | GitHub: admin or maintain on `the-Entrepreneurship-Network/Ten-Ecosystem1` | Merging PRs is what deploys (§13) | GitHub |
-| GitHub Actions secrets `EC2_HOST`, `EC2_SSH_USER`, `EC2_SSH_KEY`; optional repository variables `PROD_APP_DIR`, `STAGING_APP_DIR` | The deploy job logs in to the server with them | repo → Settings → Secrets and variables |
+| GitHub Actions secrets `EC2_HOST`, `EC2_SSH_USER`, `EC2_SSH_KEY`; optional repository variables `PROD_APP_DIR`, `STAGING_APP_DIR` | The deploy job logs in to the server with them | **Environment** secrets of `production` (repo → Settings → Environments → production), with its deployment branches set to `main` only. Not repository secrets: GitHub gives those to a workflow started from any branch, so anyone who can push a branch could run commands on the server |
 | AWS account with the EC2 instance; an SSH key for `ec2-user` | Logs, restarts, `.env`, MongoDB, disk | AWS console |
 | The production `.env` | Every secret and setting (§12) | **only** on the server, in the app directory |
 | The domain and its DNS | Moving or renewing the site | the owner's registrar or DNS provider |
@@ -237,6 +237,17 @@ portal hides by level is hidden in the browser only.
   `Authorization: Bearer hr_…` checked against a student on another tab used
   to sign HR out the moment the HR portal opened.
 
+- **Lockout:** 5 wrong passwords within 30 minutes lock that one account for
+  15 minutes (`recordFailedAttempt` in `server.js`). Each failure is counted in
+  the database in one atomic step, so wrong passwords sent together all count.
+- **A coordinator's username is also their name in chat** (names compared
+  without case), so the coordinator sign-up refuses a roster coordinator's or
+  HR's username, `admin`, an email, an Employee ID, and a name another
+  coordinator or HR account already has in any case; sign-in refuses an older
+  record that holds such a name (`staffNameTaken` in `server.js`).
+- **The register hub** signs people up only as students, founders, mentors,
+  investors and contractors. HR, coordinators and admins are made by staff.
+
 There is no OTP, magic-link or Google sign-in. Password reset sends a one-hour
 link (`/reset-password.html?token=…`).
 
@@ -315,6 +326,7 @@ loads.
   `<meta name="description">` (50–160 characters), the link-preview tags and
   `<script src="/ref.js" defer>`; it is in the sitemap from the next deploy.
   The hackathon page is dated by its newest event, so Google rereads it.
+  The built sitemap is kept in memory for 10 minutes (`SITEMAP_TTL_MS`).
 - Every other page carries `<meta name="robots" content="noindex">`:
   dashboards, `my-*`, `hr-*`, `ten-admin*`, payment pages, every login page,
   Founder OS, the directories and the like. Signed out, they are a login
@@ -931,9 +943,11 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   the "Did this answer your question?" links, so "No" still leads to the
   WhatsApp group (§7.1, Complaints).
 - **A copy for the team** (`SUPPORT_COPY_TO`, off by default). Set it to an
-  address such as growth@ and every student email the help desk handles also
-  goes there as "[complaints@] subject", with the original attached and
-  Reply-To set to the student. Automatic mail is not copied. It exists because
+  address such as growth@ and each email the help desk handles from a sender
+  Gmail verified (below) also goes there as "[complaints@] subject", with the
+  original attached and Reply-To set to the student. Automatic mail, mail
+  from an unverified sender and mail from a sender past the day's limit are
+  not copied. The bug agent trusts only copies from complaints@ itself. It exists because
   complaints@ cannot use Gmail's own forwarding without a two-step code only
   one person holds; the bug-fixing agent reads the copies in growth@.
 - **Waking the bug agent** (`BUG_AGENT_FIRE_URL`, `BUG_AGENT_TOKEN`). The run
@@ -957,7 +971,7 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
     When none fits, a report of a website problem goes to Gemini (free), which
     replies only when it can settle it (it asks for details, or explains). Any
     other email that is not a touchy topic or from a busy sender goes to Claude
-    with nothing sent: the ticket's action is `agent` ("Sent to Claude" on the
+    with nothing sent (at most 40 a day, `AGENT_PER_DAY`; past that, Gemini or people): the ticket's action is `agent` ("Sent to Claude" on the
     Help Desk page), the thread is labelled **Help desk/Bug agent**, and the
     portal wakes Claude, which replies itself. If Claude is not set up, is
     marked not responding, or the copy to growth@ fails, the email goes to
@@ -972,7 +986,10 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   - **Off**: neither.
 - **When Claude stops responding.** Claude checks in by emailing complaints@
   "[bug-agent] checking in" at the start of every pass; the help desk files it
-  under **Help desk/Bug agent** and never answers or copies it. Claude counts
+  under **Help desk/Bug agent** and never answers or copies it. It counts only
+  when Gmail verified that it came from `SUPPORT_COPY_TO` (anyone can type that
+  address into From); if Gmail cannot verify the domain (no SPF or DKIM),
+  Claude shows as not responding. Claude counts
   as not responding when waking it fails, when it is woken and does not check
   in within 30 minutes, or when it has not checked in for 13 hours (its
   schedule runs 9:41 to 21:41 IST). Then the Help Desk page shows a red banner
@@ -987,16 +1004,22 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
     email no answer fits gets "a member of our team will reply" and
     **Help desk/Needs reply**. Switch the mailbox's vacation responder off
     before using `send`.
-- **Account details** (`{{employeeId}}` and the other placeholders in
-  `facts.js`) are sent only to a registered student **whose address Gmail
-  verified** (DMARC pass in Gmail's own `Authentication-Results`). A forged
-  From gets the generic answer.
+- **A verified sender** is one whose From domain passed Gmail's own DMARC
+  check (the topmost `Authentication-Results`, read clause by clause:
+  `dmarc=pass`, or `dmarc=bestguesspass` for a domain with no DMARC record).
+  Anyone can type someone else's address into From, so only a verified
+  sender gets account details (`{{employeeId}}` and the other placeholders in
+  `facts.js`, for a registered student), an email sent by itself, a reply
+  Gemini wrote, Claude, or a copy in growth@. An unverified sender's email
+  reaches no AI: a saved answer that fits waits as a draft even in `send`
+  mode, and anything else is labelled **Help desk/Needs reply**.
 - **Always left to a person:**
   - refunds, fraud, legal threats, harassment, self-harm and similar
     (`SENSITIVE` in `matcher.js`);
   - a conversation the team already replied in or is handling;
   - automatic mail (auto-replies, bounces, mailing lists);
-  - a fourth email from the same sender in a day.
+  - a fourth email from the same sender in a day (counting emails answered,
+    drafted, held or handed to Claude).
 - **Learning:**
   - The team replies to a student in Gmail and adds the label **Help
     desk/Teach** to that conversation.
@@ -1174,15 +1197,19 @@ hidden from Messages.
     it never signs as a person or says it is one. `NAME` ("TEN AI
     Coordinator") stays where staff read it: the approver on a certificate,
     the coordinators' summaries.
-    - Approved: every check passed, the AI read it (`by: "ai"`) and neither
-      said the work is something else nor asked for changes, and the link
-      opened or the repository is public and not empty. Feedback is the AI's.
+    - Approved: every check passed, the AI read it (`by: "ai"`), the work is a
+      public, non-empty GitHub repository whose files it saw, and it answered
+      exactly `match` "yes"/"partly" with `decision` "approve". Feedback is the
+      AI's. Any other wording ("disapprove", "No.") counts as no answer.
     - Asked for changes (`Rejected`, which the student can resubmit): a check
       failed, or the AI said the work is not the task or asked for changes.
       The status follows the AI's own decision, so an approval never carries
       "add this and submit it again". Feedback says what to fix.
     - Otherwise it waits for a person and is tried again next run: no
-      pre-check, the AI did not read it, or the link could not be checked.
+      pre-check, the AI did not read it, the link could not be checked, no
+      clear answer, or a link that only opens (a deployed site, Drive, Figma):
+      the AI saw the student's title and note, not the work, so a coordinator
+      decides it, with the AI's draft ready.
       Older than 60 days: pre-checked, never decided. The daily report counts
       each of these.
     - Not final. A student's hand-in or resubmission is decided right after
@@ -1203,11 +1230,19 @@ hidden from Messages.
       HR returned once, or who is not yet eligible, waits for a person; a
       coordinator can revoke the AI's approval from the Students tab.
     - Pacing: 10 seconds apart, 2.5 minutes after a GitHub repository without
-      `GITHUB_TOKEN`. At most 150 new pre-checks a day, because Gemini's free
-      quota is shared with the exam papers and the Interview Room; a decision on a fresh
-      check costs nothing. A student's own hand-in is checked whatever the
-      count. **`AI_COORDINATOR_REVIEW=off`** keeps the pre-checks and leaves
+      `GITHUB_TOKEN`. At most 150 AI pre-checks a day, and 10 of one
+      student's work, whoever asks (a hand-in, this run, a coordinator's
+      "check again"), because Gemini's free quota is shared with the exam
+      papers and the Interview Room; a decision on a fresh check costs nothing.
+      Past either, the rules check the work and it waits for a person. A place
+      is held from before the AI is asked until the check is logged
+      (`reserveAiCheck` in `services/submissionPrecheck.js`), so a burst of
+      hand-ins cannot all pass the count; checks the rules made are not
+      counted. **`AI_COORDINATOR_REVIEW=off`** keeps the pre-checks and leaves
       every decision to a person.
+    - A private repository the server's `GITHUB_TOKEN` can read is reported as
+      private and nothing more: its description, files and README never reach
+      the AI or the feedback.
 - **Which AI reviews (admin portal, "Coordinator AI"):** Gemini (free, the
   default) or Claude (paid), stored in `models/InterviewSetting.js` beside the
   Interview Room's (`_id: "coordinator"`), read and saved through `GET/POST
@@ -1217,10 +1252,12 @@ hidden from Messages.
   its cost per review (estimates in `REVIEW_COST_INR`: about 2,000 tokens in
   and 800 out; Haiku 5.5 about ₹0.10, Sonnet 5.5 about ₹1.20, Opus 5.5 about
   ₹2.50), and a **monthly limit on Claude reviews** (default 500, so at most
-  about ₹600 a month on Sonnet) is counted from `AiCoordinatorLog`
-  (`kind: "precheck"`, `engine: "claude"`). Past it, without the key, or when
-  Claude fails on a submission, Gemini reviews; a count that cannot be read
-  counts as the limit reached. Anthropic's console shows the real spend.
+  about ₹600 a month on Sonnet) is counted in the same document
+  (`claudeMonth`, `claudeUsed`): one is taken before each request, in one
+  conditional update, and kept whatever happens to it, so a burst or failed
+  requests cannot run past it. Past it, without the key, or when Claude fails
+  on a submission, Gemini reviews; a count that cannot be taken counts as the
+  limit reached. Anthropic's console shows the real spend.
   Check it against the ₹3,000 ceiling together with the Interview Room's
   Claude limit.
 - **Reminders** (10:05 IST):
@@ -1737,7 +1774,9 @@ Things that follow from this, and that have each caused an outage before:
 
 `.github/workflows/deploy-staging.yml` deploys the `develop` branch to
 `/home/ec2-user/ten-portal-staging` (override: `STAGING_APP_DIR`) on the same
-EC2 host, as `ten-portal-staging`. **`develop` has not moved since 18 July
+EC2 host, as `ten-portal-staging`. It is started by hand from `main` (Actions →
+Deploy to Staging → Run workflow) and passes the same `production` environment
+gate, because it uses the production machine and SSH key. **`develop` has not moved since 18 July
 2026**, so staging is dormant: everything ships through `main`. If you revive
 it, give staging its own database in its own `.env` — #195 and #196 exist
 because staging once ran the automation against the production database.
@@ -1832,8 +1871,8 @@ first.
 | `backfill-student-names.js`, `grandfather-ecosystem-profiles.js`, `migrate-attendance-domain-index.js`, `reclassify-document-history-method.js` | one-off migrations, probably already run | `--apply` / `--write` |
 | `migrate-cert-pdfs.js` | moved base64 certificates to disk. **Finished; do not re-run** (§17) | — |
 | `seed-dev-student.js` | a test student in the local JSON database (refuses to run in production) | — |
-| `seedAdmin.js`, `seedPhase2.js`, `seedTalentProfiles.js` | test ecosystem accounts with **known passwords**. Local development only, **never** against production | — |
-| `verify-security.sh` | drives a running server through security checks (two checks are outdated) | — |
+| `seedAdmin.js`, `seedPhase2.js`, `seedTalentProfiles.js` | test ecosystem accounts for local development. They refuse to run where NODE_ENV is production, in the shell or in `.env`, unless `ALLOW_SEED_IN_PRODUCTION=yes` is set for that run. `seedAdmin.js` takes its passwords from `SEED_FOUNDER_PASSWORD`, `SEED_MENTOR_PASSWORD`, `SEED_INVESTOR_PASSWORD` and `SEED_STUDENT_PASSWORD` | — |
+| `verify-security.sh` | drives a running server through security checks (two checks are outdated). The HR checks need `HR_EMAIL` and `HR_PASSWORD` (and optionally `HR_LEVEL`) in the environment, and are skipped without them | — |
 | `server/harden-mongod.sh` | makes `mongod` self-healing: swap, log limits, watchdog, pm2 startup (`sudo`, idempotent) | `--check` is read-only |
 
 `npm run seed` (task tracks) only inserts and never overwrites an existing

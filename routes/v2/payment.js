@@ -282,8 +282,14 @@ router.post('/webhook',
     const signature = req.headers['x-paymentsetu-signature'] || '';
     const timestamp = req.headers['x-paymentsetu-timestamp'] || '';
 
-    if (signature && timestamp) {
-      const apiKey   = getApiKey();
+    // Always verified. It used to be checked only when both headers were
+    // sent, so a request that left them off could mark any order paid.
+    const apiKey = getApiKey();
+    if (!apiKey || !signature || !timestamp) {
+      console.warn('[PAYMENT WEBHOOK] Unsigned request refused');
+      return res.status(401).send('Signature required');
+    }
+    {
       const expected = crypto.createHmac('sha256', apiKey).update(timestamp + '.' + rawBody).digest('hex');
       try {
         if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
@@ -308,7 +314,8 @@ router.post('/webhook',
     if (status !== 'success') return res.status(200).send('OK - not success');
 
     try {
-      const payment = await Payment.findOne({ orderId: order_id });
+      // A string only: this body skips the JSON parser's operator filter.
+      const payment = typeof order_id === 'string' ? await Payment.findOne({ orderId: order_id }) : null;
       if (!payment) {
         console.warn('[PAYMENT WEBHOOK] No payment record for orderId:', order_id);
         return res.status(200).send('OK - not found');
@@ -665,7 +672,9 @@ router.post('/utr-confirm', async (req, res) => {
     const student = await getAuthenticatedStudent(req);
     if (!student) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
-    const { amount, description, orderId, studentName, employeeId, domain, email } = req.body;
+    // Who is paying is the signed-in student. The body's name, Employee ID,
+    // domain and email are not read: they reached HR's mail as the payer.
+    const { amount, description, orderId } = req.body;
     const utr = String(req.body.utr || '').replace(/\s+/g, '');
     if (utr.length < 6) {
       return res.status(400).json({ success: false, message: 'Invalid UTR' });
@@ -737,7 +746,7 @@ router.post('/utr-confirm', async (req, res) => {
         return res.status(409).json({ success: false,
           message: 'This UPI reference number has already been used for a payment. Check it and try again.' });
       }
-      const generatedOrderId = 'UPIPAY-' + (employeeId || student.employeeId) + '-' + Date.now();
+      const generatedOrderId = 'UPIPAY-' + student.employeeId + '-' + Date.now();
       const cleanAmount = parseFloat(amount) || 0;
 
       payment = new Payment({
@@ -765,11 +774,12 @@ router.post('/utr-confirm', async (req, res) => {
       // Send confirmation email
       try {
         const { createEmailTransporter, EMAIL_FROM, HR_NOTIFY_EMAIL } = require('../../utils/mailer');
+        const { escapeHtml } = require('../../utils/escapeHtml');
         const transporter = createEmailTransporter();
-        const sName = studentName || student.name || `${student.firstName} ${student.lastName}`;
-        const empId = employeeId || student.employeeId;
-        const sDomain = domain || student.domain;
-        const sEmail = email || student.email;
+        const sName = student.name || `${student.firstName} ${student.lastName}`;
+        const empId = student.employeeId;
+        const sDomain = student.domain;
+        const sEmail = student.email;
 
         const certLabel = CERT_PURPOSES[payment.purpose] && CERT_PURPOSES[payment.purpose].label;
         transporter.sendMail({
@@ -781,12 +791,12 @@ router.post('/utr-confirm', async (req, res) => {
           subject: certLabel
             ? `${certLabel} payment to verify (within 24 hours) - ${payment.orderId}`
             : `Manual Payment Verification Required - ${payment.orderId}`,
-          html: `<p>A manual UPI payment has been initiated by <strong>${sName}</strong> (${empId}, ${sDomain}).</p>
-                 <p><strong>Order ID:</strong> ${payment.orderId}</p>
-                 <p><strong>UTR / Transaction ID:</strong> ${utr}</p>
-                 <p><strong>Amount:</strong> ₹${payment.amount}</p>
-                 <p><strong>Purpose:</strong> ${payment.purpose}</p>
-                 <p><strong>Student Email:</strong> ${sEmail}</p>
+          html: `<p>A manual UPI payment has been initiated by <strong>${escapeHtml(sName)}</strong> (${escapeHtml(empId)}, ${escapeHtml(sDomain)}).</p>
+                 <p><strong>Order ID:</strong> ${escapeHtml(payment.orderId)}</p>
+                 <p><strong>UTR / Transaction ID:</strong> ${escapeHtml(utr)}</p>
+                 <p><strong>Amount:</strong> ₹${escapeHtml(payment.amount)}</p>
+                 <p><strong>Purpose:</strong> ${escapeHtml(payment.purpose)}</p>
+                 <p><strong>Student Email:</strong> ${escapeHtml(sEmail)}</p>
                  <p>${certLabel
                    ? 'Approve or reject it in the admin portal, under Payments, within 24 hours. The student is emailed when it is approved, and the download opens on My Certificates.'
                    : 'Please log in to the HR / admin portal to verify and approve this payment.'}</p>`
