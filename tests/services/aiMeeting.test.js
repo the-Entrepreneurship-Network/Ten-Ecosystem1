@@ -32,7 +32,8 @@ const mockMatch = (doc, f) => Object.entries(f).every(([k, v]) => {
 
 jest.mock('../../models/MeetingSession', () => {
     class Session {
-        constructor(doc) { Object.assign(this, { turns: [], topics: [], proctor: null, overall: null, summary: '', emailed: false, endedAt: null, trial: false, startedAt: new Date() }, doc); this._id = 's' + (mockDb.sessions.length + 1); }
+        // Ids never repeat within a test, as in MongoDB, even after a test empties mockDb.sessions.
+        constructor(doc) { Object.assign(this, { turns: [], topics: [], proctor: null, overall: null, summary: '', emailed: false, endedAt: null, trial: false, startedAt: new Date() }, doc); this._id = 's' + (++mockDb.ids); }
         async save() { if (!mockDb.sessions.includes(this)) mockDb.sessions.push(this); return this; }
         static async create(doc) { const s = new Session(doc); await s.save(); return s; }
         static findOne(f) {
@@ -53,6 +54,21 @@ jest.mock('../../models/InterviewSetting', () => ({
 jest.mock('../../models/AiCoordinatorLog', () => ({
     create: async (row) => { mockDb.logs.push(row); return row; },
     countDocuments: async (f) => mockDb.logs.filter((l) => l.kind === f.kind && f.source.$in.includes(l.source)).length
+}));
+// The limits the room takes from before each paid call (models/MeetingUsage.js), in memory.
+jest.mock('../../models/MeetingUsage', () => ({
+    updateOne: async ({ _id, used }, update) => {
+        const row = mockDb.usage.get(_id);
+        if (!row || ('$lt' in used && !(row.used < used.$lt)) || ('$gt' in used && !(row.used > used.$gt))) return { modifiedCount: 0 };
+        row.used += update.$inc.used;
+        return { modifiedCount: 1 };
+    },
+    countDocuments: async ({ _id }) => (mockDb.usage.has(_id) ? 1 : 0),
+    create: async (row) => {
+        if (mockDb.usage.has(row._id)) throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+        mockDb.usage.set(row._id, Object.assign({}, row));
+        return row;
+    }
 }));
 jest.mock('../../models/TaskAssignment', () => ({ find: () => chain(mockDb.assignments) }));
 jest.mock('../../models/new/StudentTaskProgress', () => ({ find: () => chain(mockDb.progress) }));
@@ -106,7 +122,7 @@ const NEXT_OPENING = new Date('2026-12-27T06:00:00Z');
 beforeEach(() => {
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] }).setSystemTime(SUNDAY);
     delete process.env.INTERVIEW_OPEN;
-    Object.assign(mockDb, { sessions: [], logs: [], gemini: [], claude: [], mails: [], setting: null, ready: true, claudeReady: false,
+    Object.assign(mockDb, { sessions: [], ids: 0, logs: [], usage: new Map(), gemini: [], claude: [], mails: [], setting: null, ready: true, claudeReady: false,
         answer: null, claudeAnswer: null, mailerReady: true, speechReady: false, spoken: [], access: null,
         assignments: [{ title: 'Week 1: Landing page', description: 'Build a responsive landing page with a contact form.' }, { title: 'Week 2: REST API', description: 'An Express API with validation and error handling.' }],
         progress: [{ taskId: 't1', status: 'approved' }],
