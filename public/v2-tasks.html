@@ -1371,21 +1371,25 @@ async function reportBrokenVideo(btn, taskId, domain, weekNum, taskTitle, curren
 
 // FEATURE 2 — Logout
 function tenV2Logout() {
+  function leave() {
+    localStorage.removeItem('student'); localStorage.removeItem('employeeId');
+    localStorage.removeItem('ten_token'); localStorage.removeItem('ten_employee_id');
+    // End the server session and release this browser's notifications too:
+    // clearing the tab left the account signed in here for the next person.
+    (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+      .catch(function () {})
+      .then(function () { window.location.href = 'login.html'; });
+  }
   if (typeof Swal !== 'undefined') {
     Swal.fire({
       icon: 'question', title: 'Logout?', text: 'Are you sure you want to logout?',
       showCancelButton: true, confirmButtonText: 'Logout', cancelButtonText: 'Cancel',
       background: '#0e1428', color: '#F0EEE8', confirmButtonColor: '#f43f5e', cancelButtonColor: '#374151'
     }).then(r => {
-      if (r.isConfirmed) {
-        localStorage.removeItem('student'); localStorage.removeItem('employeeId');
-        localStorage.removeItem('ten_token'); localStorage.removeItem('ten_employee_id');
-        window.location.href = 'login.html';
-      }
+      if (r.isConfirmed) leave();
     });
   } else {
-    localStorage.removeItem('student'); localStorage.removeItem('employeeId');
-    window.location.href = 'login.html';
+    leave();
   }
 }
 

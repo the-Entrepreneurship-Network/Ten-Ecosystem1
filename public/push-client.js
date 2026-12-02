@@ -78,6 +78,16 @@
     });
   }
 
+  /** Bind this browser's subscription to the account signed in now (the server's session). */
+  function bind(sub) {
+    return fetch('/api/push/subscribe', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub })
+    }).then(function (r) { return r.json(); });
+  }
+
   /**
    * Ask for permission and subscribe. Only ever called from a click.
    *
@@ -108,15 +118,9 @@
             userVisibleOnly: true,   // required by Chrome: every push must show something
             applicationServerKey: urlBase64ToUint8Array(cfg.publicKey)
           }).then(function (sub) {
-            return fetch('/api/push/subscribe', {
-              method: 'POST',
-              credentials: 'same-origin',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ subscription: sub })
-            }).then(function (r) { return r.json(); })
-              .then(function (d) {
-                return d.success ? { ok: true } : { ok: false, reason: d.message || 'The server refused the subscription.' };
-              });
+            return bind(sub).then(function (d) {
+              return d.success ? { ok: true } : { ok: false, reason: d.message || 'The server refused the subscription.' };
+            });
           });
         });
       });
@@ -162,16 +166,30 @@
   }
 
   /**
-   * Keep the subscription fresh.
+   * Keep the subscription fresh, and bound to whoever is signed in now.
    *
    * A browser can drop or rotate a subscription silently. If permission is
    * still granted but there is no subscription, quietly make a new one — the
    * user already said yes, so there is no prompt and nothing to click.
+   *
+   * A browser also keeps its subscription when the account on it signs out, so
+   * having one says nothing about whose it is. Until this session has bound
+   * it, post it again: the account signed in now takes the endpoint over from
+   * whoever used this browser before, and its own sign-out releases it.
+   * Signed out, nothing is subscribed or posted.
    */
   function resubscribeIfNeeded() {
     if (!supported() || Notification.permission !== 'granted') return;
-    status().then(function (s) {
-      if (s.serverEnabled && !s.subscribed) enable();
+    config().then(function (cfg) {
+      if (!cfg.enabled || cfg.signedIn === false) return null;
+      return register().then(function (reg) {
+        if (!reg) return null;
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (!sub) return enable();
+          if (!cfg.bound) return bind(sub);
+          return null;
+        });
+      });
     }).catch(function () {});
   }
 

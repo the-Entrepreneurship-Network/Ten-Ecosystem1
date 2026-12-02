@@ -559,7 +559,8 @@ document.getElementById('burger').addEventListener('click', function(){
 });
 document.getElementById('signOut').addEventListener('click', function(e){
   e.preventDefault();
-  fetch('/logout', { method:'POST', credentials:'same-origin' })
+  // TenPush.signOut releases this browser's notifications, then ends the session.
+  (window.TenPush ? TenPush.signOut() : fetch('/logout', { method:'POST', credentials:'same-origin' }))
     .finally(function(){ window.location.href = '/founder-login'; });
 });
 

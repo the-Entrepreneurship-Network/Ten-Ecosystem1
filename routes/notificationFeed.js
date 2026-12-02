@@ -58,6 +58,35 @@ function requireUser(req, res, next) {
 }
 
 /**
+ * The portal notifications addressed to this person, as a Mongo `$or`.
+ *
+ * The feed lists exactly these, and "mark all read" marks exactly these.
+ */
+async function portalTargeting(me) {
+  // The student's live domain, in case the session predates a domain change.
+  let domain = me.domain;
+  if (me.role === 'student') {
+    const student = await Student.findOne({ employeeId: me.id }).select('domain domains').lean();
+    if (student) domain = student.domain || domain;
+  }
+
+  return me.role === 'student'
+    ? [
+        { targetType: 'all' },
+        { targetType: 'student', targetEmployeeId: me.id },
+        { targetType: 'domain', targetDomain: domain }
+      ]
+    : me.role === 'coordinator'
+      ? [
+          { targetType: 'all' },
+          { targetType: 'coordinator' },
+          { targetType: 'coordinator-domain', targetDomain: domain },
+          { targetType: 'coordinator', targetUsername: me.id }
+        ]
+      : [{ targetType: 'all' }];
+}
+
+/**
  * GET /api/notifications/feed
  *
  * Everything addressed to this person, newest first, each marked read or not.
@@ -67,28 +96,8 @@ router.get('/feed', requireUser, async (req, res) => {
     const me = req.me;
     const items = [];
 
-    // The student's live domain, in case the session predates a domain change.
-    let domain = me.domain;
-    if (me.role === 'student') {
-      const student = await Student.findOne({ employeeId: me.id }).select('domain domains').lean();
-      if (student) domain = student.domain || domain;
-    }
-
     // ── portal notifications ────────────────────────────────────────────
-    const targeting = me.role === 'student'
-      ? [
-          { targetType: 'all' },
-          { targetType: 'student', targetEmployeeId: me.id },
-          { targetType: 'domain', targetDomain: domain }
-        ]
-      : me.role === 'coordinator'
-        ? [
-            { targetType: 'all' },
-            { targetType: 'coordinator' },
-            { targetType: 'coordinator-domain', targetDomain: domain },
-            { targetType: 'coordinator', targetUsername: me.id }
-          ]
-        : [{ targetType: 'all' }];
+    const targeting = await portalTargeting(me);
 
     const notes = await Notification.find({ $or: targeting })
       .sort({ createdAt: -1 }).limit(100).lean();
@@ -189,13 +198,17 @@ router.get('/feed', requireUser, async (req, res) => {
  * The dashboard used to POST /notifications/mark-all-read, which does not
  * exist — it 404'd inside an empty catch, so the badge cleared on screen and
  * the count came back on the next load.
+ *
+ * Only the notifications this person can see. It stamped their id on every
+ * row in the collection, so other people's notices carried the ids (staff and
+ * partner emails) of everyone who had pressed "mark all read".
  */
 router.post('/read-all', requireUser, async (req, res) => {
   try {
     const me = req.me;
 
     await Notification.updateMany(
-      { readBy: { $ne: me.id } },
+      { $or: await portalTargeting(me), readBy: { $ne: me.id } },
       { $addToSet: { readBy: me.id } }
     );
     const ecoId = ecosystemUserId(req);

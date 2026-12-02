@@ -5203,7 +5203,8 @@ window.addEventListener('popstate', function (e) {
     if (result.isConfirmed) {
       sessionStorage.clear();
       localStorage.removeItem('ten-theme');
-      window.location.replace('/login.html');
+      // End the session on the server too (see doStudentLogout).
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' })).catch(function(){}).then(function(){ window.location.replace('/login.html'); });
     }
   });
 });

@@ -340,7 +340,11 @@
 
     function logout() {
       localStorage.clear();
-      window.location.href = 'login.html';
+      // End the server session and release this browser's notifications too:
+      // clearing the tab left the account signed in here for the next person.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+        .catch(function () {})
+        .then(function () { window.location.href = 'login.html'; });
     }
 
     function switchTab(tabId) {
