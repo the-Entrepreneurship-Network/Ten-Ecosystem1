@@ -1,15 +1,22 @@
 name: Deploy to Staging
 
+# Staging runs on the production machine with the production SSH key, so code
+# pushed here ran as the production user beside the production .env. It used to
+# deploy on every push to `develop`; it is now started by hand from `main`, and
+# goes through the same `production` environment gate (branch policy and
+# reviewers in Settings -> Environments) as the production deploy. Staging is
+# dormant (HANDOVER.md 13.2); give it its own host and key to loosen this.
 on:
-  push:
-    branches: [develop]
+  workflow_dispatch:
 
 jobs:
   deploy:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment: production
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262  # v1.0.3, pinned to the commit the tag points to
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_SSH_USER }}

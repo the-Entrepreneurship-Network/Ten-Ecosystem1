@@ -18,11 +18,15 @@ concurrency: production-server
 
 jobs:
   ops:
+    # The menu on `main` only. A dispatch runs the workflow file of the branch
+    # it is started from, so the real lock is the `production` environment's
+    # branch policy (main only) with the SSH key stored there; see HANDOVER.md.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
     steps:
       - name: Run on the server
-        uses: appleboy/ssh-action@v1.0.3
+        uses: appleboy/ssh-action@029f5b4aeeeb58fdfe1410a5d17f967dacf36262  # v1.0.3, pinned to the commit the tag points to
         env:
           OPS_ACTION: ${{ inputs.action }}
         with:
