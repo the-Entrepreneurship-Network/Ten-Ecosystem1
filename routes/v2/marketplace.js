@@ -7,6 +7,7 @@ const Student = require('../../models/Student');
 const CoinRedemption = require('../../models/new/CoinRedemption');
 const Notification = require('../../models/Notification');
 const paymentConfig = require('../../config/payment');
+const staffScope = require('../../utils/staffScope');
 
 // Conversion Constant: 100 Coins = ₹50 INR (1 Coin = ₹0.50)
 const COIN_TO_INR = 0.50;
@@ -675,7 +676,10 @@ router.get('/mentor/assigned-sessions', (req, res, next) => (req.session && (req
         if (email) {
             query.mentorEmail = email.toLowerCase().trim();
         }
-        const sessions = await CoinRedemption.find(query).sort({ updatedAt: -1 });
+        // Each row carries the student's name, email and payment reference:
+        // HR and admins see every domain's, a coordinator only their own domain's.
+        const sessions = (await CoinRedemption.find(query).sort({ updatedAt: -1 }))
+            .filter((b) => staffScope.mayUseDomain(req, b.domain));
 
         return res.json({
             success: true,

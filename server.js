@@ -11907,9 +11907,39 @@ app.post("/api/v2/coordinator/approve", requireCoordinatorReviewer, async (req, 
 // ===== MENTORSHIP BOOKINGS FLOW DIRECT API HANDLERS =====
 const CoinRedemption = require('./models/new/CoinRedemption');
 
+/*
+ * A booking belongs to a domain (CoinRedemption.domain) and carries the
+ * student's name, email and payment reference. HR and admins act on every
+ * domain's bookings; a coordinator only on their own domain's
+ * (staffMayUseDomain, the rule utils/staffScope.js applies elsewhere). Lists
+ * hold only those, and another domain's booking is "not found".
+ */
+
+/** One well-formed email address, lower-cased; '' for anything else (a list, a name, junk). */
+function singleEmailAddress(value) {
+    if (typeof value !== 'string') return '';
+    const address = value.trim().toLowerCase();
+    return address.length <= 254 && /^[^\s@,;:<>()[\]"\\]+@[^\s@,;:<>()[\]"\\]+\.[^\s@,;:<>()[\]"\\]{2,}$/.test(address) ? address : '';
+}
+
+/**
+ * The approved mentor with this address, or null: the roster the coordinator's
+ * mentor menu is built from (GET /api/ecosystem/mentors). assign-mentor mails
+ * the mentor it names, so it names only one of these.
+ */
+async function approvedMentorByEmail(address) {
+    if (!address) return null;
+    const EcosystemUser = require("./models/EcosystemUser");
+    const MentorProfile = require("./models/MentorProfile");
+    const user = await EcosystemUser.findOne({ email: address, role: 'mentor' }).select('email fullName').lean();
+    if (!user) return null;
+    return (await MentorProfile.exists({ userId: user._id, verificationStatus: 'approved' })) ? user : null;
+}
+
 app.get("/api/v2/coordinator/mentorship-bookings", requireStaffSession, async (req, res) => {
     try {
-        const bookings = await CoinRedemption.find({ itemType: 'mentorship' }).sort({ createdAt: -1 });
+        const bookings = (await CoinRedemption.find({ itemType: 'mentorship' }).sort({ createdAt: -1 }))
+            .filter((b) => staffMayUseDomain(req, b.domain));
         return res.json({ success: true, bookings });
     } catch (err) {
         return res.json({ success: false, message: err.message });
@@ -11923,13 +11953,14 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
             return res.json({ success: false, message: "bookingId and action are required" });
         }
 
-        let redemption = null;
-        if (bookingId && bookingId !== 'demo_b1') {
-            redemption = await CoinRedemption.findById(bookingId).catch(() => null);
-        }
+        const redemption = typeof bookingId === 'string'
+            ? await CoinRedemption.findById(bookingId).catch(() => null)
+            : null;
 
-        if (!redemption) {
-            return res.json({ success: false, message: "Redemption record not found" });
+        // HR and admins decide any booking; a coordinator only one in their own
+        // domain. Another domain's booking is "not found", like a missing one.
+        if (!redemption || !staffMayUseDomain(req, redemption.domain)) {
+            return res.status(404).json({ success: false, message: "Redemption record not found" });
         }
 
         const Student = require('./models/Student');
@@ -12032,21 +12063,32 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
 
         // A real booking and a chosen mentor, or nothing is saved and nobody is
         // mailed. An unknown or demo id, or no mentor, used to mail a fixed
-        // personal address instead.
+        // personal address instead. A coordinator assigns only in their own
+        // domain: another domain's booking is "not found".
         const redemption = typeof bookingId === 'string'
             ? await CoinRedemption.findById(bookingId).catch(() => null)
             : null;
-        if (!redemption) {
+        if (!redemption || !staffMayUseDomain(req, redemption.domain)) {
             return res.status(404).json({ success: false, message: "Booking not found." });
         }
         if (typeof mentorEmail !== 'string' || !mentorEmail.trim()) {
             return res.status(400).json({ success: false, message: "Choose the mentor to assign." });
         }
+        // The mentor is mailed, so it is one address, of an approved mentor,
+        // and the mail goes to the address on their account.
+        const mentorAddress = singleEmailAddress(mentorEmail);
+        if (!mentorAddress) {
+            return res.status(400).json({ success: false, message: "Enter one mentor email address." });
+        }
+        const mentor = await approvedMentorByEmail(mentorAddress);
+        if (!mentor) {
+            return res.status(400).json({ success: false, message: "That address is not an approved mentor. Choose a mentor from the list." });
+        }
 
         const studentEmail = redemption.studentEmail || '';
         const studentName = redemption.studentName || "Student Intern";
         const itemTitle = (redemption && redemption.itemTitle) ? redemption.itemTitle : "1-on-1 Mentorship Advisory Session";
-        const targetMentorEmail = mentorEmail;
+        const targetMentorEmail = mentor.email;
         const targetMentorName = mentorName || "Senior Domain Mentor";
         const targetSlot = slotTime || "Tomorrow, 5:00 PM";
         const meetUrl = "https://meet.google.com/new";
@@ -12190,9 +12232,10 @@ function requireMentorOrStaff(req, res, next) {
  * below looked a booking or student up by id and acted on it, so any signed-in
  * mentor could read any student, and launch or complete another mentor's
  * session, mailing that student a link. Every by-id mentor route asks these
- * instead: staff may act on any mentorship booking; a mentor only on one
- * assigned to their own email (in any letter case), and only on a student they
- * have such a booking with. Anything else is "not found".
+ * instead: HR and admins may act on any mentorship booking and student, a
+ * coordinator on their own domain's; a mentor only on a booking assigned to
+ * their own email (in any letter case), and only on a student they have such
+ * a booking with. Anything else is "not found".
  */
 function isOwnMentorEmail(stored, mine) {
     return !!mine && String(stored || '').toLowerCase().trim() === mine;
@@ -12203,14 +12246,16 @@ async function findMentorBooking(req, bookingId) {
     if (typeof bookingId !== 'string' || !bookingId) return null;
     const booking = await CoinRedemption.findById(bookingId).catch(() => null);
     if (!booking || booking.itemType !== 'mentorship') return null;
-    if (isStaffSession(req)) return booking;
+    if (staffMayUseDomain(req, booking.domain)) return booking;
     return isOwnMentorEmail(booking.mentorEmail, sessionMentorEmail(req)) ? booking : null;
 }
 
 /** Whether this request may read the student with this Employee ID. */
 async function mentorMayViewStudent(req, employeeId) {
     if (typeof employeeId !== 'string' || !employeeId) return false;
-    if (isStaffSession(req)) return true;
+    if (staffScope.actsForEveryDomain(req)) return true;
+    if (req.session && req.session.coordinator && staffScope.mayActOnStudent(req,
+        await Student.findOne({ employeeId }).select('domain domains linkedDomains').lean())) return true;
     const mine = sessionMentorEmail(req);
     if (!mine) return false;
     const bookings = await CoinRedemption.find({ itemType: 'mentorship', employeeId }).select('mentorEmail').lean();
@@ -12242,7 +12287,10 @@ app.get("/api/v2/mentor/assigned-sessions", requireMentorOrStaff, async (req, re
         } else if (!isStaffSession(req)) {
             return res.status(403).json({ success: false, message: 'Not your sessions.' });
         }
-        const sessions = await CoinRedemption.find(query).sort({ createdAt: -1 });
+        const found = await CoinRedemption.find(query).sort({ createdAt: -1 });
+        // A mentor gets their own sessions. Staff looking on get HR and admins:
+        // every domain's; a coordinator: their own domain's.
+        const sessions = sessionMentorEmail(req) ? found : found.filter((b) => staffMayUseDomain(req, b.domain));
         return res.json({ success: true, sessions });
     } catch (err) {
         return res.json({ success: false, message: err.message });

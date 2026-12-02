@@ -1,19 +1,25 @@
 'use strict';
 
 /**
- * A mentor acts only on their own bookings and their own students.
+ * Mentorship bookings: who may see and act on which.
  *
- * GET /api/v2/mentor/student-profile, POST /api/v2/mentor/launch-session and
- * POST /api/v2/mentor/complete-session checked WHO was asking (a mentor or
- * staff), not WHAT they asked for: any signed-in mentor could read any student
- * by Employee ID, and launch or complete another mentor's booking, mailing that
- * student a link of the caller's choosing. An unknown or demo booking id mailed
- * a fixed address instead of answering "not found", and so did assign-mentor.
+ * - A mentor acts only on their own bookings and students. student-profile,
+ *   launch-session and complete-session checked WHO was asking (a mentor or
+ *   staff), not WHAT they asked for, and an unknown or demo booking id mailed
+ *   a fixed address instead of answering "not found" (assign-mentor too).
+ * - A coordinator acts only on their own domain's bookings. The booking lists
+ *   (each row carries the student's name, email and payment reference),
+ *   verify-payment and assign-mentor answered any coordinator for any domain.
+ *   HR and admins keep every domain.
+ * - assign-mentor mails the mentor it names, so that is one address, of an
+ *   approved mentor, and the coordinator page says so when it is refused.
  *
- * The routes live inline in server.js. This lifts the mentor helpers and the
- * four route blocks out of the file as they stand, mounts them on a real
- * express app with in-memory models and a recording mailer, and drives them
- * over HTTP, so it exercises the code the server runs.
+ * The routes live inline in server.js. This lifts the helpers and the route
+ * blocks out of the file as they stand, mounts them on a real express app with
+ * in-memory models and a recording mailer, and drives them over HTTP, so it
+ * exercises the code the server runs. The marketplace router is mounted for
+ * real with its models stubbed, and the coordinator page's handler is run
+ * against a stubbed fetch and dialog.
  */
 const fs = require('fs');
 const path = require('path');
@@ -22,6 +28,7 @@ const request = require('supertest');
 
 const root = path.join(__dirname, '../..');
 const SERVER = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const staffScope = require(path.join(root, 'utils/staffScope'));
 
 /** A top-level route block, from its `app.<verb>(` to its closing `});`. */
 function routeBlock(opening) {
@@ -30,17 +37,38 @@ function routeBlock(opening) {
     return SERVER.slice(start, SERVER.indexOf('\n});', start) + 4);
 }
 
-// The helpers the mentor routes share, whatever they are called: everything
-// from isStaffSession() up to the first mentor route.
-const HELPERS = SERVER.slice(SERVER.indexOf('function isStaffSession('),
-    SERVER.indexOf('app.get("/api/v2/mentor/assigned-sessions"'));
+/** A top-level function declaration, by brace matching. */
+function lift(source, name) {
+    const start = source.indexOf(`function ${name}(`);
+    if (start === -1) throw new Error(`${name} not found`);
+    let depth = 0; let i = source.indexOf('{', start);
+    for (; i < source.length; i++) {
+        if (source[i] === '{') depth++;
+        else if (source[i] === '}' && --depth === 0) break;
+    }
+    return source.slice(start, i + 1);
+}
+
+const between = (from, to) => SERVER.slice(SERVER.indexOf(from) + from.length, SERVER.indexOf(to));
+// Everything the routes share, whatever it is called: the domain rule, the
+// helpers at the top of the mentorship section, and the mentor helpers.
+const HELPERS = [
+    lift(SERVER, 'staffMayUseDomain'),
+    between("const CoinRedemption = require('./models/new/CoinRedemption');", 'app.get("/api/v2/coordinator/mentorship-bookings"'),
+    SERVER.slice(SERVER.indexOf('function isStaffSession('), SERVER.indexOf('app.get("/api/v2/mentor/assigned-sessions"'))
+].join('\n');
 const ROUTES = [
+    'app.get("/api/v2/coordinator/mentorship-bookings"',
+    'app.post("/api/v2/coordinator/verify-payment"',
     'app.post("/api/v2/coordinator/assign-mentor"',
+    'app.get("/api/v2/mentor/assigned-sessions"',
     'app.post("/api/v2/mentor/complete-session"',
     'app.get("/api/v2/mentor/student-profile"',
     'app.post("/api/v2/mentor/launch-session"'
 ].map(routeBlock).join('\n');
 
+const WEB = 'Web Development';
+const DATA = 'Data Science';
 const MENTOR_A = 'mentor.a@example.test';
 const MENTOR_B = 'mentor.b@example.test';
 const id = (n) => '64b0c0de00000000000000' + String(n).padStart(2, '0');
@@ -50,13 +78,24 @@ const SESSIONS = {
     mentorA: { ecosystemUserId: 'm-a', ecosystemUserRole: 'mentor', ecosystemUserEmail: 'Mentor.A@example.test' },
     mentorB: { ecosystemUserId: 'm-b', ecosystemUserRole: 'mentor', ecosystemUserEmail: MENTOR_B },
     hr: { hr: { username: 'hr-test', name: 'HR Test' } },
-    coordinator: { coordinator: { username: 'coord-test', domain: ['Web Development'] } }
+    admin: { adminUser: { username: 'admin-test' } },
+    // As /coordinator-login writes it: one domain.
+    coordWeb: { coordinator: { username: 'coord-web', name: 'Coord Web', domain: WEB } },
+    coordData: { coordinator: { username: 'coord-data', name: 'Coord Data', domain: 'data science ' } }
 };
 
 const STUDENTS = [
-    { employeeId: 'TEN/WEB/0001', name: 'Student One', email: 'student.one@example.test', whatsapp: '9000000001', domain: 'Web Development' },
-    { employeeId: 'TEN/WEB/0002', name: 'Student Two', email: 'student.two@example.test', whatsapp: '9000000002', domain: 'Data Science' },
-    { employeeId: 'TEN/WEB/0003', name: 'Student Three', email: 'student.three@example.test', whatsapp: '9000000003', domain: 'Web Development' }
+    { employeeId: 'TEN/WEB/0001', name: 'Student One', email: 'student.one@example.test', whatsapp: '9000000001', domain: WEB },
+    { employeeId: 'TEN/WEB/0002', name: 'Student Two', email: 'student.two@example.test', whatsapp: '9000000002', domain: DATA },
+    { employeeId: 'TEN/WEB/0003', name: 'Student Three', email: 'student.three@example.test', whatsapp: '9000000003', domain: WEB }
+];
+
+// The mentor roster: accounts, and whether their mentor profile is approved.
+const ACCOUNTS = [
+    { _id: 'u-a', email: MENTOR_A, role: 'mentor', fullName: 'Mentor A', approved: true },
+    { _id: 'u-b', email: MENTOR_B, role: 'mentor', fullName: 'Mentor B', approved: true },
+    { _id: 'u-p', email: 'mentor.pending@example.test', role: 'mentor', fullName: 'Mentor Pending', approved: false },
+    { _id: 'u-f', email: 'founder@example.test', role: 'founder', fullName: 'A Founder', approved: true }
 ];
 
 // Every address a mail may legitimately go to.
@@ -64,22 +103,30 @@ const KNOWN = new Set([MENTOR_A, MENTOR_B, ...STUDENTS.map((s) => s.email)]);
 
 function bookings() {
     const row = (n, fields) => ({
-        _id: id(n), itemType: 'mentorship', title: 'Extended Mentor Session (45 Min)', status: 'assigned',
-        meetUrl: 'https://meet.google.com/new', completedAt: null, mentorName: '', slotTime: '', ...fields
+        _id: id(n), itemType: 'mentorship', title: 'Extended Mentor Session (45 Min)', status: 'assigned', paymentId: `UTR-${n}`,
+        coinsRedeemed: 200, netPaidAmount: 400, meetUrl: 'https://meet.google.com/new', completedAt: null, mentorName: '', slotTime: '', ...fields
     });
+    const one = { employeeId: 'TEN/WEB/0001', studentName: 'Student One', studentEmail: 'student.one@example.test', domain: WEB };
+    const two = { employeeId: 'TEN/WEB/0002', studentName: 'Student Two', studentEmail: 'student.two@example.test', domain: DATA };
+    const three = { employeeId: 'TEN/WEB/0003', studentName: 'Student Three', studentEmail: 'student.three@example.test', domain: WEB };
     return [
-        row(1, { employeeId: 'TEN/WEB/0001', studentName: 'Student One', studentEmail: 'student.one@example.test', mentorName: 'Mentor A', mentorEmail: MENTOR_A }),
+        row(1, { ...one, mentorName: 'Mentor A', mentorEmail: MENTOR_A }),
         // Mentor A's too, stored in another letter case and with a link already set.
-        row(2, { employeeId: 'TEN/WEB/0001', studentName: 'Student One', studentEmail: 'student.one@example.test', mentorName: 'Mentor A', mentorEmail: ' Mentor.A@Example.TEST ', meetUrl: 'https://meet.google.com/kept-link' }),
-        row(3, { employeeId: 'TEN/WEB/0002', studentName: 'Student Two', studentEmail: 'student.two@example.test', mentorName: 'Mentor B', mentorEmail: MENTOR_B }),
+        row(2, { ...one, mentorName: 'Mentor A', mentorEmail: ' Mentor.A@Example.TEST ', meetUrl: 'https://meet.google.com/kept-link' }),
+        row(3, { ...two, mentorName: 'Mentor B', mentorEmail: MENTOR_B }),
         // Paid, waiting for a mentor.
-        row(4, { employeeId: 'TEN/WEB/0003', studentName: 'Student Three', studentEmail: 'student.three@example.test', mentorEmail: '', status: 'completed' }),
+        row(4, { ...three, mentorEmail: '', status: 'completed' }),
         // Not a mentorship booking at all.
-        row(5, { itemType: 'certificate', employeeId: 'TEN/WEB/0001', studentName: 'Student One', studentEmail: 'student.one@example.test', mentorEmail: MENTOR_A, status: 'completed' })
+        row(5, { ...one, itemType: 'certificate', mentorEmail: MENTOR_A, status: 'completed' }),
+        // Waiting for the coordinator to check the payment, one per domain.
+        row(6, { ...three, mentorEmail: '', status: 'pending' }),
+        row(7, { ...two, mentorEmail: '', status: 'pending' }),
+        // Paid, waiting for a mentor, in Data Science.
+        row(8, { ...two, mentorEmail: '', status: 'completed' })
     ];
 }
 
-/** The four routes from server.js on an express app, with in-memory models and mail. */
+/** The routes from server.js on an express app, with in-memory models and mail. */
 function harness() {
     const rows = bookings();
     const saved = [];
@@ -101,6 +148,11 @@ function harness() {
     };
     const Student = { findOne: jest.fn((filter) => query(STUDENTS.find((s) => matches(s, filter)) || null)) };
     const counts = { countDocuments: jest.fn(() => Promise.resolve(2)) };
+    const payments = [];
+    const Payment = { updateOne: jest.fn(async (filter, update) => { payments.push([filter, update]); return {}; }) };
+    const EcosystemUser = { findOne: jest.fn((filter) => query(ACCOUNTS.find((u) => matches(u, filter)) || null)) };
+    const MentorProfile = { exists: jest.fn(async ({ userId, verificationStatus }) => (
+        ACCOUNTS.some((u) => u._id === userId && u.approved && verificationStatus === 'approved') ? { _id: 'p-' + userId } : null)) };
 
     const sent = [];
     const transporter = { sendMail: jest.fn(async (mail) => { sent.push(mail); return { messageId: String(sent.length) }; }) };
@@ -108,6 +160,9 @@ function harness() {
         './models/Student': Student,
         './models/Attendance': counts,
         './models/Submission': counts,
+        './models/Payment': Payment,
+        './models/EcosystemUser': EcosystemUser,
+        './models/MentorProfile': MentorProfile,
         './utils/mailer': { createEmailTransporter: () => transporter, EMAIL_FROM: 'TEN <no-reply@example.test>' }
     };
     const load = (p) => (p in stubs ? stubs[p] : require(path.join(root, p)));
@@ -118,8 +173,8 @@ function harness() {
     const requireStaffSession = (req, res, next) => ((req.session.hr || req.session.coordinator || req.session.adminUser)
         ? next() : res.status(401).json({ success: false }));
     // eslint-disable-next-line no-new-func
-    new Function('app', 'require', 'CoinRedemption', 'requireStaffSession', `${HELPERS}\n${ROUTES}`)(
-        app, load, CoinRedemption, requireStaffSession);
+    new Function('app', 'require', 'CoinRedemption', 'requireStaffSession', 'staffScope', 'Student', `${HELPERS}\n${ROUTES}`)(
+        app, load, CoinRedemption, requireStaffSession, staffScope, Student);
 
     const byId = (n) => rows.find((b) => b._id === id(n));
     const state = (n) => { const { save, ...plain } = byId(n); return JSON.parse(JSON.stringify(plain)); };
@@ -127,10 +182,11 @@ function harness() {
         const r = request(app)[method](url).set('x-test-as', who || '');
         return body === undefined ? r : r.send(body);
     };
-    return { app, sent, saved, byId, state, call };
+    return { app, sent, saved, payments, byId, state, call };
 }
 
 const recipients = (h) => h.sent.map((m) => String(m.to).toLowerCase().trim());
+const ids = (list) => (list || []).map((b) => b._id).sort();
 
 beforeEach(() => {
     jest.spyOn(console, 'log').mockImplementation(() => {});
@@ -170,7 +226,7 @@ describe('POST /api/v2/mentor/launch-session', () => {
         expect(h.sent[1].html).toContain('https://meet.google.com/kept-link');
     });
 
-    test('an unknown or demo booking id is not found and mails nobody, whoever asks; staff launch any real booking', async () => {
+    test('an unknown or demo booking id is not found and mails nobody, whoever asks; staff launch real bookings in their reach', async () => {
         const h = harness();
         for (const who of ['mentorA', 'hr']) {
             for (const bookingId of ['demo_b1', 'live_s1', id(99), undefined, '', 12345, { $ne: null }]) {
@@ -181,11 +237,13 @@ describe('POST /api/v2/mentor/launch-session', () => {
         expect(h.sent).toHaveLength(0);
         expect(h.saved).toHaveLength(0);
 
-        // Staff keep full access to real mentorship bookings, whoever they are assigned to.
+        // HR keeps every domain; a coordinator their own domain only.
         let r = await launch(h, 'hr', { bookingId: id(3), meetUrl: 'https://meet.google.com/hr-launch' });
         expect(r.status).toBe(200);
         expect(h.byId(3)).toMatchObject({ status: 'live', meetUrl: 'https://meet.google.com/hr-launch' });
-        r = await launch(h, 'coordinator', { bookingId: id(1) });
+        r = await launch(h, 'coordData', { bookingId: id(1) });
+        expect([r.status, h.byId(1).status]).toEqual([404, 'assigned']);
+        r = await launch(h, 'coordWeb', { bookingId: id(1) });
         expect(r.status).toBe(200);
         expect(h.byId(1).status).toBe('live');
         expect(recipients(h)).toEqual(['student.two@example.test', 'student.one@example.test']);
@@ -225,11 +283,12 @@ describe('POST /api/v2/mentor/launch-session', () => {
 describe('POST /api/v2/mentor/complete-session', () => {
     const complete = (h, who, body) => h.call('post', '/api/v2/mentor/complete-session', who, body);
 
-    test('a mentor completes only their own booking; staff any; unknown and demo ids are not found', async () => {
+    test('a mentor completes only their own booking; staff any in their reach; unknown and demo ids are not found', async () => {
         const h = harness();
         const untouched = [1, 3, 5].map(h.state);
         for (const [who, bookingId] of [['mentorB', id(1)], ['mentorA', id(3)], ['mentorA', id(5)],
-            ['mentorA', 'demo_b1'], ['mentorA', 'live_s1'], ['mentorA', id(99)], ['hr', 'demo_b1'], ['hr', id(99)]]) {
+            ['mentorA', 'demo_b1'], ['mentorA', 'live_s1'], ['mentorA', id(99)], ['hr', 'demo_b1'], ['hr', id(99)],
+            ['coordWeb', id(3)]]) {
             const r = await complete(h, who, { bookingId });
             expect([who, bookingId, r.status, r.body.success]).toEqual([who, bookingId, 404, false]);
         }
@@ -253,10 +312,11 @@ describe('GET /api/v2/mentor/student-profile', () => {
     const profile = (h, who, qs) => h.call('get', '/api/v2/mentor/student-profile?' + qs, who);
     const one = (employeeId) => 'employeeId=' + encodeURIComponent(employeeId);
 
-    test('a mentor reads only a student they have a booking with; staff read any', async () => {
+    test('a mentor reads only a student they have a booking with; a coordinator their domain\'s; HR any', async () => {
         const h = harness();
         for (const [who, qs] of [['mentorA', one('TEN/WEB/0002')], ['mentorA', one('TEN/WEB/0003')],
-            ['mentorB', one('TEN/WEB/0001')], ['mentorA', one('TEN/WEB/0001') + '&' + one('TEN/WEB/0002')]]) {
+            ['mentorB', one('TEN/WEB/0001')], ['mentorA', one('TEN/WEB/0001') + '&' + one('TEN/WEB/0002')],
+            ['coordWeb', one('TEN/WEB/0002')], ['coordData', one('TEN/WEB/0001')]]) {
             const r = await profile(h, who, qs);
             expect([who, qs, r.status, r.body.success, r.body.student]).toEqual([who, qs, 404, false, undefined]);
         }
@@ -268,39 +328,185 @@ describe('GET /api/v2/mentor/student-profile', () => {
         expect(r.body.student).toMatchObject({ email: 'student.two@example.test' });
         r = await profile(h, 'hr', one('TEN/WEB/0003'));
         expect(r.body.student).toMatchObject({ email: 'student.three@example.test' });
-        r = await profile(h, 'coordinator', one('TEN/WEB/0002'));
+        r = await profile(h, 'coordData', one('TEN/WEB/0002'));
         expect(r.body.student).toMatchObject({ email: 'student.two@example.test' });
+        r = await profile(h, 'coordWeb', one('TEN/WEB/0003'));
+        expect(r.body.student).toMatchObject({ email: 'student.three@example.test' });
 
         r = await profile(h, '', one('TEN/WEB/0001'));
         expect(r.status).toBe(401);
     });
 });
 
-describe('POST /api/v2/coordinator/assign-mentor', () => {
-    const assign = (h, body) => h.call('post', '/api/v2/coordinator/assign-mentor', 'hr', body);
+describe('booking lists: a coordinator sees their own domain\'s, HR and admins every domain\'s', () => {
+    const MENTORSHIP = bookings().filter((b) => b.itemType === 'mentorship');
+    const inDomain = (d) => MENTORSHIP.filter((b) => b.domain === d).map((b) => b._id).sort();
+    const all = MENTORSHIP.map((b) => b._id).sort();
 
-    test('an unknown or demo booking, or no mentor chosen, saves nothing and mails nobody', async () => {
+    test('GET /api/v2/coordinator/mentorship-bookings and GET /api/v2/mentor/assigned-sessions', async () => {
         const h = harness();
-        const before = h.state(4);
-        for (const body of [{ bookingId: 'demo_b1', mentorEmail: MENTOR_B }, { bookingId: id(99), mentorEmail: MENTOR_B },
-            { mentorEmail: MENTOR_B }, { bookingId: { $ne: null }, mentorEmail: MENTOR_B }]) {
-            const r = await assign(h, body);
-            expect([body, r.status, r.body.success]).toEqual([body, 404, false]);
+        const list = async (who, url) => {
+            const r = await h.call('get', url, who);
+            expect([who, url, r.status]).toEqual([who, url, 200]);
+            return ids(r.body.bookings || r.body.sessions);
+        };
+
+        expect(await list('coordWeb', '/api/v2/coordinator/mentorship-bookings')).toEqual(inDomain(WEB));
+        expect(await list('coordData', '/api/v2/coordinator/mentorship-bookings')).toEqual(inDomain(DATA));
+        expect(await list('hr', '/api/v2/coordinator/mentorship-bookings')).toEqual(all);
+        expect(await list('admin', '/api/v2/coordinator/mentorship-bookings')).toEqual(all);
+
+        expect(await list('coordWeb', '/api/v2/mentor/assigned-sessions')).toEqual(inDomain(WEB));
+        expect(await list('coordWeb', '/api/v2/mentor/assigned-sessions?email=' + MENTOR_B)).toEqual([]);
+        expect(await list('coordData', '/api/v2/mentor/assigned-sessions?email=' + MENTOR_B)).toEqual([id(3)]);
+        expect(await list('hr', '/api/v2/mentor/assigned-sessions?email=' + MENTOR_B)).toEqual([id(3)]);
+        // A mentor's own list is theirs, whatever the domain.
+        expect(await list('mentorB', '/api/v2/mentor/assigned-sessions')).toEqual([id(3)]);
+    });
+
+    test('GET /api/v2/marketplace/mentor/assigned-sessions', async () => {
+        jest.resetModules();
+        jest.doMock('../../models/Student', () => ({}));
+        jest.doMock('../../models/Notification', () => ({}));
+        jest.doMock('../../models/new/StudentCoin', () => ({}));
+        jest.doMock('../../middleware/sessionAuth', () => ({ findSessionStudent: async () => null }));
+        jest.doMock('../../models/new/CoinRedemption', () => ({
+            find: (q) => ({ sort: async () => MENTORSHIP.filter((b) => Object.entries(q).every(([k, v]) => b[k] === v)) })
+        }));
+        const app = express();
+        app.use(express.json());
+        app.use((req, res, next) => { req.session = { ...(SESSIONS[req.get('x-test-as')] || {}) }; next(); });
+        app.use('/api/v2/marketplace', require('../../routes/v2/marketplace'));
+        const list = async (who, qs = '') => {
+            const r = await request(app).get('/api/v2/marketplace/mentor/assigned-sessions' + qs).set('x-test-as', who);
+            expect([who, qs, r.status]).toEqual([who, qs, 200]);
+            return ids(r.body.sessions);
+        };
+
+        expect(await list('coordWeb')).toEqual(inDomain(WEB));
+        expect(await list('coordData')).toEqual(inDomain(DATA));
+        expect(await list('coordWeb', '?email=' + MENTOR_B)).toEqual([]);
+        expect(await list('hr')).toEqual(all);
+        expect(await list('hr', '?email=' + MENTOR_B)).toEqual([id(3)]);
+        expect((await request(app).get('/api/v2/marketplace/mentor/assigned-sessions')).status).toBe(401);
+    });
+});
+
+describe('POST /api/v2/coordinator/verify-payment', () => {
+    const verify = (h, who, body) => h.call('post', '/api/v2/coordinator/verify-payment', who, body);
+
+    test('a coordinator decides only their own domain\'s booking; another domain\'s is not found and nothing changes', async () => {
+        const h = harness();
+        const untouched = [6, 7].map(h.state);
+        for (const [who, bookingId, action] of [['coordData', id(6), 'approve'], ['coordData', id(6), 'reject'],
+            ['coordWeb', id(7), 'approve'], ['coordWeb', id(7), 'reject'], ['coordWeb', { $ne: null }, 'approve'],
+            ['coordWeb', 'demo_b1', 'approve'], ['hr', id(99), 'approve']]) {
+            const r = await verify(h, who, { bookingId, action });
+            expect([who, bookingId, action, r.status, r.body.success]).toEqual([who, bookingId, action, 404, false]);
+        }
+        expect([6, 7].map(h.state)).toEqual(untouched);
+        expect(h.saved).toHaveLength(0);
+        expect(h.payments).toHaveLength(0);
+        expect(h.sent).toHaveLength(0);
+
+        // Their own domain: decided, the payment recorded, the student told.
+        let r = await verify(h, 'coordWeb', { bookingId: id(6), action: 'approve' });
+        expect([r.status, r.body.success, h.byId(6).status]).toEqual([200, true, 'completed']);
+        // HR decides any domain's.
+        r = await verify(h, 'hr', { bookingId: id(7), action: 'reject' });
+        expect([r.status, r.body.success, h.byId(7).status]).toEqual([200, true, 'failed']);
+        expect(h.payments.map(([f]) => f.invoiceRef)).toEqual(['INV-MKT-' + id(6), 'INV-MKT-' + id(7)]);
+        expect(recipients(h)).toEqual(['student.three@example.test', 'student.two@example.test']);
+    });
+});
+
+describe('POST /api/v2/coordinator/assign-mentor', () => {
+    const assign = (h, who, body) => h.call('post', '/api/v2/coordinator/assign-mentor', who, body);
+
+    test('an unknown, demo or other domain\'s booking, or no mentor chosen, saves nothing and mails nobody', async () => {
+        const h = harness();
+        const before = [4, 8].map(h.state);
+        for (const [who, body] of [['hr', { bookingId: 'demo_b1', mentorEmail: MENTOR_B }], ['hr', { bookingId: id(99), mentorEmail: MENTOR_B }],
+            ['hr', { mentorEmail: MENTOR_B }], ['hr', { bookingId: { $ne: null }, mentorEmail: MENTOR_B }],
+            ['coordData', { bookingId: id(4), mentorEmail: MENTOR_B }], ['coordWeb', { bookingId: id(8), mentorEmail: MENTOR_A }]]) {
+            const r = await assign(h, who, body);
+            expect([who, body, r.status, r.body.success]).toEqual([who, body, 404, false]);
         }
         for (const mentorEmail of [undefined, '', '   ', { $ne: null }]) {
-            const r = await assign(h, { bookingId: id(4), mentorEmail, mentorName: 'Mentor B' });
+            const r = await assign(h, 'hr', { bookingId: id(4), mentorEmail, mentorName: 'Mentor B' });
             expect([mentorEmail, r.status, r.body.success]).toEqual([mentorEmail, 400, false]);
         }
-        expect(h.state(4)).toEqual(before);
+        expect([4, 8].map(h.state)).toEqual(before);
         expect(h.sent).toHaveLength(0);
         expect(h.saved).toHaveLength(0);
 
         // The real thing: saved, and only the booking's student and the chosen mentor are mailed.
-        const r = await assign(h, { bookingId: id(4), mentorEmail: MENTOR_B, mentorName: 'Mentor B', slotTime: 'Monday, 5:00 PM' });
+        const r = await assign(h, 'coordWeb', { bookingId: id(4), mentorEmail: MENTOR_B, mentorName: 'Mentor B', slotTime: 'Monday, 5:00 PM' });
         expect(r.status).toBe(200);
         expect(r.body.success).toBe(true);
         expect(h.byId(4)).toMatchObject({ mentorEmail: MENTOR_B, mentorName: 'Mentor B', slotTime: 'Monday, 5:00 PM', status: 'assigned' });
         expect(recipients(h)).toEqual(['student.three@example.test', MENTOR_B]);
+    });
+
+    test('the mentor mailed is one address, of an approved mentor, as their account has it', async () => {
+        const h = harness();
+        const before = h.state(8);
+        for (const mentorEmail of [`${MENTOR_B},someone@example.test`, `${MENTOR_B}; someone@example.test`,
+            `Mentor B <${MENTOR_B}>`, 'not-an-address', 'mentor.b@example', 'stranger@example.test',
+            'mentor.pending@example.test', 'founder@example.test', '"x"@example.test']) {
+            const r = await assign(h, 'coordData', { bookingId: id(8), mentorEmail, mentorName: 'Mentor B' });
+            expect([mentorEmail, r.status, r.body.success]).toEqual([mentorEmail, 400, false]);
+        }
+        expect(h.state(8)).toEqual(before);
+        expect(h.sent).toHaveLength(0);
+
+        // Typed in another case, with spaces: the mail goes to the address on the mentor's account.
+        const r = await assign(h, 'coordData', { bookingId: id(8), mentorEmail: '  Mentor.B@Example.TEST ', mentorName: 'Mentor B' });
+        expect(r.status).toBe(200);
+        expect(h.byId(8).mentorEmail).toBe(MENTOR_B);
+        expect(recipients(h)).toEqual(['student.two@example.test', MENTOR_B]);
+        expect(h.sent.every((m) => typeof m.to === 'string' && !/[,;<]/.test(m.to))).toBe(true);
+    });
+});
+
+describe('the coordinator page says when an assignment is refused', () => {
+    const PAGE = fs.readFileSync(path.join(root, 'public/coordinator-dashboard.html'), 'utf8');
+    const start = PAGE.indexOf('async function assignMentorToBooking(');
+    const SOURCE = PAGE.slice(start, PAGE.indexOf('\n}\n', start) + 2);
+
+    function run(answer) {
+        const Swal = { fire: jest.fn() };
+        const reload = jest.fn();
+        const fetch = jest.fn(async () => {
+            if (answer instanceof Error) throw answer;
+            return { ok: answer.status === 200, status: answer.status, json: async () => answer.body };
+        });
+        const document = { getElementById: (elId) => ({ value: elId.startsWith('mentorSelect_') ? `${MENTOR_B}|Mentor B` : 'Monday, 5:00 PM' }) };
+        // eslint-disable-next-line no-new-func
+        const assignMentorToBooking = new Function('fetch', 'Swal', 'document', 'loadMentorshipBookingsQueue', '_esc',
+            `${SOURCE}\nreturn assignMentorToBooking;`)(fetch, Swal, document, reload, (s) => String(s));
+        return { Swal, reload, fetch, go: () => assignMentorToBooking(id(4)) };
+    }
+
+    test('a refused assignment shows the server\'s reason, not "success"; a saved one still shows success', async () => {
+        for (const [answer, message] of [
+            [{ status: 404, body: { success: false, message: 'Booking not found.' } }, 'Booking not found.'],
+            [{ status: 400, body: { success: false, message: 'That address is not an approved mentor. Choose a mentor from the list.' } },
+                'That address is not an approved mentor. Choose a mentor from the list.'],
+            [new Error('network down'), 'Could not assign the mentor. Please try again.']
+        ]) {
+            const page = run(answer);
+            await page.go();
+            expect(page.fetch).toHaveBeenCalledTimes(1);
+            expect(page.Swal.fire).toHaveBeenCalledTimes(1);
+            expect([message, page.Swal.fire.mock.calls[0][0]]).toMatchObject([message, { icon: 'error', text: message }]);
+            expect(page.reload).not.toHaveBeenCalled();
+        }
+
+        const page = run({ status: 200, body: { success: true, message: 'Emails dispatched successfully!' } });
+        await page.go();
+        expect(page.Swal.fire.mock.calls[0][0]).toMatchObject({ icon: 'success' });
+        expect(page.reload).toHaveBeenCalledTimes(1);
     });
 });
 

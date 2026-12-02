@@ -65,10 +65,21 @@ function domainForStaff(req, asked) {
   return coordinatorDomain(req);
 }
 
+/**
+ * May this staff session act on a record filed under this domain, such as a
+ * mentorship booking? server.js's staffMayUseDomain, for the v2 routers.
+ */
+function mayUseDomain(req, domain) {
+  if (actsForEveryDomain(req)) return true;
+  const mine = domainKey(coordinatorDomain(req));
+  return !!mine && mine === domainKey(domain);
+}
+
 module.exports = {
   actsForEveryDomain,
   coordinatorDomain,
   mayActOnStudent,
   mayActOnStudentRecord,
-  domainForStaff
+  domainForStaff,
+  mayUseDomain
 };
