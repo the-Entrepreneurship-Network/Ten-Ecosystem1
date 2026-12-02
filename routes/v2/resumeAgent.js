@@ -48,7 +48,7 @@ const upload = multer({
    post arrived with an empty body. Parsed here rather than globally: this
    section is additive and must not change how any existing route reads input.
    Multipart requests pass straight through to multer. */
-router.use(express.urlencoded({ extended: true, limit: '2mb' }));
+router.use(require('../../middleware/requestSafety').formBody({ limit: '2mb' }));   // with the `$`-key stripping JSON gets
 
 /* ── vocabulary ─────────────────────────────────────────────────────────── */
 

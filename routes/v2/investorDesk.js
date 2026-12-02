@@ -27,7 +27,7 @@ const { ROLES } = require('../../config/roles');
 
 const router = express.Router();
 router.use(express.json());
-router.use(express.urlencoded({ extended: true }));
+router.use(require('../../middleware/requestSafety').formBody());   // with the `$`-key stripping JSON gets
 
 const onlyInvestor = requireRole(ROLES.INVESTOR);
 const investorOrFounder = requireRole(ROLES.INVESTOR, ROLES.FOUNDER);
