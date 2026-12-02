@@ -1290,7 +1290,8 @@ async function verifyLinks(jobs, budgetMs = 4000) {
       try {
         const res = await httpFetch(job.url, {
           method: 'HEAD', headers: UA, redirect: 'follow',
-          timeoutMs: 3000
+          timeoutMs: 3000,
+          untrusted: true   // public addresses only, at every hop
         });
         job.linkChecked = true;
         job.linkStatus = res.status;
