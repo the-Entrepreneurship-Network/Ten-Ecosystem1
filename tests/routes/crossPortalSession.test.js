@@ -24,29 +24,41 @@ const root = path.join(__dirname, '../..');
 const adminRoutes = fs.readFileSync(path.join(root, 'routes/adminPortal.js'), 'utf8');
 const hrPortal    = fs.readFileSync(path.join(root, 'public/hr-portal.html'), 'utf8');
 const serverJs    = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+const helperJs    = fs.readFileSync(path.join(root, 'middleware/sessionRevalidate.js'), 'utf8');
 
+/*
+ * The admin sign-in used to carry its own list of roles. The list left out the
+ * student's single-session token, a partner's password tag, the learner and the
+ * Growth OS session, so it now uses rotateSession, the helper every sign-in
+ * uses. These are the same four properties, checked where the work now happens;
+ * tests/routes/signInSession.test.js runs them against a real session store.
+ */
 describe('signing into one portal does not sign you out of the others', () => {
   const login = adminRoutes.slice(0, adminRoutes.indexOf("router.post('/logout'"));
+  const rotate = helperJs.slice(helperJs.indexOf('function rotateSession('), helperJs.indexOf('function once('));
 
   it('the other roles are carried across the regeneration', () => {
-    expect(login).toMatch(/for \(const role of \['student', 'hr', 'coordinator'\]\)/);
-    expect(login).toMatch(/Object\.assign\(req\.session, carried\)/);
+    const at = login.indexOf('await rotateSession(req);');
+    expect(at).toBeGreaterThan(-1);
+    expect(login.indexOf('req.session.adminUser = {', at)).toBeGreaterThan(at);
+    expect(rotate).toMatch(/Object\.assign\(req\.session, keep\)/);
   });
 
   it('they are captured BEFORE regenerate, or there would be nothing left to carry', () => {
-    const captured = login.indexOf('const carried = {}');
-    const regen = login.indexOf('req.session.regenerate(');
+    const captured = rotate.indexOf('const keep = { ...req.session };');
+    const regen = rotate.indexOf('req.session.regenerate(');
     expect(captured).toBeGreaterThan(-1);
     expect(regen).toBeGreaterThan(captured);
   });
 
   it('the session id is still regenerated — fixation protection is not traded away', () => {
-    expect(login).toMatch(/req\.session\.regenerate\(/);
+    expect(rotate).toMatch(/req\.session\.regenerate\(/);
+    expect(login).not.toMatch(/req\.session\.regenerate\(/);   // one implementation, not two
   });
 
   it('carrying a role over does not grant one that was never authenticated', () => {
-    // Only roles already present on the session are copied; nothing is invented.
-    expect(login).toMatch(/if \(req\.session && req\.session\[role\]\) carried\[role\] = req\.session\[role\]/);
+    // Only what the session already holds is copied; nothing is invented.
+    expect(rotate).toMatch(/const keep = \{ \.\.\.req\.session \};/);
   });
 
   it('a real sign-out still ends everything', () => {

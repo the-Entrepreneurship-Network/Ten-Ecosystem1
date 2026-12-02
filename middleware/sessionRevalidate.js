@@ -34,16 +34,31 @@ function passwordTag(hash) {
  *
  * The sign-in routes wrote the new identity onto whatever session id arrived
  * with the request, so an id known before sign-in (a planted cookie) became an
- * authenticated one. The admin and growth sign-ins already regenerate; every
- * other sign-in now does too.
+ * authenticated one. Every sign-in calls this before it writes its role:
+ * student, partner, learner, HR, coordinator, admin console and Growth OS.
+ *
+ * Everything the session held comes across: the other portals this browser is
+ * signed into, a student's single-session token, a partner's password tag. A
+ * hand-picked list (the admin and Growth sign-ins kept their own) dropped the
+ * student's token, and a student session without one is no longer checked for
+ * a sign-in elsewhere, a credential reset or a suspension.
+ *
+ * Rejects if the id did not change, so no sign-in ever writes its role onto
+ * the id it arrived with. (express-session issues the new id even when
+ * removing the old session fails; a store that did not would be refused here.)
  */
 function rotateSession(req) {
-  return new Promise((resolve) => {
+  return new Promise((resolve, reject) => {
     if (!req.session || typeof req.session.regenerate !== 'function') return resolve();
+    const arrivedWith = req.sessionID;
     const keep = { ...req.session };
     const lifetime = req.session.cookie && req.session.cookie.originalMaxAge;
     delete keep.cookie;
     req.session.regenerate((err) => {
+      if (!req.session || req.sessionID === arrivedWith) {
+        return reject(err || new Error('the session id was not renewed'));
+      }
+      if (err) console.warn('[auth] the previous session could not be removed:', err.message);
       if (!err) {
         Object.assign(req.session, keep);
         if (lifetime) req.session.cookie.maxAge = lifetime;   // a signed-in student keeps their day

@@ -187,12 +187,16 @@ describe('the Growth OS sign-in is its own', () => {
     /*
      * One cookie serves every role. A bare regenerate() throws the rest of the
      * session away, so opening the Growth OS in a second tab would silently
-     * end the student's or HR's session in the first.
+     * end the student's or HR's session in the first. The sign-in renews the
+     * id through rotateSession, the helper every sign-in uses, which carries
+     * the whole session; its own list of roles dropped the student's
+     * single-session token and the learner (tests/routes/signInSession.test.js).
      */
     const src = code('routes/growth.js');
-    expect(src).toContain('carried');
-    expect(src).toContain("'coordinator'");
-    expect(src).toContain('regenerate');
+    const at = src.indexOf('await rotateSession(req);');
+    expect(at).toBeGreaterThan(-1);
+    expect(src.indexOf('req.session.growthUser = {', at)).toBeGreaterThan(at);
+    expect(src).not.toContain('carried');
   });
 
   it('every API route behind the login is guarded', () => {

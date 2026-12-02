@@ -73,6 +73,24 @@ function isSendableAddress(address) {
 const PORTAL_URL = (process.env.BASE_URL || 'https://virtualinternships.entrepreneurshipnetwork.net')
     .replace(/\/$/, '');
 
+/*
+ * Where a link in a mail sent while answering a request opens: PORTAL_URL,
+ * as in every other mail.
+ *
+ * Never an address taken from the request. Its Host and X-Forwarded-Proto are
+ * whatever the sender typed, so a password-reset link built from them took a
+ * live token to a site of the sender's choosing. The one exception is a
+ * developer's own machine: outside production, a request made to localhost
+ * gets a localhost link, so a reset mail sent while testing opens the local
+ * server. A loopback address only ever leads back to the reader's computer.
+ */
+const LOOPBACK_HOST = /^(localhost|127\.0\.0\.1|\[::1\])(:\d{1,5})?$/i;
+function linkBase(req) {
+    const host = String((req && req.headers && req.headers.host) || '');
+    if (process.env.NODE_ENV !== 'production' && LOOPBACK_HOST.test(host)) return 'http://' + host.toLowerCase();
+    return PORTAL_URL;
+}
+
 /** Where people write when something is wrong; printed under every email. */
 const COMPLAINTS_EMAIL = 'complaints@entrepreneurshipnetwork.net';
 
@@ -237,6 +255,7 @@ module.exports = {
     renderEmail,
     escapeHtml,
     PORTAL_URL,
+    linkBase,
     EMAIL_FROM,
     HR_NOTIFY_EMAIL,
     COMPLAINTS_EMAIL

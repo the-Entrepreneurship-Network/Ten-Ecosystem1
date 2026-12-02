@@ -113,10 +113,15 @@ describe('middleware/roleGuard', () => {
         require('path').join(__dirname, '../../server.js'), 'utf8');
       expect(server).toContain('req.session.ecosystemUserId = String(user._id);');
       expect(server).toContain('req.session.ecosystemUserRole = user.role;');
-      // and survives an admin signing in inside the same browser
+      // and survives an admin signing in inside the same browser: that sign-in
+      // carries the whole session across its new id (rotateSession, run for
+      // real in tests/routes/signInSession.test.js). Its own list of these four
+      // keys left out ecosystemPv, so a password change no longer ended the
+      // partner's session.
       const admin = require('fs').readFileSync(
         require('path').join(__dirname, '../../routes/adminPortal.js'), 'utf8');
-      expect(admin).toContain("'ecosystemUserId', 'ecosystemUserRole', 'ecosystemUserEmail', 'ecosystemUserName'");
+      expect(admin).toContain('await rotateSession(req);');
+      expect(admin).not.toContain("'ecosystemUserId', 'ecosystemUserRole', 'ecosystemUserEmail', 'ecosystemUserName'");
       // The mentor endpoints scope by email, and chatIdentity identifies these
       // accounts by email and name. Without the email a signed-in mentor
       // resolves to '' and is 403'd on their own profile.
