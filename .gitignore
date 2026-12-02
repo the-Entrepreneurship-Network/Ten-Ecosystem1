@@ -13,19 +13,16 @@ coverage/
 credentials-to-distribute.txt
 
 # Local JSON fallback database — contains user records and password hashes.
+# Its old home, uploads/local_db/, is covered by /uploads/ below.
 .data/
-uploads/local_db/
 
-# User-uploaded files: resumes, marksheets, generated certificates and letters.
-# These are personal data and must never be committed.
-uploads/documents/
-uploads/certificates/
-uploads/loc/
-uploads/offer-letters/
-uploads/*.pdf
-uploads/*.jpg
-uploads/*.jpeg
-uploads/*.png
+# Everything the app writes under uploads/: resumes, marksheets, generated
+# certificates and letters, chat images, contributor photos and multer's
+# extensionless files. These are personal data and must never be committed.
+# The whole directory, not a list of its folders: the list missed three of
+# them. The repository tracks nothing here; the app creates the folders it
+# needs at start-up. tests/config/uploadsIgnored.test.js holds this.
+/uploads/
 
 # graphify scratch and cache.
 #
