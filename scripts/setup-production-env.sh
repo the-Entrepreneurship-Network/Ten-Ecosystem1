@@ -15,7 +15,8 @@
 #      accounts, and build the two credential maps in the exact shape
 #      loadCredentialMap() expects
 #   5. Carry over the values that are not secrets to regenerate (Mongo URI,
-#      SMTP, payment keys) from the old .env, asking when they are absent
+#      SMTP, payment keys) from the old .env, asking when they are absent, and
+#      copy every other setting in the old .env across unchanged
 #   6. Write the cleartext HR/coordinator passwords to ONE file, chmod 600, for
 #      you to distribute and then delete
 #
@@ -110,8 +111,15 @@ say
 
 # ── 3. Admin password ────────────────────────────────────────────────────────
 bold "Admin portal login"
-read -r -p "  Admin username [tenadmin]: " ADMIN_USERNAME
-ADMIN_USERNAME="${ADMIN_USERNAME:-tenadmin}"
+# A block pasted while the script waits lands here: on 2 Dec the next three
+# pasted commands, a comment and carriage returns became the admin username,
+# and the admin console refused every sign-in. Only a plain name is accepted.
+while :; do
+  read -r -p "  Admin username [tenadmin]: " ADMIN_USERNAME
+  ADMIN_USERNAME="${ADMIN_USERNAME:-tenadmin}"
+  [[ "$ADMIN_USERNAME" =~ ^[A-Za-z0-9._@-]{3,64}$ ]] && break
+  warn "  Use 3-64 letters, digits, dots, dashes, underscores or @, with no spaces."
+done
 
 while :; do
   read -r -s -p "  Admin password (min 12 chars, not shown): " ADMIN_PASSWORD; echo
@@ -285,6 +293,30 @@ RATE_PUBLIC_MAX=100
 RATE_AUTH_USER_MAX=300
 RATE_PAYMENT_MAX=20
 EOF
+
+# Everything above is only what this script manages; the portal reads over a
+# hundred other settings (the Claude key, email, phone notifications, the growth
+# portal, attendance, WhatsApp). The first production run dropped all of them,
+# which switched those features off without a word. Every other key in the old
+# .env is copied across as it was, using its last value, as dotenv does. Keys
+# written above are skipped, or the old value would override the new one.
+# Plaintext *_PASSWORD keys stay behind: nothing reads them, and the old ones
+# are public.
+# ponytail: one line per key; a multi-line quoted value would need a parser.
+if [ -n "$OLD_ENV" ]; then
+  managed=" $(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' "$ENV_FILE" | tr -d = | tr '\n' ' ') "
+  kept=0
+  printf '\n# ── Carried over unchanged from the previous .env ──\n' >> "$ENV_FILE"
+  for key in $(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' "$OLD_ENV" | tr -d = | sort -u); do
+    case "$managed" in *" $key "*) continue ;; esac
+    case "$key" in
+      *_PASSWORD) warn "  Not carried over (old plaintext password): $key"; continue ;;
+    esac
+    grep -E "^$key=" "$OLD_ENV" | tail -n 1 >> "$ENV_FILE"
+    kept=$((kept + 1))
+  done
+  say "  Carried over $kept other setting(s) from the old .env unchanged."
+fi
 
 chmod 600 "$ENV_FILE"
 
