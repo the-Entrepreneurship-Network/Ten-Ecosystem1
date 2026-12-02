@@ -450,6 +450,18 @@ function esc(v){
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 
+/* A value passed to an inline onclick="fn(...)". esc() alone is not enough
+   there: the parser turns &#39; back into a quote before the script runs, so a
+   name with a quote in it could end the string. It goes in as a JSON string
+   literal instead, then esc() makes that safe inside the attribute. */
+function jsArg(v){ return esc(JSON.stringify(v == null ? '' : String(v))); }
+
+/* A stored link for href: http(s) or a path on this site, otherwise '#'. */
+function safeUrl(u){
+  var s = String(u == null ? '' : u).trim();
+  return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : '#';
+}
+
 function money(n, cur){
   var v = Number(n) || 0;
   var sym = cur === 'USD' ? '$' : cur === 'EUR' ? '€' : '₹';
@@ -610,7 +622,7 @@ async function loadOverview(){
     var n = h.byStage[k] || 0;
     return '<div style="margin-bottom:13px;">' +
       '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);">' +
-        '<span>' + esc(stageLabels[k] || k) + '</span><b style="color:var(--ink)">' + n + '</b></div>' +
+        '<span>' + esc(stageLabels[k] || k) + '</span><b style="color:var(--ink)">' + esc(n) + '</b></div>' +
       '<div class="bar"><i style="width:' + Math.round((n / maxStage) * 100) + '%"></i></div></div>';
   }).join('') || '<p class="empty">No candidates yet.</p>';
 
@@ -628,7 +640,7 @@ async function loadOverview(){
   var doms = Object.keys(h.byDomain || {}).sort(function(a,b){ return h.byDomain[b] - h.byDomain[a]; });
   document.getElementById('ovDomains').innerHTML = doms.length
     ? '<div style="display:flex;gap:10px;flex-wrap:wrap;">' + doms.map(function(k){
-        return '<span class="pill grey">' + esc(k) + ' <b style="color:var(--gold)">' + h.byDomain[k] + '</b></span>';
+        return '<span class="pill grey">' + esc(k) + ' <b style="color:var(--gold)">' + esc(h.byDomain[k]) + '</b></span>';
       }).join('') + '</div>'
     : '<p class="empty">Nobody has applied yet.</p>';
 }
@@ -644,7 +656,7 @@ function investorFunnelHtml(fn){
   if (!keys.length) return '';
   return '<div style="margin-top:18px;display:flex;gap:8px;flex-wrap:wrap;">' + keys.map(function(k){
     return '<span class="pill ' + (k === 'committed' ? 'green' : k === 'passed' ? 'red' : 'grey') + '">' +
-      esc(labels[k] || k) + ' ' + fn[k] + '</span>';
+      esc(labels[k] || k) + ' ' + esc(fn[k]) + '</span>';
   }).join('') + '</div>';
 }
 
@@ -701,7 +713,7 @@ async function loadJobs(){
 
   var sel = document.getElementById('pipeJobFilter');
   sel.innerHTML = '<option value="">All job posts</option>' +
-    d.jobs.map(function(j){ return '<option value="' + j._id + '">' + esc(j.title) + '</option>'; }).join('');
+    d.jobs.map(function(j){ return '<option value="' + esc(j._id) + '">' + esc(j.title) + '</option>'; }).join('');
 
   document.getElementById('jobsList').innerHTML = d.jobs.length
     ? d.jobs.map(jobCard).join('')
@@ -727,7 +739,7 @@ function jobCard(j){
       '<span>' + esc(j.workMode) + (j.location ? ' · ' + esc(j.location) : '') + '</span>' +
       '<span>' + esc(comp) + '</span>' +
       (j.equityOffered ? '<span>Equity ' + esc(j.equityOffered) + '</span>' : '') +
-      '<span>' + j.openings + ' opening' + (j.openings === 1 ? '' : 's') + '</span>' +
+      '<span>' + esc(j.openings) + ' opening' + (j.openings === 1 ? '' : 's') + '</span>' +
       '<span>' + total + ' candidate' + (total === 1 ? '' : 's') + '</span>' +
     '</div>' +
     (j.description ? '<p style="font-size:13px;color:var(--muted);line-height:1.7;margin-bottom:14px;white-space:pre-wrap;">' +
@@ -737,12 +749,12 @@ function jobCard(j){
         j.skills.map(function(s){ return '<span class="pill grey">' + esc(s) + '</span>'; }).join('') + '</div>'
       : '') +
     '<div style="display:flex;gap:9px;flex-wrap:wrap;">' +
-      '<button class="btn sm ghost" onclick="openJobForm(\'' + j._id + '\')">Edit</button>' +
+      '<button class="btn sm ghost" onclick="openJobForm(' + jsArg(j._id) + ')">Edit</button>' +
       (j.status === 'open'
-        ? '<button class="btn sm ghost" onclick="setJobStatus(\'' + j._id + '\',\'paused\')">Pause</button>'
-        : '<button class="btn sm ghost" onclick="setJobStatus(\'' + j._id + '\',\'open\')">Open</button>') +
-      '<button class="btn sm ghost" onclick="setJobStatus(\'' + j._id + '\',\'closed\')">Close</button>' +
-      '<button class="btn sm danger" onclick="deleteJob(\'' + j._id + '\')">Delete</button>' +
+        ? '<button class="btn sm ghost" onclick="setJobStatus(' + jsArg(j._id) + ',\'paused\')">Pause</button>'
+        : '<button class="btn sm ghost" onclick="setJobStatus(' + jsArg(j._id) + ',\'open\')">Open</button>') +
+      '<button class="btn sm ghost" onclick="setJobStatus(' + jsArg(j._id) + ',\'closed\')">Close</button>' +
+      '<button class="btn sm danger" onclick="deleteJob(' + jsArg(j._id) + ')">Delete</button>' +
     '</div>' +
   '</div>';
 }
@@ -773,7 +785,7 @@ function openJobForm(id){
 
 function opts(list, current){
   return list.map(function(v){
-    return '<option value="' + v + '"' + (v === current ? ' selected' : '') + '>' +
+    return '<option value="' + esc(v) + '"' + (v === current ? ' selected' : '') + '>' +
       esc(v.replace(/_/g,' ')) + '</option>';
   }).join('');
 }
@@ -839,11 +851,11 @@ function drawBoard(){
   var board = document.getElementById('board');
   board.innerHTML = DATA.stages.map(function(st){
     var inStage = DATA.apps.filter(function(a){ return a.stage === st; });
-    return '<div class="col" data-stage="' + st + '">' +
+    return '<div class="col" data-stage="' + esc(st) + '">' +
       '<header>' + esc(STAGE_LABEL[st] || st) + '<b>' + inStage.length + '</b></header>' +
       '<div class="body">' + (inStage.map(function(a){
         var job = DATA.jobs.find(function(j){ return String(j._id) === String(a.jobId); });
-        return '<div class="cand" draggable="true" data-id="' + a._id + '" onclick="openCandidate(\'' + a._id + '\')">' +
+        return '<div class="cand" draggable="true" data-id="' + esc(a._id) + '" onclick="openCandidate(' + jsArg(a._id) + ')">' +
           '<div class="nm">' + esc(a.name || a.employeeId || 'Candidate') + '</div>' +
           '<div class="mt">' + esc(a.domain || '') + (job ? ' · ' + esc(job.title) : '') + '</div>' +
           (a.rating ? '<div class="mt" style="color:var(--gold)">' + '★'.repeat(a.rating) + '</div>' : '') +
@@ -926,7 +938,7 @@ function openCandidate(id){
     '<div class="field"><label>Private notes</label><textarea name="notes">' + esc(a.notes || '') + '</textarea></div>' +
     '<div class="field"><label>Stage</label><select name="stage">' +
       DATA.stages.map(function(s){
-        return '<option value="' + s + '"' + (s === a.stage ? ' selected' : '') + '>' + esc(STAGE_LABEL[s] || s) + '</option>';
+        return '<option value="' + esc(s) + '"' + (s === a.stage ? ' selected' : '') + '>' + esc(STAGE_LABEL[s] || s) + '</option>';
       }).join('') + '</select></div>' +
     (a.history && a.history.length
       ? '<div class="field"><label>History</label><div style="font-size:11.5px;color:var(--muted);line-height:1.8;">' +
@@ -965,7 +977,7 @@ async function loadTalent(page){
   document.getElementById('talentList').innerHTML = d.talent.length
     ? '<div class="cards">' + d.talent.map(talentCard).join('') + '</div>' +
       '<p style="font-size:12px;color:var(--muted-2);text-align:center;padding:14px;">' +
-        'Showing ' + d.talent.length + ' of ' + d.total + '.</p>'
+        'Showing ' + d.talent.length + ' of ' + esc(d.total) + '.</p>'
     : '<div class="panel"><p class="empty"><span class="ic">&#9906;</span>No intern matches that search.</p></div>';
 }
 
@@ -982,9 +994,9 @@ function talentCard(t){
       (t.tenure ? '<span class="pill grey">' + esc(t.tenure) + '</span>' : '') +
       (t.internshipCompleted ? '<span class="pill green">Completed</span>' : '') +
     '</div>' +
-    '<div style="margin-top:13px;font-size:11.5px;color:var(--muted);">Performance ' + perf + '% · Attendance ' + att + '%</div>' +
+    '<div style="margin-top:13px;font-size:11.5px;color:var(--muted);">Performance ' + esc(perf) + '% · Attendance ' + esc(att) + '%</div>' +
     '<div class="bar"><i style="width:' + Math.min(100, perf) + '%"></i></div>' +
-    '<button class="btn sm" style="margin-top:14px;" onclick="openSource(\'' + esc(t.employeeId) + '\',\'' + esc(name) + '\')">' +
+    '<button class="btn sm" style="margin-top:14px;" onclick="openSource(' + jsArg(t.employeeId) + ',' + jsArg(name) + ')">' +
       'Add to a pipeline</button>' +
   '</div>';
 }
@@ -1001,7 +1013,7 @@ function openSource(employeeId, name){
   }
   sheet('Source ' + name,
     '<div class="field"><label>Into which job post?</label><select name="jobId">' +
-      open.map(function(j){ return '<option value="' + j._id + '">' + esc(j.title) + '</option>'; }).join('') +
+      open.map(function(j){ return '<option value="' + esc(j._id) + '">' + esc(j.title) + '</option>'; }).join('') +
     '</select></div>' +
     '<div class="field"><label>Note to yourself</label><textarea name="note" placeholder="Why this person?"></textarea></div>',
     [
@@ -1050,9 +1062,9 @@ function roundCard(r){
     '<div class="bar"><i style="width:' + pct + '%"></i></div>' +
     '<div class="tbl-wrap" style="margin-top:18px;">' + investorTable(r) + '</div>' +
     '<div style="display:flex;gap:9px;flex-wrap:wrap;margin-top:16px;">' +
-      '<button class="btn sm" onclick="openInvestorForm(\'' + r._id + '\')">+ Add investor</button>' +
-      '<button class="btn sm ghost" onclick="openRoundForm(\'' + r._id + '\')">Edit round</button>' +
-      '<button class="btn sm danger" onclick="deleteRound(\'' + r._id + '\')">Delete</button>' +
+      '<button class="btn sm" onclick="openInvestorForm(' + jsArg(r._id) + ')">+ Add investor</button>' +
+      '<button class="btn sm ghost" onclick="openRoundForm(' + jsArg(r._id) + ')">Edit round</button>' +
+      '<button class="btn sm danger" onclick="deleteRound(' + jsArg(r._id) + ')">Delete</button>' +
     '</div>' +
   '</div>';
 }
@@ -1071,7 +1083,7 @@ function investorTable(r){
         '<td>' + (i.checkSize ? money(i.checkSize, r.currency) : '—') + '</td>' +
         '<td style="font-size:12px;color:var(--muted);">' + esc(i.nextStep || '—') + '</td>' +
         '<td style="font-size:12px;color:var(--muted);">' + when(i.lastContactAt) + '</td>' +
-        '<td><button class="btn sm ghost" onclick="openInvestorForm(\'' + r._id + '\',\'' + i._id + '\')">Edit</button></td>' +
+        '<td><button class="btn sm ghost" onclick="openInvestorForm(' + jsArg(r._id) + ',' + jsArg(i._id) + ')">Edit</button></td>' +
       '</tr>';
     }).join('') + '</tbody></table>';
 }
@@ -1085,8 +1097,8 @@ function openRoundForm(id){
         opts(['pre_seed','seed','series_a','series_b','bridge','grant','other'], r.stage) + '</select></div>' +
       '<div class="field"><label>Status</label><select name="status">' +
         opts(['planning','raising','closed','abandoned'], r.status) + '</select></div>' +
-      '<div class="field"><label>Target</label><input name="targetAmount" type="number" min="0" value="' + (r.targetAmount || 0) + '"></div>' +
-      '<div class="field"><label>Valuation</label><input name="valuation" type="number" min="0" value="' + (r.valuation || 0) + '"></div>' +
+      '<div class="field"><label>Target</label><input name="targetAmount" type="number" min="0" value="' + esc(r.targetAmount || 0) + '"></div>' +
+      '<div class="field"><label>Valuation</label><input name="valuation" type="number" min="0" value="' + esc(r.valuation || 0) + '"></div>' +
       '<div class="field"><label>Currency</label><select name="currency">' + opts(['INR','USD','EUR'], r.currency || 'INR') + '</select></div>' +
     '</div>' +
     '<div class="field"><label>Notes</label><textarea name="notes">' + esc(r.notes || '') + '</textarea></div>' +
@@ -1128,7 +1140,7 @@ function openInvestorForm(roundId, investorId){
       '<div class="field"><label>Firm</label><input name="firm" value="' + esc(i.firm || '') + '"></div>' +
       '<div class="field"><label>Email</label><input name="email" value="' + esc(i.email || '') + '"></div>' +
       '<div class="field"><label>Stage</label><select name="stage">' + opts(INV_STAGES, i.stage) + '</select></div>' +
-      '<div class="field"><label>Check size</label><input name="checkSize" type="number" min="0" value="' + (i.checkSize || 0) + '"></div>' +
+      '<div class="field"><label>Check size</label><input name="checkSize" type="number" min="0" value="' + esc(i.checkSize || 0) + '"></div>' +
       '<div class="field"><label>Next step</label><input name="nextStep" value="' + esc(i.nextStep || '') + '"></div>' +
     '</div>' +
     '<div class="field"><label>Notes</label><textarea name="notes">' + esc(i.notes || '') + '</textarea></div>' +
@@ -1169,13 +1181,13 @@ async function loadDocs(){
         var round = DATA.rounds.find(function(r){ return String(r._id) === String(x.roundId); });
         return '<tr>' +
           '<td><b>' + esc(x.title) + '</b>' +
-            (x.url ? '<div style="font-size:11px;"><a href="' + esc(x.url) + '" target="_blank" rel="noopener" style="color:var(--gold)">Open</a></div>' : '') +
+            (x.url ? '<div style="font-size:11px;"><a href="' + esc(safeUrl(x.url)) + '" target="_blank" rel="noopener" style="color:var(--gold)">Open</a></div>' : '') +
             (x.note ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(x.note) + '</div>' : '') + '</td>' +
           '<td><span class="pill grey">' + esc(DOC_LABEL[x.category] || x.category) + '</span></td>' +
           '<td style="font-size:12px;color:var(--muted);">' + esc(round ? round.name : '—') + '</td>' +
           '<td><span class="pill ' + (x.visibility === 'shared' ? 'green' : 'grey') + '">' + esc(x.visibility) + '</span></td>' +
-          '<td style="font-size:12px;color:var(--muted);">' + (x.viewCount || 0) + '</td>' +
-          '<td><button class="btn sm ghost" onclick="openDocForm(\'' + x._id + '\')">Edit</button></td>' +
+          '<td style="font-size:12px;color:var(--muted);">' + esc(x.viewCount || 0) + '</td>' +
+          '<td><button class="btn sm ghost" onclick="openDocForm(' + jsArg(x._id) + ')">Edit</button></td>' +
         '</tr>';
       }).join('') + '</tbody></table></div></div>'
     : '<div class="panel"><p class="empty"><span class="ic">&#9707;</span>' +
@@ -1196,7 +1208,7 @@ function openDocForm(id){
       '</select></div>' +
       '<div class="field"><label>Round</label><select name="roundId"><option value="">Not tied to a round</option>' +
         DATA.rounds.map(function(r){
-          return '<option value="' + r._id + '"' + (String(r._id) === String(x.roundId) ? ' selected' : '') + '>' + esc(r.name) + '</option>';
+          return '<option value="' + esc(r._id) + '"' + (String(r._id) === String(x.roundId) ? ' selected' : '') + '>' + esc(r.name) + '</option>';
         }).join('') + '</select></div>' +
     '</div>' +
     '<div class="field"><label>Note</label><textarea name="note">' + esc(x.note || '') + '</textarea></div>',
@@ -1228,17 +1240,17 @@ async function loadTeam(){
 
   document.getElementById('teamList').innerHTML = d.team.length
     ? '<div class="panel">' +
-      '<p class="lead">' + d.equityAllocated + '% of equity allocated across the team.</p>' +
+      '<p class="lead">' + esc(d.equityAllocated) + '% of equity allocated across the team.</p>' +
       '<div class="tbl-wrap"><table><thead><tr><th>Name</th><th>Role</th><th>Type</th><th>Equity</th><th>Status</th><th>Joined</th><th></th></tr></thead><tbody>' +
       d.team.map(function(m){
         return '<tr>' +
           '<td><b>' + esc(m.name) + '</b>' + (m.email ? '<div style="font-size:11px;color:var(--muted)">' + esc(m.email) + '</div>' : '') + '</td>' +
           '<td style="font-size:12.5px;">' + esc(m.role || '—') + '</td>' +
           '<td><span class="pill grey">' + esc(MEMBER_TYPE[m.type] || m.type) + '</span></td>' +
-          '<td>' + (m.equity ? m.equity + '%' : '—') + '</td>' +
+          '<td>' + (m.equity ? esc(m.equity) + '%' : '—') + '</td>' +
           '<td><span class="pill ' + (m.status === 'active' ? 'green' : m.status === 'invited' ? 'gold' : 'grey') + '">' + esc(m.status) + '</span></td>' +
           '<td style="font-size:12px;color:var(--muted);">' + when(m.joinedAt) + '</td>' +
-          '<td><button class="btn sm ghost" onclick="openMemberForm(\'' + m._id + '\')">Edit</button></td>' +
+          '<td><button class="btn sm ghost" onclick="openMemberForm(' + jsArg(m._id) + ')">Edit</button></td>' +
         '</tr>';
       }).join('') + '</tbody></table></div></div>'
     : '<div class="panel"><p class="empty"><span class="ic">&#9781;</span>' +
@@ -1254,7 +1266,7 @@ function openMemberForm(id){
       '<div class="field"><label>Role</label><input name="role" value="' + esc(m.role || '') + '" placeholder="Head of Product"></div>' +
       '<div class="field"><label>Type</label><select name="type">' +
         opts(['cofounder','employee','intern','advisor','contractor'], m.type) + '</select></div>' +
-      '<div class="field"><label>Equity %</label><input name="equity" type="number" min="0" max="100" step="0.01" value="' + (m.equity || 0) + '"></div>' +
+      '<div class="field"><label>Equity %</label><input name="equity" type="number" min="0" max="100" step="0.01" value="' + esc(m.equity || 0) + '"></div>' +
       '<div class="field"><label>Status</label><select name="status">' + opts(['active','invited','alumni'], m.status) + '</select></div>' +
     '</div>' +
     '<div class="field"><label>Notes</label><textarea name="notes">' + esc(m.notes || '') + '</textarea></div>',
@@ -1292,11 +1304,11 @@ async function loadMentors(){
           '<td><b>' + esc(b.topic) + '</b>' +
             (b.agenda ? '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + esc(b.agenda.slice(0,120)) + '</div>' : '') + '</td>' +
           '<td style="font-size:12.5px;">' + esc(b.mentorName || 'TEN Mentor') + '</td>' +
-          '<td style="font-size:12px;color:var(--muted);">' + when(b.requestedFor) + ' · ' + b.durationMins + ' min</td>' +
+          '<td style="font-size:12px;color:var(--muted);">' + when(b.requestedFor) + ' · ' + esc(b.durationMins) + ' min</td>' +
           '<td><span class="pill ' + pill + '">' + esc(b.status) + '</span>' +
-            (b.meetingLink ? '<div style="font-size:11px;margin-top:4px;"><a href="' + esc(b.meetingLink) + '" target="_blank" rel="noopener" style="color:var(--gold)">Join</a></div>' : '') + '</td>' +
+            (b.meetingLink ? '<div style="font-size:11px;margin-top:4px;"><a href="' + esc(safeUrl(b.meetingLink)) + '" target="_blank" rel="noopener" style="color:var(--gold)">Join</a></div>' : '') + '</td>' +
           '<td>' + (['requested','confirmed'].indexOf(b.status) !== -1
-            ? '<button class="btn sm ghost" onclick="cancelBooking(\'' + b._id + '\')">Cancel</button>' : '') + '</td>' +
+            ? '<button class="btn sm ghost" onclick="cancelBooking(' + jsArg(b._id) + ')">Cancel</button>' : '') + '</td>' +
         '</tr>';
       }).join('') + '</tbody></table></div>'
     : '<p class="empty">No sessions yet. Pick a mentor below and ask for time.</p>';
@@ -1313,7 +1325,7 @@ async function loadMentors(){
           '<div style="margin-top:12px;font-size:11.5px;color:var(--muted);">' +
             (m.sessionRate ? money(m.sessionRate) + ' a session' : 'Free') +
             ' · ' + Math.round(m.totalMentoringHours) + ' hours mentored</div>' +
-          '<button class="btn sm" style="margin-top:14px;" onclick="openBooking(\'' + m.userId + '\',\'' + esc(m.name) + '\')">Request a session</button>' +
+          '<button class="btn sm" style="margin-top:14px;" onclick="openBooking(' + jsArg(m.userId) + ',' + jsArg(m.name) + ')">Request a session</button>' +
         '</div>';
       }).join('') + '</div>'
     : '<div class="panel"><p class="empty"><span class="ic">&#9734;</span>No approved mentors are available right now.</p></div>';
@@ -1369,8 +1381,8 @@ async function loadInterest(){
         return '<span class="pill blue">' + esc(v) + '</span>'; }));
 
     var links = []
-      .concat(inv.website ? ['<a href="' + esc(inv.website) + '" target="_blank" rel="noopener" style="color:var(--gold)">Website</a>'] : [])
-      .concat(inv.linkedinUrl ? ['<a href="' + esc(inv.linkedinUrl) + '" target="_blank" rel="noopener" style="color:var(--gold)">LinkedIn</a>'] : []);
+      .concat(inv.website ? ['<a href="' + esc(safeUrl(inv.website)) + '" target="_blank" rel="noopener" style="color:var(--gold)">Website</a>'] : [])
+      .concat(inv.linkedinUrl ? ['<a href="' + esc(safeUrl(inv.linkedinUrl)) + '" target="_blank" rel="noopener" style="color:var(--gold)">LinkedIn</a>'] : []);
 
     return '<div class="card" style="margin-bottom:14px;">' +
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">' +
@@ -1392,11 +1404,11 @@ async function loadInterest(){
       (i.meetingAt ? '<div style="margin-top:6px;font-size:11.5px;color:var(--blue);">Meeting: ' + when(i.meetingAt) + '</div>' : '') +
       '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">' +
         (i.status === 'pending'
-          ? '<button class="btn sm" onclick="answerInterest(\'' + i._id + '\',\'accepted\')">Interested</button>' +
-            '<button class="btn sm ghost" onclick="scheduleInterest(\'' + i._id + '\')">Propose a meeting</button>' +
-            '<button class="btn sm ghost danger" onclick="answerInterest(\'' + i._id + '\',\'declined\')">Not now</button>'
+          ? '<button class="btn sm" onclick="answerInterest(' + jsArg(i._id) + ',\'accepted\')">Interested</button>' +
+            '<button class="btn sm ghost" onclick="scheduleInterest(' + jsArg(i._id) + ')">Propose a meeting</button>' +
+            '<button class="btn sm ghost danger" onclick="answerInterest(' + jsArg(i._id) + ',\'declined\')">Not now</button>'
           : i.status === 'closed' ? ''
-          : '<button class="btn sm ghost" onclick="answerInterest(\'' + i._id + '\',\'closed\')">Close this thread</button>') +
+          : '<button class="btn sm ghost" onclick="answerInterest(' + jsArg(i._id) + ',\'closed\')">Close this thread</button>') +
       '</div>' +
     '</div>';
   }).join('');

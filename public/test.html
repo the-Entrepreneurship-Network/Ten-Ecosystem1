@@ -178,6 +178,13 @@ body::before { content:''; position:fixed; width:500px; height:500px; border-rad
 </div>
 
 <script>
+// Questions, options and leaderboard names come from the server and are shown
+// as text, never as markup.
+function esc(v){
+  return String(v == null ? "" : v).replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
 const student = JSON.parse(localStorage.getItem("student"));
 if(!student){ window.location.href="/login.html"; }
 
@@ -293,12 +300,12 @@ function renderQuestions(){
   container.innerHTML = questions.map((q,qi)=>`
     <div class="question-card" id="qcard-${qi}">
       <div class="q-num">Question ${qi+1} of ${questions.length}</div>
-      <div class="q-text">${q.question}</div>
+      <div class="q-text">${esc(q.question)}</div>
       <div class="options">
         ${(q.options||[]).map((opt,oi)=>`
           <button class="option-btn" id="opt-${qi}-${oi}" onclick="selectAnswer(${qi},${oi})">
             <div class="option-letter">${letters[oi]}</div>
-            <span>${opt}</span>
+            <span>${esc(opt)}</span>
           </button>
         `).join("")}
       </div>
@@ -393,12 +400,12 @@ async function loadLeaderboard(){
       return `
         <div class="lb-row ${isMe?"my-row":""}">
           <div class="lb-rank ${rankClass}">${i+1}</div>
-          <div class="lb-name">${entry.studentName}${isMe?" (You)":""}</div>
+          <div class="lb-name">${esc(entry.studentName)}${isMe?" (You)":""}</div>
           <div class="lb-score-bar">
-            <div class="lb-bar-bg"><div class="lb-bar-fill" style="width:${entry.percentage}%"></div></div>
-            <span class="lb-pct">${entry.percentage}%</span>
+            <div class="lb-bar-bg"><div class="lb-bar-fill" style="width:${esc(entry.percentage)}%"></div></div>
+            <span class="lb-pct">${esc(entry.percentage)}%</span>
           </div>
-          <div style="font-size:12px;color:var(--muted);">${entry.score}/${entry.totalQuestions}</div>
+          <div style="font-size:12px;color:var(--muted);">${esc(entry.score)}/${esc(entry.totalQuestions)}</div>
         </div>
       `;
     }).join("");

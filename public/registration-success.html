@@ -110,6 +110,12 @@
   </div>
 
   <script>
+    // Query-string values are shown as text, never as markup.
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, (c) =>
+        ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
     document.addEventListener("DOMContentLoaded", () => {
       // Decode params
       const params = new URLSearchParams(window.location.search);
@@ -144,7 +150,7 @@
         statusEl.className = "font-semibold text-amber-400 flex items-center gap-1.5 text-xs uppercase tracking-wider";
         statusEl.innerHTML = `
           <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-          ${status}
+          ${esc(status)}
         `;
       }
 
@@ -156,7 +162,10 @@
       // Set specialized login button target dynamically
       const loginBtn = document.getElementById("loginBtn");
       const emailQuery = (email && email !== "N/A") ? `?email=${encodeURIComponent(email)}` : '';
-      if (role && role !== "Member") {
+      // A role only ever names a login page ("mentor" -> /mentor-login). Anything
+      // that is not a plain word could turn the link into another site's address,
+      // so it falls back to the default login link instead.
+      if (role && role !== "Member" && /^[a-z]+$/i.test(role)) {
         loginBtn.href = `/${role.toLowerCase()}-login${emailQuery}`;
       } else {
         loginBtn.href = `/${emailQuery}${emailQuery ? '&' : '?'}role=student`;

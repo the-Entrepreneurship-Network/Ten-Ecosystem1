@@ -330,6 +330,12 @@ let isFirstAttempt = true;
 function getStudent() {
   try { return JSON.parse(localStorage.getItem('student') || '{}'); } catch { return {}; }
 }
+// Option text comes from the question bank and is shown as text, never markup
+// (an option such as "<div>" in a web-development question must read as such).
+function _qpEsc(v) {
+  return String(v == null ? '' : v).replace(/[&<>"']/g, (c) =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
 function getEmpId() {
   const s = getStudent();
   return s.employeeId || localStorage.getItem('employeeId') || localStorage.getItem('ten_employee_id') || '';
@@ -469,7 +475,7 @@ function renderQuestion(index) {
     <button class="option-btn ${answers[index] === i ? 'selected' : ''}" id="opt-${index}-${i}"
       onclick="selectAnswer(${index}, ${i})">
       <span class="option-letter">${letters[i]}</span>
-      <span>${opt}</span>
+      <span>${_qpEsc(opt)}</span>
     </button>
   `).join('');
 

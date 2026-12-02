@@ -291,6 +291,15 @@ function esc(s){
     .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
     .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
+/* A value passed to an inline onclick="fn(...)": a JSON string literal, then
+   escaped for the attribute. Replacing only the quotes is not enough — a name
+   containing "&quot;" would be decoded back into a quote before the script ran. */
+function escArg(v){ return esc(JSON.stringify(v == null ? "" : v)); }
+/* An image address: only http(s) or a path on this site. */
+function safeSrc(u){
+  var s = String(u == null ? "" : u).trim();
+  return /^https?:\/\//i.test(s) || /^\/(?![\/\\])/.test(s) ? s : "";
+}
 
 /* A stable colour per person, so the same face keeps the same badge. */
 function tint(seed){
@@ -427,16 +436,16 @@ function renderThreads(){
   box.innerHTML = list.map(function(t){
     var active = current && current.room === t.room ? " active" : "";
     return '<div class="thread' + active + '" onclick="openThread(' +
-        JSON.stringify(t.room).replace(/"/g,"&quot;") + "," +
-        JSON.stringify(t.withName || t.withId).replace(/"/g,"&quot;") + "," +
-        JSON.stringify(t.withId).replace(/"/g,"&quot;") + ')">' +
+        escArg(t.room) + "," +
+        escArg(t.withName || t.withId) + "," +
+        escArg(t.withId) + ')">' +
       avatarHtml(t.withName || t.withId, t.withId) +
       '<div class="thread-main">' +
         '<div class="thread-top"><span class="thread-name">' + esc(t.withName || t.withId) + "</span>" +
           '<span class="thread-time">' + esc(whenLabel(t.at)) + "</span></div>" +
         '<div class="thread-bottom"><span class="thread-last">' +
           (t.lastFromMe ? "You: " : "") + esc(t.lastMessage || "") + "</span>" +
-          (t.unread ? '<span class="badge">' + t.unread + "</span>" : "") +
+          (t.unread ? '<span class="badge">' + esc(t.unread) + "</span>" : "") +
         "</div></div></div>";
   }).join("");
 }
@@ -511,7 +520,7 @@ function addBubble(m){
   var html = mine ? "" : '<div class="who">' + esc(m.senderName || m.senderId) +
     (m.senderRole === "assistant" ? ' <span class="role-pill role-assistant">AI</span>' : "") + "</div>";
   if (m.message) html += esc(m.message).replace(/\n/g, "<br>");
-  if (m.imageUrl) html += '<img src="' + esc(m.imageUrl) + '" alt="' + esc(m.imageName || "photo") + '">';
+  if (safeSrc(m.imageUrl)) html += '<img src="' + esc(safeSrc(m.imageUrl)) + '" alt="' + esc(m.imageName || "photo") + '">';
   var stamp = esc(new Date(m.timestamp).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   // One tick sent, two read. The read time comes from the same ChatRead row
   // the unread badge already uses — nothing new is stored for this.
@@ -730,8 +739,8 @@ function searchPeople(){
       if (!people.length){ box.innerHTML = '<p style="color:#8aa4c8;padding:16px;">Nobody matches.</p>'; return; }
       box.innerHTML = people.map(function(p){
         return '<div class="thread" onclick="startWith(' +
-            JSON.stringify(p.id).replace(/"/g,"&quot;") + "," +
-            JSON.stringify(p.name).replace(/"/g,"&quot;") + ')">' +
+            escArg(p.id) + "," +
+            escArg(p.name) + ')">' +
           avatarHtml(p.name, p.id) +
           '<div class="thread-main"><div class="thread-top">' +
             '<span class="thread-name">' + esc(p.name) + "</span>" +
