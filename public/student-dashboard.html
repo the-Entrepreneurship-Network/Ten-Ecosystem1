@@ -5137,7 +5137,9 @@ function doStudentLogout(){
   }).then(r=>{
     if(r.isConfirmed){
       sessionStorage.clear(); localStorage.clear();
-      window.location.href='/login.html';
+      // End the session on the server too: clearing the tab left it signed in
+      // for the next person at a shared computer.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' })).catch(function(){}).then(function(){ window.location.href='/login.html'; });
     }
   });
 }
@@ -7548,7 +7550,8 @@ function _doLogout() {
   localStorage.removeItem('employeeId');
   localStorage.removeItem('ten_token');
   localStorage.removeItem('ten_employee_id');
-  window.location.href = 'login.html';
+  // End the session on the server too (see doStudentLogout).
+  (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' })).catch(function(){}).then(function(){ window.location.href = 'login.html'; });
 }
 window.tenLogout = tenLogout;
 window._doLogout = _doLogout;

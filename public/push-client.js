@@ -144,6 +144,17 @@
     }).catch(function () { return { ok: true }; });
   }
 
+  /**
+   * Sign out on this browser: release its notifications first, so the account
+   * just signed out stops sending its previews here (the next account to sign
+   * in subscribes afresh, with no prompt), then end the server session.
+   */
+  function signOut() {
+    return disable().catch(function () {}).then(function () {
+      return fetch('/logout', { method: 'POST', credentials: 'same-origin' }).catch(function () {});
+    });
+  }
+
   function test() {
     return fetch('/api/push/test', { method: 'POST', credentials: 'same-origin' })
       .then(function (r) { return r.json(); })
@@ -171,6 +182,7 @@
     status: status,
     enable: enable,
     disable: disable,
+    signOut: signOut,
     test: test
   };
 })();

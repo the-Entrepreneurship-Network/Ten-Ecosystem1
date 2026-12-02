@@ -5,6 +5,7 @@
  * Usage in a dashboard <script> after sessionStorage has been read:
  *   <script src="/session-timeout.js"></script>
  *   <script>TenSessionTimeout.start({ logoutUrl: "/login.html" });</script>
+ *   (staff pages add endServerSession: true, which signs the session out on the server)
  *
  * The popup is created once, then shown/hidden as needed.
  */
@@ -84,6 +85,15 @@
         } catch (e) {}
         try { localStorage.removeItem(KEY); } catch (e) {}
         const url = (cfg && cfg.logoutUrl) || "/index.html";
+        // Staff pages end the server session too; clearing this tab alone left
+        // it signed in for the next person at a shared machine. The student
+        // page keeps its 24-hour session so a notification tap still lands in.
+        if (cfg && cfg.endServerSession) {
+            (w.TenPush ? w.TenPush.signOut() : fetch("/logout", { method: "POST", credentials: "same-origin" }))
+                .catch(function () {})
+                .then(function () { window.location.href = url; });
+            return;
+        }
         window.location.href = url;
     }
 

@@ -1636,7 +1636,10 @@ function doLogout(){
       sessionStorage.removeItem("coordinatorLoggedIn");
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
-      window.location.replace("coordinator-login.html");
+      // End the server session too, not only this tab's copy.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+        .catch(function () {})
+        .then(function () { window.location.replace("coordinator-login.html"); });
     }
   });
 }
@@ -1694,7 +1697,10 @@ window.addEventListener('popstate', function (e) {
       sessionStorage.removeItem("coordinatorLoggedIn");
       sessionStorage.removeItem("coordinatorDomain");
       sessionStorage.removeItem("coordinatorUsername");
-      window.location.replace("coordinator-login.html");
+      // End the server session too, not only this tab's copy.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' }))
+        .catch(function () {})
+        .then(function () { window.location.replace("coordinator-login.html"); });
     }
   });
 });
@@ -3306,7 +3312,7 @@ async function loadProctoringViolations() {
 <script src="/session-timeout.js"></script>
 <script>
 (function(){
-  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/coordinator-login.html" });
+  if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/coordinator-login.html", endServerSession: true });
 })();
 </script>
 
