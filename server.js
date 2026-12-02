@@ -2099,36 +2099,14 @@ const { passwordTag, rotateSession } = require("./middleware/sessionRevalidate")
 // sending `x-forwarded-proto: http` cleared the Secure flag and the session
 // cookie was then transmitted in plaintext. Do not reintroduce that.
 
-/**
- * Session-scoped API responses are never cacheable.
- *
- * Express attaches an ETag to every JSON response and nothing set a
- * Cache-Control header, so browsers applied *heuristic* caching to API GETs.
- * The visible symptom: the HR dashboard showed "Total Students: 774" from a
- * cached /hr/stats while the session behind it had already expired and every
- * live call was returning 401 — a page that looks signed in, reporting real
- * numbers, backed by nothing. Any two people looking at that screen disagree
- * about whether the portal works.
- *
- * These responses depend on who is asking, so they must not be stored by the
- * browser or by any proxy in between. `Vary: Cookie` is belt-and-braces for
- * caches that ignore no-store.
- */
-// Case-insensitive, because Express routes are: /API/... reached the same
-// private handler without these headers. The other prefixes are the older
-// routes that answer from the session too.
-const PRIVATE_PATHS = /^\/(api|hr|coordinator|students?|attendance|all-submissions|student-submissions|my-tasks|notifications|notice-events|chat)\b/i;
+// No page of this site may be framed by another one. Static pages are
+// answered before helmet runs, so they carried no frame rule at all, and a
+// staff page that acts from the session cookie could be framed under a
+// decoy button on someone else's site. Nothing here is meant to be framed
+// elsewhere: the site's own frames hold other sites (videos) or srcdoc
+// previews, and its links out open new windows. frame-ancestors is the only
+// directive, so the pages' inline scripts are untouched.
 app.use((req, res, next) => {
-    if (PRIVATE_PATHS.test(req.path)) {
-        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
-        res.setHeader("Pragma", "no-cache");
-        res.setHeader("Expires", "0");
-        res.setHeader("Vary", "Cookie");
-    }
-    // No page of this site may be framed by another one. Static pages are
-    // answered before helmet runs, so they carried no frame rule at all, and a
-    // staff page that acts from the session cookie could be framed under a
-    // decoy button on someone else's site.
     res.setHeader("X-Frame-Options", "SAMEORIGIN");
     res.setHeader("Content-Security-Policy", "frame-ancestors 'self'");
     next();
@@ -2388,6 +2366,48 @@ app.use('/uploads', express.static('uploads', {
     lastModified: true,
     dotfiles: 'ignore'
 }));
+
+/**
+ * Session-scoped responses are never cacheable.
+ *
+ * Express attaches an ETag to every JSON response and nothing set a
+ * Cache-Control header, so browsers applied *heuristic* caching to API GETs.
+ * The visible symptom: the HR dashboard showed "Total Students: 774" from a
+ * cached /hr/stats while the session behind it had already expired and every
+ * live call was returning 401 — a page that looks signed in, reporting real
+ * numbers, backed by nothing. Any two people looking at that screen disagree
+ * about whether the portal works.
+ *
+ * These responses depend on who is asking, so they must not be stored by the
+ * browser or by any proxy in between. `Vary: Cookie` is belt-and-braces for
+ * caches that ignore no-store.
+ *
+ * Registered after the static files: a file from public/ or uploads/ is the
+ * same whoever asks, and keeps its own caching. Ahead of them this rule made
+ * the student portal's stylesheet uncacheable, because "/student-portal"
+ * begins with "student". What reaches this point is answered by a route, and
+ * a route answers a signed-in visitor from their session, so every answer to
+ * a signed-in request is private, on any path: a new route needs no entry in
+ * a list. The paths below keep the rule for signed-out requests as well. The
+ * few routes above the static files hand out nothing private.
+ */
+// Case-insensitive, because Express routes are: /API/... reached the same
+// private handler without these headers. The other prefixes are the older
+// routes that answer from the session too.
+const PRIVATE_PATHS = /^\/(api|hr|coordinator|students?|attendance|all-submissions|student-submissions|my-tasks|notifications|notice-events|chat)\b/i;
+// A session holds more than its cookie only once someone has signed in: it is
+// not saved before then (saveUninitialized: false).
+const signedIn = (req) => !!req.session && Object.keys(req.session).some((k) => k !== "cookie");
+app.use((req, res, next) => {
+    if (PRIVATE_PATHS.test(req.path) || signedIn(req)) {
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("Expires", "0");
+        // Added to, not replaced: cors has already said the answer varies by Origin.
+        res.vary("Cookie");
+    }
+    next();
+});
 
 // Unauthenticated health check endpoint
 app.get('/health', (req, res) => {

@@ -125,10 +125,12 @@ are no workers, queues or separate services.
 
 **Request path.** The middleware order in `server.js` is: CORS (an allow-list
 from `CORS_ALLOWED_ORIGINS`), the JSON body parser, the session (cookie
-`ten.sid`, stored in MongoDB by connect-mongo v4), no-store headers on API and
-staff paths, the service worker and manifests, the Career Studio page gate,
-`express.static('public')`, the `/uploads` guard and static, helmet, the `/api`
-rate limiter, then the routes. One thing follows from this order: **every file
+`ten.sid`, stored in MongoDB by connect-mongo v4), the no-framing headers, the
+service worker and manifests, the Career Studio page gate,
+`express.static('public')`, the `/uploads` guard and static, no-store headers on
+API and staff paths and on anything a route answers to a signed-in visitor,
+helmet, the `/api` rate limiter, then the routes. Static files keep their own
+caching because they come first. One thing follows from this order: **every file
 in `public/` is reachable at `/<file>.html`**. A page that "requires login" is
 protected by the APIs it calls, not by its URL. Only `/ten-admin`, `/growth`,
 `/assistant` and the two Studio portals check on the server before serving the
