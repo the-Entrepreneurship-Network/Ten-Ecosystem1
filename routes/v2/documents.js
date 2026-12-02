@@ -341,7 +341,7 @@ async function notifyHROfSubmission(student) {
             from: EMAIL_FROM,
             to: HR_NOTIFY_EMAIL,
             subject,
-            html: `<p>Student <strong>${student.name}</strong> (${student.employeeId}) has submitted their documents for review.</p><p>Please log in to the HR portal → Generate Documents → Pending to review.</p>`
+            html: `<p>Student <strong>${escapeHtml(student.name)}</strong> (${escapeHtml(student.employeeId)}) has submitted their documents for review.</p><p>Please log in to the HR portal → Generate Documents → Pending to review.</p>`
         });
         await MailHistory.create({ ...base, status: "sent" });
     } catch (err) {

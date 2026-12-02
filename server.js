@@ -11907,6 +11907,7 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
             // Dispatch receipt email
             try {
                 const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+                const { escapeHtml } = require('./utils/escapeHtml');
                 const transporter = createEmailTransporter();
                 if (student && student.email && transporter) {
                     await transporter.sendMail({
@@ -11918,13 +11919,13 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                             <h2 style="color:#f5c542;margin-top:0;text-align:center;">The Entrepreneurship Network</h2>
                             <h3 style="color:#10b981;text-align:center;">Official Booking Confirmation & Receipt</h3>
                             <hr style="border-color:rgba(16,185,129,0.3);margin-bottom:20px;">
-                            <p>Dear <strong>${student.name || 'TEN Intern'}</strong>,</p>
-                            <p>Your payment for <strong>${redemption.title}</strong> has been successfully verified and approved by the Coordinator!</p>
+                            <p>Dear <strong>${escapeHtml(student.name || 'TEN Intern')}</strong>,</p>
+                            <p>Your payment for <strong>${escapeHtml(redemption.title)}</strong> has been successfully verified and approved by the Coordinator!</p>
                             <div style="background:rgba(255,255,255,0.05);padding:15px;border-radius:8px;margin:15px 0;">
                               <ul style="margin:0;padding-left:15px;line-height:1.8;">
-                                <li><strong>Transaction Reference / UTR:</strong> ${redemption.paymentId || 'N/A'}</li>
-                                <li><strong>Coins Redeemed:</strong> ${redemption.coinsRedeemed} Coins</li>
-                                <li><strong>Net Amount Paid:</strong> ₹${redemption.netPaidAmount}</li>
+                                <li><strong>Transaction Reference / UTR:</strong> ${escapeHtml(redemption.paymentId || 'N/A')}</li>
+                                <li><strong>Coins Redeemed:</strong> ${escapeHtml(redemption.coinsRedeemed)} Coins</li>
+                                <li><strong>Net Amount Paid:</strong> ₹${escapeHtml(redemption.netPaidAmount)}</li>
                                 <li><strong>Status:</strong> Approved & Verified ✅</li>
                               </ul>
                             </div>
@@ -11946,6 +11947,7 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
             // Dispatch rejection email
             try {
                 const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+                const { escapeHtml } = require('./utils/escapeHtml');
                 const transporter = createEmailTransporter();
                 if (student && student.email && transporter) {
                     await transporter.sendMail({
@@ -11957,8 +11959,8 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                             <h2 style="color:#f5c542;margin-top:0;text-align:center;">The Entrepreneurship Network</h2>
                             <h3 style="color:#ef4444;text-align:center;">Payment Rejection Notice</h3>
                             <hr style="border-color:rgba(239,68,68,0.3);margin-bottom:20px;">
-                            <p>Dear <strong>${student.name || 'TEN Intern'}</strong>,</p>
-                            <p>Unfortunately, your payment verification for <strong>${redemption.title}</strong> (UTR: ${redemption.paymentId}) has failed or could not be verified by our team.</p>
+                            <p>Dear <strong>${escapeHtml(student.name || 'TEN Intern')}</strong>,</p>
+                            <p>Unfortunately, your payment verification for <strong>${escapeHtml(redemption.title)}</strong> (UTR: ${escapeHtml(redemption.paymentId)}) has failed or could not be verified by our team.</p>
                             <p>No coins were debited from your account. Please check your transaction reference / UTR number or upload a correct proof of payment on your student dashboard again.</p>
                             <p>If you believe this is an error, please contact your coordinator or support team immediately.</p>
                             <p>Thank you,<br>The Entrepreneurship Network Team</p>
@@ -12003,6 +12005,7 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
         // DISPATCH DUAL CUSTOM EMAILS
         try {
             const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+            const { escapeHtml } = require('./utils/escapeHtml');
             const transporter = createEmailTransporter();
 
             if (transporter) {
@@ -12015,14 +12018,14 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #D4AF37;">
                         <h2 style="color: #f5c542; margin-top: 0; text-align: center;">TEN Mentorship Portal</h2>
                         <hr style="border-color: rgba(245,197,66,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${studentName}</strong>,</p>
+                        <p>Dear <strong>${escapeHtml(studentName)}</strong>,</p>
                         <p>Great news! Your mentorship session booking has been confirmed and scheduled by the Coordinator.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 18px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #10b981;">
                           <h3 style="color: #10b981; margin-top: 0;">Session Details:</h3>
-                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${itemTitle}</p>
-                          <p style="margin: 6px 0;"><strong>👤 Assigned Mentor:</strong> ${targetMentorName} (${targetMentorEmail})</p>
-                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${targetSlot}</p>
+                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${escapeHtml(itemTitle)}</p>
+                          <p style="margin: 6px 0;"><strong>👤 Assigned Mentor:</strong> ${escapeHtml(targetMentorName)} (${escapeHtml(targetMentorEmail)})</p>
+                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${escapeHtml(targetSlot)}</p>
                           <p style="margin: 6px 0;"><strong>🎥 Google Meet Call:</strong> <span style="color: #f5c542; font-weight: bold;">The live meeting link will be shared soon to your registered email when your mentor launches the session.</span></p>
                         </div>
                         
@@ -12043,15 +12046,15 @@ app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, r
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #38bdf8;">
                         <h2 style="color: #38bdf8; margin-top: 0; text-align: center;">TEN Mentor Center</h2>
                         <hr style="border-color: rgba(56,189,248,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${targetMentorName}</strong>,</p>
+                        <p>Dear <strong>${escapeHtml(targetMentorName)}</strong>,</p>
                         <p>You have been assigned a new mentorship session by the Coordinator team.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 18px; border-radius: 8px; margin: 20px 0; border-left: 4px solid #f5c542;">
                           <h3 style="color: #f5c542; margin-top: 0;">Session Details:</h3>
-                          <p style="margin: 6px 0;"><strong>🎓 Student Name:</strong> ${studentName}</p>
-                          <p style="margin: 6px 0;"><strong>📧 Student Email:</strong> ${studentEmail}</p>
-                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${itemTitle}</p>
-                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${targetSlot}</p>
+                          <p style="margin: 6px 0;"><strong>🎓 Student Name:</strong> ${escapeHtml(studentName)}</p>
+                          <p style="margin: 6px 0;"><strong>📧 Student Email:</strong> ${escapeHtml(studentEmail)}</p>
+                          <p style="margin: 6px 0;"><strong>📌 Topic:</strong> ${escapeHtml(itemTitle)}</p>
+                          <p style="margin: 6px 0;"><strong>⏰ Scheduled Slot:</strong> ${escapeHtml(targetSlot)}</p>
                           <p style="margin: 6px 0;"><strong>🎥 Google Meet Call:</strong> <span style="color: #38bdf8; font-weight: bold;">Launch a meeting for this student from your dashboard to initiate the session and trigger student invite emails.</span></p>
                         </div>
                         
@@ -12275,6 +12278,7 @@ app.post("/api/v2/mentor/launch-session", requireMentorOrStaff, async (req, res)
         // Dispatch email to Student with actual Google Meet link
         try {
             const { createEmailTransporter, EMAIL_FROM } = require('./utils/mailer');
+            const { escapeHtml } = require('./utils/escapeHtml');
             const transporter = createEmailTransporter();
 
             if (transporter) {
@@ -12286,17 +12290,17 @@ app.post("/api/v2/mentor/launch-session", requireMentorOrStaff, async (req, res)
                       <div style="font-family: Arial, sans-serif; padding: 25px; background-color: #0c1220; color: #ffffff; border-radius: 12px; border: 1px solid #10b981;">
                         <h2 style="color: #10b981; margin-top: 0; text-align: center;">TEN Live Mentorship Session</h2>
                         <hr style="border-color: rgba(16,185,129,0.3); margin-bottom: 20px;">
-                        <p>Dear <strong>${studentName}</strong>,</p>
-                        <p>Your mentor <strong>${targetMentorName}</strong> has just launched and joined your live mentorship session: <strong>${itemTitle}</strong>.</p>
+                        <p>Dear <strong>${escapeHtml(studentName)}</strong>,</p>
+                        <p>Your mentor <strong>${escapeHtml(targetMentorName)}</strong> has just launched and joined your live mentorship session: <strong>${escapeHtml(itemTitle)}</strong>.</p>
                         
                         <div style="background: rgba(255,255,255,0.05); padding: 20px; border-radius: 10px; margin: 25px 0; border: 1px solid rgba(245,197,66,0.3); text-align: center;">
                           <h3 style="color: #f5c542; margin-top: 0;">🚀 Live Video Call is Ready</h3>
                           <p style="font-size: 14px; margin-bottom: 20px; color: #cbd5e1;">Click the button below to join the meeting immediately:</p>
-                          <a href="${targetMeetUrl}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 15px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); text-transform: uppercase;">
+                          <a href="${escapeHtml(targetMeetUrl)}" target="_blank" style="display: inline-block; background: linear-gradient(135deg, #10b981, #059669); color: #ffffff; font-weight: bold; text-decoration: none; padding: 14px 32px; border-radius: 8px; font-size: 15px; box-shadow: 0 4px 15px rgba(16,185,129,0.4); text-transform: uppercase;">
                             Join Google Meet Now
                           </a>
                           <p style="margin-top: 15px; font-size: 11px; color: #94a3b8;">
-                            Link: <a href="${targetMeetUrl}" style="color: #38bdf8;" target="_blank">${targetMeetUrl}</a>
+                            Link: <a href="${escapeHtml(targetMeetUrl)}" style="color: #38bdf8;" target="_blank">${escapeHtml(targetMeetUrl)}</a>
                           </p>
                         </div>
                         
