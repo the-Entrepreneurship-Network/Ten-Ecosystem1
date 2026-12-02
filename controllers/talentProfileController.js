@@ -30,7 +30,8 @@ function sanitizeBody(body) {
 async function createOrUpdate(req, res) {
   try {
     const userId = req.user._id;
-    const data   = sanitizeBody(req.body);
+    // Never ownership or verification: see utils/ownerFields.js.
+    const data   = require('../utils/ownerFields').ownerEditable(sanitizeBody(req.body));
 
     const existing = await TalentProfile.findOne({ userId });
     let profile;
