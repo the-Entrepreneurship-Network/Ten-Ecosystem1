@@ -3980,6 +3980,7 @@ async function assignMentorToBooking(bookingId) {
   const [mentorEmail, mentorName] = selectedMentor.split('|');
   const slotTime = document.getElementById(`slotTime_${bookingId}`)?.value || "Tomorrow, 5:00 PM";
   
+  let d = null;
   try {
     const res = await fetch('/api/v2/coordinator/assign-mentor', {
       method: 'POST',
@@ -3991,8 +3992,22 @@ async function assignMentorToBooking(bookingId) {
         slotTime
       })
     });
-    const d = await res.json();
+    d = await res.json();
   } catch (e) {}
+
+  // A refused assignment (a booking not found, a mentor not on the approved
+  // list) saved nothing and mailed nobody: say so, rather than "success".
+  if (!d || !d.success) {
+    Swal.fire({
+      icon: 'error',
+      title: 'Mentor Not Assigned',
+      text: (d && d.message) || 'Could not assign the mentor. Please try again.',
+      background: '#0e1428',
+      color: '#fff',
+      confirmButtonColor: '#D4AF37'
+    });
+    return;
+  }
 
   Swal.fire({
     icon: 'success',
