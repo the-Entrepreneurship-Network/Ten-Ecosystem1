@@ -64,8 +64,8 @@ code{background:#0b1222;border:1px solid var(--border);border-radius:6px;padding
 <div class="wrap">
   <h1>Help desk</h1>
   <p class="sub">It answers emails to complaints@ using the answers on this page. There is no AI: it only ever
-     sends what is written here. When no answer fits, it labels the email <b>Help desk/Needs reply</b> in
-     Gmail for your team.</p>
+     sends what is written here. When no answer fits, or Gmail could not verify who sent the email, it labels
+     the email <b>Help desk/Needs reply</b> in Gmail for your team.</p>
 
   <div class="card" id="status"><div class="meta">Loading…</div></div>
 
@@ -203,6 +203,7 @@ async function sendAll(n) {
     const r = await api('/send-drafts', { method: 'POST' });
     sendNote = 'Sent ' + r.sent + (r.sent === 1 ? ' reply.' : ' replies.') +
       (r.handled ? ' ' + r.handled + ' had already been sent or deleted in Gmail.' : '') +
+      (r.unverified ? ' ' + r.unverified + ' to senders Gmail could not verify were not sent: they are under Needs reply, to check in Gmail.' : '') +
       (r.failed ? ' ' + r.failed + ' could not be sent. Press the button again.' : '');
   } catch (e) {
     sendNote = e.message;

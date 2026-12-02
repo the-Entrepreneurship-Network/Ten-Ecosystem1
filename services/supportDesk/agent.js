@@ -6,8 +6,8 @@
  * Every two minutes (server.js) it reads new mail in the complaints@ inbox. For
  * each email from a person:
  *   1. it matches the email against the saved answers (./matcher.js);
- *   2. if one clearly fits, it writes the reply in the same thread, filled in
- *      from the student's own account when Gmail verified who sent it;
+ *   2. if one clearly fits and Gmail verified who sent it, it writes the reply
+ *      in the same thread, filled in from the student's own account;
  *   3. otherwise it labels the conversation "Help desk/Needs reply" for the
  *      team and, in send mode, tells the student a person will answer.
  *
@@ -339,10 +339,16 @@ async function decide(gmail, me, msg, mail, answers) {
         return Object.assign(base, { action: 'human', reason: why, answers: [] });
     }
 
+    // The From may be someone else's address, and the subject is the sender's own words.
+    // A sender Gmail did not verify gets nothing written by itself, not even a draft
+    // ("Send all" would mail it unread): a person replies, told which saved answer fits.
+    if (!verified) {
+        await gmail.labelThread(msg.threadId, [LABEL.human]);
+        return Object.assign(base, { action: 'human', answers: [],
+            reason: ('the sender is not verified (a saved answer fits: ' + used.map((u) => u.question).join('; ') + ')').slice(0, 300) });
+    }
     const text = compose(firstName, blocks);
-    // To an unverified sender even a saved answer waits as a draft: the From may be
-    // someone else's address, and the subject is the sender's own words.
-    const send = mode() === 'send' && verified;
+    const send = mode() === 'send';
     if (send) {
         await gmail.send(await rawReply({ me, to: from.email, subject, text, msg, auto: true }), msg.threadId);
         await gmail.labelThread(msg.threadId, [LABEL.answered]);
@@ -353,7 +359,7 @@ async function decide(gmail, me, msg, mail, answers) {
     for (const u of used) {
         await SupportAnswer.updateOne({ _id: u.answerId }, { $inc: { uses: 1 }, $set: { lastUsedAt: new Date() } });
     }
-    return Object.assign(base, { action: send ? 'sent' : 'drafted', reason: send || mode() === 'draft' ? '' : 'the sender is not verified', reply: text.slice(0, 5000) });
+    return Object.assign(base, { action: send ? 'sent' : 'drafted', reason: '', reply: text.slice(0, 5000) });
 }
 
 async function handle(gmail, me, msg, answers, stats) {
@@ -396,17 +402,23 @@ async function handle(gmail, me, msg, answers, stats) {
  * a two-step code only one person has, but the help desk can already send.
  * The original rides along as an attachment, screenshots included, and
  * Reply-To is the student. Robots and mail the team has answered stay out.
+ *
+ * The bug agent answers the copy's Reply-To from growth@, so only a sender
+ * Gmail verified is ever copied, whoever calls this. Its first two lines are
+ * the help desk's and stay one line each, whatever the sender's name holds.
  */
 async function copyTo(gmail, me, msg, mail, outcome) {
     const to = copyAddress();
-    if (!to || outcome.action === 'skipped' || !outcome.copy) return false;
+    if (!to || outcome.action === 'skipped' || !outcome.copy || outcome.verified !== true) return false;
+    const line = (s) => String(s || '').replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029]+/g, ' ').trim();
+    const name = line(mail.from.name);
     const fields = {
         from: { name: process.env.SUPPORT_FROM_NAME || 'TEN Support', address: me },
         to,
         replyTo: mail.from.email,
         subject: '[complaints@] ' + (mail.subject.trim() || '(no subject)'),
-        text: `From: ${mail.from.name ? mail.from.name + ' ' : ''}<${mail.from.email}>\n` +
-            `Help desk: ${outcome.action}${outcome.reason ? ' (' + outcome.reason + ')' : ''}\n\n${mail.body}` +
+        text: `From: ${name ? name + ' ' : ''}<${line(mail.from.email)}>\n` +
+            `Help desk: ${outcome.action}${outcome.reason ? ' (' + line(outcome.reason) + ')' : ''}\n\n${mail.body}` +
             // So the bug agent can check the reply really answered the student.
             (outcome.reply ? `\n\n--- Our reply ---\n${outcome.reply}` : '')
     };
@@ -565,6 +577,9 @@ async function runOnce({ gmail = require('./gmail'), wake = bugAgent.wake } = {}
  * HR's "Send all" button: every reply still waiting as a draft goes to its
  * student, as it stands in Gmail now, HR's edits included. A waiting
  * conversation with no draft left was sent or deleted in Gmail by a person.
+ * A draft to a sender Gmail did not verify (written before the help desk
+ * stopped making them) is never sent unread: it goes to Needs reply, for a
+ * person to check in Gmail (`unverified`).
  */
 async function sendAllDrafts({ gmail = require('./gmail') } = {}) {
     const out = { sent: 0, handled: 0, failed: 0 };
@@ -583,6 +598,12 @@ async function sendAllDrafts({ gmail = require('./gmail') } = {}) {
         if (!drafts.length) {
             await mark('human', 'Sent or deleted in Gmail by a person');
             out.handled += tickets.length;
+            continue;
+        }
+        if (tickets.some((t) => t.verified !== true)) {
+            await mark('human', 'the sender is not verified: check the draft in Gmail before sending it');
+            await gmail.labelThread(threadId, [LABEL.human], [LABEL.draft]).catch(() => {});
+            out.unverified = (out.unverified || 0) + tickets.length;
             continue;
         }
         try {
