@@ -34,16 +34,19 @@ module.exports = [
             'i joined the group and filled the google form when will i get my employee id', 'when will i get my employee id',
             'employee id is not in the shared documents', 'employee id not mentioned in my documents', 'i have recently joined please provide my employee id', 'need employee id to get my offer letter and documents', 'i was selected on unstop but did not get employee id', 'selected for internship on unstop where is my employee id', 'applied on unstop got selected no employee id or offer letter', 'shortlisted on unstop what to do next', 'selected through internshala but no employee id', 'i do not know what my employee id is', 'i didn\'t get my employee i\'d', 'did not get employee i\'d', 'my employee i\'d not received',
             'i didn\'t get employe id', 'didnt get employe id', 'employe id not received', 'i dont have my employe id', 'no employe id yet', 'i didnt get any employee id so far', 'have not received any employee id so far',
-            'my name is not in the employee id spreadsheet', 'filled the employee id generation form but no id', 'name not appearing in employee id sheet',
+            'should i continue attendance while waiting for my employee id', 'can i do tasks before i get my employee id', 'do i mark attendance without employee id', 'cannot request offer letter without employee id', 'my name is not in the employee id spreadsheet', 'filled the employee id generation form but no id', 'name not appearing in employee id sheet',
             'employee id form response recorded but no id', 'please verify my employee id form submission',
             'i am new here please provide my employee id', 'got your email from the group please give me employee id', 'there was a list of employee ids but my name was not there', 'my name is not on the employee id list', 'following up on my onboarding i have not received my employee id', 'update on when i will get my employee id', 'still waiting for my employee id after onboarding',
-            'i am a student of internship i don\'t get employe i\'d', 'i don\'t get employe i\'d please provide', 'please provide employe i\'d as soon as possible', 'intern student no employe i\'d'
+            'i am a student of internship i don\'t get employe i\'d', 'i don\'t get employe i\'d please provide', 'please provide employe i\'d as soon as possible', 'intern student no employe i\'d',
+            'i have joined the software internship but not received my employee id', 'joined the internship today kindly help me get my employee id', 'good morning i joined the tech internship no employee id yet', 'kindly please help me get my employee id', 'joined date today domain software please give employee id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
             'Not registered yet? Register here: {{registerUrl}}\n\n' +
             'Selected on Unstop, Internshala or another job site? That does not register you here, so you still need to ' +
             'register at the link above with the same email address to get your Employee ID.\n\n' +
+            'Attendance, tasks and the offer letter request are all done on your dashboard, so they start once you ' +
+            'have registered: register first, then mark your attendance from that day on.\n\n' +
             "Already registered but can't find it? Sign in with your email address at {{loginUrl}}, and it is at the top of your dashboard.",
         personal: 'Your Employee ID is {{employeeId}}. You can also see it at the top of your dashboard after signing in at {{loginUrl}}.'
     },
@@ -257,12 +260,26 @@ module.exports = [
         question: 'When will I get my offer letter?',
         examples: [
             'when will i get my offer letter', 'offer letter not received', 'how to get the offer letter', 'offer letter kab milega',
-            'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter'
+            'i uploaded my documents but got no offer letter', 'joining letter', 'where can i download my offer letter',
+            'when can i expect to receive my official offer letter', 'i got the selection email when will i get the offer letter',
+            'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab.',
         personal: '{{offerLetterStatus}}'
+    },
+    {
+        key: 'induction-recording',
+        question: 'I missed the induction session. Is there a recording?',
+        examples: [
+            'i missed the induction webinar please share the recording', 'could not attend the induction session',
+            'induction meeting recording', 'missed today\'s internship meeting', 'where is the induction video',
+            'i could not join the orientation session', 'please share webinar recording', 'induction session video link'
+        ],
+        answer: 'The induction session is recorded. Sign in to your dashboard and open Guidelines: under Onboarding ' +
+            'Documents you will find the Induction Video (start from the 10-minute mark), the Induction PDF and the ' +
+            'Instructions Document. They cover everything from the session, so you do not need to attend it again.'
     },
     {
         key: 'offer-letter-download-fails',
@@ -276,6 +293,25 @@ module.exports = [
             'fixed now. Sign in, open My Documents and press Download Offer Letter again; you can also download it from the ' +
             'Offer Letter row under the My Documents tab. If your documents are still under review, the button appears ' +
             'once HR approves them.'
+    },
+    {
+        key: 'new-intern-employee-id-and-offer-letter',
+        question: 'I am a new intern and have not received my Employee ID or my offer letter.',
+        examples: [
+            'i have not received my offer letter and employee id', 'new candidate no offer letter and no employee id',
+            'not received offer letter and employee id yet kindly guide', 'selected in december hiring no offer letter or employee id',
+            'how do i get my employee id and offer letter', 'neither employee id nor offer letter received',
+            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter'
+        ],
+        answer: 'Here is how to get both.\n\n' +
+            '1. Employee ID: you get it the moment you register. It looks like TEN/WEB/1005 and appears in your welcome ' +
+            'email and at the top of your dashboard. Being selected through a hiring drive or a job site does not register ' +
+            'you, so if you have not registered yet, register here with the same email address you applied with: ' +
+            '{{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
+            '2. Offer letter: after registering, open My Documents on your dashboard and go to Upload Documents. Upload ' +
+            'your address proof (Aadhaar, passport, voter ID or any government ID) and your latest college marksheet, each ' +
+            'a PDF of up to 25 MB. Once HR approves them, your offer letter is emailed to you, and you can download it any ' +
+            'time from My Documents.'
     },
     {
         key: 'documents',
@@ -433,7 +469,9 @@ module.exports = [
             'how can i join my domain whatsapp group', 'how to join the software engineer whatsapp group',
             'i registered how do i join the interns group', 'whatsapp group to connect with other interns',
             'not able to join my domain group in the whatsapp community', 'cannot find the aiml group in whatsapp community',
-            'i am not able to join the tech group', 'how to join the web development group'
+            'i am not able to join the tech group', 'how to join the web development group',
+            'the whatsapp community is no longer showing', 'community group not showing in my whatsapp',
+            'i am in the space research team but cannot see the whatsapp community', 'domain group disappeared from whatsapp'
         ],
         answer: 'The group links are on your dashboard: open Guidelines, then Communication & Support. You will find the ' +
             "Support Group, the Employee ID Group and your domain's group there. After the joining steps, the " +
@@ -471,7 +509,9 @@ module.exports = [
         examples: [
             'the community is full', 'whatsapp says the group is full', 'cannot join the domain group it is full',
             'the link says community is full', 'group is full unable to join', 'whatsapp group full ho gaya',
-            'domain group has reached its limit', 'the community has reached its member limit'
+            'domain group has reached its limit', 'the community has reached its member limit',
+            'the java whatsapp group is currently full', 'interns whatsapp group says it is full please add me',
+            'group is full please provide an alternative link', 'unable to join the group because it is full'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
@@ -503,6 +543,21 @@ module.exports = [
             'is it offline', 'where is the internship location'
         ],
         answer: "It's a virtual internship: everything happens online through the portal, and you work from home."
+    },
+    {
+        key: 'interview',
+        question: 'Is there an interview for the internship?',
+        examples: [
+            'will there be an interview', 'is there any interview', 'do i have to give an interview',
+            'when is my interview', 'interview kab hoga', 'is there a selection round',
+            'how does the internship work and is there an interview', 'i did not understand how the internship works'
+        ],
+        answer: 'There is no interview. You join by registering at {{registerUrl}}, and your Employee ID is created ' +
+            'straight away and sent in your welcome email.\n\n' +
+            'It is a virtual internship, done fully online. After you register, sign in at {{loginUrl}}. On your ' +
+            "dashboard, mark your attendance every day from Monday to Saturday, and each week open 🪙 Task Journey to " +
+            'watch the video and pass the quiz. Upload your address proof and marksheet under My Documents so your ' +
+            'offer letter can be issued.'
     },
     {
         key: 'qr-attendance',
@@ -575,5 +630,22 @@ module.exports = [
             'then submit. Your new submission replaces the old one and is checked again from the start.\n\n' +
             'If you do not see the button, refresh the page first. If it is still not there, reply to this email with the ' +
             'name of the task and a screenshot of My Tasks.'
+    },
+    {
+        key: 'site-not-opening',
+        question: 'The website does not open for me. It shows ERR_ADDRESS_UNREACHABLE or "This site can\'t be reached". What do I do?',
+        examples: [
+            'website not opening err_address_unreachable', 'login page shows err address unreachable',
+            'this site can\'t be reached', 'registration link is not opening', 'student login link not working site not reachable',
+            'feedback link shows err_address_unreachable', 'portal not loading on my phone', 'site took too long to respond',
+            'err_connection_timed_out on student login', 'unable to open the dashboard link'
+        ],
+        answer: 'The website is up, so this error means your device or internet connection cannot reach it at the moment. ' +
+            'Please try these one at a time: switch between Wi-Fi and mobile data; turn off any VPN, proxy or data-saver app; ' +
+            'turn airplane mode on and off, or restart your Wi-Fi router; try another browser (Chrome, Firefox or Edge) or ' +
+            'another device. A college or office network may block the site, so try your own mobile data instead.\n\n' +
+            'Once it opens, sign in at https://virtualinternships.entrepreneurshipnetwork.net/student-login. If it still does ' +
+            'not open after all of these, reply to this email with a screenshot of the error and your device, browser and ' +
+            'internet provider, and a member of the team will look into it.'
     }
 ];
