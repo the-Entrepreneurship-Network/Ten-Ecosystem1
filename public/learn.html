@@ -790,10 +790,13 @@ async function startExam(slug, topicN) {
     { method: 'POST', body: JSON.stringify({ slug, topicN }) });
   if (!ok) {
     const offline = noAnswer(status);
+    // Today's exam papers are used up: nothing went wrong, it opens again tomorrow.
+    const tomorrow = d.reason === 'daily-limit';
     examStop(slug, {
-      icon: status === 423 ? '⏸' : offline ? '⏳' : '✕',
-      bad: !offline,
+      icon: status === 423 ? '⏸' : tomorrow ? '🌙' : offline ? '⏳' : '✕',
+      bad: !offline && !tomorrow,
       title: status === 423 ? 'Your exams are on hold'
+        : tomorrow ? 'That is today’s exams'
         : offline ? 'The examiner is busy' : 'Could not start the exam',
       body: esc(d.message || (offline ? 'The paper did not arrive in time.' : 'Could not start.'))
         + (offline ? ' <br><br>Nothing has been counted against you and no attempt has been used — '
