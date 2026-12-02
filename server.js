@@ -708,12 +708,18 @@ function wrapModelWithFileFallback(model) {
             // supplied, so anything with a default — status, enums, counters —
             // was stored as undefined, and later queries filtering on those
             // fields silently matched nothing.
-            let raw;
-            try {
-                raw = new model(d.toObject ? d.toObject() : d).toObject();
-            } catch (_) {
-                raw = d.toObject ? d.toObject() : { ...d };
-            }
+            //
+            // And validated, as Model.create() is on MongoDB. The JSON store
+            // kept whatever it was handed, so a value the schema refuses (a
+            // role outside the enum, a missing required field) was written as
+            // if it were allowed. A refused document stops the whole create
+            // before anything is written. validateSync() runs the schema's
+            // validators (none in this codebase is asynchronous) but not its
+            // hooks, which the fallback has never run.
+            const doc = new model(d && d.toObject ? d.toObject() : d);
+            const invalid = doc.validateSync();
+            if (invalid) throw invalid;
+            const raw = doc.toObject();
             return { ...raw, _id: raw._id || generateId(), createdAt: raw.createdAt || new Date(), updatedAt: new Date() };
         });
         // Enforce unique indexes, which the fallback previously ignored.
@@ -1102,7 +1108,8 @@ function wrapModelWithFileFallback(model) {
     const originalCreate = model.create;
     model.create = function(docOrDocs) {
         if (!checkMongoStatus()) {
-            return Promise.resolve(runCreateFallback(docOrDocs));
+            // A refusal (validation, duplicate key) rejects, as Mongoose's does.
+            return new Promise((resolve) => resolve(runCreateFallback(docOrDocs)));
         }
         return originalCreate.apply(this, arguments).catch(err => {
             if (isNetworkError(err)) {
