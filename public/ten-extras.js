@@ -1322,8 +1322,8 @@
         const payable = (typeof netAmount === 'number') ? netAmount : 250;
 
         if (method === 'upi') {
-            const upiString = `upi://pay?pa=paytmqr5k0ods@ptys&pn=The%20Entrepreneurship%20Network&am=${payable}&cu=INR`;
-            const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(upiString)}`;
+            // Drawn by this server from config/payment.js (BUSINESS_UPI), the account shown below, not by a third-party site.
+            const qrUrl = `/api/upi-qr?amount=${encodeURIComponent(payable)}&note=${encodeURIComponent('TEN Marketplace')}`;
 
             panel.innerHTML = `
               <div style="background:rgba(16,185,129,0.06);border:1px solid rgba(16,185,129,0.3);border-radius:14px;padding:16px;text-align:center;">
@@ -1335,7 +1335,7 @@
                 <div style="color:#10b981;font-weight:800;font-size:13px;margin-bottom:6px;">📱 Scan & Pay via Paytm / PhonePe / GPay / BHIM</div>
                 
                 <div id="mkt-qr-img-box" style="display:inline-block;background:#ffffff;padding:10px;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,0.5);margin-bottom:8px;">
-                  <img src="${qrUrl}" onError="this.onerror=null; this.src='https://chart.googleapis.com/chart?cht=qr&chs=180x180&chl=' + encodeURIComponent('${upiString}');" alt="UPI QR Code" style="width:150px;height:150px;display:block;border-radius:4px;" />
+                  <img src="${esc(qrUrl)}" alt="UPI QR Code" style="width:150px;height:150px;display:block;border-radius:4px;" />
                 </div>
                 
                 <div style="color:#f5c542;font-weight:900;font-size:14px;margin-bottom:4px;">Net Payable: ₹${payable}</div>

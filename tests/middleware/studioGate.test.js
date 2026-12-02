@@ -21,7 +21,7 @@ const lean = (v) => ({ lean: () => Promise.resolve(v) });
 function run(reqOver = {}) {
   const req = { method: 'GET', path: '/job-portal/', originalUrl: '/job-portal/',
                 session: { student: { employeeId: 'TEN/WEB/1' } }, ...reqOver };
-  const res = { redirect: jest.fn(), statusCode: 0 };
+  const res = { redirect: jest.fn(), cookie: jest.fn(), statusCode: 0 };
   const next = jest.fn();
   return studioGate(req, res, next).then(() => ({ res, next }));
 }
