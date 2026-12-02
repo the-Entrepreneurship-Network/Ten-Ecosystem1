@@ -97,9 +97,11 @@ describe('the student record carries the flag', () => {
 });
 
 describe('the HR endpoints', () => {
-  it('are behind a staff session, not open to anyone', () => {
-    expect(certRoutes).toMatch(/router\.get\("\/hr-issue\/precheck", requireStaff/);
-    expect(certRoutes).toMatch(/router\.post\("\/hr-issue", requireStaff/);
+  it('are HR or admin only, not open to anyone', () => {
+    // Not requireStaff: that admits any coordinator, and this route skips the
+    // application, attendance and approval checks for any student in any domain.
+    expect(certRoutes).toMatch(/router\.get\("\/hr-issue\/precheck", requireHR/);
+    expect(certRoutes).toMatch(/router\.post\("\/hr-issue", requireHR/);
   });
 
   it('take the issuer from the session, never from the body', () => {
@@ -205,7 +207,8 @@ describe('the admin section', () => {
 
   it('writes an audit log entry with both sides', () => {
     const at = adminRoutes.indexOf("router.post('/certificate-overrides/:id/revoke'");
-    const block = adminRoutes.slice(at, at + 3000);
+    const next = adminRoutes.indexOf('\nrouter.', at + 10);
+    const block = adminRoutes.slice(at, next === -1 ? undefined : next);
     expect(block).toContain('oldState');
     expect(block).toContain('newState');
   });

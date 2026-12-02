@@ -15,7 +15,9 @@ const documentHistorySchema = new mongoose.Schema({
   sentBy:         { type: String, default: 'System' },
   sentToEmail:    { type: String, default: '', trim: true },
   method:         { type: String, enum: ['manual', 'automation'], default: 'manual' },
-  emailStatus:    { type: String, default: 'sent' }
+  emailStatus:    { type: String, default: 'sent' },
+  // Set when the document is revoked; the public verifier then says so.
+  revokedAt:      { type: Date, default: null }
 }, { timestamps: true });
 
 /**

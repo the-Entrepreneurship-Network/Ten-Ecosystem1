@@ -5522,6 +5522,9 @@ async function verifyByDocumentNumber(documentNumber) {
     if (!record) {
         return { verified: false, message: "Document not found. Check the number and try again." };
     }
+    if (record.revokedAt) {
+        return { verified: false, revoked: true, document_number: record.documentNumber, message: "This document has been revoked." };
+    }
     return {
         verified: true,
         document_number: record.documentNumber,
@@ -7168,6 +7171,10 @@ try{
         || (s.adminUser && "admin")
         || "coordinator";
     const student = await Student.findById(req.params.id);
+    // A coordinator decides for their own domain's students only.
+    if(student && s.coordinator && !require("./utils/attendanceDomain").holdsDomain(student, s.coordinator.domain)){
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
+    }
     if(!student) return res.json({ success:false, message:"Student not found" });
 
     await approveForCertificate(student, { approver, remarks });
@@ -7181,6 +7188,10 @@ app.post("/students/:id/coordinator-revoke", requireStaffSession, async(req,res)
 try{
     const student = await Student.findById(req.params.id);
     if(!student) return res.json({ success:false, message:"Student not found" });
+    const c = req.session && req.session.coordinator;
+    if(c && !require("./utils/attendanceDomain").holdsDomain(student, c.domain)){
+        return res.status(403).json({ success:false, message:"That student is not in your domain." });
+    }
 
     const hadHRApproval = !!student.certificateApprovedByHR;
 
@@ -10486,6 +10497,9 @@ app.get('/api/verify-document/:id', async (req, res) => {
         let record = await DocumentHistory.findOne({ documentNumber: docId }).lean();
         if (!record) {
             record = await DocumentHistory.findOne({ documentNumber: { $regex: "^" + docId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "$", $options: "i" } }).lean();
+        }
+        if (record && record.revokedAt) {
+            return res.json({ verified: false, revoked: true, document_number: record.documentNumber, message: 'This document has been revoked.' });
         }
         if (record) {
             const student = record.studentId
