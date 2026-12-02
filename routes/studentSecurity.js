@@ -200,11 +200,20 @@ router.post("/email", requireStudentSession, async (req, res) => {
         }
 
         if (newEmail !== String(student.email || "").toLowerCase()) {
-            const clash = await Student.findOne({
-                email: new RegExp("^" + escapeRegex(newEmail) + "$", "i"),
-                _id: { $ne: student._id }
-            }).select("_id").lean();
-            if (clash) {
+            const rx = new RegExp("^" + escapeRegex(newEmail) + "$", "i");
+            /* Any account, not only students: the address is never verified,
+               and a password change writes to the account rows that share it. */
+            const [clash, account, coordinator, hr] = await Promise.all([
+                Student.findOne({ email: rx, _id: { $ne: student._id } }).select("_id").lean(),
+                require("../models/EcosystemUser").findOne({ email: rx }).select("role").lean(),
+                require("../models/Coordinator").findOne({ email: rx }).select("_id").lean(),
+                require("../models/HR").findOne({ email: rx }).select("_id").lean()
+            ]);
+            // Going back to the address this student had before (an admin's
+            // correction moves only this row) is theirs: its account row stays put.
+            const ownAccount = account && account.role === "student"
+                && newEmail === String(student.previousEmail || "").toLowerCase();
+            if (clash || (account && !ownAccount) || coordinator || hr) {
                 return res.status(409).json({ success: false, field: "newEmail",
                     message: "That email is already registered to another account." });
             }

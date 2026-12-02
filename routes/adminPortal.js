@@ -8,6 +8,9 @@ const { normalizeDomain } = require('../config/domains');
 const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require('../utils/tenure');
 const { isEmployeeIdAvailable } = require('../utils/employeeId');
 const { propagateStudentChange } = require('../services/studentPropagation');
+// A student record as staff may see it: never the password hash, a legacy
+// cleartext copy, or a reset or session token.
+const { staffStudentView } = require('../utils/studentPrivateFields');
 
 // Brute-force guard on the admin login. Keyed by IP only — there is a single
 // admin account, so there is no per-account key to add and no other user to
@@ -664,7 +667,7 @@ router.get('/students/:id', requireAdminAPI, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ error: 'Student not found' });
-    res.json({ success: true, data: student });
+    res.json({ success: true, data: staffStudentView(student) });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -770,7 +773,7 @@ router.put('/students/:id', requireAdminAPI, async (req, res) => {
 
     res.json({
       success: true,
-      data: student,
+      data: staffStudentView(student),
       propagated: propagation,
       offerLetterNeedsRegeneration: identityChanged && hasIssuedOffer,
       offerLetterMessage: (identityChanged && hasIssuedOffer)
@@ -845,7 +848,7 @@ router.post('/students/:id/extend-tenure', requireAdminAPI, async (req, res) => 
 
     res.json({
       success: true,
-      data: updated,
+      data: staffStudentView(updated),
       propagated: propagation,
       previousTenure: oldState.tenure,
       newTenure: update.tenure,
