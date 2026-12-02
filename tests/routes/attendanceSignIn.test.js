@@ -30,5 +30,7 @@ test.each([
   'app.put("/attendance/:id",',
   'app.post("/attendance/coordinator/bulk",'
 ])('%s needs a coordinator, HR or admin sign-in', (head) => {
-  expect(routeOf(head).split('\n')[0]).toMatch(/requireStaffSession, async/);
+  // The bulk route names a domain, so its guard also holds a coordinator to their own
+  // (requireStaffForDomain); the other two check the student's domain in the handler.
+  expect(routeOf(head).split('\n')[0]).toMatch(/(requireStaffSession|requireStaffForDomain\(bodyDomain\)), async/);
 });

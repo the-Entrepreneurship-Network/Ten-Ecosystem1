@@ -6,6 +6,8 @@ const DomainTask = require("../../models/new/DomainTask");
 const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const QuizQuestion = require("../../models/new/QuizQuestion");
 const coinService = require("./coinService");
+// A task's approval coins are paid once, whichever path approves it.
+const { taskApprovalRefKey } = require("./taskEngine");
 
 // NEW FEATURE: Quiz System
 async function tryUnlockNextWeekNoCoins(student, approvedTaskDoc) {
@@ -130,7 +132,7 @@ async function completeTaskViaFallback(student, taskId) {
     const coinReward = task.coinReward || 0;
     if (coinReward > 0 && !progress.coinsAwarded) {
         progress.coinsAwarded = coinReward;
-        const coinRes = await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward);
+        const coinRes = await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward, { refKey: taskApprovalRefKey(task._id) });
         coinsAwarded = coinRes.awarded;
     }
 
@@ -322,7 +324,7 @@ async function submitQuiz(student, taskId, answers, meta) {
         const coinReward = task.coinReward || 0;
         progress.coinsAwarded = coinReward;
         if (coinReward > 0) {
-            const coinRes = await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward);
+            const coinRes = await coinService.awardCoins(student._id, "TASK_APPROVED", coinReward, { refKey: taskApprovalRefKey(task._id) });
             coinsAwarded = coinRes.awarded;
         }
 

@@ -26,6 +26,7 @@ const BadgeAward = require('../../models/BadgeAward');
 const { requireStudent, requireCoordinator } = require('../../middleware/sessionAuth');
 const { getPremiumStatus, requirePremium } = require('../../utils/premium');
 const tenurePaymentConfig = require('../../config/tenurePayment');
+const { mayActOnStudent } = require('../../utils/staffScope');
 
 const router = express.Router();
 router.use(express.json());
@@ -217,7 +218,10 @@ router.post('/assign', requireCoordinator, writeLimiter, async (req, res) => {
         if (title.length < 3) return res.status(400).json({ success: false, message: 'Give it a title.' });
 
         const student = await Student.findOne({ employeeId }).lean();
-        if (!student) return res.status(404).json({ success: false, message: 'Student not found.' });
+        // Another domain's student reads as not found, before anything is said about their plan.
+        if (!student || !mayActOnStudent(req, student)) {
+            return res.status(404).json({ success: false, message: 'Student not found.' });
+        }
 
         const status = getPremiumStatus(student);
         if (!status.premium) {
@@ -265,8 +269,14 @@ router.get('/assignments', requireCoordinator, async (req, res) => {
     try {
         const filter = {};
         const employeeId = String(req.query.employeeId || '').trim();
-        if (employeeId) filter.employeeId = employeeId;
-        else if (req.coordinator && req.coordinator.domain && req.coordinator.domain !== 'all') {
+        if (employeeId) {
+            // One student's rows: only for a student in the coordinator's own domain.
+            const student = await Student.findOne({ employeeId }).lean();
+            if (!student || !mayActOnStudent(req, student)) {
+                return res.status(404).json({ success: false, message: 'Student not found.', assignments: [] });
+            }
+            filter.employeeId = employeeId;
+        } else if (req.coordinator && req.coordinator.domain && req.coordinator.domain !== 'all') {
             filter.createdByDomain = req.coordinator.domain;
         }
         if (req.query.status) filter.status = String(req.query.status);
@@ -287,6 +297,13 @@ router.post('/projects/:id/review', requireCoordinator, writeLimiter, async (req
     try {
         const item = await PremiumAssignment.findOne({ _id: req.params.id, kind: 'project' });
         if (!item) return res.status(404).json({ success: false, message: 'Project not found.' });
+        // Only a project of a student in the coordinator's own domain; any other reads as not found.
+        const owner = item.studentId
+            ? await Student.findById(item.studentId).lean()
+            : await Student.findOne({ employeeId: item.employeeId }).lean();
+        if (!owner || !mayActOnStudent(req, owner)) {
+            return res.status(404).json({ success: false, message: 'Project not found.' });
+        }
         if (!item.submittedAt) {
             return res.status(409).json({ success: false, message: 'Nothing has been submitted yet.' });
         }
