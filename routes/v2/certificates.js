@@ -1005,6 +1005,56 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   return { success: true, emailSent: emailResult.sent };
 }
 
+/*
+ * At most one run per document.
+ *
+ * The scheduled jobs below read a student, then generated, mailed and
+ * registered, and only the generate itself moved the status to "issued". Two
+ * runs at once (a tick that starts while the last is still running, or a
+ * second process: these jobs are scheduled when this file loads, in every
+ * process) both read the old status and both issued: two numbers, two mails,
+ * two fines. The status now moves first, in one conditional update, so one run
+ * gets the document and the other finds nothing to do. If generating fails
+ * before the issue is recorded, the status is put back for the next tick.
+ */
+const ISSUE_FIELDS = {
+  LOC:   { status: 'locStatus',         date: 'locIssuedAt' },
+  LOR:   { status: 'lorStatus',         date: 'lorIssuedAt' },
+  STAR:  { status: 'starStatus',        date: 'starIssuedAt' },
+  OFFER: { status: 'offerLetterStatus', date: 'offerLetterGeneratedAt' }
+};
+
+async function claimIssue(studentId, certType, waiting) {
+  const f = ISSUE_FIELDS[certType];
+  const before = await Student.findOneAndUpdate(
+    { _id: studentId, [f.status]: { $in: waiting } },
+    { $set: { [f.status]: 'issued' } }
+  ).select(`${f.status} ${f.date}`).lean();
+  return before ? { studentId, f, status: before[f.status], date: before[f.date] || null } : null;
+}
+
+// generateAndSaveCert records the issue (the status and its date together)
+// only once the PDF is written. A date still as it was means it never got
+// that far, nothing went out, and the claim can be handed back.
+async function releaseIssue(claim) {
+  await Student.updateOne(
+    { _id: claim.studentId, [claim.f.status]: 'issued', [claim.f.date]: claim.date },
+    { $set: { [claim.f.status]: claim.status } }
+  ).catch((e) => console.error('[Cert] could not hand back a claimed document:', e.message));
+}
+
+async function issueOnce(studentId, certType, waiting, student, sentBy) {
+  const claim = await claimIssue(studentId, certType, waiting);
+  if (!claim) return false;
+  try {
+    await generateAndSaveCert(studentId, certType, student, sentBy);
+  } catch (err) {
+    await releaseIssue(claim);
+    throw err;
+  }
+  return true;
+}
+
 async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
   const student = await Student.findById(studentId).lean();
   if (!student) return;
@@ -1014,48 +1064,53 @@ async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
   const locFinePaid = (student.pendingFines||[]).some(f => f.fineType === 'loc_attendance' && f.paid);
   const lorFinePaid = (student.pendingFines||[]).some(f => f.fineType === 'lor_criteria' && f.paid);
 
-  if (['pending_hr', 'approved', 'fine_pending'].includes(student.locStatus) && student.locStatus !== 'issued') {
+  // The states a letter is issued or fined from. The updates below repeat
+  // them as their condition, so a run acting on a stale read changes nothing.
+  const WAITING = ['pending_hr', 'approved', 'fine_pending'];
+
+  if (WAITING.includes(student.locStatus)) {
     if (att >= 75 || locFinePaid) {
-      await generateAndSaveCert(studentId, 'LOC', student, sentBy);
+      await issueOnce(studentId, 'LOC', WAITING, student, sentBy);
     } else {
-      const hasFine = (student.pendingFines||[]).some(f => f.fineType === 'loc_attendance');
-      if (!hasFine) {
-        await Student.findByIdAndUpdate(studentId, {
-          locStatus: 'fine_pending',
+      // One fine, however many runs: it is added only while there is none.
+      await Student.updateOne(
+        { _id: studentId, locStatus: { $in: WAITING }, 'pendingFines.fineType': { $ne: 'loc_attendance' } },
+        {
+          $set: { locStatus: 'fine_pending' },
           $push: { pendingFines: {
             fineType: 'loc_attendance',
             amount: 100,
             reason: `Your attendance is ${att}% (minimum required: 75%). Pay ₹100 to unlock your LOC.`,
           }}
-        });
-      }
+        }
+      );
     }
   }
   
-  if (['pending_hr', 'approved', 'fine_pending'].includes(student.lorStatus) && student.lorStatus !== 'issued') {
+  if (WAITING.includes(student.lorStatus)) {
     if ((att >= 75 && perf >= 75) || lorFinePaid) {
-      await generateAndSaveCert(studentId, 'LOR', student, sentBy);
+      await issueOnce(studentId, 'LOR', WAITING, student, sentBy);
     } else {
-      const hasFine = (student.pendingFines||[]).some(f => f.fineType === 'lor_criteria');
-      if (!hasFine) {
-        let reason = '';
-        if (att < 75 && perf < 75) reason = `Attendance ${att}% and Performance ${perf}% are both below 75%.`;
-        else if (att < 75)  reason = `Attendance ${att}% is below 75% (performance is fine at ${perf}%).`;
-        else                reason = `Performance ${perf}% is below 75% (attendance is fine at ${att}%).`;
-        await Student.findByIdAndUpdate(studentId, {
-          lorStatus: 'fine_pending',
+      let reason = '';
+      if (att < 75 && perf < 75) reason = `Attendance ${att}% and Performance ${perf}% are both below 75%.`;
+      else if (att < 75)  reason = `Attendance ${att}% is below 75% (performance is fine at ${perf}%).`;
+      else                reason = `Performance ${perf}% is below 75% (attendance is fine at ${att}%).`;
+      await Student.updateOne(
+        { _id: studentId, lorStatus: { $in: WAITING }, 'pendingFines.fineType': { $ne: 'lor_criteria' } },
+        {
+          $set: { lorStatus: 'fine_pending' },
           $push: { pendingFines: {
             fineType: 'lor_criteria',
             amount: 50,
             reason: `${reason} Pay ₹50 to unlock your LOR.`,
           }}
-        });
-      }
+        }
+      );
     }
   }
   
   if (student.starStatus === 'approved') {
-    await generateAndSaveCert(studentId, 'STAR', student, sentBy);
+    await issueOnce(studentId, 'STAR', ['approved'], student, sentBy);
   }
 }
 
@@ -1619,10 +1674,15 @@ cron.schedule('40 * * * *', async () => {
       documentsSubmittedAt: { $lt: cutoff },
     });
     for (const s of list) {               // per student, see CertCron-2 above
+      let claim = null;
       try {
+        // Taken first, as in checkAndIssueCerts: two runs made two offer letters.
+        claim = await claimIssue(s._id, 'OFFER', ['pending', 'under_review']);
+        if (!claim) continue;
         console.log(`[CertCron-3] Auto-generating Offer Letter for ${s.employeeId}`);
         await generateAndSaveCert(s._id.toString(), 'OFFER', s, "System Automation");
       } catch (one) {
+        if (claim) await releaseIssue(claim);
         console.error(`[CertCron-3] ${s.employeeId} failed:`, one.message);
       }
     }
