@@ -237,6 +237,17 @@ portal hides by level is hidden in the browser only.
   `Authorization: Bearer hr_…` checked against a student on another tab used
   to sign HR out the moment the HR portal opened.
 
+- **Lockout:** 5 wrong passwords within 30 minutes lock that one account for
+  15 minutes (`recordFailedAttempt` in `server.js`). Each failure is counted in
+  the database in one atomic step, so wrong passwords sent together all count.
+- **A coordinator's username is also their name in chat** (names compared
+  without case), so the coordinator sign-up refuses a roster coordinator's or
+  HR's username, `admin`, an email, an Employee ID, and a name another
+  coordinator or HR account already has in any case; sign-in refuses an older
+  record that holds such a name (`staffNameTaken` in `server.js`).
+- **The register hub** signs people up only as students, founders, mentors,
+  investors and contractors. HR, coordinators and admins are made by staff.
+
 There is no OTP, magic-link or Google sign-in. Password reset sends a one-hour
 link (`/reset-password.html?token=…`).
 

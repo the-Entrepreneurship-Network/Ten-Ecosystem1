@@ -45,7 +45,7 @@ const {
 } = require('../utils/mailer');
 const { getFeeFor } = require('../config/tenurePayment');
 
-const { ALL_ROLES, ROLES } = require('../config/roles');
+const { ROLES } = require('../config/roles');
 
 /**
  * Welcome the person who just signed up here.
@@ -275,6 +275,7 @@ async function sendPartnerDecision({ name, email, role, approved }) {
 }
 
 const SALT_ROUNDS     = 10;
+// The roles anyone may sign up as. HR, coordinators and admins are made by staff, never here.
 const ECOSYSTEM_ROLES = [ROLES.FOUNDER, ROLES.MENTOR, ROLES.INVESTOR, ROLES.CONTRACTOR, ROLES.STUDENT];
 
 const ROLE_CONFIG = [
@@ -487,7 +488,7 @@ async function registerUser(req, res) {
     if (req.body.confirmPassword && req.body.confirmPassword !== password) {
       return res.status(400).json({ success: false, error: 'Password and Confirm Password do not match.' });
     }
-    if (!role || !ALL_ROLES.includes(role)) {
+    if (!role || !ECOSYSTEM_ROLES.includes(role)) {
       errors.role = 'Please choose what you are registering as.';
     }
 

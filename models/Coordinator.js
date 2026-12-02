@@ -39,6 +39,9 @@ const CoordinatorSchema = new mongoose.Schema({
     resumePdf: { type: String, default: "" },
     experience: { type: String, default: "" },
     failedLoginAttempts: { type: Number, default: 0 },
+    // When the last wrong password was typed: without it, a coordinator's failed
+    // sign-ins never aged out of the 30-minute window (server.js recordFailedAttempt).
+    lastFailedLoginAt: { type: Date, default: null },
     lockoutUntil: { type: Date, default: null },
     isLockedOut: { type: Boolean, default: false },
     // Forgot password (Feature 9)
