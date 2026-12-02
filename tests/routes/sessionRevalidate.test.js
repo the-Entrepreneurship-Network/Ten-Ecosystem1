@@ -157,9 +157,11 @@ describe('sign-out ends the server session and releases the browser\'s notificat
     expect(read('push-client.js')).toMatch(/signOut: signOut,/);
   });
   test('HR, coordinator and student sign-out buttons use it', () => {
-    expect((read('hr-portal.html').match(SIGNOUT) || []).length).toBe(1);
+    // The HR and student back-button "Yes, Logout" exits count too: they only
+    // cleared the tab, leaving the session and the push binding behind.
+    expect((read('hr-portal.html').match(SIGNOUT) || []).length).toBe(2);
     expect((read('coordinator-dashboard.html').match(SIGNOUT) || []).length).toBe(2);
-    expect((read('student-dashboard.html').match(SIGNOUT) || []).length).toBe(2);
+    expect((read('student-dashboard.html').match(SIGNOUT) || []).length).toBe(3);
   });
   test('the idle timeout ends the server session on staff pages only', () => {
     expect(read('session-timeout.js')).toMatch(/if \(cfg && cfg\.endServerSession\) \{\s*\(w\.TenPush \? w\.TenPush\.signOut\(\) : fetch\("\/logout"/);

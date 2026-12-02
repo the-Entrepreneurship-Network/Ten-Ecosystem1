@@ -5154,7 +5154,8 @@ window.addEventListener('popstate', function (e) {
   }).then(function(result) {
     if (result.isConfirmed) {
       sessionStorage.removeItem('hrUser');
-      window.location.replace('/hr-login.html');
+      // End the server session too, as the Sign out button does.
+      (window.TenPush ? TenPush.signOut() : fetch('/logout', { method: 'POST', credentials: 'same-origin' })).catch(function(){}).then(function(){ window.location.replace('/hr-login.html'); });
     }
   });
 });

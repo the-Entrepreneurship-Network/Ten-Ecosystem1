@@ -11,6 +11,7 @@
 const express = require('express');
 const router  = express.Router();
 const push    = require('../services/pushService');
+const bindings = require('../services/pushBindings');
 const chatIdentity = require('../services/chatIdentity');
 
 /**
@@ -41,16 +42,30 @@ function requireUser(req, res, next) {
  * asking is harmless. The client uses `enabled` to decide whether to show the
  * "turn on notifications" prompt rather than asking for permission and then
  * failing.
+ *
+ * `signedIn` and `bound` tell push-client.js whether this browser's existing
+ * subscription still has to be bound to the account signed in now: a browser
+ * keeps it across sign-outs, so having one says nothing about whose it is.
  */
 router.get('/config', (req, res) => {
+  const me = identityOf(req);
+  res.set('Cache-Control', 'no-store');
   res.json({
     success: true,
     enabled: push.isEnabled(),
-    publicKey: push.getPublicKey()
+    publicKey: push.getPublicKey(),
+    signedIn: !!(me && me.id),
+    bound: bindings.isBoundBy(req.session, me)
   });
 });
 
-/** POST /api/push/subscribe { subscription } */
+/**
+ * POST /api/push/subscribe { subscription }
+ *
+ * Binds this browser's endpoint to the account signed in now (an endpoint
+ * another account bound before moves to this one), and records it on the
+ * session so that signing out releases it.
+ */
 router.post('/subscribe', requireUser, async (req, res) => {
   try {
     if (!push.isEnabled()) {
@@ -58,6 +73,7 @@ router.post('/subscribe', requireUser, async (req, res) => {
     }
     const sub = req.body && req.body.subscription;
     await push.saveSubscription(req.me.id, req.me.role, sub, req.headers['user-agent']);
+    bindings.rememberBinding(req.session, req.me, sub.endpoint);
     res.json({ success: true });
   } catch (err) {
     res.status(400).json({ success: false, message: err.message });
@@ -69,6 +85,7 @@ router.post('/unsubscribe', requireUser, async (req, res) => {
   try {
     const endpoint = req.body && req.body.endpoint;
     const removed = await push.removeSubscription(endpoint);
+    bindings.forgetBinding(req.session, endpoint);
     res.json({ success: true, removed });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });

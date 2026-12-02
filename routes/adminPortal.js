@@ -105,7 +105,9 @@ router.post('/login', adminLoginLimiter, async (req, res) => {
   }
 });
 
-router.post('/logout', requireAdminAPI, (req, res) => {
+router.post('/logout', requireAdminAPI, async (req, res) => {
+  // Push endpoints bound to the admin on this browser go with the admin sign-in.
+  await require('../services/pushBindings').releaseSessionBindings(req.session, (b) => b.role === 'admin');
   req.session.adminUser = null;
   res.json({ success: true });
 });

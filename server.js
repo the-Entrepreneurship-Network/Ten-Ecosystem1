@@ -4010,9 +4010,15 @@ async function clearFailedAttempts(user, userModel) {
  *
  * Always answers success — a sign-out that reports failure leaves someone
  * stuck on a page they are trying to leave.
+ *
+ * The browser stops getting the account's notifications too: the live streams
+ * this session opened end, and the push endpoints it bound are released (a
+ * browser keeps its push subscription after a sign-out).
  */
-app.post("/logout", (req, res) => {
+app.post("/logout", async (req, res) => {
     if (!req.session) return res.json({ success: true });
+    endSessionStreams(req.sessionID);
+    await require("./services/pushBindings").releaseSessionBindings(req.session);
     req.session.destroy(() => {
         res.clearCookie("ten.sid");
         res.json({ success: true });
@@ -5218,11 +5224,15 @@ try{
 // announcement did not appear until the student happened to poll.
 const {
     sseClients,
-    addSSEClient,
-    removeSSEClient,
+    openSSEStream,
+    endSessionStreams,
     sendSSE,
     broadcastNotification
 } = require("./utils/sseHub");
+
+// Every stream opens through openSSEStream: it caps how many one person and
+// the server may hold, sends the heartbeat proxies need, and lets dead
+// connections go. These routes only decide who may listen to what.
 
 // ================= STUDENT SSE =================
 
@@ -5233,25 +5243,11 @@ app.get("/student-events/:employeeId", (req,res)=>{
     const employeeId = sessionEmployeeId(req);
     if (!employeeId) return res.status(401).end();
 
-    res.setHeader("Content-Type","text/event-stream");
-    res.setHeader("Cache-Control","no-cache");
-    res.setHeader("Connection","keep-alive");
-    res.flushHeaders();
-    res.write("data: connected\n\n");
-
-    const key = `student:${employeeId}`;
     // The domain MUST be recorded here. The domain-targeted fan-out filters on
     // `c.studentDomain`, and this call passed no meta at all — so it was always
     // undefined and a domain-wide notification never reached a single student
     // in real time.
-    addSSEClient(key, res, { domain: (req.session.student && req.session.student.domain) || "" });
-
-    // Proxies drop idle event streams; a periodic comment keeps them open.
-    const heartbeat = setInterval(() => {
-        try { res.write(": ping\n\n"); } catch (_) {}
-    }, 25000);
-
-    req.on("close",()=>{ clearInterval(heartbeat); removeSSEClient(key, res); });
+    openSSEStream(req, res, `student:${employeeId}`, { domain: (req.session.student && req.session.student.domain) || "" });
 });
 
 // ================= COORDINATOR SSE =================
@@ -5262,32 +5258,15 @@ app.get("/coord-events/:domain", (req,res)=>{
     if(!req.session || !req.session.coordinator){
         return res.status(401).end();
     }
-    const domain = req.session.coordinator.domain || decodeURIComponent(req.params.domain);
-    res.setHeader("Content-Type","text/event-stream");
-    res.setHeader("Cache-Control","no-cache");
-    res.setHeader("Connection","keep-alive");
-    res.flushHeaders();
-    res.write("data: connected\n\n");
-
-    const key = `coord:${domain}`;
-    addSSEClient(key, res, { domain });
-
-    req.on("close",()=>{ removeSSEClient(key, res); });
+    const domain = req.session.coordinator.domain || paramDomain(req);
+    openSSEStream(req, res, `coord:${domain}`, { domain });
 });
 
 // ================= NOTICE SSE (legacy kept for compat) =================
 
 app.get("/notice-events/:domain", requireStaffForDomain(paramDomain), (req,res)=>{
-    const domain = decodeURIComponent(req.params.domain);
-    res.setHeader("Content-Type","text/event-stream");
-    res.setHeader("Cache-Control","no-cache");
-    res.setHeader("Connection","keep-alive");
-    res.flushHeaders();
-    res.write("data: connected\n\n");
-
-    const key = `coord:${domain}`;
-    addSSEClient(key, res, { domain });
-    req.on("close",()=>{ removeSSEClient(key, res); });
+    const domain = paramDomain(req);
+    openSSEStream(req, res, `coord:${domain}`, { domain });
 });
 
 // ================= UPDATE NOTICE =================
@@ -5405,11 +5384,20 @@ try{
             // HR to all
             { targetType: "all", from: "HR" }
         ]
-    }).sort({ createdAt:-1 }).limit(50);
-    
-    const unread = notifs.filter(n => !n.readBy.includes(`coord:${domain}`)).length;
-    
-    res.json({ success:true, notifications:notifs, unread });
+    }).sort({ createdAt:-1 }).limit(50).lean();
+
+    // What the dashboard shows, and this reader's own read mark only. Whole
+    // documents went out, and `readBy` listed every other reader: staff and
+    // partner emails, students' Employee IDs.
+    const readerId = `coord:${domain}`;
+    const notifications = notifs.map((n) => {
+        const read = Array.isArray(n.readBy) && n.readBy.includes(readerId);
+        return { _id: n._id, title: n.title, message: n.message, type: n.type, from: n.from,
+            createdAt: n.createdAt, read, readBy: read ? [readerId] : [] };
+    });
+    const unread = notifications.filter((n) => !n.read).length;
+
+    res.json({ success:true, notifications, unread });
 }catch(error){
     console.log(error);
     res.json({ success:false, notifications:[], unread:0 });
@@ -6780,11 +6768,41 @@ try{
 
 // ================= TEST: LEADERBOARD =================
 
+/*
+ * A domain's test leaderboard. It answered anyone, for any domain, with every
+ * taker's name, Employee ID and score. Staff for the domain (HR and admins any,
+ * a coordinator their own) still see every row. A signed-in student sees their
+ * own domain's names and scores, with an Employee ID only on their own row,
+ * which is how test.html and the dashboard find it.
+ */
 app.get("/test-leaderboard/:domain", async(req,res)=>{
 try{
-    const domain = decodeURIComponent(req.params.domain);
-    const results = await TestResult.find({ domain }).sort({ percentage:-1, submittedAt:1 });
-    res.json({ success:true, leaderboard:results });
+    const domain = paramDomain(req);
+    let ownIds = null;                      // null: staff, who see every row in full
+    if(!staffMayUseDomain(req, domain)){
+        const s = req.session || {};
+        if(!s.student){
+            if(s.coordinator || s.hr || s.adminUser)
+                return res.status(403).json({ success:false, leaderboard:[], message:"That is not your domain." });
+            return sessionExpired(res);
+        }
+        const refused = await studentSessionRefusal(req);
+        if(refused) return res.status(401).json({ success:false, leaderboard:[], ...refused });
+        const me = await findSessionStudent(req);
+        if(!me) return sessionExpired(res);
+        if(!attendanceDomain.holdsDomain(me, domain))
+            return res.status(403).json({ success:false, leaderboard:[], message:"That is not your domain." });
+        // Their own rows: this account's, and a two-domain account's other one.
+        ownIds = new Set([me.employeeId, ...(me.linkedDomains || []).map((l) => l && l.employeeId)].filter(Boolean));
+    }
+    const results = await TestResult.find({ domain }).sort({ percentage:-1, submittedAt:1 }).lean();
+    const leaderboard = results.map((r) => {
+        const row = { studentName: r.studentName, score: r.score, totalQuestions: r.totalQuestions, percentage: r.percentage };
+        if(!ownIds) Object.assign(row, { employeeId: r.employeeId, submittedAt: r.submittedAt });
+        else if(ownIds.has(r.employeeId)) row.employeeId = r.employeeId;
+        return row;
+    });
+    res.json({ success:true, leaderboard });
 }catch(error){
     console.log(error);
     res.json({ success:false, leaderboard:[] });
