@@ -463,6 +463,17 @@ studentsSchema.pre(["findOneAndUpdate", "updateOne", "updateMany"], function (ne
     next();
 });
 
+/* A password write also removes the cleartext copy older versions kept in
+ * `plainPassword` (see the note on `password`). It is out of the schema, so
+ * only a strict: false set reaches it; saving then $unsets it. The
+ * updateMany writer in utils/passwordStore.js does the same itself. */
+studentsSchema.pre("save", function (next) {
+    if (!this.isNew && this.isModified("password")) {
+        this.set("plainPassword", undefined, { strict: false });
+    }
+    next();
+});
+
 module.exports = mongoose.model("Student", studentsSchema);
 module.exports.deriveStudentName = deriveStudentName;
 module.exports.isUsableName = isUsableName;

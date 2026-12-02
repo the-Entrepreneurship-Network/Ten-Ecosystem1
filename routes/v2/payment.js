@@ -141,7 +141,8 @@ router.post('/payment/init', validate(paymentInitSchema), async (req, res) => {
 // POST /api/v2/payment/create-order
 router.post('/create-order', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const apiKey = getApiKey();
@@ -281,8 +282,14 @@ router.post('/webhook',
     const signature = req.headers['x-paymentsetu-signature'] || '';
     const timestamp = req.headers['x-paymentsetu-timestamp'] || '';
 
-    if (signature && timestamp) {
-      const apiKey   = getApiKey();
+    // Always verified. It used to be checked only when both headers were
+    // sent, so a request that left them off could mark any order paid.
+    const apiKey = getApiKey();
+    if (!apiKey || !signature || !timestamp) {
+      console.warn('[PAYMENT WEBHOOK] Unsigned request refused');
+      return res.status(401).send('Signature required');
+    }
+    {
       const expected = crypto.createHmac('sha256', apiKey).update(timestamp + '.' + rawBody).digest('hex');
       try {
         if (!crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature))) {
@@ -307,7 +314,8 @@ router.post('/webhook',
     if (status !== 'success') return res.status(200).send('OK - not success');
 
     try {
-      const payment = await Payment.findOne({ orderId: order_id });
+      // A string only: this body skips the JSON parser's operator filter.
+      const payment = typeof order_id === 'string' ? await Payment.findOne({ orderId: order_id }) : null;
       if (!payment) {
         console.warn('[PAYMENT WEBHOOK] No payment record for orderId:', order_id);
         return res.status(200).send('OK - not found');
@@ -347,7 +355,8 @@ router.post('/webhook',
 // GET /api/v2/payment/status/:orderId
 router.get('/status/:orderId', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const payment = await Payment.findOne({ orderId: req.params.orderId });
@@ -815,7 +824,8 @@ router.post('/utr-confirm', async (req, res) => {
 // GET /api/v2/payment/my-payments
 router.get('/my-payments', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'];
+    // The signed-in student, never a header the page filled in.
+    const employeeId = ((await findSessionStudent(req)) || {}).employeeId;
     if (!employeeId) return res.status(401).json({ success: false, message: 'Unauthorised' });
 
     const payments = await Payment.find({ employeeId }).sort({ createdAt: -1 });

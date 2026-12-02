@@ -23,7 +23,9 @@ async function requireStudent(req, res, next) {
         let student = await findSessionStudent(req);
 
         // Kept for staff tooling that legitimately names a student.
-        if (!student) {
+        // Staff only: a header, body or query field is not proof of who someone is.
+        const staff = !!(req.session && (req.session.coordinator || req.session.hr || req.session.adminUser));
+        if (!student && staff) {
             const employeeId = req.headers["x-employee-id"] || (req.body && req.body.employeeId) || (req.query && req.query.employeeId);
             if (employeeId) student = await Student.findOne({ employeeId: String(employeeId).trim() });
         }

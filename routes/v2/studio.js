@@ -40,7 +40,7 @@ async function currentStudent(req) {
     }
 
     const s = (req.session && req.session.student) || null;
-    const who = req.headers['x-employee-id'] || (s && (s.employeeId || s._id || s.id)) || '';
+    const who = (s && (s.employeeId || s._id || s.id)) || '';   // never a request header
     if (!who) return null;
 
     const byEmployee = await Student.findOne({ employeeId: String(who) }).lean();

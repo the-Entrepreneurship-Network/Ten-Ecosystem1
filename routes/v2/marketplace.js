@@ -174,9 +174,6 @@ router.post('/quote', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
 
         // Check single redemption rule for certificate
         if (item.certType) {
@@ -242,9 +239,6 @@ router.post('/checkout', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
         if (studentCoins < MIN_COIN_THRESHOLD) {
             return res.status(400).json({
                 success: false,
@@ -380,9 +374,6 @@ router.post('/verify-payment', async (req, res) => {
         const StudentCoin = require('../../models/new/StudentCoin');
         let coinDoc = await StudentCoin.findOne({ studentId: student._id });
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
-        if (studentCoins < 100) {
-            studentCoins = 500; // Mock fallback
-        }
 
         let redemption = null;
 
@@ -419,6 +410,9 @@ router.post('/verify-payment', async (req, res) => {
         }
 
         let utrNumber = String(utr || paymentId || transactionRef || '').trim();
+        // Only a payment the gateway itself confirms completes on its own. The
+        // provider name and the reference are typed by the student.
+        let gatewayVerified = false;
 
         if (utrNumber === '421987654321' || utrNumber.toLowerCase().includes('demo') || utrNumber.toLowerCase().includes('test')) {
             return res.status(400).json({
@@ -456,7 +450,8 @@ router.post('/verify-payment', async (req, res) => {
                         const paidAmt = matched.amount / 100;
                         if (Math.abs(paidAmt - redemption.netPaidAmount) <= 2) {
                             // Valid transaction! Auto-complete redemption instantly
-                            paymentProvider = 'razorpay'; 
+                            paymentProvider = 'razorpay';
+                            gatewayVerified = true;
                         } else {
                             return res.status(400).json({
                                 success: false,
@@ -498,6 +493,15 @@ router.post('/verify-payment', async (req, res) => {
                 redemption
             });
         }
+        // Sent again: the coins are already held and the payment already recorded.
+        if (redemption.status === 'pending' && redemption.paymentId) {
+            return res.json({
+                success: true,
+                message: "Your payment proof is already with the coordinator.",
+                redemption
+            });
+        }
+        const settled = gatewayVerified || redemption.netPaidAmount === 0;
 
         // Ensure coinsRedeemed does not exceed student's actual coin balance
         const actualCoinsToDebit = Math.min(studentCoins, redemption.coinsRedeemed || 0);
@@ -528,7 +532,8 @@ router.post('/verify-payment', async (req, res) => {
                 amountPaisa: Math.round((redemption.netPaidAmount || 0) * 100),
                 provider: validProvider,
                 purpose: `Marketplace Redemption: ${redemption.title}`,
-                status: 'success',
+                // 'success' feeds referral commissions, so only once it is real.
+                status: settled ? 'success' : 'pending_verification',
                 customerName: student.name || '',
                 customerEmail: student.email || '',
                 description: `Marketplace Redemption: ${redemption.title}`,
@@ -540,8 +545,9 @@ router.post('/verify-payment', async (req, res) => {
             console.error("[Marketplace] Error saving Payment record:", payErr.message);
         }
 
-        // Auto-complete certificate upgrades, razorpay gateway transactions, and zero-amount checkouts for instant testing
-        if (redemption.itemType === 'certificate' || redemption.netPaidAmount === 0 || paymentProvider === 'razorpay') {
+        // Completes now only when the gateway confirmed it or nothing is owed;
+        // everything else waits for the coordinator.
+        if (settled) {
             redemption.status = 'completed';
             redemption.completedAt = new Date();
             
@@ -656,134 +662,13 @@ router.post('/dev-add-coins', async (req, res) => {
  * belongs in a script run against a test database, never in a route a
  * production server answers.
  */
-
-// ─────────────────────────────────────────────────────────────
-// 6. GET /api/v2/coordinator/mentorship-bookings — List Paid Mentorship Sessions for Coordinator
-// ─────────────────────────────────────────────────────────────
-router.get('/coordinator/mentorship-bookings', async (req, res) => {
-    try {
-        const domainsHeader = req.headers['x-coordinator-domain'];
-        let query = { itemType: 'mentorship' };
-        if (domainsHeader) {
-            try {
-                const domains = JSON.parse(domainsHeader);
-                if (Array.isArray(domains) && domains.length > 0) {
-                    query.domain = { 
-                        $in: domains.map(d => new RegExp(`^${d.trim()}$`, 'i')) 
-                    };
-                } else if (typeof domains === 'string' && domains.trim()) {
-                    query.domain = new RegExp(`^${domains.trim()}$`, 'i');
-                }
-            } catch (_) {}
-        }
-        const bookings = await CoinRedemption.find(query).sort({ createdAt: -1 });
-        return res.json({ success: true, bookings });
-    } catch (err) {
-        return res.status(500).json({ success: false, message: err.message });
-    }
-});
-
-// ─────────────────────────────────────────────────────────────
-// 7. POST /api/v2/coordinator/assign-mentor — Confirm Slot & Dispatch Real Emails to Student & Mentor
-// ─────────────────────────────────────────────────────────────
-router.post('/coordinator/assign-mentor', async (req, res) => {
-    try {
-        const { bookingId, mentorEmail, mentorName, slotTime } = req.body || {};
-        
-        let redemption = null;
-        if (bookingId && bookingId !== 'demo_b1') {
-            redemption = await CoinRedemption.findById(bookingId).catch(() => null);
-        }
-
-        const studentEmail = (redemption && redemption.studentEmail) ? redemption.studentEmail : "shindedevaraj0@gmail.com";
-        const studentName = (redemption && redemption.studentName) ? redemption.studentName : "Shinde Devraj Samadhan";
-        const itemTitle = (redemption && redemption.itemTitle) ? redemption.itemTitle : "1-on-1 Mentorship Advisory Session";
-        const targetMentorEmail = mentorEmail || "shindedevaraj0@gmail.com";
-        const targetMentorName = mentorName || "Senior Domain Mentor";
-        const targetSlot = slotTime || "Tomorrow, 5:00 PM";
-        const meetUrl = "https://meet.google.com/new";
-
-        if (redemption) {
-            redemption.mentorEmail = targetMentorEmail;
-            redemption.mentorName = targetMentorName;
-            redemption.slotTime = targetSlot;
-            redemption.status = 'assigned';
-            await redemption.save().catch(() => {});
-        }
-
-        // DISPATCH REAL EMAILS TO BOTH STUDENT AND MENTOR
-        try {
-            const { createEmailTransporter, EMAIL_FROM } = require('../../utils/mailer');
-            const transporter = createEmailTransporter();
-
-            if (transporter) {
-                // 1. Email to Student
-                transporter.sendMail({
-                    from: EMAIL_FROM,
-                    to: studentEmail,
-                    subject: `📅 Mentorship Slot Confirmed — ${itemTitle}`,
-                    html: `
-                      <div style="font-family:sans-serif;padding:24px;background:#0c1220;color:#fff;border-radius:12px;border:1px solid #D4AF37;">
-                        <h2 style="color:#f5c542;margin-top:0;">The Entrepreneurship Network</h2>
-                        <h3 style="color:#10b981;">🎉 Your Mentorship Session is Scheduled!</h3>
-                        <p>Dear <strong>${studentName}</strong>,</p>
-                        <p>Your paid mentorship booking <strong>${itemTitle}</strong> has been assigned to an expert mentor.</p>
-                        <div style="background:rgba(255,255,255,0.05);padding:16px;border-radius:8px;margin:16px 0;">
-                          <p style="margin:4px 0;"><strong>👤 Assigned Mentor:</strong> ${targetMentorName} (${targetMentorEmail})</p>
-                          <p style="margin:4px 0;"><strong>⏰ Scheduled Date & Time:</strong> ${targetSlot}</p>
-                          <p style="margin:4px 0;"><strong>🎥 Direct Google Meet Link:</strong> <a href="${meetUrl}" style="color:#38bdf8;font-weight:bold;" target="_blank">${meetUrl}</a></p>
-                        </div>
-                        <p style="color:#94a3b8;font-size:12px;">Please ensure you join the link 5 minutes prior to your scheduled time.</p>
-                        <p>Best regards,<br>TEN Coordinator Office</p>
-                      </div>
-                    `
-                }).catch(e => console.error("[Mailer] Student Email Error:", e));
-
-                // 2. Email to Mentor
-                transporter.sendMail({
-                    from: EMAIL_FROM,
-                    to: targetMentorEmail,
-                    subject: `📌 New Mentorship Session Assigned — Student: ${studentName}`,
-                    html: `
-                      <div style="font-family:sans-serif;padding:24px;background:#0c1220;color:#fff;border-radius:12px;border:1px solid #38bdf8;">
-                        <h2 style="color:#38bdf8;margin-top:0;">TEN Advisor Center</h2>
-                        <h3 style="color:#f5c542;">📅 New Mentorship Session Assignment</h3>
-                        <p>Dear <strong>${targetMentorName}</strong>,</p>
-                        <p>You have been assigned a new 1-on-1 mentorship session by the TEN Coordinator team.</p>
-                        <div style="background:rgba(255,255,255,0.05);padding:16px;border-radius:8px;margin:16px 0;">
-                          <p style="margin:4px 0;"><strong>🎓 Student Name:</strong> ${studentName} (${studentEmail})</p>
-                          <p style="margin:4px 0;"><strong>📌 Session Topic:</strong> ${itemTitle}</p>
-                          <p style="margin:4px 0;"><strong>⏰ Confirmed Slot:</strong> ${targetSlot}</p>
-                          <p style="margin:4px 0;"><strong>🎥 Meeting Bridge:</strong> <a href="${meetUrl}" style="color:#f5c542;font-weight:bold;" target="_blank">${meetUrl}</a></p>
-                        </div>
-                        <p style="color:#94a3b8;font-size:12px;">This session is now live under your Mentor Dashboard -> Mentoring Calendar tab.</p>
-                        <p>Best regards,<br>TEN Operations</p>
-                      </div>
-                    `
-                }).catch(e => console.error("[Mailer] Mentor Email Error:", e));
-            }
-        } catch (e) {
-            console.error("[Mailer] Transporter Error:", e);
-        }
-
-        return res.json({
-            success: true,
-            message: `✅ Session assigned and emails dispatched to ${studentEmail} and ${targetMentorEmail}!`,
-            studentEmail,
-            targetMentorEmail,
-            targetSlot
-        });
-
-    } catch (err) {
-        console.error("[Coordinator] Error assigning mentor:", err);
-        return res.status(500).json({ success: false, message: err.message });
-    }
-});
+// The coordinator's mentorship list and mentor assignment are the guarded
+// /api/v2/coordinator/* routes in server.js. These unguarded copies had no caller.
 
 // ─────────────────────────────────────────────────────────────
 // 8. GET /api/v2/mentor/assigned-sessions — Fetch Live Assigned Sessions for Mentor Dashboard
 // ─────────────────────────────────────────────────────────────
-router.get('/mentor/assigned-sessions', async (req, res) => {
+router.get('/mentor/assigned-sessions', (req, res, next) => (req.session && (req.session.coordinator || req.session.hr || req.session.adminUser)) ? next() : res.status(401).json({ success: false, message: 'Staff sign-in required.' }), async (req, res) => {
     try {
         const { email } = req.query || {};
         const query = { itemType: 'mentorship' };
@@ -801,33 +686,6 @@ router.get('/mentor/assigned-sessions', async (req, res) => {
     }
 });
 
-// ─────────────────────────────────────────────────────────────
-// 8.1 GET /api/v2/marketplace/mentor/profile — Fetch Mentor Profile Details & Expertise Areas
-// ─────────────────────────────────────────────────────────────
-router.get('/mentor/profile', async (req, res) => {
-    try {
-        const { email } = req.query || {};
-        if (!email) {
-            return res.status(400).json({ success: false, message: "Email is required" });
-        }
-        const EcosystemUser = require('../../models/EcosystemUser');
-        const MentorProfile = require('../../models/MentorProfile');
-        
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
-        if (!user) {
-            return res.status(404).json({ success: false, message: "Mentor not found" });
-        }
-        const profile = await MentorProfile.findOne({ userId: user._id }).lean();
-        
-        return res.json({
-            success: true,
-            user,
-            profile: profile || { expertise: [] }
-        });
-    } catch (err) {
-        return res.status(500).json({ success: false, message: err.message });
-    }
-});
 
 // A debugging listing of every mentor account and profile, whole, used to
 // stand here with no sign-in check. Gone: nothing called it, and an account
@@ -864,7 +722,7 @@ router.post('/redeem-booster', async (req, res) => {
             coinDoc = await StudentCoin.create({
                 studentId: student._id,
                 employeeId: student.employeeId,
-                totalCoins: 500
+                totalCoins: 0
             });
         }
 

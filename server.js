@@ -1523,11 +1523,8 @@ const COORDINATORS = loadCredentialMap('COORDINATOR_CREDENTIALS', COORDINATOR_RO
 // hash and the live password-reset token to the browser (and into anything
 // that logged the response). The base64 PDF blobs are stripped too: they are
 // megabytes each and the client fetches documents through their own routes.
-const STUDENT_PRIVATE_FIELDS = [
-    "password", "plainPassword",
-    "passwordResetToken", "passwordResetExpiry",
-    "locPdfBase64", "lorPdfBase64", "starPdfBase64", "offerPdfBase64", "lopPdfBase64"
-];
+// One list, shared with the admin and HR views of a student.
+const { STUDENT_PRIVATE_FIELDS, staffStudentView } = require("./utils/studentPrivateFields");
 
 /**
  * Strip private fields from a Student document/object before returning it.
@@ -1652,6 +1649,53 @@ function requireHROrAdminAPI(req, res, next) {
 function requireStaffSession(req, res, next) {
     if (req.session && (req.session.coordinator || req.session.hr || req.session.adminUser)) return next();
     return res.status(401).json({ success: false, message: "Staff sign-in required." });
+}
+
+/** HR and admins act on any domain; a coordinator only on their own. */
+function staffMayUseDomain(req, domain) {
+    const s = req.session || {};
+    if (s.hr || s.adminUser) return true;
+    if (!s.coordinator) return false;
+    const { domainKey } = require("./utils/attendanceDomain");
+    const mine = domainKey(s.coordinator.domain);
+    return !!mine && mine === domainKey(domain);
+}
+
+/** Guard for staff routes that name a domain; `pick` reads it from the request. */
+function requireStaffForDomain(pick) {
+    return (req, res, next) => {
+        const s = req.session || {};
+        if (!(s.coordinator || s.hr || s.adminUser)) {
+            return res.status(401).json({ success: false, message: "Staff sign-in required." });
+        }
+        if (staffMayUseDomain(req, pick(req))) return next();
+        return res.status(403).json({ success: false, message: "That is not your domain." });
+    };
+}
+const paramDomain = (req) => { try { return decodeURIComponent(req.params.domain || ""); } catch (_) { return ""; } };
+const bodyDomain = (req) => (req.body && typeof req.body.domain === "string" ? req.body.domain : "");
+
+/**
+ * Routes with a student's employee ID in the path: that student (either
+ * domain of a two-domain account) or staff. They used to answer anyone.
+ */
+function requireSelfOrStaff(req, res, next) {
+    const s = req.session || {};
+    if (s.hr || s.adminUser || s.coordinator) return next();
+    const mine = sessionEmployeeId(req);
+    if (!mine) return sessionExpired(res);
+    const asked = String((req.params && req.params.employeeId) || (req.query && req.query.employeeId) || "");
+    if (asked === mine) return next();
+    const refuse = () => res.status(403).json({ success: false, message: "That is not your record." });
+    Student.findOne({ employeeId: mine }).select("linkedDomains email").lean()
+        .then(async (me) => {
+            if (me && (me.linkedDomains || []).some((l) => l && l.employeeId === asked)) return next();
+            // The other domain's row, before linkedDomains was filled in, shares the email.
+            const email = me && String(me.email || "").trim().toLowerCase();
+            if (email && await Student.exists({ employeeId: asked, email })) return next();
+            return refuse();
+        })
+        .catch(refuse);
 }
 
 const app = express();
@@ -2281,7 +2325,11 @@ app.use(express.static("public", {
 app.use('/uploads/documents', require('./routes/privateDocuments'));
 const UPLOADS_PRIVATE = /(^|\/)(local_db|\.env|certificates|offer-letters|loc|documents)(\/|$)/i;
 app.use('/uploads', (req, res, next) => {
-    if (UPLOADS_PRIVATE.test(req.path)) {
+    // Test the path the way express.static will read it: decoded. On the raw
+    // path, /uploads/%64ocuments/... passed this check and was then served.
+    let p;
+    try { p = decodeURIComponent(req.path); } catch (_) { return res.status(400).end(); }
+    if (UPLOADS_PRIVATE.test(p)) {
         return res.status(404).end();
     }
     next();
@@ -3753,158 +3801,10 @@ function welcomeEmailHtml({ name, employeeId, domain, email, password, joinedOn,
 </td></tr></table></body></html>`;
 }
 
-app.post("/register", registerLimiter, async(req,res)=>{
-try{
-    const { firstName, lastName, domain, whatsapp, email, tenure, joiningDate } = req.body;
-    const collegeName = String(req.body.collegeName || req.body.college || "").trim();
-    if(!email || !domain){
-        return res.json({ success:false, message:"Email and domain are required" });
-    }
-    const emailLc = String(email).trim().toLowerCase();
-
-    // Find every existing Student doc with this email (across any domain).
-    const existingByEmail = await Student.find({ email: emailLc });
-
-    // Same domain twice → blocked.
-    const sameDomainHit = existingByEmail.find(s => (s.domain||"") === domain);
-    if(sameDomainHit){
-        return res.json({ success:false, alreadyInDomain:true,
-            message:"You are already registered in this domain",
-            employeeId: sameDomainHit.employeeId });
-    }
-
-    // 2 domains is the maximum.
-    if(existingByEmail.length >= 2){
-        return res.json({ success:false,
-            message:"This email is already registered in 2 domains (the maximum allowed)." });
-    }
-
-    const isFirstRegistration = existingByEmail.length === 0;
-
-    const employeeId = await generateEmployeeId(domain);
-    // Auto-generated password (we kept the original behavior — register form
-    // has no password field). For multi-domain registrations we re-use the
-    // existing student's password so the user has one password across both.
-    //
-    // `generatedPassword` is the cleartext, and it exists ONLY in this
-    // request's memory so it can be emailed to the student. What gets stored
-    // is the bcrypt hash. This path previously stored the cleartext directly
-    // in `password` (never hashed) and kept a second copy in `plainPassword`.
-    //
-    // For a multi-domain registration the second account re-uses the first
-    // account's existing hash, so one password works across both. That hash
-    // cannot be reversed, so no new welcome password is issued in that case.
-    let password;              // what we persist — always a bcrypt hash
-    let generatedPassword = null;  // cleartext, for the welcome email only
-    if (isFirstRegistration) {
-        generatedPassword = generateTempPassword();
-        password = await bcrypt.hash(generatedPassword, 12);
-    } else {
-        const existingStudentToken = existingByEmail[0];
-        if (existingStudentToken.password) {
-            password = existingStudentToken.password;
-        } else {
-            generatedPassword = generateTempPassword();
-            password = await bcrypt.hash(generatedPassword, 12);
-        }
-    }
-
-    const newStudent = new Student({
-        firstName, lastName,
-        name: (firstName||"") + " " + (lastName||""),
-        domain, whatsapp, email: emailLc,
-        collegeName,
-        college: collegeName,
-        tenure, joiningDate,
-        employeeId, password,
-        collegeName: collegeName || ""
-    });
-    await newStudent.save();
-
-    // Mark if this is a new (paying) student vs existing (free) student
-    const PAYMENT_CUTOFF = new Date('2026-07-09T00:00:00.000Z');
-    if (newStudent.createdAt < PAYMENT_CUTOFF) {
-      newStudent.isExistingStudent = true;
-      newStudent.shortCoursePaid = true; // existing students bypass payment
-      await newStudent.save();
-    }
-
-    // Maintain linkedDomains on every (now ≤ 2) student doc with this email.
-    const allForEmail = [...existingByEmail, newStudent];
-    const linked = allForEmail.map(s => ({
-        domain: s.domain, studentId: s._id, employeeId: s.employeeId
-    }));
-    await Promise.all(allForEmail.map(s => Student.findByIdAndUpdate(s._id, { linkedDomains: linked })));
-
-    // Email — only on the FIRST domain registration.
-    if(isFirstRegistration){
-        try{
-            const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
-            const joinedOn = new Date().toLocaleDateString("en-IN", { day:"numeric", month:"long", year:"numeric" });
-            const html = welcomeEmailHtml({
-                // `password` here is the bcrypt hash. Sending that is what the
-                // welcome email did: the student received a 60-character
-                // "$2b$12$..." string as their password and could never sign
-                // in with it. The cleartext exists only in this request's
-                // memory, for this email.
-                name: newStudent.name.trim(), employeeId, domain, email: emailLc,
-                password: generatedPassword,
-                joinedOn, host
-            });
-            let mailStatus = "sent";
-            let mailError = "";
-            try {
-                await transporter.sendMail({
-                    // EMAIL_FROM, not a hardcoded gmail.com address. A relay
-                    // only sends From a domain verified in ITS account —
-                    // gmail.com is not ours, so this From was refused outright
-                    // while every other mail from the same process went out.
-                    // This is why a student who registered got no welcome mail.
-                    from: EMAIL_FROM,
-                    to: emailLc,
-                    subject:`🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                    html,
-                    text: `Hello ${firstName||""}, your Internship Registration is Successful.\n\nEmployee ID: ${employeeId}\nPassword: ${password}\nDomain: ${domain}\n\nLogin: ${host || ""}/login.html`
-                });
-                // Symmetric with the failure line below, and with the ✓ the
-                // certificate mailer already prints. Only logging failures
-                // means a healthy log and a silent log look identical, so the
-                // only way to answer "did the student get it?" was to send a
-                // test mail and check an inbox.
-                console.log(`[Email] ✓ Welcome mail sent to ${emailLc}`);
-            } catch (err) {
-                mailStatus = "failed";
-                mailError = err && err.message ? String(err.message) : "";
-                // The only record of a failed welcome mail used to be a
-                // MailHistory row nobody reads. A student who registers and
-                // gets nothing is a support ticket; say so in the log.
-                console.error(`[Email] ✗ Welcome mail to ${emailLc} failed: ${mailError}`);
-            } finally {
-                try {
-                    await MailHistory.create({
-                        recipientEmail: emailLc,
-                        recipientName: newStudent.name.trim(),
-                        studentId: newStudent._id,
-                        subject: `🎉 Welcome to The Entrepreneurship Network, ${newStudent.name.trim()}!`,
-                        mailType: "welcome",
-                        sentAt: new Date(),
-                        status: mailStatus,
-                        errorMessage: mailError
-                    });
-                } catch (_) {}
-                await Notification.notifyStudent({ employeeId, domain }, {
-                    title: "🎉 Welcome to TEN!",
-                    message: `Hello ${newStudent.name.trim()}, your internship registration was successful. Your Employee ID is ${employeeId} (${domain}). A welcome email has been sent to ${emailLc}.`,
-                    type: "success"
-                });
-            }
-        }catch(mailError){ console.log("MAIL ERROR:", mailError && mailError.message); }
-    }
-
-    res.json({ success:true, employeeId, password, secondDomain: !isFirstRegistration });
-
-}catch(error){ console.log(error); res.status(500).json({ success:false, message:"Server Error" }); }
-});
+/* POST /register (the old sign-up) is gone. No page called it — sign-up is
+   /api/register-hub/register — a new registration crashed on an undefined
+   helper, and the second-domain branch let anyone attach a record to a
+   stranger's email and returned that account's password hash. */
 
 // ================= LOGIN IDENTITY RESOLUTION =================
 // How an employee ID or email is matched to an account. Extracted because
@@ -4627,8 +4527,10 @@ app.get("/api/ecosystem/users", requireHROrAdminAPI, async(req, res) => {
     const ContractorProfile   = require("./models/ContractorProfile");
     const StartupProfile      = require("./models/StartupProfile");
 
-    const users = await EcosystemUser.find().lean();
-    
+    // A reset or session token here is a working login for that account.
+    const users = await EcosystemUser.find()
+      .select('-password -passwordResetToken -passwordResetExpiry -activeSessionToken').lean();
+
     // Hydrate role profiles for all newcomers
     const hydratedUsers = await Promise.all(users.map(async (u) => {
       u.profile = null;
@@ -5009,7 +4911,7 @@ try{
 
 // ================= STUDENT SUBMISSIONS =================
 
-app.get("/student-submissions/:employeeId", async(req,res)=>{
+app.get("/student-submissions/:employeeId", requireSelfOrStaff, async(req,res)=>{
 try{
     const employeeId = decodeURIComponent(req.params.employeeId);
     const submissions = await Submission.find({ employeeId }).sort({ submittedAt:-1 });
@@ -5022,7 +4924,7 @@ try{
 
 // ================= COORDINATOR DOMAIN SUBMISSIONS =================
 
-app.get("/all-submissions/:domain", async(req,res)=>{
+app.get("/all-submissions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const submissions = await Submission.find({ domain }).sort({ submittedAt:-1 }).lean();
@@ -5181,63 +5083,6 @@ try{
 
 // ================= ATTENDANCE =================
 
-app.post("/give-attendance", async(req,res)=>{
-try{
-    const { employeeId } = req.body;
-    const submission = await Submission.findOne({ employeeId }).sort({ submittedAt:-1 });
-
-    if(!submission){ return res.json({ success:false, message:"Submit task first" }); }
-    if(submission.status === "Pending"){ return res.json({ success:false, message:"Coordinator has not responded yet" }); }
-    if(submission.status === "Rejected"){ return res.json({ success:false, message:"Your task was rejected. Please resubmit." }); }
-    if(submission.attendanceGiven){ return res.json({ success:false, message:"Attendance already submitted for today" }); }
-
-    submission.attendanceGiven = true;
-    submission.attendanceCount += 1;
-    submission.meetingsJoined += 1;
-
-    const dur = submission.internshipDuration;
-    const ma = submission.monthlyAttendance;
-
-    if(dur === "1 Month"){
-        ma.month1 = Math.min(ma.month1 + 1, 20);
-    }
-    else if(dur === "3 Months"){
-        if(ma.month1 < 20){ ma.month1 += 1; }
-        else if(ma.month2 < 20){ ma.month2 += 1; }
-        else if(ma.month3 < 20){ ma.month3 += 1; }
-    }
-    else if(dur === "6 Months"){
-        if(ma.month1 < 20){ ma.month1 += 1; }
-        else if(ma.month2 < 20){ ma.month2 += 1; }
-        else if(ma.month3 < 20){ ma.month3 += 1; }
-        else if(ma.month4 < 20){ ma.month4 += 1; }
-        else if(ma.month5 < 20){ ma.month5 += 1; }
-        else if(ma.month6 < 20){ ma.month6 += 1; }
-    }
-
-    submission.monthlyAttendance = ma;
-    await submission.save();
-    await Student.findOneAndUpdate({ employeeId }, { lastActiveDate: new Date() });
-
-    let totalDays = 20;
-    let requiredDays = 15;
-    if(dur === "3 Months"){ totalDays=60; requiredDays=45; }
-    if(dur === "6 Months"){ totalDays=120; requiredDays=90; }
-
-    const count = submission.attendanceCount;
-    let thresholdMsg = "";
-    if(count < requiredDays){
-        thresholdMsg = `${requiredDays - count} more days needed to reach 75% attendance.`;
-    } else {
-        thresholdMsg = "✅ You have met the 75% attendance requirement!";
-    }
-
-    res.json({ success:true, message:"Attendance Submitted", thresholdMsg, attendanceCount: count });
-}catch(error){
-    console.log(error);
-    res.json({ success:false, message:"Attendance Failed" });
-}
-});
 
 // ================= SSE SYSTEM (Notifications + Notice) =================
 
@@ -5310,7 +5155,7 @@ app.get("/coord-events/:domain", (req,res)=>{
 
 // ================= NOTICE SSE (legacy kept for compat) =================
 
-app.get("/notice-events/:domain", (req,res)=>{
+app.get("/notice-events/:domain", requireStaffForDomain(paramDomain), (req,res)=>{
     const domain = decodeURIComponent(req.params.domain);
     res.setHeader("Content-Type","text/event-stream");
     res.setHeader("Cache-Control","no-cache");
@@ -5325,7 +5170,7 @@ app.get("/notice-events/:domain", (req,res)=>{
 
 // ================= UPDATE NOTICE =================
 
-app.post("/update-notice", async(req,res)=>{
+app.post("/update-notice", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, morningMeeting, eveningMeeting, meetingLink, importantNotice } = req.body;
     const fs = require("fs");
@@ -5424,33 +5269,10 @@ try{
 
 // ================= NOTIFICATIONS - GET FOR STUDENT =================
 
-app.get("/notifications/student/:employeeId", async(req,res)=>{
-try{
-    const { employeeId } = req.params;
-    const student = await Student.findOne({ employeeId });
-    const domain = student ? student.domain : "";
-    
-    const notifs = await Notification.find({
-        $or: [
-            { targetType: "all" },
-            { targetType: "domain", targetDomain: domain },
-            { targetType: "student", targetEmployeeId: employeeId }
-        ]
-    }).sort({ createdAt:-1 }).limit(50);
-    
-    // Mark unread count
-    const unread = notifs.filter(n => !n.readBy.includes(employeeId)).length;
-    
-    res.json({ success:true, notifications:notifs, unread });
-}catch(error){
-    console.log(error);
-    res.json({ success:false, notifications:[], unread:0 });
-}
-});
 
 // ================= NOTIFICATIONS - GET FOR COORDINATOR =================
 
-app.get("/notifications/coordinator/:domain", async(req,res)=>{
+app.get("/notifications/coordinator/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     
@@ -5505,7 +5327,12 @@ try{
 
 app.post("/notifications/mark-read", async(req,res)=>{
 try{
-    const { notifId, readerId } = req.body;
+    // The reader is whoever is signed in, as in mark-all-read — never a body field.
+    const readerId = sessionEmployeeId(req)
+        || (req.session && req.session.coordinator && `coord:${req.session.coordinator.domain}`)
+        || "";
+    if(!readerId) return res.status(401).json({ success:false, message:"Please sign in." });
+    const { notifId } = req.body;
     await Notification.findByIdAndUpdate(notifId, {
         $addToSet: { readBy: readerId }
     });
@@ -5593,7 +5420,7 @@ try{
 
 // ================= HR - SEND NOTIFICATION =================
 
-app.post("/hr/send-notification", async(req,res)=>{
+app.post("/hr/send-notification", requireHROrAdminAPI, async(req,res)=>{
 try{
     const { title, message, type, targetType, targetDomain, targetEmployeeId, targetUsername } = req.body;
     
@@ -6158,7 +5985,8 @@ try{
 
     res.json({
         message: "Student Updated",
-        student: updated,
+        // Never the password hash, a legacy cleartext copy or a live token.
+        student: staffStudentView(updated),
         propagated: report
     });
 }catch(error){
@@ -6511,153 +6339,10 @@ async function calculateAttendanceStats(employeeId) {
 }
 
 // ── MARK OWN ATTENDANCE (student clicks button) ──
-app.post("/mark-attendance", async (req, res) => {
-  try {
-    const { employeeId } = req.body;
-    if (!employeeId) return res.json({ success: false, message: "Employee ID required" });
-
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    // Shared IST day key — the cron job used a UTC key, so the two disagreed
-    // about which day it was after 18:30 UTC.
-    const today = istDateKey();
-
-    // Check if already marked today
-    const existing = await Attendance.findOne({
-      employeeId,
-      dateKey: today,
-      markedBy: "self"
-    });
-
-    if (existing) {
-      return res.json({
-        success: false,
-        message: "Attendance already marked for today",
-        alreadyMarked: true
-      });
-    }
-
-    // Save attendance
-    // `date: now` used to sit here and `now` was never declared in this
-    // handler, so every call threw a ReferenceError and answered
-    // {success:false, message:"Server error"} — this endpoint has never once
-    // recorded attendance.
-    await Attendance.create({
-      studentId: student._id,
-      employeeId,
-      domain: attendanceDomain.domainForWrite(student, req.body.domain),
-      date: new Date(),
-      dateKey: today,
-      status: "Present",
-      markedBy: "self"
-    });
-
-    await Student.findOneAndUpdate({ employeeId }, { lastActiveDate: new Date() });
-    await bumpStreakAndMilestones(student);
-    await checkCertificateEligibility(employeeId);
-    await recomputeBadgesFor(employeeId);
-
-    // Calculate and return updated stats
-    const stats = await calculateAttendanceStats(employeeId);
-    res.json({ success: true, stats });
-
-  } catch (err) {
-    if (err.code === 11000) {
-      return res.json({
-        success: false,
-        message: "Attendance already marked for today",
-        alreadyMarked: true
-      });
-    }
-    console.log(err);
-    res.json({ success: false, message: "Server error" });
-  }
-});
 
 // ── GET ATTENDANCE STATS ──
-app.get("/attendance-stats/:employeeId", async (req, res) => {
-  try {
-    const employeeId = decodeURIComponent(req.params.employeeId);
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    // This endpoint used to run two different calculators and merge their
-    // output, so `percentage` (elapsed calendar days, Sundays counted) could
-    // contradict `selfPct`/`coordPct` (full tenure, Sundays counted) inside a
-    // single response. There is one calculation now.
-    const stats = await calculateAttendanceStats(employeeId);
-    if (!stats) return res.json({ success: false, message: "Student not found" });
-
-    const payload = {
-      ...stats,
-      percentage: stats.combinedPct,
-      presentDays: stats.combinedCount,
-      absentDays: Math.max(0, stats.totalDays - stats.combinedCount),
-      requiredDays: stats.minDays,
-      selfPresentDays: stats.selfCount,
-      coordinatorPresentDays: stats.coordCount,
-      combinedPresentDays: stats.combinedCount
-    };
-
-    return res.json({
-      success: true,
-      stats: payload,
-      ...payload
-    });
-  } catch (err) {
-    console.log(err);
-    res.json({ success: false });
-  }
-});
 
 // ── COORDINATOR MARKS ATTENDANCE FOR STUDENT ──
-app.post("/coordinator-mark-attendance", async (req, res) => {
-  try {
-    const { employeeId, date } = req.body;
-    const markDate = date || new Date().toISOString().split("T")[0];
-    const d = new Date(markDate);
-    const dateKey = markDate;
-
-    const student = await Student.findOne({ employeeId });
-    if (!student) return res.json({ success: false, message: "Student not found" });
-
-    const existing = await Attendance.findOne({
-      employeeId,
-      dateKey,
-      markedBy: "coordinator"
-    });
-
-    if (existing) {
-      return res.json({
-        success: false,
-        message: "Already marked for this date"
-      });
-    }
-
-    await Attendance.create({
-      studentId: student._id,
-      employeeId,
-      domain: student.domain,
-      date: d,
-      dateKey,
-      status: "Present",
-      markedBy: "coordinator"
-    });
-
-    const stats = await calculateAttendanceStats(employeeId);
-    res.json({ success: true, stats });
-
-  } catch (err) {
-    if (err.code === 11000) {
-      return res.json({
-        success: false,
-        message: "Already marked"
-      });
-    }
-    res.json({ success: false });
-  }
-});
 
 // ================= COORDINATOR LOGIN =================
 
@@ -7006,7 +6691,7 @@ try{
 
 // ================= COORDINATOR TASKS - SAVE =================
 
-app.post("/coordinator/tasks", async(req,res)=>{
+app.post("/coordinator/tasks", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain, tasks, deadline } = req.body;
     // Empty string clears the deadline; a real ISO/parsable date sets it.
@@ -7035,9 +6720,13 @@ try{
 
 // ================= COORDINATOR TASKS - UPLOAD FILE =================
 
-app.post("/coordinator/tasks/upload-file", upload.single("taskFile"), async(req,res)=>{
+app.post("/coordinator/tasks/upload-file", requireStaffSession, upload.single("taskFile"), async(req,res)=>{
 try{
     const { domain } = req.body;
+    if(!staffMayUseDomain(req, domain)){
+        if(req.file) fs.unlink(req.file.path, () => {});
+        return res.status(403).json({ success:false, message:"That is not your domain." });
+    }
     if(!req.file){ return res.json({ success:false, message:"No file uploaded" }); }
     const fileUrl  = "/" + req.file.path;
     const fileName = req.file.originalname;
@@ -7052,7 +6741,7 @@ try{
 
 // ================= COORDINATOR TASKS - REMOVE FILE =================
 
-app.post("/coordinator/tasks/remove-file", async(req,res)=>{
+app.post("/coordinator/tasks/remove-file", requireStaffForDomain(bodyDomain), async(req,res)=>{
 try{
     const { domain } = req.body;
     await CoordinatorTask.findOneAndUpdate({ domain }, { fileUrl:"", fileName:"" });
@@ -7323,7 +7012,7 @@ try{
 });
 
 // ---- GET attendance history + stats for one student ----
-app.get("/attendance/student/:employeeId", async(req,res)=>{
+app.get("/attendance/student/:employeeId", requireSelfOrStaff, async(req,res)=>{
 try{
     const employeeId = decodeURIComponent(req.params.employeeId);
     const student = await Student.findOne({ employeeId });
@@ -7377,7 +7066,7 @@ try{
 
 // ---- COORDINATOR: student overview for their domain ----
 // Returns each student's tasks, attendance stats, performance & approval state.
-app.get("/coordinator/student-overview/:domain", async(req,res)=>{
+app.get("/coordinator/student-overview/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const studentsRaw = await Student.find({ domain }).select('firstName lastName name domain collegeName college employeeId tenure joiningDate certificateApprovedByCoordinator approvedByCoordinatorId coordinatorRemarks coordinatorApprovedAt certificateApprovedByHR hrRejected hrRejectionReason createdAt').sort({ createdAt:-1 });
@@ -7421,7 +7110,7 @@ try{
 });
 
 // ---- COORDINATOR: all attendance records for a domain (optionally one date) ----
-app.get("/coordinator/attendance/:domain", async(req,res)=>{
+app.get("/coordinator/attendance/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
 try{
     const domain = decodeURIComponent(req.params.domain);
     const query = { domain };
@@ -9068,6 +8757,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         const user = await _findUserByRoleEmail(targetRole, cleanEmail);
         if (!user) return uniformResponse();
 
+        // The mail goes to the address saved on the account, never to the text
+        // typed in: the lookup ignores case, so a look-alike spelling can match
+        // an account and still be a different mailbox.
+        const to = String(user.email || "").trim().toLowerCase();
+        if (!to) return uniformResponse();
+
         /*
          * Two links a day per account. Counted from the mail history rather
          * than a new field, so a restart cannot reset someone's allowance.
@@ -9075,12 +8770,12 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         try {
             const since = new Date(Date.now() - 24*60*60*1000);
             const sentToday = await MailHistory.countDocuments({
-                recipientEmail: cleanEmail,
+                recipientEmail: to,
                 mailType: "password_reset",
                 sentAt: { $gte: since }
             });
             if (sentToday >= 2) {
-                console.log(`[forgot-password] daily cap reached for ${cleanEmail}`);
+                console.log(`[forgot-password] daily cap reached for ${to}`);
                 return uniformResponse();
             }
         } catch (_) { /* history unavailable — do not block a legitimate reset */ }
@@ -9091,13 +8786,17 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
         user.passwordResetExpiry = expiry;
         try { await user.save(); } catch(_) {}
 
-        const host = (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
+        // In production the link uses the site's configured address. Built from
+        // the request's Host header, a stranger could make the mail point at
+        // their own site and collect the token when it was clicked.
+        const host = process.env.NODE_ENV === "production"
+            ? require("./utils/mailer").PORTAL_URL
+            : (req.headers["x-forwarded-proto"] || req.protocol) + "://" + req.get("host");
         const resetUrl = `${host}/reset-password.html?token=${token}&role=${targetRole}`;
 
-        console.log("\n==================================================");
-        console.log(`🔑 PASSWORD RESET LINK GENERATED FOR: ${cleanEmail}`);
-        console.log(`👉 ${resetUrl}`);
-        console.log("==================================================\n");
+        // Never the link itself: it is a working sign-in, and the logs are
+        // mailed off the server and read by tooling.
+        console.log(`🔑 Password reset link issued (${targetRole})`);
 
         try{
             const html = passwordResetEmailHtml({
@@ -9109,7 +8808,7 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             try {
                 await transporter.sendMail({
                     from: EMAIL_FROM,
-                    to: cleanEmail,
+                    to,
                     subject:"🔐 Password Reset Request — TEN",
                     html,
                     text: `A password reset was requested. Open this link to reset (expires in 1 hour):\n\n${resetUrl}`
@@ -9121,8 +8820,8 @@ app.post("/auth/forgot-password", forgotPasswordLimiter, async(req,res)=>{
             } finally {
                 try {
                     await MailHistory.create({
-                        recipientEmail: cleanEmail,
-                        recipientName: user.name || user.firstName || cleanEmail || "user",
+                        recipientEmail: to,
+                        recipientName: user.name || user.firstName || to || "user",
                         studentId: targetRole === "student" ? user._id : null,
                         subject: "🔐 Password Reset Request — TEN",
                         mailType: "password_reset",
@@ -9169,7 +8868,8 @@ app.post("/auth/reset-password", async(req,res)=>{
         // has a second Student row that stayed on the old hash as well.
         if (role === "student" && user.email) {
             const { setStudentPassword } = require("./utils/passwordStore");
-            await setStudentPassword(user.email, newPassword);
+            // The link was mailed to this address, so every account on it is the caller's.
+            await setStudentPassword(user.email, newPassword, { anyAccountRole: true });
         } else {
             user.password = await bcrypt.hash(newPassword, 12);
             user.passwordResetToken = null;
@@ -9219,22 +8919,17 @@ try{
 // Returns the linked Student doc for `targetDomain` for the current student
 // (verified by the `email` body param to make sure they own it). The frontend
 // updates sessionStorage and reloads — no new password required.
-app.post("/student/switch-domain", async(req,res)=>{
+app.post("/student/switch-domain", requireStudentSession, async(req,res)=>{
 try{
-    const { email, employeeId, targetDomain } = req.body || {};
+    const { targetDomain } = req.body || {};
     if (!targetDomain) return res.json({ success:false, message:"targetDomain is required" });
 
-    let currentStudent = null;
-    if (employeeId) {
-        currentStudent = await Student.findOne({ employeeId: String(employeeId).trim() });
-    }
-    
-    // If not found by employeeId, resolve by email
-    const emailLc = email ? String(email).trim().toLowerCase() : "";
-    if (!currentStudent && emailLc && emailLc !== "undefined") {
-        const escapedEmail = emailLc.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        currentStudent = await Student.findOne({ email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") } });
-    }
+    /* Who is switching is the signed-in student. It used to be whatever
+       employeeId or email the body named, which answered anyone with that
+       student's profile. A phone-number match is gone for the same reason:
+       a number is not proof of whose account it is. */
+    const currentStudent = await findSessionStudent(req);
+    if (!currentStudent) return sessionExpired(res);
 
     let target = null;
     const cleanTargetDomain = String(targetDomain).trim().toLowerCase();
@@ -9265,19 +8960,9 @@ try{
         });
     }
 
-    // 3. Fallback matching on body email and target domain
-    if (!target && emailLc && emailLc !== "undefined") {
-        const escapedEmail = emailLc.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        const escapedDomain = cleanTargetDomain.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
-        target = await Student.findOne({
-            email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") },
-            domain: { $regex: new RegExp("^\\s*" + escapedDomain + "\\s*$", "i") }
-        });
-    }
-
     // 4. Case-insensitive, space-stripping, and substring match fallbacks among accounts on matching email
     if (!target) {
-        const searchEmail = currentStudent?.email || (emailLc && emailLc !== "undefined" ? emailLc : "");
+        const searchEmail = currentStudent.email || "";
         if (searchEmail) {
             const escapedEmail = String(searchEmail).trim().toLowerCase().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
             const allForEmail = await Student.find({ email: { $regex: new RegExp("^\\s*" + escapedEmail + "\\s*$", "i") } });
@@ -9297,17 +8982,6 @@ try{
                     )
                 );
             }
-        }
-    }
-
-    // 5. Try matching target by the SAME WhatsApp/Phone number (handles accounts registered under different emails)
-    if (!target && currentStudent && currentStudent.whatsapp) {
-        const studentWhatsapp = String(currentStudent.whatsapp).trim();
-        if (studentWhatsapp && studentWhatsapp.length > 4) {
-            const potentialTargets = await Student.find({ whatsapp: studentWhatsapp });
-            target = potentialTargets.find(s => 
-                s.domain && s.domain.toLowerCase().trim() === cleanTargetDomain
-            );
         }
     }
 
@@ -9341,21 +9015,6 @@ try{
     }
 
     if (!computedLinked || computedLinked.length === 0) {
-        // Try linking by whatsapp if list was empty
-        const targetWhatsapp = String(target.whatsapp || "").trim();
-        if (targetWhatsapp && targetWhatsapp.length > 4) {
-            const allForWhatsapp = await Student.find({ whatsapp: targetWhatsapp });
-            if (allForWhatsapp.length >= 2) {
-                computedLinked = allForWhatsapp.map(s => ({
-                    domain:     s.domain,
-                    studentId:  s._id,
-                    employeeId: s.employeeId
-                }));
-            }
-        }
-    }
-
-    if (!computedLinked || computedLinked.length === 0) {
         computedLinked = currentStudent?.linkedDomains || [];
     }
 
@@ -9375,7 +9034,7 @@ try{
 // ==================================================================
 // ============ Automated Task Unlock (Feature 3) ==================
 // ==================================================================
-app.get("/my-tasks/:employeeId", async (req, res) => {
+app.get("/my-tasks/:employeeId", requireSelfOrStaff, async (req, res) => {
   try {
     const employeeId = decodeURIComponent(req.params.employeeId);
     const student = await Student.findOne({ employeeId });
@@ -10179,7 +9838,7 @@ function getStudentDayNumber(student) {
 app.get("/student/coding-questions/:domain", requireStudentSession, async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
-        const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || req.query.employeeId || (req.session && req.session.student && req.session.student.employeeId);
+        const employeeId = (req.session && req.session.student && req.session.student.employeeId);
         const student = employeeId ? await Student.findOne({ employeeId }) : null;
         
         // Case-insensitive matching for domain
@@ -10248,7 +9907,7 @@ app.get("/student/coding-questions/question/:id", requireStudentSession, async(r
         res.json({ success:true, question:obj });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
-app.get("/student/coding-submissions/:employeeId", requireStudentSession, async(req,res)=>{
+app.get("/student/coding-submissions/:employeeId", requireStudentSession, requireSelfOrStaff, async(req,res)=>{
     try {
         const employeeId = decodeURIComponent(req.params.employeeId);
         const list = await CodingSubmission.find({ employeeId }).sort({ submittedAt:-1 });
@@ -11303,7 +10962,7 @@ app.get('/api/upi-qr', async (req, res) => {
 
 app.get('/api/tenure-payment/status', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
+    const employeeId = (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
     if (!employeeId) return res.status(401).json({ error: 'Not authenticated' });
 
     // Try finding by employeeId first, then by id/email
@@ -11398,7 +11057,7 @@ app.get('/api/tenure-payment/status', async (req, res) => {
 // Student submits transaction ID for tenure payment
 app.post('/api/tenure-payment/submit-utr', async (req, res) => {
   try {
-    const employeeId = req.headers['x-employee-id'] || req.headers['employeeid'] || (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
+    const employeeId = (req.session && req.session.student && (req.session.student.employeeId || req.session.student._id || req.session.student.id));
     if (!employeeId) return res.status(401).json({ error: 'Not authenticated' });
 
     const { utr } = req.body;
@@ -11688,8 +11347,26 @@ app.get('/growth', requireGrowth, (req, res) => {
 // (PORT already declared earlier)
 const server = http.createServer(app);
 
+/*
+ * Chat sockets are signed in by the session cookie, which a browser sends on a
+ * WebSocket handshake from any site (SameSite=None), and CORS does not apply
+ * to WebSockets. So the page's Origin is checked here: this site (its public
+ * address, its own host, or the HTTP CORS allowlist). No Origin means it is
+ * not a browser page.
+ */
+function socketOriginAllowed(req) {
+    const origin = req.headers.origin;
+    if (!origin) return true;
+    if (origin === require("./utils/mailer").PORTAL_URL || CORS_ALLOWED_ORIGINS.includes(origin)) return true;
+    let host = "";
+    try { host = new URL(origin).host; } catch (_) { return false; }
+    if (host && (host === req.headers.host || host === req.headers["x-forwarded-host"])) return true;
+    return !IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0;
+}
 const io = new SocketIOServer(server, {
-    cors: { origin: "*", methods: ["GET","POST"] }
+    cors: { origin: (origin, cb) => cb(null, !origin || CORS_ALLOWED_ORIGINS.includes(origin)
+        || (!IS_PRODUCTION && CORS_ALLOWED_ORIGINS.length === 0)), methods: ["GET","POST"], credentials: true },
+    allowRequest: (req, cb) => cb(null, socketOriginAllowed(req))
 });
 
 // Routers reach the socket server through the app, so read receipts and
@@ -12052,7 +11729,7 @@ app.post("/api/v2/coordinator/approve", requireCoordinatorReviewer, async (req, 
 // ===== MENTORSHIP BOOKINGS FLOW DIRECT API HANDLERS =====
 const CoinRedemption = require('./models/new/CoinRedemption');
 
-app.get("/api/v2/coordinator/mentorship-bookings", async (req, res) => {
+app.get("/api/v2/coordinator/mentorship-bookings", requireStaffSession, async (req, res) => {
     try {
         const bookings = await CoinRedemption.find({ itemType: 'mentorship' }).sort({ createdAt: -1 });
         return res.json({ success: true, bookings });
@@ -12061,7 +11738,7 @@ app.get("/api/v2/coordinator/mentorship-bookings", async (req, res) => {
     }
 });
 
-app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
+app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, res) => {
     try {
         const { bookingId, action } = req.body || {};
         if (!bookingId || !action) {
@@ -12080,26 +11757,23 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
         const Student = require('./models/Student');
         const student = await Student.findOne({ employeeId: redemption.employeeId });
 
+        // Decided once. A replayed approve used to take the coins again.
+        if (redemption.status === 'completed' || redemption.status === 'failed') {
+            return res.json({ success: false, message: "This booking has already been decided." });
+        }
+
         if (action === 'approve') {
             redemption.status = 'completed';
             redemption.completedAt = new Date();
             await redemption.save().catch(() => {});
 
-            // Debit student's coins from StudentCoin model
-            if (student) {
-                const StudentCoin = require('./models/new/StudentCoin');
-                let coinDoc = await StudentCoin.findOne({ studentId: student._id });
-                if (!coinDoc) {
-                    coinDoc = await StudentCoin.create({ studentId: student._id, totalCoins: 500 });
-                }
-                coinDoc.totalCoins = Math.max(0, coinDoc.totalCoins - redemption.coinsRedeemed);
-                coinDoc.coinsHistory.push({
-                    action: `Redeemed for ${redemption.title}`,
-                    coins: -redemption.coinsRedeemed,
-                    timestamp: new Date()
-                });
-                await coinDoc.save().catch(() => {});
-            }
+            // The coins were taken when the student sent the payment proof
+            // (marketplace verify-payment holds them), so none are taken here.
+            // The payment it recorded becomes real now.
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'success', updatedAt: new Date() } }
+            ).catch(() => {});
 
             // Dispatch receipt email
             try {
@@ -12134,6 +11808,10 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
             } catch (_) {}
         } else if (action === 'reject') {
             redemption.status = 'failed';
+            await require('./models/Payment').updateOne(
+                { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
+                { $set: { status: 'failed', updatedAt: new Date() } }
+            ).catch(() => {});
             await redemption.save().catch(() => {});
 
             // Dispatch rejection email
@@ -12168,7 +11846,7 @@ app.post("/api/v2/coordinator/verify-payment", async (req, res) => {
     }
 });
 
-app.post("/api/v2/coordinator/assign-mentor", async (req, res) => {
+app.post("/api/v2/coordinator/assign-mentor", requireStaffSession, async (req, res) => {
     try {
         const { bookingId, mentorEmail, mentorName, slotTime } = req.body || {};
         
@@ -12344,7 +12022,9 @@ app.get("/api/v2/mentor/profile", requireMentorOrStaff, async (req, res) => {
         const EcosystemUser = require("./models/EcosystemUser");
         const MentorProfile = require("./models/MentorProfile");
         
-        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' }).lean();
+        // Never the password hash, reset token or session token.
+        const user = await EcosystemUser.findOne({ email: email.toLowerCase().trim(), role: 'mentor' })
+            .select('role fullName email phone bio isVerified isActive createdAt').lean();
         if (!user) {
             return res.json({ success: false, message: "Mentor not found" });
         }
@@ -12361,7 +12041,7 @@ app.get("/api/v2/mentor/profile", requireMentorOrStaff, async (req, res) => {
     }
 });
 
-app.get("/api/v2/student/my-bookings", async (req, res) => {
+app.get("/api/v2/student/my-bookings", requireSelfOrStaff, async (req, res) => {
     try {
         const { employeeId } = req.query || {};
         if (!employeeId) {
@@ -12541,6 +12221,21 @@ server.listen(PORT, "0.0.0.0", ()=>{
         alignEmployeeIdCounter();
     } else {
         mongoose.connection.once("connected", alignEmployeeIdCounter);
+    }
+
+    // Rows written before `plainPassword` left the Student schema still hold a
+    // cleartext password there. Remove them once connected. Idempotent: after
+    // the first run it matches nothing. See utils/passwordStore.js.
+    const purgeLegacyPasswords = () => {
+        require("./utils/passwordStore").purgeLegacyPlainPasswords().catch((err) => {
+            console.error("[password] legacy cleartext purge failed:", err.message);
+        });
+    };
+
+    if (mongoose.connection.readyState === 1) {
+        purgeLegacyPasswords();
+    } else {
+        mongoose.connection.once("connected", purgeLegacyPasswords);
     }
 
     // Under PM2 cluster mode every worker runs this file, so N workers would
