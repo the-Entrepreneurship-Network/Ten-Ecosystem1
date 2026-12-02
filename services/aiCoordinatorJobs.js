@@ -268,7 +268,8 @@ async function buildSummary(domain, now = new Date()) {
                     id: String(w._id), employeeId: w.employeeId, name: who(w.employeeId),
                     task: String(w.task || 'a task').slice(0, 120),
                     days: Math.max(0, Math.floor((now - new Date(w.submittedAt)) / DAY)),
-                    ai: !c ? 'none' : (c.problems && c.problems.length ? 'problems' : 'ready'),
+                    // 'unread': nothing missing, but the AI did not read the work, so a person must open it.
+                    ai: !c ? 'none' : (c.problems && c.problems.length ? 'problems' : readByAi(c) ? 'ready' : 'unread'),
                     problems: (c && c.problems) || []
                 };
             })
@@ -286,7 +287,8 @@ function summaryEmail(summary, coordinatorName) {
     const bodyHtml =
         section('Waiting for your review', P.count ? `${P.count} submission(s), the oldest for ${P.oldestDays} day(s).` : 'Nothing is waiting.',
             P.items.slice(0, 10).map((i) => `${e(i.name)} (${e(i.employeeId)}): ${e(i.task)} — ` +
-                (i.ai === 'ready' ? 'AI pre-check: looks ready' : i.ai === 'problems' ? 'AI pre-check: ' + e(i.problems.join(' ')) : 'not checked yet'))) +
+                (i.ai === 'ready' ? 'AI pre-check: looks ready' : i.ai === 'problems' ? 'AI pre-check: ' + e(i.problems.join(' '))
+                    : i.ai === 'unread' ? 'AI pre-check: nothing missing, but the AI did not read the work itself, so please open it' : 'not checked yet'))) +
         section('Attendance under 75%', A.length ? `${A.length} student(s).` : 'Everyone is at 75% or more.',
             A.slice(0, 15).map((a) => `${e(a.name)} (${e(a.employeeId)}): ${a.percentage}%` +
                 (a.canStillQualify ? `, needs ${a.stillNeedsByEnd} more day(s) by the end` : ', cannot reach 75% by the end date')));
@@ -380,6 +382,15 @@ function attach({ review, certificate } = {}) {
 }
 
 /**
+ * Did the AI read the work itself? Only a public, non-empty repository whose
+ * files it was shown. For a link that merely opens (a site, Drive, Figma) it
+ * was told the student's own title and note and nothing of the work.
+ */
+function readByAi(check) {
+    return !!(check && check.by === 'ai' && check.repo && check.repo.public && !check.repo.empty && !check.repo.filesUnread);
+}
+
+/**
  * What the AI does with a pre-checked submission. Approved only when every
  * check passed, the AI read it, and it neither said the work is something
  * else nor asked for changes; asked for changes when a check failed or the AI
@@ -396,11 +407,9 @@ function decide(check) {
     if (check.by !== 'ai') return { wait: 'the AI did not read it' };
     // Nobody saw the files, so neither "approve" nor "add your code" is a decision.
     if (check.repo && check.repo.filesUnread) return { wait: "the repository's files could not be read" };
-    // The AI decides only work it read: a public repository's files. A link
-    // that merely opens told it the student's own title and note and nothing
-    // of the work, so that waits for a person.
-    const read = check.repo && check.repo.public && !check.repo.empty;
-    if (!read) return { wait: check.link && check.link.verdict === 'opens' ? 'the AI could not read the work behind the link' : 'the link could not be checked' };
+    // The AI decides only work it read (readByAi); anything else waits for a
+    // person, and the coordinators' summary says the AI did not read it.
+    if (!readByAi(check)) return { wait: check.link && check.link.verdict === 'opens' ? 'the AI could not read the work behind the link' : 'the link could not be checked' };
     if (check.match === 'no' || check.decision === 'changes') return { status: 'Rejected', feedback: check.draft };
     // Exact words only, also for a check stored by older code.
     if (check.decision === 'approve' && ['yes', 'partly'].includes(check.match)) return { status: 'Approved', feedback: check.draft };
@@ -658,5 +667,5 @@ function start() {
 
 module.exports = {
     attach, start, runReminders, runSummaries, buildSummary, runningStudents, reviewBacklog, reviewOne, approveCertificates, dailyRun, buildReport, sendReport,
-    _internal: { summaryEmail, claim, latest, reportText, decide, wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)), PRECHECKS_PER_DAY, REVIEW_DAYS }
+    _internal: { summaryEmail, claim, latest, reportText, decide, readByAi, wait: (ms) => new Promise((resolve) => setTimeout(resolve, ms)), PRECHECKS_PER_DAY, REVIEW_DAYS }
 };

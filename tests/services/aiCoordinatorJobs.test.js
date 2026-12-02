@@ -218,10 +218,34 @@ describe("the coordinators' summary", () => {
     it('says what is waiting and who is under 75%, for one domain, and nothing about chat', async () => {
         const s = await jobs.buildSummary('Web Development', FRIDAY);
         expect(s.pending).toMatchObject({ count: 2, oldestDays: 3 });
-        expect(s.pending.items.map((i) => [i.employeeId, i.name, i.ai])).toEqual([['TEN/WEB/1001', 'Asha Verma', 'ready'], ['TEN/WEB/1002', 'Ravi Kumar', 'problems']]);
+        // Asha's check found nothing missing but shows no AI reading of the work: not "ready".
+        expect(s.pending.items.map((i) => [i.employeeId, i.name, i.ai])).toEqual([['TEN/WEB/1001', 'Asha Verma', 'unread'], ['TEN/WEB/1002', 'Ravi Kumar', 'problems']]);
         expect(s.lowAttendance.map((a) => a.employeeId)).toEqual(['TEN/WEB/1002']);
         expect(s).not.toHaveProperty('handovers');
         expect(s).not.toHaveProperty('answered');
+    });
+
+    it('names a hand-in the AI did not read: only a public repository whose files it saw "looks ready"', async () => {
+        const read = { by: 'ai', match: 'yes', decision: 'approve', problems: [], link: { verdict: 'opens' }, repo: { public: true, empty: false, filesUnread: false } };
+        mockState.submissions = [
+            // A deployed site: the AI was told the title and the note, and said "approve".
+            { _id: 'w1', employeeId: 'TEN/WEB/1001', domain: 'Web Development', task: 'Site', status: 'Pending', submittedAt: daysBefore(FRIDAY, 4),
+                aiCheck: Object.assign({}, read, { repo: null }) },
+            { _id: 'w2', employeeId: 'TEN/WEB/1001', domain: 'Web Development', task: 'Repo', status: 'Pending', submittedAt: daysBefore(FRIDAY, 3), aiCheck: read },
+            { _id: 'w3', employeeId: 'TEN/WEB/1002', domain: 'Web Development', task: 'Files unread', status: 'Pending', submittedAt: daysBefore(FRIDAY, 2),
+                aiCheck: Object.assign({}, read, { repo: { public: true, empty: false, filesUnread: true } }) },
+            { _id: 'w4', employeeId: 'TEN/WEB/1002', domain: 'Web Development', task: 'Rules only', status: 'Pending', submittedAt: daysBefore(FRIDAY, 1),
+                aiCheck: Object.assign({}, read, { by: 'rules' }) }
+        ];
+        const s = await jobs.buildSummary('Web Development', FRIDAY);
+        expect(s.pending.items.map((i) => [i.task, i.ai])).toEqual([['Site', 'unread'], ['Repo', 'ready'], ['Files unread', 'unread'], ['Rules only', 'unread']]);
+
+        // The morning email says so in words.
+        await jobs.runSummaries(FRIDAY);
+        const html = mockState.mails[0].html;
+        expect(html).toContain('Site — AI pre-check: nothing missing, but the AI did not read the work itself, so please open it');
+        expect(html).toContain('Repo — AI pre-check: looks ready');
+        expect(html.match(/looks ready/g)).toHaveLength(1);
     });
 
     it('in the morning: a dashboard notice for the domain, an email to coordinators with an address, once a day', async () => {

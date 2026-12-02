@@ -4862,7 +4862,20 @@ app.delete("/api/ecosystem/users/:id", requireHROrAdminAPI, async(req, res) => {
 
 // ================= SUBMIT TASK =================
 
-app.post("/submit-task", requireStudentSession, (req, res, next) => {
+// Each hand-in stores up to two 25 MB files, opens the link, asks GitHub with
+// the server's token and may ask the AI. A person hands in a few tasks a day,
+// so 20 in 15 minutes is far above use; it is counted per signed-in student
+// (rateLimitKey) and runs before the upload, so a refused one stores nothing.
+const submitTaskLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => rateLimitKey(req),
+    message: { success: false, message: "You have handed in many tasks in a short time. Please wait a few minutes and try again." }
+});
+
+app.post("/submit-task", submitTaskLimiter, requireStudentSession, (req, res, next) => {
   upload.fields([
       { name:"image", maxCount:1 },
       { name:"pdf", maxCount:1 }

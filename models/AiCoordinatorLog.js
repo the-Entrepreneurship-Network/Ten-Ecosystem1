@@ -26,10 +26,14 @@ const aiCoordinatorLogSchema = new mongoose.Schema({
     // ask | ask-ai | handover | interview; reminder: inactive | week | weekly.
     source:     { type: String, default: "" },
     reason:     { type: String, default: "" },
-    // precheck: the AI that answered (gemini | claude; empty when none did).
-    // Today's AI pre-checks are counted from it against the daily limits
+    // precheck: the AI that answered (gemini | claude; failed when one was
+    // asked and did not answer; empty when none was asked). Today's AI
+    // pre-checks are counted from it against the daily limits
     // (services/submissionPrecheck.js); Claude's monthly limit has its own count.
     engine:     { type: String, default: "" },
+    // precheck: made for a student's hand-in or resubmission, which have their
+    // own share of the day's AI pre-checks.
+    handIn:     { type: Boolean, default: false },
     createdAt:  { type: Date, default: Date.now }
 });
 
