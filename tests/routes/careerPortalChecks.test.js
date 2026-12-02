@@ -93,6 +93,10 @@ describe('learner sign-up on an intern address', () => {
     jest.doMock('../../models/Student', () => ({
       find: (q) => ({ select: () => ({ lean: async () => (q.email.test('intern@college.in') ? [{ password: hash }] : []) }) }),
     }));
+    // Sign-up also refuses a staff address (utils/staffEmail checks HR and
+    // coordinator accounts). None of these addresses is staff.
+    jest.doMock('../../models/HR', () => ({ exists: async () => null }));
+    jest.doMock('../../models/Coordinator', () => ({ exists: async () => null }));
   });
 
   function app() {

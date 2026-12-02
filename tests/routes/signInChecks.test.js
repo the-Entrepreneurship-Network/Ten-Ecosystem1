@@ -146,7 +146,7 @@ describe("a coordinator's username", () => {
     const route = source.slice(source.indexOf('app.post("/coordinator-login"'));
     const ok = route.indexOf('if(ok){');
     const check = route.indexOf('staffNameTaken(dbCoord.username || dbCoord.email, dbCoord.email)');
-    const session = route.indexOf('req.session.coordinator = coordIdentity', ok);
+    const session = route.indexOf('req.session.coordinator = { ...coordIdentity', ok);
     expect(ok).toBeGreaterThan(-1);
     expect(check).toBeGreaterThan(ok);
     expect(check).toBeLessThan(session);
