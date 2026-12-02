@@ -4328,10 +4328,20 @@ try{
             if (pwdMatch) {
                 await clearFailedAttempts(hr, HR);
                 loginEvents.record(req, { userType: "hr", userId: hr.username || hr.email, label: hr.name, email: hr.email, portal: "/login" });
+                // Who signed in, as /hr-login answers it. The stored record
+                // went out whole here: the password hash, the password-reset
+                // token and its expiry, the lockout counters. No page reads
+                // more than this.
                 return res.json({
                     success: true,
                     role: 'hr',
-                    hr
+                    hr: {
+                        username: hr.username || hr.email,
+                        email:    hr.email,
+                        name:     hr.name,
+                        role:     "hr",
+                        level:    hr.level || 1
+                    }
                 });
             } else {
                 return await recordFailedAttempt(res, hr, HR, "Invalid Password.");
