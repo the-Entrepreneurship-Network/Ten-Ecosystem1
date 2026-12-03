@@ -661,9 +661,10 @@ module.exports = [
             'when will we get new tasks', 'tasks are not changing', 'same task again in your domain tasks'
         ],
         answer: 'The first four days of Your Domain Tasks teach the core skills of your domain. After that, each new day ' +
-            'applies those skills to a different real project, and the work gets harder: from Day 8 you add tests or ' +
-            'data and explain your choices, and from Day 21 you build production-ready work with a short report. ' +
-            'Tasks you already have stay as they are; each new day brings a new task. Tasks your coordinator posts ' +
-            'appear in My Tasks as well.'
+            'applies those skills to a different real project, and every day is one level harder than the day before: ' +
+            'Day 5 is Level 5, and each day adds one new requirement, such as tests, error handling or a deployment, on ' +
+            'top of the earlier ones. After your internship period the tasks keep coming: a new day opens once you have ' +
+            'handed in all the tasks you have, one day at a time. Tasks you already have stay as they are. Tasks your ' +
+            'coordinator posts appear in My Tasks as well.'
     },
 ];

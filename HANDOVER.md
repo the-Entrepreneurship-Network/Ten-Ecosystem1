@@ -471,9 +471,14 @@ loads.
      student's own `StudentTaskProgress.adapted` (never on `DomainTask`), shown
      as "Level N". With the AI off or over its daily limit the coordinator's
      task is used; the AI pre-check reviews against the student's version.
-  2. *Daily tasks* (legacy): `AutoTask` → `TaskAssignment`, one task unlocked
-     per day. **At boot, if there are 100 or fewer AutoTasks, the server deletes
-     and reseeds them along with `CodingQuestion`.**
+  2. *Daily tasks* ("Your Domain Tasks", `GET /my-tasks/:employeeId`):
+     `TaskAssignment`, two a day, built by `utils/autoTaskCurriculum.js` from
+     each domain's 8 skill templates (`utils/autoTaskTemplates.js`). Day N is
+     Level N: one more requirement than the day before, then a workload that
+     grows each day. During the tenure a day opens each calendar day; after
+     it, the next day opens once every task so far is handed in, at most one a
+     day, so the tasks never run out. The old `AutoTask` collection is no
+     longer read or seeded and can be dropped.
   3. *Coordinator task list*: free text per domain (`CoordinatorTask`, inline
      in `server.js`).
 - **Quizzes.** Per-task quizzes (`routes/v2/quiz.js`, `services/v2/quizEngine.js`)
@@ -490,7 +495,7 @@ loads.
   that student alone (`CodingQuestion.forEmployeeId`; hidden from other
   students and the coordinator list), kept only if its own solution passes all
   its tests in the sandbox, so it needs the runner on. A failed try waits six
-  hours. The boot reseed above deletes these too. Running code needs
+  hours. Running code needs
   `ENABLE_CODE_RUNNER=true` (off by default) and an isolation command in
   `CODE_RUNNER_SANDBOX` (a bubblewrap line is in `.env.example`). The runner
   switches on only after a probe started through that command fails to open
@@ -1662,7 +1667,7 @@ server's clock, and **whether the EC2 box is on UTC is UNSURE**:
 | 07:17, 19:17 IST | Idea agent | `services/ideaAgent.js` | off unless `IDEA_AGENT_ENABLED=true` |
 | Every 6 h at :17 (server time), and 3 min after a start when fewer than 50 are stored | Job collector: every company board, then each role, links checked, into `JobOpening` (§7.6) | `routes/v2/jobAgent.js` (`collectOnce`), scheduled in `server.js` | `JOB_COLLECTOR_CRON=off`; worker 0 only |
 | Daily at 09:43 (server time) | Career Studio nudges: a drafted follow-up that is due (day 4, day 10), and new openings that fit a student's last hunt; portal and phone only, plus the weekly digest email for students who switched it on (§7.6) | `services/v2/careerAlerts.js` (`runDaily`), scheduled in `server.js` | `CAREER_ALERTS_CRON=off`; worker 0 only |
-| At boot | Resume interrupted college sends; employee-ID counter alignment; reseed AutoTask + CodingQuestion if 100 or fewer AutoTasks; SMTP check; VAPID setup | various | `COLLEGE_RESUME_ON_BOOT=0` for the first |
+| At boot | Resume interrupted college sends; employee-ID counter alignment; seed CodingQuestion when the collection is empty; SMTP check; VAPID setup | various | `COLLEGE_RESUME_ON_BOOT=0` for the first |
 | On request only | Growth campaign sending (not resumed after a restart) | `services/growthSender.js` | — |
 
 **Outside Node.** `scripts/server/harden-mongod.sh`, if it was run on the box,
