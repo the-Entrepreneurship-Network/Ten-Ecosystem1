@@ -51,6 +51,11 @@ test('the home page keeps the Search Console verification tag in its head (remov
     expect(html.slice(0, html.indexOf('</head>'))).toMatch(/<meta name="google-site-verification" content="[\w-]{20,}">/);
 });
 
+test('growth@ keeps its Search Console ownership file, which is not counted as a page', () => {
+    expect(pub('googleaef351ada2895d50.html')).toBe('google-site-verification: googleaef351ada2895d50.html');
+    expect(seo.pageFiles()).not.toContain('googleaef351ada2895d50.html');
+});
+
 test('the home page names the organisation, logo, LinkedIn and Instagram', () => {
     const ld = JSON.parse(pub('index.html').match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
     const org = ld['@graph'].find((n) => n['@type'] === 'Organization');

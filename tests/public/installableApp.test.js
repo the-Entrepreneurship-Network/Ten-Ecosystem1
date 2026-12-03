@@ -24,7 +24,9 @@ const LINK = '<link rel="manifest" href="/manifest.webmanifest">';
 // offline.html is the service worker's own fallback page; notifications.html
 // is the separate "TEN Alerts" app with its own manifest.
 const OWN_RULES = ['offline.html', 'notifications.html'];
-const pages = fs.readdirSync(path.join(root, 'public')).filter((f) => f.endsWith('.html') && !OWN_RULES.includes(f));
+// google<hex>.html is a Search Console ownership file, not a page.
+const pages = fs.readdirSync(path.join(root, 'public'))
+    .filter((f) => f.endsWith('.html') && !OWN_RULES.includes(f) && !/^google[0-9a-f]+\.html$/.test(f));
 const PORTALS = ['student-portal', 'hackathon-portal', 'job-portal', 'resume-portal'];
 
 describe('the manifest', () => {
