@@ -361,6 +361,29 @@ loads.
 - Google Search Console is verified by the `google-site-verification` meta
   tag in `public/index.html`. Removing it un-verifies the site, and Search
   Console stops reporting; `seoBasics.test.js` fails if it goes.
+- **The SEO agent's weekly numbers** (`services/seoSnapshot.js`, model
+  `SeoSnapshot`): Mondays at 05:07 IST, Search Console's last 7 days with
+  data (totals, top 50 queries, top 50 pages) and PageSpeed on a phone for
+  every sitemap page. Each source fails on its own and says why in
+  `problems`. Read with `GET /api/growth/seo-weekly?weeks=N` (newest first,
+  at most 12) using the sign-up report's key, `SIGNUP_SOURCES_KEY`.
+  `SEO_SNAPSHOT_CRON=off` stops it. Setup, once (₹0):
+  1. At console.cloud.google.com **as growth@**, in its project (My First
+     Project, under the entrepreneurshipnetwork.net organisation): enable the
+     **Google Search Console API**, set the OAuth consent screen's audience to
+     **Internal**, and create an OAuth client of type **Desktop app**. Put its
+     id and secret in `.env` as `SEARCH_CONSOLE_CLIENT_ID` and
+     `SEARCH_CONSOLE_CLIENT_SECRET`. This is not the help desk's client; that
+     one lives in another project.
+  2. In Search Console: Settings → Users and permissions → Add user →
+     growth@entrepreneurshipnetwork.net, permission **Restricted**. The
+     property belongs to a personal Gmail account, and the consent screen is
+     Internal, so only an @entrepreneurshipnetwork.net account can sign in.
+  3. Run `node scripts/connect-search-console.js`, sign in as growth@ and
+     paste back the address, as for the mailbox. It writes
+     `SEARCH_CONSOLE_REFRESH_TOKEN`.
+  4. `pm2 restart ecosystem.config.js --only ten-portal-production --update-env`.
+     The first snapshot is taken about two minutes later.
 - A visitor from a Google search (google.*, the Google app; not Gmail) is
   recorded by `public/ref.js` as if they came with `?ref=google`, so the
   sign-up report (`/api/growth/signup-sources`) counts them as `google`.
