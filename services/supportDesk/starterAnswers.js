@@ -304,7 +304,10 @@ module.exports = [
             'i have not received my offer letter and employee id', 'new candidate no offer letter and no employee id',
             'not received offer letter and employee id yet kindly guide', 'selected in december hiring no offer letter or employee id',
             'how do i get my employee id and offer letter', 'neither employee id nor offer letter received',
-            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter'
+            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter',
+            'i joined the whatsapp group but have not received my employee id or offer letter', 'joined the official whatsapp group no employee id and offer letter yet',
+            'request for employee id and official offer letter', 'please update the status of my employee id allocation and offer letter',
+            'are any formalities pending from my side for employee id and offer letter'
         ],
         answer: 'Here is how to get both.\n\n' +
             '1. Employee ID: you get it the moment you register. It looks like TEN/WEB/1005 and appears in your welcome ' +
