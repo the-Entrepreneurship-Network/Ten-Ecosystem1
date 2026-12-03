@@ -651,5 +651,19 @@ module.exports = [
             'Once it opens, sign in at https://virtualinternships.entrepreneurshipnetwork.net/student-login. If it still does ' +
             'not open after all of these, reply to this email with a screenshot of the error and your device, browser and ' +
             'internet provider, and a member of the team will look into it.'
-    }
+    },
+    {
+        key: 'domain-tasks-repeat',
+        question: 'Why are my domain tasks the same as the first few days?',
+        examples: [
+            'same tasks repeating again and again', 'domain tasks are repeating', 'day 1 to day 4 tasks repeating',
+            'getting the same assignments every day', 'why do my tasks keep repeating',
+            'when will we get new tasks', 'tasks are not changing', 'same task again in your domain tasks'
+        ],
+        answer: 'The first four days of Your Domain Tasks teach the core skills of your domain. After that, each new day ' +
+            'applies those skills to a different real project, and the work gets harder: from Day 8 you add tests or ' +
+            'data and explain your choices, and from Day 21 you build production-ready work with a short report. ' +
+            'Tasks you already have stay as they are; each new day brings a new task. Tasks your coordinator posts ' +
+            'appear in My Tasks as well.'
+    },
 ];

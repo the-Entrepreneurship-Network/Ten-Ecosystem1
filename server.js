@@ -1312,6 +1312,7 @@ const Notice = require("./models/Notice");
 const Notification = require("./models/Notification");
 const Attendance = require("./models/Attendance");
 const AutoTask = require("./models/AutoTask");
+const { AUTOTASK_SEED_VERSION, buildDayTasks } = require("./utils/autoTaskCurriculum");
 const TaskAssignment = require("./models/TaskAssignment");
 const Message = require("./models/Message");
 const HR = require("./models/HR");
@@ -3212,8 +3213,8 @@ connectMongo(mongoUri)
   console.log("MongoDB Connected");
   // Trigger AutoTask seeding asynchronously on startup
   try {
-    const autoTaskCount = await runWithRetry(() => AutoTask.countDocuments({}));
-    if (autoTaskCount > 100) {
+    const currentSeed = await runWithRetry(() => AutoTask.exists({ seedVersion: AUTOTASK_SEED_VERSION }));
+    if (currentSeed) {
       console.log("AutoTask data already seeded, skipping...");
       return;
     }
@@ -3458,20 +3459,9 @@ connectMongo(mongoUri)
       for (const domain of DOMAINS_TECH) {
         const pool = DOMAIN_TEMPLATES[domain] || DOMAIN_TEMPLATES["Web Development"];
         for (let day = 1; day <= totalDays; day++) {
-          const taskA = pool[(day * 2 - 2) % pool.length];
-          const taskB = pool[(day * 2 - 1) % pool.length];
-          allTasks.push({
-            domain, tenure, dayNumber: day, taskNumber: 1,
-            title: `[Day ${day}] ${taskA.t1}`, description: taskA.d1,
-            difficulty: day <= 7 ? "Beginner" : (day <= 20 ? "Intermediate" : "Advanced"),
-            taskType: "coding", isActive: true
-          });
-          allTasks.push({
-            domain, tenure, dayNumber: day, taskNumber: 2,
-            title: `[Day ${day}] ${taskB.t1}`, description: taskB.d1,
-            difficulty: day <= 7 ? "Beginner" : (day <= 20 ? "Intermediate" : "Advanced"),
-            taskType: "coding", isActive: true
-          });
+          const [taskA, taskB] = buildDayTasks(pool, day, true);
+          allTasks.push({ domain, tenure, dayNumber: day, taskNumber: 1, ...taskA, taskType: "coding", isActive: true, seedVersion: AUTOTASK_SEED_VERSION });
+          allTasks.push({ domain, tenure, dayNumber: day, taskNumber: 2, ...taskB, taskType: "coding", isActive: true, seedVersion: AUTOTASK_SEED_VERSION });
         }
       }
 
@@ -3479,20 +3469,9 @@ connectMongo(mongoUri)
       for (const domain of DOMAINS_BUSINESS) {
         const pool = DOMAIN_TEMPLATES[domain] || DOMAIN_TEMPLATES["Business Development"];
         for (let day = 1; day <= totalDays; day++) {
-          const taskA = pool[(day * 2 - 2) % pool.length];
-          const taskB = pool[(day * 2 - 1) % pool.length];
-          allTasks.push({
-            domain, tenure, dayNumber: day, taskNumber: 1,
-            title: `[Day ${day}] ${taskA.t1}`, description: taskA.d1,
-            difficulty: day <= 7 ? "Beginner" : (day <= 20 ? "Intermediate" : "Advanced"),
-            taskType: "research", isActive: true
-          });
-          allTasks.push({
-            domain, tenure, dayNumber: day, taskNumber: 2,
-            title: `[Day ${day}] ${taskB.t1}`, description: taskB.d1,
-            difficulty: day <= 7 ? "Beginner" : (day <= 20 ? "Intermediate" : "Advanced"),
-            taskType: "presentation", isActive: true
-          });
+          const [taskA, taskB] = buildDayTasks(pool, day, false);
+          allTasks.push({ domain, tenure, dayNumber: day, taskNumber: 1, ...taskA, taskType: "research", isActive: true, seedVersion: AUTOTASK_SEED_VERSION });
+          allTasks.push({ domain, tenure, dayNumber: day, taskNumber: 2, ...taskB, taskType: "presentation", isActive: true, seedVersion: AUTOTASK_SEED_VERSION });
         }
       }
     }
@@ -3504,11 +3483,15 @@ connectMongo(mongoUri)
     console.log("Auto seeding complete! Total unique seeded: " + allTasks.length);
 
     // Seed default daily Coding Questions for Tech domains
-    try {
+    seedCodingQuestions: try {
         const CodingQuestionModel = mongoose.model("CodingQuestion");
-        // Always recreate the coding questions on startup to ensure latest rich questions
-        console.log("Upgrading CodingQuestion schemas... Seeding real domain-specific coding problems...");
-        await runWithRetry(() => CodingQuestionModel.deleteMany({}));
+        // Seed only an empty collection: recreating questions changes their ids,
+        // which would wipe every student's "solved" marks (CodingSubmission.questionId).
+        if (await runWithRetry(() => CodingQuestionModel.exists({}))) {
+          console.log("CodingQuestion data already seeded, skipping...");
+          break seedCodingQuestions;
+        }
+        console.log("Seeding real domain-specific coding problems...");
         
         const domains = [
             "DevOps with AWS", "Python Development", "Java Development",
