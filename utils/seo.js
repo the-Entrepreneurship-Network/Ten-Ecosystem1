@@ -21,11 +21,15 @@ const NOINDEX = /<meta name="robots" content="[^"]*noindex/i;
 const HACKATHONS = SITE + '/hackathon-portal/';
 const ORG = { '@type': 'Organization', name: 'The Entrepreneurship Network', url: 'https://www.entrepreneurshipnetwork.net/' };
 
-/** public/*.html and public/<dir>/index.html: every page the site serves from a file. */
+/**
+ * public/*.html and public/<dir>/index.html: every page the site serves from a
+ * file. A Search Console ownership file (google<hex>.html) is not a page: its
+ * whole content is fixed by Google, so it can carry neither tag.
+ */
 function pageFiles(dir = PUBLIC_DIR) {
     const out = [];
     for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
-        if (e.isFile() && e.name.endsWith('.html')) out.push(e.name);
+        if (e.isFile() && e.name.endsWith('.html') && !/^google[0-9a-f]+\.html$/.test(e.name)) out.push(e.name);
         else if (e.isDirectory() && fs.existsSync(path.join(dir, e.name, 'index.html'))) out.push(e.name + '/index.html');
     }
     return out;
