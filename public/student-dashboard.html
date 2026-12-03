@@ -4512,12 +4512,24 @@ async function loadCodingProblems(){
       </div>`;
       return;
     }
-    root.innerHTML = list.map(q => {
+    // Each next challenge is harder than the hardest problem solved. With none
+    // left, the server has the AI write one for this student (d.preparing).
+    const harderNote = d.preparing
+      ? "You've solved every problem above your level. A harder one is being written for you. Refresh in a minute."
+      : (!list.some(q => q.isToday) && list.some(q => q.isSolved)
+        ? "You've solved every problem above your level. A harder one will appear here; practise the others meanwhile."
+        : "");
+    root.innerHTML = (harderNote ? '<div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.25);color:#c4b5fd;border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.5;margin-bottom:12px;">' + _cmEsc(harderNote) + '</div>' : '')
+      + list.map(q => {
         let badgesHtml = '';
         if (q.isToday) {
             badgesHtml += '<span style="background:rgba(212,175,55,0.15);color:#D4AF37;border:1px solid rgba(212,175,55,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;margin-right:8px;text-transform:uppercase;">🔥 Today\'s Challenge</span>';
         } else {
-            badgesHtml += '<span style="background:rgba(255,255,255,0.06);color:#8a9ab4;border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:600;margin-right:8px;text-transform:uppercase;">Past Problem</span>';
+            badgesHtml += '<span style="background:rgba(255,255,255,0.06);color:#8a9ab4;border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:600;margin-right:8px;text-transform:uppercase;">Practice</span>';
+        }
+        badgesHtml += '<span style="background:rgba(139,92,246,0.1);color:#c4b5fd;border:1px solid rgba(139,92,246,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;margin-right:8px;">Level ' + _cmEsc(q.level || 1) + '</span>';
+        if (q.source === 'ai') {
+            badgesHtml += '<span style="background:rgba(139,92,246,0.1);color:#c4b5fd;border:1px solid rgba(139,92,246,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;margin-right:8px;">Written for you</span>';
         }
         if (q.isSolved) {
             badgesHtml += '<span style="background:rgba(16,185,129,0.15);color:#34d399;border:1px solid rgba(16,185,129,0.25);border-radius:4px;padding:2px 6px;font-size:10px;font-weight:700;text-transform:uppercase;">Solved ✅</span>';

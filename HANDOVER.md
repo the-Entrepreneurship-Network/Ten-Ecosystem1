@@ -465,6 +465,12 @@ loads.
      `services/v2/taskEngine.js`. A week unlocks when the previous week's
      tasks are all approved, and approval awards coins. Seeded by
      `npm run seed`; grown with `scripts/expand-task-tracks.js`.
+     Each week a student opens is harder than the one they finished
+     (`services/v2/adaptiveTasks.js`): the coordinator's task when it is a
+     higher level, otherwise a Gemini rewrite one level up, stored on that
+     student's own `StudentTaskProgress.adapted` (never on `DomainTask`), shown
+     as "Level N". With the AI off or over its daily limit the coordinator's
+     task is used; the AI pre-check reviews against the student's version.
   2. *Daily tasks* (legacy): `AutoTask` → `TaskAssignment`, one task unlocked
      per day. **At boot, if there are 100 or fewer AutoTasks, the server deletes
      and reseeds them along with `CodingQuestion`.**
@@ -478,7 +484,13 @@ loads.
   gets the AI pre-check (§7.14): the link, the repository, the screenshot,
   whether it fits the task, and a draft of the feedback. It approves nothing;
   coordinators review every submission. HR sees the same rows read-only.
-- **Coding problems.** Coordinators manage them. Running code needs
+- **Coding problems.** Coordinators manage them. Today's challenge is the
+  next unsolved problems above the hardest one the student has solved
+  (`services/v2/adaptiveCoding.js`). When none is left, Gemini writes one for
+  that student alone (`CodingQuestion.forEmployeeId`; hidden from other
+  students and the coordinator list), kept only if its own solution passes all
+  its tests in the sandbox, so it needs the runner on. A failed try waits six
+  hours. The boot reseed above deletes these too. Running code needs
   `ENABLE_CODE_RUNNER=true` (off by default) and an isolation command in
   `CODE_RUNNER_SANDBOX` (a bubblewrap line is in `.env.example`). The runner
   switches on only after a probe started through that command fails to open

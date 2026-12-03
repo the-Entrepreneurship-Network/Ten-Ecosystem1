@@ -399,10 +399,17 @@ async function run(id, { screenshotExpected = true, notify = true, review = fals
             try {
                 const DomainTask = require('../models/new/DomainTask');
                 const def = await DomainTask.findOne({ taskTitle: sub.task }).select('taskDescription').lean().catch(() => null);
+                // The harder version this intern was given, when they have one
+                // (services/v2/adaptiveTasks.js): that is what the work answers.
+                // Loaded inside the promise, so even a failure to load it only
+                // costs the harder text, never the review.
+                const mine = await (async () => require('./v2/adaptiveTasks').harderVersionFor(sub.employeeId, sub.task))()
+                    .catch(() => null);
+                const description = mine || (def && def.taskDescription);
                 const prompt = [
                     `You review an intern's task submission for the coordinator team of TEN's ${sub.domain || ''} virtual internship.`,
                     `Task: "${task}"`,
-                    def && def.taskDescription ? `Task description: ${String(def.taskDescription).slice(0, 1200)}` : '',
+                    description ? `Task description: ${String(description).slice(0, 1200)}` : '',
                     `The intern's note: "${scrub(String(sub.note || '')).slice(0, 600)}"`,
                     'What was checked:',
                     `- The link ${linkLine(link)}.`,

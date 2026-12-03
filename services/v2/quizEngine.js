@@ -33,6 +33,8 @@ async function tryUnlockNextWeekNoCoins(student, approvedTaskDoc) {
         { studentId: student._id, taskId: { $in: nextWeekIds }, status: "locked" },
         { $set: { status: "available" } }
     );
+    // The new week's task, made harder than this one (adaptiveTasks.js).
+    if (res.modifiedCount > 0) require("./adaptiveTasks").prepareSoon(student);
 
     return { unlocked: res.modifiedCount, weekCompleted: currentWeek };
 }

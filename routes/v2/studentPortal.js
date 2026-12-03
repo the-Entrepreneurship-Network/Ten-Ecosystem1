@@ -112,6 +112,8 @@ async function notifyCoordinatorOfSubmission(student, taskId) {
 }
 const taskEngine   = require("../../services/v2/taskEngine");
 const coinService  = require("../../services/v2/coinService");
+const adaptiveTasks = require("../../services/v2/adaptiveTasks");
+const STILL_PREPARING = "Your task is being made a little harder than your last one. Refresh in a minute and it will be ready.";
 
 // FEATURE 7 — Fallback video map (domain → week → YouTube URL)
 const FALLBACK_VIDEOS = {
@@ -1584,6 +1586,9 @@ router.post("/tasks/:taskId/start", requireStudent, async (req, res) => {
         if (!["available"].includes(progress.status)) {
             return res.json({ success: true, status: progress.status });
         }
+        if (!(await adaptiveTasks.readyToWork(student, progress))) {
+            return res.status(409).json({ success: false, preparing: true, message: STILL_PREPARING });
+        }
 
         progress.status    = "in_progress";
         progress.startedAt = new Date();
@@ -1612,6 +1617,9 @@ router.post("/tasks/:taskId/submit", requireStudent, async (req, res) => {
         if (!progress) return res.status(404).json({ success: false, message: "Task not assigned to you" });
         if (!["available", "in_progress", "rejected"].includes(progress.status)) {
             return res.status(400).json({ success: false, message: `Cannot submit: task is ${progress.status}` });
+        }
+        if (!(await adaptiveTasks.readyToWork(student, progress))) {
+            return res.status(409).json({ success: false, preparing: true, message: STILL_PREPARING });
         }
 
         progress.status          = "submitted";

@@ -4,6 +4,7 @@
 const DomainTask           = require("../../models/new/DomainTask");
 const StudentTaskProgress  = require("../../models/new/StudentTaskProgress");
 const coinService          = require("./coinService");
+const adaptive             = require("./adaptiveTasks");
 
 // Tenure parsing is shared — see utils/tenure.js. This was one of six
 // independent copies of the mapping, and they disagreed with each other.
@@ -250,9 +251,11 @@ async function tryUnlockNextWeek(student, approvedTaskId) {
         { $set: { status: "available" } }
     );
 
-    // Award week-completion bonus
+    // Award week-completion bonus, and start making the new week's task
+    // harder than this one, so it is ready before the student looks.
     if (res.modifiedCount > 0) {
         await coinService.awardCoins(student._id, "WEEK_COMPLETE", currentWeek);
+        adaptive.prepareSoon(student);
     }
 
     return { unlocked: res.modifiedCount, weekCompleted: currentWeek };
@@ -329,6 +332,16 @@ async function getStudentTasks(student) {
 
     if (!domain || !durationType) return { weeks: [], domain, durationType };
 
+    // Each open task harder than the one finished last (adaptiveTasks.js),
+    // decided before the rows are read so the student sees their version. A
+    // failure there must never cost the student their journey.
+    let preparing = new Set();
+    try {
+        preparing = await adaptive.prepare(student, { waitMs: 1500 });
+    } catch (err) {
+        console.warn("[adaptive-tasks] " + String((err && err.message) || err).slice(0, 160));
+    }
+
     // Same rule as assignment, from the same function — see tasksForTrack.
     const [allTasks, progressList] = await Promise.all([
         tasksForTrack(domain, durationType),
@@ -343,7 +356,7 @@ async function getStudentTasks(student) {
         const w = task.weekNumber;
         if (!weekMap[w]) weekMap[w] = { week: w, tasks: [], allApproved: false };
         const prog = progressMap[task._id.toString()];
-        weekMap[w].tasks.push({
+        weekMap[w].tasks.push(Object.assign({
             _id:             task._id,
             taskTitle:       task.taskTitle,
             taskDescription: task.taskDescription,
@@ -359,7 +372,7 @@ async function getStudentTasks(student) {
             coinsAwarded:    prog ? prog.coinsAwarded : 0,
             submittedAt:     prog ? prog.submittedAt : null,
             approvedAt:      prog ? prog.approvedAt : null
-        });
+        }, adaptive.display(task, prog, preparing)));
     }
 
     const weeks = Object.values(weekMap).map(w => {
@@ -399,6 +412,17 @@ async function getStudentTasks(student) {
             for (const w of stuck) {
                 w.tasks.forEach(t => { if (t.status === "locked") t.status = "available"; });
                 w.anyAvailable = true;
+            }
+            // Decide the opened week's version now, as above, so the student
+            // is not shown a text that is about to be replaced.
+            try {
+                const nowPreparing = await adaptive.prepare(student, { waitMs: 1500 });
+                const rows = await StudentTaskProgress.find({ studentId: student._id, taskId: { $in: ids } }).lean();
+                for (const w of stuck) {
+                    w.tasks.forEach(t => Object.assign(t, adaptive.display(t, rows.find(r => String(r.taskId) === String(t._id)), nowPreparing)));
+                }
+            } catch (err) {
+                console.warn("[adaptive-tasks] " + String((err && err.message) || err).slice(0, 160));
             }
         }
     }
