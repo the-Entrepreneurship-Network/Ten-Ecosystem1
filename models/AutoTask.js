@@ -9,7 +9,8 @@ const autoTaskSchema = new mongoose.Schema({
   description: { type: String },
   difficulty: { type: String },
   taskType: { type: String },
-  isActive: { type: Boolean, default: true }
+  isActive: { type: Boolean, default: true },
+  seedVersion: { type: Number }
 });
 
 module.exports = mongoose.models.AutoTask || mongoose.model("AutoTask", autoTaskSchema);
