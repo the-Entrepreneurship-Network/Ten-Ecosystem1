@@ -27,7 +27,23 @@ const studentTaskProgressSchema = new mongoose.Schema({
     // NEW FEATURE: Quiz System (attempt session + anti-refresh + "no same set twice in a row")
     quiz_current_question_ids: { type: [mongoose.Schema.Types.ObjectId], default: [] },
     quiz_current_expires_at:   { type: Date, default: null },
-    quiz_last_question_ids:    { type: [mongoose.Schema.Types.ObjectId], default: [] }
+    quiz_last_question_ids:    { type: [mongoose.Schema.Types.ObjectId], default: [] },
+
+    // This student's own version of the task, decided when the week opens
+    // (services/v2/adaptiveTasks.js). by "ai": a harder rewrite of the
+    // coordinator's task; by "staff": the coordinator's task as it is. level
+    // keeps rising past expert (4) so each next task can be harder again.
+    adapted: {
+        type: new mongoose.Schema({
+            by:            { type: String, enum: ["staff", "ai"] },
+            level:         { type: Number },
+            description:   { type: String },
+            harderBecause: { type: String },
+            reason:        { type: String },
+            at:            { type: Date }
+        }, { _id: false }),
+        default: undefined
+    }
 }, { timestamps: true });
 
 studentTaskProgressSchema.index({ studentId: 1, taskId: 1 }, { unique: true });

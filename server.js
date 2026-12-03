@@ -9932,6 +9932,11 @@ const codingQuestionSchema = new mongoose.Schema({
     sampleOutput:  { type: String, default: "" },
     difficulty:    { type: String, enum: ["Easy","Medium","Hard"], default: "Easy" },
     testCases:     [{ input: String, expectedOutput: String, isHidden: Boolean }],
+    // A harder problem the AI wrote for one student (services/v2/adaptiveCoding.js):
+    // only that student sees it. null for the coordinator's problems.
+    forEmployeeId: { type: String, default: null, index: true },
+    level:         { type: Number },
+    source:        { type: String, default: "staff" },
     createdAt:     { type: Date, default: Date.now }
 });
 const CodingQuestion = mongoose.model("CodingQuestion", codingQuestionSchema);
@@ -10006,7 +10011,8 @@ app.get("/coordinator/proctoring/:employeeId", requireStaffSession, async (req, 
 app.get("/coordinator/coding-questions/:domain", requireStaffForDomain(paramDomain), async(req,res)=>{
     try {
         const domain = decodeURIComponent(req.params.domain);
-        const list = await CodingQuestion.find({ domain }).sort({ createdAt:-1 });
+        // The domain's own problems; one student's AI-written ones are theirs.
+        const list = await CodingQuestion.find({ domain, forEmployeeId: null }).sort({ createdAt:-1 });
         res.json({ success:true, questions:list });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
@@ -10050,26 +10056,17 @@ app.delete("/coordinator/coding-questions/:id", requireStaffSession, async(req,r
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
 
-// Helper to calculate student's relative day number (1-based index)
-function getStudentDayNumber(student) {
-    if (!student) return 1;
-    let startDate = null;
-    if (student.joiningDate) {
-        startDate = new Date(student.joiningDate);
-    } else if (student.internshipStartDate) {
-        startDate = new Date(student.internshipStartDate);
-    } else if (student._id) {
-        startDate = student._id.getTimestamp();
-    }
-    if (!startDate || isNaN(startDate.getTime())) {
-        return 1;
-    }
-    const now = new Date();
-    const startZero = new Date(startDate.getFullYear(), startDate.getMonth(), startDate.getDate());
-    const nowZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const diffMs = nowZero - startZero;
-    const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24));
-    return Math.max(1, diffDays + 1);
+// The next coding problem is harder than the last one solved
+// (services/v2/adaptiveCoding.js). This hands it the models and the sandboxed
+// runner; it writes a problem only while the runner is on.
+const adaptiveCoding = require("./services/v2/adaptiveCoding");
+function prepareHarderProblem(employeeId, domain) {
+    const domainMatch = { $regex: new RegExp("^" + String(domain).trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") };
+    adaptiveCoding.prepare(employeeId, domainMatch, {
+        CodingQuestion, CodingSubmission,
+        runnerOn: () => CODE_RUNNER_ENABLED,
+        runSource: (code, stdin) => runSourceCode({ code, language: "javascript", stdin })
+    }).catch(() => {});
 }
 
 // ----- Student-facing -----
@@ -10082,19 +10079,20 @@ app.get("/student/coding-questions/:domain", requireStudentSession, async(req,re
         // Case-insensitive matching for domain
         const domainRegex = { $regex: new RegExp("^" + domain.trim().replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "$", "i") };
         
-        const list = await CodingQuestion.find({ domain: domainRegex }).sort({ createdAt: 1 });
+        // The domain's problems, and the ones the AI wrote for this student alone.
+        const list = await CodingQuestion.find({ domain: domainRegex, $or: [{ forEmployeeId: null }, { forEmployeeId: employeeId || "-" }] }).sort({ createdAt: 1 });
         if (!student || list.length === 0) {
             const safe = list.map(q => {
                 const obj = q.toObject();
                 obj.testCases = (obj.testCases || []).filter(t => !t.isHidden);
                 obj.isToday = true;
                 obj.isSolved = false;
+                obj.level = adaptiveCoding.levelOf(q);
                 return obj;
             });
             return res.json({ success:true, questions:safe });
         }
         
-        const dayNumber = getStudentDayNumber(student);
         const submissions = await CodingSubmission.find({ employeeId: student.employeeId, domain: domainRegex });
         const acceptedQuestionIds = new Set(
             submissions
@@ -10102,44 +10100,38 @@ app.get("/student/coding-questions/:domain", requireStudentSession, async(req,re
                 .map(s => String(s.questionId))
         );
         
-        // Calculate today's 2 active indices based on dayNumber
-        const idx1 = ((dayNumber - 1) * 2) % list.length;
-        const idx2 = (((dayNumber - 1) * 2) + 1) % list.length;
+        // Today's challenge: the next problems above the level of the hardest one
+        // solved, easiest first. It used to be two problems picked by the day
+        // number, whatever the student had solved, so it could be easier.
+        // With none left, the AI writes one, unless its last try just failed.
+        const prev = adaptiveCoding.hardestSolved(list, submissions);
+        const lastLevel = prev ? adaptiveCoding.levelOf(prev) : 0;
+        const today = new Set(adaptiveCoding.nextUp(list, acceptedQuestionIds, lastLevel));
+        const preparing = !today.size && !!prev && CODE_RUNNER_ENABLED && adaptiveCoding.stateOf(student.employeeId) !== "failed";
+        if (preparing) prepareHarderProblem(student.employeeId, domain);
         
-        const processedQuestions = list.map((q, index) => {
+        const processedQuestions = list.map(q => {
             const obj = q.toObject();
             obj.testCases = (obj.testCases || []).filter(t => !t.isHidden);
-            obj.isToday = (index === idx1 || (list.length > 1 && index === idx2));
+            obj.isToday = today.has(String(q._id));
             obj.isSolved = acceptedQuestionIds.has(String(q._id));
+            obj.level = adaptiveCoding.levelOf(q);
             return obj;
         });
         
-        // Sort:
-        // 1. Today's unsolved
-        // 2. Today's solved
-        // 3. Previous unsolved
-        // 4. Previous solved
-        processedQuestions.sort((a, b) => {
-            if (a.isToday && !b.isToday) return -1;
-            if (!a.isToday && b.isToday) return 1;
-            if (a.isToday && b.isToday) {
-                if (!a.isSolved && b.isSolved) return -1;
-                if (a.isSolved && !b.isSolved) return 1;
-                return 0;
-            }
-            // Both are previous
-            if (!a.isSolved && b.isSolved) return -1;
-            if (a.isSolved && !b.isSolved) return 1;
-            return 0;
-        });
+        // Today's first, then the rest unsolved, then solved; easiest first in each.
+        processedQuestions.sort((a, b) =>
+            (b.isToday - a.isToday) || (a.isSolved - b.isSolved) || (a.level - b.level)
+            || (new Date(a.createdAt) - new Date(b.createdAt)));
         
-        res.json({ success:true, questions:processedQuestions });
+        res.json({ success:true, questions:processedQuestions, preparing, lastLevel });
     } catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
 app.get("/student/coding-questions/question/:id", requireStudentSession, async(req,res)=>{
     try {
         const q = await CodingQuestion.findById(req.params.id);
-        if(!q) return res.status(404).json({ success:false, message:"Not found" });
+        const me = req.session && req.session.student && req.session.student.employeeId;
+        if(!q || (q.forEmployeeId && q.forEmployeeId !== me)) return res.status(404).json({ success:false, message:"Not found" });
         const obj = q.toObject();
         obj.testCases = (obj.testCases || []).filter(t => !t.isHidden);
         res.json({ success:true, question:obj });
@@ -10438,7 +10430,7 @@ app.post("/code/run", requireCodeRunner, requireStudentSession, codeRunLimiter, 
 // ==================================================================
 async function evaluateCodeSubmission({ employeeId, questionId, language, code, proctored, violations }) {
     const q = await CodingQuestion.findById(questionId);
-    if(!q) return { success:false, message:"Question not found", notFound:true };
+    if(!q || (q.forEmployeeId && q.forEmployeeId !== employeeId)) return { success:false, message:"Question not found", notFound:true };
     const cases = q.testCases || [];
     if(!cases.length){
         return { success:false, message:"This question has no test cases configured" };
@@ -10482,9 +10474,11 @@ async function evaluateCodeSubmission({ employeeId, questionId, language, code, 
         violations: Number(violations) || 0
     });
 
-    // Fire-and-forget GitHub push on Accepted
+    // Fire-and-forget GitHub push on Accepted, and have a harder problem ready
+    // for when the student goes back to the list.
     if(status === "Accepted"){
         pushToGitHub(sub, q, code).catch(e => console.log("[GitHub Push] fire-and-forget error:", e.message));
+        prepareHarderProblem(employeeId, q.domain);
     }
 
     return {

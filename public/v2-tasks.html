@@ -291,6 +291,8 @@ body::after {
 .task-badge.diff-hard   { background:rgba(239,68,68,0.1);  color:#f87171; }
 .task-badge.diff-expert { background:rgba(139,92,246,0.1); color:#a78bfa; }
 .task-badge.coins { background:rgba(212,175,55,0.1); color:var(--accent-gold); }
+.task-badge.level { background:rgba(139,92,246,0.1); color:#c4b5fd; }
+.task-harder { margin-top:6px; font-size:12px; color:#c4b5fd; line-height:1.5; }
 .task-status-pill {
   border-radius:100px; padding:4px 10px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em;
 }
@@ -1093,8 +1095,11 @@ function renderTask(task, weekNum) {
         <div class="task-info">
           <div class="task-title">${_v2Esc(task.taskTitle)}</div>
           <div class="task-desc">${_v2Esc(task.taskDescription)}</div>
+          ${task.preparing ? `<div class="task-harder">⏳ Making this task a little harder than your last one. Refresh in a minute.</div>` : ''}
+          ${task.adapted && task.harderBecause ? `<div class="task-harder">⬆ ${_v2Esc(task.harderBecause)}</div>` : ''}
           <div class="task-meta">
             ${diffBadge(task.difficultyLevel)}
+            ${task.level ? `<span class="task-badge level">Level ${_v2Esc(task.level)}</span>` : ''}
             <span class="task-badge coins">🪙 ${_v2Esc(task.coinReward)} coins</span>
             ${statusPill(task.status)}
             ${task.status === 'approved' && task.coinsAwarded ? `<span class="task-badge coins">+${_v2Esc(task.coinsAwarded)} earned</span>` : ''}
@@ -1125,6 +1130,8 @@ async function startTask(taskId) {
         const startBtn = card.querySelector('.btn-gold');
         if (startBtn) startBtn.remove();
       }
+    } else if (res.preparing) {
+      Swal.fire({ icon:'info', title:'Almost ready', text:res.message, background:'#0e1428', color:'#F0EEE8', confirmButtonColor:'#D4AF37' });
     }
   } catch { /* silent */ }
 }

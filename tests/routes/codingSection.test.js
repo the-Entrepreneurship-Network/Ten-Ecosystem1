@@ -180,3 +180,38 @@ describe('"Open in Terminal" no longer prints a server path to students', () => 
     expect(page).not.toContain('bash submit.sh</span> to submit');
   });
 });
+
+describe('the next problem is harder, and one written for a student stays theirs', () => {
+  it('picks today\'s challenge by the hardest problem solved, not by the day number', () => {
+    expect(source).not.toContain('getStudentDayNumber');
+    expect(source).toContain('const prev = adaptiveCoding.hardestSolved(list, submissions);');
+    expect(source).toContain('adaptiveCoding.nextUp(list, acceptedQuestionIds, lastLevel)');
+  });
+
+  it('has a harder one written after an accepted submission', () => {
+    const at = source.indexOf('async function evaluateCodeSubmission(');
+    const fn = source.slice(at, source.indexOf('app.post("/code/submit"', at));
+    expect(fn).toContain('if(status === "Accepted"){');
+    expect(fn).toContain('prepareHarderProblem(employeeId, q.domain);');
+  });
+
+  it('lists the domain\'s problems plus only this student\'s own', () => {
+    expect(source).toContain('$or: [{ forEmployeeId: null }, { forEmployeeId: employeeId || "-" }]');
+  });
+
+  it('will not open or grade another student\'s problem', () => {
+    expect(source).toContain('if(!q || (q.forEmployeeId && q.forEmployeeId !== me)) return res.status(404)');
+    expect(source).toContain('if(!q || (q.forEmployeeId && q.forEmployeeId !== employeeId)) return { success:false, message:"Question not found", notFound:true };');
+    expect(source).toContain('if(result.notFound) return res.status(404)');
+  });
+
+  it('keeps them out of the coordinator\'s list', () => {
+    expect(source).toContain('CodingQuestion.find({ domain, forEmployeeId: null })');
+  });
+
+  it('tells the student when a harder one is on its way', () => {
+    expect(page).toContain('d.preparing');
+    expect(page).toContain(">Level ' + _cmEsc(q.level || 1)");
+    expect(page).not.toContain('>Past Problem<');
+  });
+});
