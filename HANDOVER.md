@@ -384,6 +384,11 @@ loads.
      `SEARCH_CONSOLE_REFRESH_TOKEN`.
   4. `pm2 restart ecosystem.config.js --only ten-portal-production --update-env`.
      The first snapshot is taken about two minutes later.
+- **The SEO agent** that acts on those numbers is a Claude scheduled task
+  ("TEN SEO agent", Mondays 09:45 IST) in the TEN portal cloud environment,
+  which holds `SIGNUP_SOURCES_KEY` as a network secret for the portal's host.
+  It opens one pull request a week with its changes and report
+  (`docs/seo/log/`). Its instructions are `docs/seo-agent.md`.
 - A visitor from a Google search (google.*, the Google app; not Gmail) is
   recorded by `public/ref.js` as if they came with `?ref=google`, so the
   sign-up report (`/api/growth/signup-sources`) counts them as `google`.
