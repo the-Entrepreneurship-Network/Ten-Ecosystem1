@@ -3079,7 +3079,15 @@ function renderTaskCards(tasks) {
     "Capstone":     { bg: "rgba(139,92,246,0.1)",  border: "rgba(139,92,246,0.3)",  text: "#a78bfa" }
   };
 
-  container.innerHTML = tasks.map((task) => {
+  // Each day is one level harder (utils/autoTaskCurriculum.js). After the
+  // internship period, the next day opens once every task is handed in.
+  const handedIn = ["Submitted", "Approved", "Auto-Approved"];
+  const allDone = tasks.every((t) => handedIn.includes(t.status));
+  container.innerHTML = (allDone
+    ? `<div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.25);color:#c4b5fd;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;margin-bottom:12px;">
+         You have handed in every task. New ones open each day, one level harder than the last.
+       </div>`
+    : "") + tasks.map((task) => {
     const dc = diffColors[task.difficulty] || diffColors["Beginner"];
     // A rejected task ("ask for changes") is submitted again: /submit-task
     // accepts that second attempt, so the card must offer it.
@@ -3113,9 +3121,15 @@ function renderTaskCards(tasks) {
       <div class="task-card">
         <div class="task-card-header">
           <span class="task-number">Day ${_cmEsc(task.dayNumber)} · Task ${_cmEsc(task.taskNumber)}</span>
-          <span style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:12px;
-                       background:${dc.bg};border:1px solid ${dc.border};color:${dc.text};">
-            ${_cmEsc(task.difficulty || "Beginner")}
+          <span style="display:inline-flex;gap:6px;">
+            <span style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:12px;
+                         background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.25);color:#c4b5fd;">
+              Level ${_cmEsc(task.dayNumber)}
+            </span>
+            <span style="font-size:11px;font-weight:700;padding:4px 12px;border-radius:12px;
+                         background:${dc.bg};border:1px solid ${dc.border};color:${dc.text};">
+              ${_cmEsc(task.difficulty || "Beginner")}
+            </span>
           </span>
         </div>
         <h3>${_cmEsc(task.title)}</h3>
