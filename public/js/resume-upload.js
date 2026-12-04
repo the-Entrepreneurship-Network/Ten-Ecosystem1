@@ -1,5 +1,5 @@
 'use strict';
-/* globals window, document, fetch, FormData, AbortController, setTimeout, clearTimeout */
+/* globals window, document, fetch, FormData, Blob, AbortController, setTimeout, clearTimeout */
 
 /*
  * The one resume uploader.
@@ -66,9 +66,27 @@
     return 'Upload failed (error ' + status + '). Please try again.';
   }
 
-  async function send(file) {
+  /*
+   * Read the file into memory before it goes anywhere.
+   *
+   * On Android, a file chosen from Drive, WhatsApp or the Files app is not a
+   * file on disk: Chrome holds a pointer to the app that owns it and reads it
+   * again while uploading. When that second read fails (the app gave access
+   * only once, or the copy changed), Chrome abandons the request and `fetch`
+   * throws the same error as a lost connection. The retry read it again and
+   * failed the same way, so the student was told "Could not reach the server"
+   * with a working connection (4 Dec). A copy in memory is read once, here,
+   * where a failure can be named, and both attempts send that copy.
+   */
+  async function readIntoMemory(file) {
+    if (typeof file.arrayBuffer !== 'function' || typeof Blob !== 'function') return file;
+    var bytes = await file.arrayBuffer();
+    return new Blob([bytes], { type: 'application/pdf' });
+  }
+
+  async function send(file, name) {
     var body = new FormData();
-    body.append('resume', file);
+    body.append('resume', file, name);
 
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     // Without this a stalled mobile connection leaves "Uploading..." on screen
@@ -112,9 +130,20 @@
     var invalid = validate(file);
     if (invalid) return { ok: false, message: invalid, rejected: true };
 
+    var copy;
+    try {
+      copy = await readIntoMemory(file);
+    } catch (_) {
+      return {
+        ok: false,
+        rejected: true,
+        message: 'Your phone could not open that file. Save the resume to your phone first (download it, or export it again as a PDF), then choose it again.'
+      };
+    }
+
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        return await send(file);
+        return await send(copy, file.name);
       } catch (err) {
         if (attempt === 0) continue;
         var aborted = err && err.name === 'AbortError';

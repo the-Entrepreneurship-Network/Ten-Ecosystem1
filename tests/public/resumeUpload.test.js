@@ -14,7 +14,8 @@ function load(fetchImpl) {
     const sandbox = {
         window: {},
         fetch: fetchImpl,
-        FormData: class { append() {} },
+        FormData: class { append(field, value, name) { load.sent.push({ field, value, name }); } },
+        Blob: class { constructor(parts, opts) { this.parts = parts; this.type = opts && opts.type; } },
         AbortController: class { constructor() { this.signal = {}; } abort() {} },
         setTimeout,
         clearTimeout,
@@ -25,6 +26,7 @@ function load(fetchImpl) {
     vm.runInContext(SOURCE, sandbox);
     return sandbox.window.TENResumeUpload;
 }
+load.sent = [];
 
 const file = (name, type, size) => ({ name, type, size: size === undefined ? 200 * 1024 : size });
 
@@ -179,6 +181,51 @@ describe('public/js/resume-upload.js — upload', () => {
         const api = load(() => { calls++; return Promise.resolve(htmlResponse(200)); });
         expect((await api.upload(file('resume.docx', 'application/msword'))).rejected).toBe(true);
         expect(calls).toBe(0);
+    });
+});
+
+/*
+ * 4 Dec: Android Chrome, a PDF picked from another app, and "Could not reach
+ * the server" on a working connection. Chrome re-reads such a file during the
+ * upload and abandons the request when it cannot; the retry did the same.
+ */
+describe('public/js/resume-upload.js — the file is read once, before sending', () => {
+    const ok = () => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({ success: true, filePath: '/p.pdf' }) });
+    const readable = (name) => Object.assign(file(name, 'application/pdf'), {
+        arrayBuffer: () => Promise.resolve(new ArrayBuffer(8))
+    });
+
+    beforeEach(() => { load.sent = []; });
+
+    it('sends an in-memory copy, not the picked file, and keeps its name', async () => {
+        const picked = readable('resume.pdf');
+        const api = load(ok);
+        await expect(api.upload(picked)).resolves.toEqual({ ok: true, filePath: '/p.pdf' });
+        expect(load.sent).toHaveLength(1);
+        expect(load.sent[0].value).not.toBe(picked);
+        expect(load.sent[0].value.type).toBe('application/pdf');
+        expect(load.sent[0].name).toBe('resume.pdf');
+    });
+
+    it('says the phone could not open the file, and never calls the network', async () => {
+        let calls = 0;
+        const api = load(() => { calls++; return ok(); });
+        const unreadable = Object.assign(file('resume.pdf', 'application/octet-stream'), {
+            arrayBuffer: () => Promise.reject(new Error('NotReadableError'))
+        });
+        const result = await api.upload(unreadable);
+        expect(calls).toBe(0);
+        expect(result.ok).toBe(false);
+        expect(result.message).toMatch(/could not open that file/i);
+        expect(result.message).not.toMatch(/reach the server/i);
+    });
+
+    it('both attempts send the same copy', async () => {
+        let calls = 0;
+        const api = load(() => { calls++; return calls === 1 ? Promise.reject(new TypeError('Failed to fetch')) : ok(); });
+        await api.upload(readable('resume.pdf'));
+        expect(load.sent).toHaveLength(2);
+        expect(load.sent[0].value).toBe(load.sent[1].value);
     });
 });
 
