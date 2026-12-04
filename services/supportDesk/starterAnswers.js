@@ -34,7 +34,7 @@ module.exports = [
             'i joined the group and filled the google form when will i get my employee id', 'when will i get my employee id',
             'employee id is not in the shared documents', 'employee id not mentioned in my documents', 'i have recently joined please provide my employee id', 'need employee id to get my offer letter and documents', 'i was selected on unstop but did not get employee id', 'selected for internship on unstop where is my employee id', 'applied on unstop got selected no employee id or offer letter', 'shortlisted on unstop what to do next', 'selected through internshala but no employee id', 'i do not know what my employee id is', 'i didn\'t get my employee i\'d', 'did not get employee i\'d', 'my employee i\'d not received',
             'i didn\'t get employe id', 'didnt get employe id', 'employe id not received', 'i dont have my employe id', 'no employe id yet', 'i didnt get any employee id so far', 'have not received any employee id so far',
-            'should i continue attendance while waiting for my employee id', 'can i do tasks before i get my employee id', 'do i mark attendance without employee id', 'cannot request offer letter without employee id', 'my name is not in the employee id spreadsheet', 'filled the employee id generation form but no id', 'name not appearing in employee id sheet',
+            'should i continue attendance while waiting for my employee id', 'can i do tasks before i get my employee id', 'do i mark attendance without employee id', 'cannot request offer letter without employee id', 'my name is not in the employee id spreadsheet', 'filled the employee id generation form but no id', 'name not appearing in employee id sheet', 'i checked the employee id spreadsheet but could not find my employee id', 'shortlisted through internshala could not find my id in the spreadsheet', 'please verify my onboarding details and provide my employee id',
             'employee id form response recorded but no id', 'please verify my employee id form submission',
             'i am new here please provide my employee id', 'got your email from the group please give me employee id', 'there was a list of employee ids but my name was not there', 'my name is not on the employee id list', 'following up on my onboarding i have not received my employee id', 'update on when i will get my employee id', 'still waiting for my employee id after onboarding',
             'i am a student of internship i don\'t get employe i\'d', 'i don\'t get employe i\'d please provide', 'please provide employe i\'d as soon as possible', 'intern student no employe i\'d',
@@ -311,7 +311,10 @@ module.exports = [
             'i have not received my offer letter and employee id', 'new candidate no offer letter and no employee id',
             'not received offer letter and employee id yet kindly guide', 'selected in december hiring no offer letter or employee id',
             'how do i get my employee id and offer letter', 'neither employee id nor offer letter received',
-            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter'
+            'offer letter and employee id both not received', 'i joined the internship but got no employee id and no offer letter',
+            'i joined the whatsapp group but have not received my employee id or offer letter', 'joined the official whatsapp group no employee id and offer letter yet',
+            'request for employee id and official offer letter', 'please update the status of my employee id allocation and offer letter',
+            'are any formalities pending from my side for employee id and offer letter'
         ],
         answer: 'Here is how to get both.\n\n' +
             '1. Employee ID: you get it the moment you register. It looks like TEN/WEB/1005 and appears in your welcome ' +
@@ -350,6 +353,7 @@ module.exports = [
             'attendance kaise lagaye', 'what is the attendance rule', 'is attendance compulsory', 'attendance percentage',
             'how to fill the attendance form', 'where is the attendance form', 'i want to fill the attendance form',
             'who fills the attendance form details', 'attendance google form',
+            'i posted my attendance in the whatsapp group', 'can i mark attendance in the group',
             'i attended the class but portal shows absent', 'attended today but marked absent',
             'my attendance shows absent', 'present in class but absent on portal',
             'why is coordinator attendance absent'
@@ -481,7 +485,10 @@ module.exports = [
             'not able to join my domain group in the whatsapp community', 'cannot find the aiml group in whatsapp community',
             'i am not able to join the tech group', 'how to join the web development group',
             'the whatsapp community is no longer showing', 'community group not showing in my whatsapp',
-            'i am in the space research team but cannot see the whatsapp community', 'domain group disappeared from whatsapp'
+            'i am in the space research team but cannot see the whatsapp community', 'domain group disappeared from whatsapp',
+            'i have completed the joining process kindly add me to the relevant group', 'please add me to the group',
+            'kindly add me to my domain group', 'request to add me to the group', 'add me to the python development group',
+            'joining done please add me in group'
         ],
         answer: 'The group links are on your dashboard: open Guidelines, then Communication & Support. You will find the ' +
             "Support Group, the Employee ID Group and your domain's group there. After the joining steps, the " +
