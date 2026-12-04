@@ -346,6 +346,7 @@ module.exports = [
             'attendance kaise lagaye', 'what is the attendance rule', 'is attendance compulsory', 'attendance percentage',
             'how to fill the attendance form', 'where is the attendance form', 'i want to fill the attendance form',
             'who fills the attendance form details', 'attendance google form',
+            'i posted my attendance in the whatsapp group', 'can i mark attendance in the group',
             'i attended the class but portal shows absent', 'attended today but marked absent',
             'my attendance shows absent', 'present in class but absent on portal',
             'why is coordinator attendance absent'
