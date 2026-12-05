@@ -238,8 +238,12 @@ describe('the pages no longer carry invented people', () => {
      * "coming soon" whenever the database had no row — turning nine working
      * links into dead ones.
      */
+    // The cards now come from the one list in /js/wa-groups.js, which the page loads.
     const src = fs.readFileSync(path.join(pub, 'groups.html'), 'utf8');
-    const realInvites = src.match(/chat\.whatsapp\.com\/[A-Za-z0-9]{15,}/g) || [];
+    const list = fs.readFileSync(path.join(pub, 'js/wa-groups.js'), 'utf8');
+    expect(src).toContain('<script src="/js/wa-groups.js"></script>');
+    expect(src).toContain('G.groups.map((g) => card(g.icon, g.name, g.desc, join(g.link)))');
+    const realInvites = list.match(/W \+ '[A-Za-z0-9]{15,}/g) || [];   // W is https://chat.whatsapp.com/
     expect(realInvites.length).toBeGreaterThanOrEqual(8);
     expect(src).not.toContain('linkEl.textContent = "Coming soon"');
   });
