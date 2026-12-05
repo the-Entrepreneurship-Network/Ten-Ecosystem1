@@ -1,10 +1,11 @@
 /*
- * Temporary: WhatsApp group links are paused, except the General group.
+ * Temporary: old WhatsApp group links are paused.
  *
- * Group admins have reset the invite links, so the old links on these pages no
- * longer work. Until they are replaced, a click on any WhatsApp group link other
- * than the General group says so and sends the student to their group admin.
- * Remove this file and its <script> tags once the links are updated.
+ * Group admins reset the invite links. The current ones (the General group,
+ * and every group in wa-groups.js when the page loads it) open as usual; a
+ * click on any other WhatsApp group link says it was reset and sends the
+ * student to their group admin. Remove this file and its <script> tags once
+ * no old link is left.
  */
 (function () {
     var GENERAL = 'IN8HO2ZfA23I1iXavgHXw2';
@@ -15,7 +16,7 @@
 
     document.addEventListener('click', function (e) {
         var a = e.target && e.target.closest ? e.target.closest('a[href*="chat.whatsapp.com/"]') : null;
-        if (!a || a.href.indexOf(GENERAL) !== -1) return;
+        if (!a || a.href.indexOf(GENERAL) !== -1 || (window.TEN_GROUPS && window.TEN_GROUPS.isLive(a.href))) return;
         e.preventDefault();
         e.stopImmediatePropagation();
         if (window.Swal && window.Swal.fire) {

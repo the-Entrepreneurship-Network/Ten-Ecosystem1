@@ -21,6 +21,7 @@
 <script src="/session-guard.js"></script>
 <script src="/credential-reset.js"></script>
 <script src="/vendor/sweetalert2@11.26.26/sweetalert2.all.min.js"></script>
+<script src="/js/wa-groups.js"></script>
 <script src="/vendor/jspdf@2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
 
@@ -1982,6 +1983,10 @@ body.is-premium #premiumCard { box-shadow:0 0 0 1px rgba(212,175,55,0.25), 0 14p
         <b style="color:#D4AF37;font-size:13px;">🏆 Best Performers — Paid Projects &amp; Positions</b>
         <p style="font-size:13px;color:#9a8a6a;margin:6px 0 0;line-height:1.8;">Top performers get paid projects &amp; positions. <a href="https://docs.google.com/document/d/e/2PACX-1vRZAg2cRitRTvw3GO7HWbUUGCiCJ44Jqg7WQOPC4N0pCidzTWKuyvqGp8rptrvXyJsBTryjm1a6b45i/pub" target="_blank" rel="noopener" style="color:#D4AF37;font-weight:600;">→ AI Development Playbook</a> &nbsp;|&nbsp; <a href="https://www.entrepreneurshipnetwork.net/Layers" target="_blank" rel="noopener" style="color:#D4AF37;font-weight:600;">→ Performance Layers</a></p>
       </div>
+      <div style="background:rgba(139,92,246,0.08);border-left:3px solid #a78bfa;border-radius:0 8px 8px 0;padding:14px 18px;">
+        <b style="color:#c4b5fd;font-size:13px;">👑 Become a TEN Leader</b>
+        <p style="font-size:13px;color:#9a8a6a;margin:6px 0 0;line-height:1.8;">TEN's Domain Leaders and Sub-leaders start in the TEN Leaders group. Applying? Send your resume there before your interview. <a href="#" onclick="TEN_GROUPS.showLeaders();return false;" style="color:#D4AF37;font-weight:600;">Join the Leaders group →</a></p>
+      </div>
     </div>
   </div>
 
@@ -1989,6 +1994,15 @@ body.is-premium #premiumCard { box-shadow:0 0 0 1px rgba(212,175,55,0.25), 0 14p
   <div id="whatsappCommunityGroupsBox" style="display:none; margin-top: 20px; background:rgba(14,20,40,0.95); border:1px solid rgba(212,175,55,0.18); border-radius:16px; padding:28px 32px;">
     <h3 style="font-size:17px;font-weight:800;color:#D4AF37;margin-bottom:8px;">💬 WhatsApp Community Groups</h3>
     <p style="font-size:13px;color:#9a8a6a;margin-bottom:20px;line-height:1.6;">Join your domain group to stay connected with your coordinator and community members.</p>
+
+    <!-- TEN LEADERS GROUP: a pop-up explains it before it opens (/js/wa-groups.js) -->
+    <div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.3);border-radius:12px;padding:16px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:20px;">
+      <div>
+        <div style="font-size:11px;color:#c4b5fd;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">👑 TEN Leaders group</div>
+        <div style="font-size:13px;color:#d6d0f0;line-height:1.5;max-width:560px;">Where TEN's Domain Leaders and Sub-leaders come from. Applying? Send your resume there before your interview.</div>
+      </div>
+      <button type="button" onclick="TEN_GROUPS.showLeaders()" style="background:#D4AF37;color:#0c1220;font-weight:800;font-size:13px;padding:10px 18px;border:none;border-radius:8px;cursor:pointer;">Join the Leaders group →</button>
+    </div>
 
     <!-- YOUR DOMAIN GROUP — highlighted -->
     <div id="myDomainGroupCard" style="margin-bottom:20px;"></div>
@@ -2023,9 +2037,9 @@ body.is-premium #premiumCard { box-shadow:0 0 0 1px rgba(212,175,55,0.25), 0 14p
     <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
       <div>
         <div style="font-size:13px;color:#9a8a6a;">Can't find your domain group?</div>
-        <div style="font-size:12px;color:#6a7a94;">Join the General Support Group</div>
+        <div style="font-size:12px;color:#6a7a94;max-width:560px;line-height:1.5;">Right now your domain either has fewer interns, or its link was reset. Until we create your domain's group, join the Founders' Office: SWAT tech team for your daily scrum meeting.</div>
       </div>
-      <a href="https://chat.whatsapp.com/IN8HO2ZfA23I1iXavgHXw2" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:rgba(212,175,55,0.15);border:1px solid rgba(212,175,55,0.35);color:#D4AF37;font-weight:700;font-size:12px;padding:8px 16px;border-radius:8px;text-decoration:none;">Join General Group →</a>
+      <a href="https://chat.whatsapp.com/FOWSnaeYPF5CEJzFiMMxzt" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:rgba(212,175,55,0.15);border:1px solid rgba(212,175,55,0.35);color:#D4AF37;font-weight:700;font-size:12px;padding:8px 16px;border-radius:8px;text-decoration:none;">Join the SWAT tech team →</a>
     </div>
   </div>
   </div>
@@ -6665,123 +6679,58 @@ function updateGoogleLinksVisibility() {
       stu = JSON.parse(localStorage.getItem('student') || '{}');
     } catch(e) { return; }
   }
-  if (!stu || !stu.domain) return;
+  if (!stu || !stu.domain || !window.TEN_GROUPS) return;
 
-  function getDomainWhatsAppLink(domain) {
-    const d = (domain || '').toLowerCase().trim();
+  // Every group link is in /js/wa-groups.js. A domain with no group yet goes
+  // to the SWAT tech team, and the click says why first.
+  const group = TEN_GROUPS.forDomain(stu.domain);
+  const setLink = (el) => {
+    el.href = group ? group.link : TEN_GROUPS.swat.link;
+    el.textContent = group ? "Join " + group.name + " Group" : "Join the SWAT tech team (for now)";
+    el.onclick = group ? null : (e) => { e.preventDefault(); TEN_GROUPS.showNoGroup(); };
+  };
 
-    // Tech Domains
-    if (d.includes('devops') || d.includes('aws'))
-      return 'https://chat.whatsapp.com/LStta1GmBoVFNuLRNgqZzm?mode=gi_t';
-    if (d.includes('python'))
-      return 'https://chat.whatsapp.com/C1JSKfIJgLlHAn8D5kZF6o?mode=gi_t';
-    if (d.includes('java') && !d.includes('javascript'))
-      return 'https://chat.whatsapp.com/FolvjabGnc0FHtokOtNOW0?mode=gi_t';
-    if (d.includes('web dev') || d === 'web development')
-      return 'https://chat.whatsapp.com/F2aHmMsa2LF3wbPGKz6tK6?mode=gi_t';
-    if (d.includes('mern'))
-      return 'https://chat.whatsapp.com/GCycOHFjjho3Z4SkCWSG4T?mode=gi_t';
-    if (d.includes('artificial intelligence') || d === 'ai')
-      return 'https://chat.whatsapp.com/HczXKUAqhKPIW6b6PNm9te';
-    if (d.includes('data science'))
-      return 'https://chat.whatsapp.com/BoKiGA9hUH28Y0bdE1UGBO';
-    if (d.includes('cyber'))
-      return 'https://chat.whatsapp.com/IN8HO2ZfA23I1iXavgHXw2';
-    if (d.includes('software eng'))
-      return 'https://chat.whatsapp.com/D5pz7BRbMC2Flwte5jzibw?mode=gi_t';
-    if (d.includes('flutter'))
-      return 'https://chat.whatsapp.com/BoKiGA9hUH28Y0bdE1UGBO';
-    if (d.includes('space'))
-      return 'https://chat.whatsapp.com/D1G9d2k6Fc2DyiDUdN2Dzc?mode=gi_t';
-
-    // Business Domains
-    if (d.includes('venture') || d.includes('capital'))
-      return 'https://chat.whatsapp.com/HVCbkZpcgAAFDshucpFw6J?mode=gi_t';
-
-    // No link available — return null for these domains
-    if (d.includes('hr management') || d === 'hr' ||
-        d.includes('vibe') || d.includes('business analyst') ||
-        d.includes('business dev') || d.includes('finance'))
-      return null;
-
-    // General fallback
-    return 'https://chat.whatsapp.com/IN8HO2ZfA23I1iXavgHXw2';
-  }
-
-  const link = getDomainWhatsAppLink(stu.domain);
-
-  // 1. Update the Support link bar on the dashboard
+  // 1. The Support line on the dashboard
   const dynamicBlock = document.getElementById('dynamicDomainWhatsAppBlock');
   const dynamicLink = document.getElementById('dynamicDomainWhatsAppLink');
-  if (dynamicBlock && dynamicLink) {
-    dynamicLink.href = link || '#';
-    dynamicLink.textContent = "Join " + stu.domain + " Group";
-    dynamicBlock.style.display = link ? 'inline' : 'none';
-  }
+  if (dynamicBlock && dynamicLink) { setLink(dynamicLink); dynamicBlock.style.display = 'inline'; }
 
-  // 2. Update the onboarding wizard links if present
+  // 2. The onboarding wizard
   const wizardBlock = document.getElementById('wizardDomainWhatsAppBlock');
   const wizardLink = document.getElementById('wizardDomainWhatsAppLink');
-  if (wizardBlock && wizardLink) {
-    wizardLink.href = link || '#';
-    wizardLink.textContent = "Join " + stu.domain + " Group";
-    wizardBlock.style.display = link ? 'list-item' : 'none';
-  }
+  if (wizardBlock && wizardLink) { setLink(wizardLink); wizardBlock.style.display = 'list-item'; }
 
-  // 3. Render cards in the newly designed community groups box
-  if (typeof renderWhatsAppGroupCards === 'function') {
-    renderWhatsAppGroupCards(stu.domain);
-  }
+  // 3. The community groups box
+  renderWhatsAppGroupCards(stu.domain);
 }
 
 function renderWhatsAppGroupCards(studentDomain) {
-  const ALL_GROUPS = [
-    { domain: 'DevOps with AWS', icon: '☁️', link: 'https://chat.whatsapp.com/LStta1GmBoVFNuLRNgqZzm?mode=gi_t' },
-    { domain: 'Python Development', icon: '🐍', link: 'https://chat.whatsapp.com/C1JSKfIJgLlHAn8D5kZF6o?mode=gi_t' },
-    { domain: 'Java Development', icon: '☕', link: 'https://chat.whatsapp.com/FolvjabGnc0FHtokOtNOW0?mode=gi_t' },
-    { domain: 'Web Development', icon: '🌐', link: 'https://chat.whatsapp.com/F2aHmMsa2LF3wbPGKz6tK6?mode=gi_t' },
-    { domain: 'MERN Stack Development', icon: '⚛️', link: 'https://chat.whatsapp.com/GCycOHFjjho3Z4SkCWSG4T?mode=gi_t' },
-    { domain: 'Artificial Intelligence', icon: '🤖', link: 'https://chat.whatsapp.com/HczXKUAqhKPIW6b6PNm9te' },
-    { domain: 'Data Science', icon: '📊', link: 'https://chat.whatsapp.com/BoKiGA9hUH28Y0bdE1UGBO' },
-    { domain: 'Cyber Security', icon: '🔐', link: 'https://chat.whatsapp.com/IN8HO2ZfA23I1iXavgHXw2' },
-    { domain: 'Software Engineering', icon: '💻', link: 'https://chat.whatsapp.com/D5pz7BRbMC2Flwte5jzibw?mode=gi_t' },
-    { domain: 'Flutter Development', icon: '📱', link: 'https://chat.whatsapp.com/BoKiGA9hUH28Y0bdE1UGBO' },
-    { domain: 'Space Research', icon: '🚀', link: 'https://chat.whatsapp.com/D1G9d2k6Fc2DyiDUdN2Dzc?mode=gi_t' },
-    { domain: 'Venture Capital', icon: '💰', link: 'https://chat.whatsapp.com/HVCbkZpcgAAFDshucpFw6J?mode=gi_t' },
-    { domain: 'HR Management', icon: '👔', link: null },
-    { domain: 'Vibe Coding', icon: '✨', link: null },
-    { domain: 'Business Analyst', icon: '📈', link: null },
-  ];
+  if (!window.TEN_GROUPS) return;
+  const mine = TEN_GROUPS.forDomain(studentDomain);
+  const shown = mine || TEN_GROUPS.swat;
 
-  // Render student's own domain first (highlighted card)
   const myCard = document.getElementById('myDomainGroupCard');
-  const myGroup = ALL_GROUPS.find(g => g.domain.toLowerCase() === (studentDomain || '').toLowerCase());
-  if (myCard && myGroup) {
+  if (myCard) {
     myCard.innerHTML = `
       <div style="background:linear-gradient(135deg,rgba(212,175,55,0.12),rgba(212,175,55,0.04));border:1.5px solid rgba(212,175,55,0.4);border-radius:12px;padding:18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
         <div>
           <div style="font-size:11px;color:#D4AF37;font-weight:700;text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;">Your Domain Group</div>
-          <div style="font-size:16px;font-weight:800;color:#fff;">${myGroup.icon} ${myGroup.domain}</div>
+          <div style="font-size:16px;font-weight:800;color:#fff;">${shown.icon} ${_cmEsc(shown.name)}${mine ? '' : ' (for now)'}</div>
+          ${mine ? '' : `<div style="font-size:12px;color:#9a8a6a;margin-top:6px;max-width:560px;line-height:1.5;">${_cmEsc(TEN_GROUPS.noGroupText)}</div>`}
         </div>
-        ${myGroup.link
-          ? `<a href="${myGroup.link}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#D4AF37;color:#0c1220;font-weight:800;font-size:13px;padding:10px 20px;border-radius:8px;text-decoration:none;">Join Your Group →</a>`
-          : `<span style="background:rgba(255,255,255,0.06);color:#6a7a94;font-size:12px;padding:8px 16px;border-radius:8px;">🔜 Link Coming Soon</span>`
-        }
+        <a href="${_cmUrl(shown.link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;background:#D4AF37;color:#0c1220;font-weight:800;font-size:13px;padding:10px 20px;border-radius:8px;text-decoration:none;">${mine ? 'Join Your Group →' : 'Join the SWAT tech team →'}</a>
       </div>`;
   }
 
-  // Render all other groups grid
   const grid = document.getElementById('allDomainGroupsGrid');
   if (grid) {
-    grid.innerHTML = ALL_GROUPS.map(g => {
-      const isMyDomain = g.domain.toLowerCase() === (studentDomain || '').toLowerCase();
+    grid.innerHTML = TEN_GROUPS.groups.concat(TEN_GROUPS.swat).map(g => {
+      const isMine = g === shown;
       return `
-        <div style="background:${isMyDomain ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.03)'};border:1px solid ${isMyDomain ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.07)'};border-radius:10px;padding:14px;">
-          <div style="font-weight:700;color:${isMyDomain ? '#D4AF37' : '#c8d4e8'};font-size:13px;margin-bottom:4px;">${g.icon} ${g.domain}</div>
-          ${g.link
-            ? `<a href="${g.link}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;background:${isMyDomain ? '#D4AF37' : 'rgba(212,175,55,0.15)'};color:${isMyDomain ? '#0c1220' : '#D4AF37'};font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px;text-decoration:none;">Join Group →</a>`
-            : `<span style="display:inline-block;margin-top:8px;background:rgba(255,255,255,0.04);color:#6a7a94;font-size:11px;padding:5px 10px;border-radius:6px;">🔜 Coming Soon</span>`
-          }
+        <div style="background:${isMine ? 'rgba(212,175,55,0.1)' : 'rgba(255,255,255,0.03)'};border:1px solid ${isMine ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.07)'};border-radius:10px;padding:14px;">
+          <div style="font-weight:700;color:${isMine ? '#D4AF37' : '#c8d4e8'};font-size:13px;margin-bottom:4px;">${g.icon} ${_cmEsc(g.name)}</div>
+          <div style="font-size:11px;color:#6a7a94;line-height:1.4;">${_cmEsc(g.desc)}</div>
+          <a href="${_cmUrl(g.link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;background:${isMine ? '#D4AF37' : 'rgba(212,175,55,0.15)'};color:${isMine ? '#0c1220' : '#D4AF37'};font-weight:700;font-size:11px;padding:6px 12px;border-radius:6px;text-decoration:none;">Join Group →</a>
         </div>`;
     }).join('');
   }
