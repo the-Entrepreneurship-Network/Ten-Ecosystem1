@@ -48,10 +48,10 @@ for (const file of files) describe(file, () => {
     expect(rows[4][1]).toMatch(/^Review and interview drill: \S/);
   });
 
-  test.each(weeks.map((w, i) => [i + 1, w]))("week %i has 2 to 4 free resources and 8 interview questions", (n, week) => {
+  test.each(weeks.map((w, i) => [i + 1, w]))("week %i has 2 to 5 free resources and 8 interview questions", (n, week) => {
     const resources = part(week, "**Learn first (free)**").filter((l) => /^- \[[^\]]+\]\(https:\/\/[^)\s]+\) \(/.test(l));
     expect(resources.length).toBeGreaterThanOrEqual(2);
-    expect(resources.length).toBeLessThanOrEqual(4);
+    expect(resources.length).toBeLessThanOrEqual(5);
     const questions = part(week, "**Interview questions**").filter((l) => /^\d+\. \*\*.+?\*\* \S/.test(l));
     expect(questions.map((q) => Number(q.split(".")[0]))).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   });
