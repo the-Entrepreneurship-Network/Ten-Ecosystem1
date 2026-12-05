@@ -38,7 +38,8 @@ module.exports = [
             'employee id form response recorded but no id', 'please verify my employee id form submission',
             'i am new here please provide my employee id', 'got your email from the group please give me employee id', 'there was a list of employee ids but my name was not there', 'my name is not on the employee id list', 'following up on my onboarding i have not received my employee id', 'update on when i will get my employee id', 'still waiting for my employee id after onboarding',
             'i am a student of internship i don\'t get employe i\'d', 'i don\'t get employe i\'d please provide', 'please provide employe i\'d as soon as possible', 'intern student no employe i\'d',
-            'i have joined the software internship but not received my employee id', 'joined the internship today kindly help me get my employee id', 'good morning i joined the tech internship no employee id yet', 'kindly please help me get my employee id', 'joined date today domain software please give employee id'
+            'i have joined the software internship but not received my employee id', 'joined the internship today kindly help me get my employee id', 'good morning i joined the tech internship no employee id yet', 'kindly please help me get my employee id', 'joined date today domain software please give employee id',
+            'i have offer mail but employee id is not given in spreadsheet', 'got offer mail please provide employee id to attend internship', 'employee id not given in spread sheet', 'my employee id is not in the spread sheet please provide', 'received offer email but no employee id for internship'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
@@ -680,5 +681,20 @@ module.exports = [
             'top of the earlier ones. After your internship period the tasks keep coming: a new day opens once you have ' +
             'handed in all the tasks you have, one day at a time. Tasks you already have stay as they are. Tasks your ' +
             'coordinator posts appear in My Tasks as well.'
+    },
+    {
+        key: 'stamp-limitless-technologies',
+        question: 'Why does the stamp on my offer letter say Limitless Technologies?',
+        examples: [
+            'stamp on offer letter says limitless technologies', 'company name on stamp is different',
+            'offer letter stamp shows limitless technologies not the entrepreneurship network',
+            'is the stamp on my offer letter correct', 'why is limitless technologies written on my certificate',
+            'who is limitless technologies', 'wrong company name in stamp please correct',
+            'limitless technologies llp on my letter'
+        ],
+        answer: 'Your letter is correct and no change is needed. The Entrepreneurship Network (TEN) is run by ' +
+            'Limitless Technologies LLP, the registered company behind it. That is why the company stamp says ' +
+            '"Limitless Technologies" and the letter names "The Entrepreneurship Network (Limitless Technologies LLP)". ' +
+            'Your certificates and other documents carry the same stamp.'
     },
 ];
