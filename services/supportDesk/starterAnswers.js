@@ -682,4 +682,19 @@ module.exports = [
             'handed in all the tasks you have, one day at a time. Tasks you already have stay as they are. Tasks your ' +
             'coordinator posts appear in My Tasks as well.'
     },
+    {
+        key: 'stamp-limitless-technologies',
+        question: 'Why does the stamp on my offer letter say Limitless Technologies?',
+        examples: [
+            'stamp on offer letter says limitless technologies', 'company name on stamp is different',
+            'offer letter stamp shows limitless technologies not the entrepreneurship network',
+            'is the stamp on my offer letter correct', 'why is limitless technologies written on my certificate',
+            'who is limitless technologies', 'wrong company name in stamp please correct',
+            'limitless technologies llp on my letter'
+        ],
+        answer: 'Your letter is correct and no change is needed. The Entrepreneurship Network (TEN) is run by ' +
+            'Limitless Technologies LLP, the registered company behind it. That is why the company stamp says ' +
+            '"Limitless Technologies" and the letter names "The Entrepreneurship Network (Limitless Technologies LLP)". ' +
+            'Your certificates and other documents carry the same stamp.'
+    },
 ];
