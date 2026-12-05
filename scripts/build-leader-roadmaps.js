@@ -125,7 +125,7 @@ const CSS = `
 :root { --navy: #0A1F3C; --gold: #C9A25D; --wash: #F6F0E2; --ink: #1B2230; --muted: #6B675E; --rule: #E3DAC6; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; background: #fff; color: var(--ink); font: 10.3pt/1.5 Charter, "Bitstream Charter", "DejaVu Serif", serif; }
+body { margin: 0; background: #fff; color: var(--ink); font: 9.9pt/1.45 Charter, "Bitstream Charter", "DejaVu Serif", serif; }
 a { color: var(--navy); text-decoration: underline; text-decoration-color: var(--gold); text-underline-offset: 1.5pt; }
 code { font: 8.6pt "JetBrains Mono", "DejaVu Sans Mono", monospace; font-feature-settings: "liga" 0, "calt" 0; background: var(--wash); padding: 0 1mm; border-radius: 1.5px; }
 strong { color: var(--navy); }
@@ -149,19 +149,21 @@ h2 { font: 700 17pt/1.2 Charter, serif; color: var(--navy); margin: 9mm 0 3mm; p
 h2.week { break-before: page; border: 0; margin: 0 0 4mm; padding: 0; font-size: 20pt; text-wrap: balance; }
 h2.week .wk { display: block; width: max-content; margin-bottom: 2.5mm; padding: 1mm 2.5mm; background: var(--navy); color: var(--gold); font: 600 8.5pt "JetBrains Mono", monospace; letter-spacing: .14em; text-transform: uppercase; }
 h2#fresher-interview-checklist { break-before: page; }
-h3 { font: 700 8.3pt "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--navy); margin: 5.5mm 0 1.8mm; break-after: avoid; }
+h3 { font: 700 8pt "JetBrains Mono", monospace; letter-spacing: .1em; text-transform: uppercase; color: var(--navy); margin: 4.5mm 0 1.5mm; break-after: avoid; }
 p { margin: 0 0 2.5mm; }
-p.goal { background: var(--wash); border-left: 2pt solid var(--gold); padding: 2.5mm 3.5mm; }
+p.goal { background: var(--wash); border-left: 2pt solid var(--gold); padding: 2mm 3mm; }
 ul, ol { margin: 0 0 2.5mm; padding-left: 5.5mm; }
-li { margin: 0.8mm 0; break-inside: avoid; }
+li { margin: 0.5mm 0; break-inside: avoid; }
 li::marker { color: var(--gold); font-weight: 700; }
-ol li { margin-bottom: 2.2mm; }
+ol li { margin-bottom: 1.6mm; }
 ol li strong { display: block; }
 li.check { list-style: none; margin-left: -5.5mm; padding-left: 6.5mm; text-indent: -6.5mm; }
 li.check::before { content: ""; display: inline-block; width: 3.1mm; height: 3.1mm; border: 0.9pt solid var(--navy); border-radius: 0.6mm; margin-right: 3.4mm; vertical-align: -0.4mm; }
-table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; font-size: 9.6pt; break-inside: avoid; }
+table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; font-size: 9.3pt; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
 th { text-align: left; font: 600 7.6pt "JetBrains Mono", monospace; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); padding: 1.6mm 2mm; border-bottom: 1pt solid var(--navy); }
-td { padding: 1.9mm 2mm; border-bottom: 0.6pt solid var(--rule); vertical-align: top; }
+td { padding: 1.5mm 2mm; border-bottom: 0.6pt solid var(--rule); vertical-align: top; }
 td:first-child { width: 12mm; font: 600 8.6pt/1.9 "JetBrains Mono", monospace; color: var(--navy); }
 td:last-child { width: 27mm; color: var(--muted); font-size: 9pt; }
 .howto { columns: 2; column-gap: 8mm; font-size: 9.6pt; }

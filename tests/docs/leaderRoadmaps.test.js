@@ -59,9 +59,10 @@ for (const file of files) describe(file, () => {
   test("uses only https links, and keeps TEN's wording rules", () => {
     const links = [...md.matchAll(/\]\(([^)\s]+)\)/g)].map((m) => m[1]);
     expect(links.filter((u) => !/^https:\/\/[^\s]+$/.test(u))).toEqual([]);
-    expect(md).not.toMatch(/guarantee|100%|assured (job|placement)/i);
+    // Never promise a job (database "guarantees" such as ACID are fine).
+    expect(md).not.toMatch(/guaranteed? (a )?(job|placement|internship|stipend|selection)|(job|placement)s? (is |are )?guaranteed|100% (job|placement)|assured (job|placement)/i);
     // The repository is public: no phone numbers or email addresses here.
-    expect(md).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}|\b\d{5} ?\d{5}\b/i);
+    expect(md).not.toMatch(/[\w.+-]+@(?!example\.(com|org)\b)[\w-]+\.[a-z]{2,}|\b\d{5} ?\d{5}\b/i);
   });
 });
 
