@@ -35,9 +35,17 @@ describe('the registration page shows the real logo', () => {
     expect(page).not.toContain('M20 19 V25');
   });
 
-  it('and the real file is used instead', () => {
-    expect(page).toContain('src="ten-logo.png"');
+  it('and the real file is used instead, at the size it is shown', () => {
+    /*
+     * ten-logo.png is 1024px and 372 KB; the header shows it at 56px. The
+     * page loads ten-logo-168.webp, the same image at 3x that size (about
+     * 2 KB). ten-logo.png stays: the home page names it to Google as the
+     * organisation's logo, and the PDFs draw it at print size.
+     */
+    expect(page).toContain('src="ten-logo-168.webp"');
     expect(exists('public/ten-logo.png')).toBe(true);
+    expect(exists('public/ten-logo-168.webp')).toBe(true);
+    expect(fs.statSync(path.join(root, 'public/ten-logo-168.webp')).size).toBeLessThan(20 * 1024);
   });
 
   it('it is described for a screen reader by the company name', () => {
@@ -45,7 +53,7 @@ describe('the registration page shows the real logo', () => {
   });
 
   it('it is given explicit dimensions, so the header does not jump while it loads', () => {
-    const at = page.indexOf('src="ten-logo.png"');
+    const at = page.indexOf('src="ten-logo-168.webp"');
     const tag = page.slice(page.lastIndexOf('<img', at), page.indexOf('>', at));
     expect(tag).toContain('width="56"');
     expect(tag).toContain('height="56"');
@@ -112,6 +120,6 @@ describe('the logo files: one of each, and no copies', () => {
     // The fix must not have moved the file out from under them.
     ['student-login.html', 'student-dashboard.html', 'login.html',
       'hr-login.html', 'coordinator-login.html']
-      .forEach((p) => expect(read('public/' + p)).toContain('ten-logo.png'));
+      .forEach((p) => expect(read('public/' + p)).toContain('ten-logo-168.webp'));
   });
 });
