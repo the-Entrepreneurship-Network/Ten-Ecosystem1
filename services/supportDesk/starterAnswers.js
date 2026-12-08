@@ -384,7 +384,9 @@ module.exports = [
             'i am new here can anyone tell me the process',
             'i am shortlisted what is my work', 'please explain what is my work', 'selected for internship what do i have to do',
             'what are the next steps in the internship', 'what do i have to do in the 3 months internship',
-            'next steps after joining the group', 'what is the process for the whole internship'
+            'next steps after joining the group', 'what is the process for the whole internship',
+            'is daily recruitment posting required for software interns', 'is the job posting task required for my domain',
+            'what is the joining date and reporting schedule', 'who will assign technical tasks'
         ],
         answer: "Here's what to do as an intern:\n" +
             '1. Mark your attendance every day from Monday to Saturday: first the official Google Form, then ' +
