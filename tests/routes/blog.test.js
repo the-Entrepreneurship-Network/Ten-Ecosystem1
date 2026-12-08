@@ -70,15 +70,15 @@ const draft = (slug, extra = {}) => ({
     domain: 'python-development',
     ...extra
 });
-const publish = (fields, key = KEY) => request(app).post('/api/blog/posts').set('X-Blog-Key', key).send(fields);
+const publish = (fields, key = KEY) => request(app).post('/api/blog/posts').set('Authorization', `Bearer ${key}`).send(fields);
 const ld = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">(.*?)<\/script>/)[1]);
 
 beforeEach(() => {
     BlogPost.docs.length = 0;
     mongoose.connection.readyState = 1;
-    process.env.BLOG_PUBLISH_KEY = KEY;
+    process.env.SEO_AGENT_KEY = KEY;
 });
-afterAll(() => { delete process.env.BLOG_PUBLISH_KEY; });
+afterAll(() => { delete process.env.SEO_AGENT_KEY; delete process.env.SIGNUP_SOURCES_KEY; });
 
 describe('only the agent\'s key publishes', () => {
     it.each([
@@ -87,10 +87,16 @@ describe('only the agent\'s key publishes', () => {
         ['a key shorter than 24 characters, even sent correctly', 'short-key', 'short-key'],
         ['no key set on the server', '', '']
     ])('%s is refused', async (_, sent, set) => {
-        process.env.BLOG_PUBLISH_KEY = set;
+        process.env.SEO_AGENT_KEY = set;
         const req = request(app).post('/api/blog/posts');
-        const res = await (sent === undefined ? req : req.set('X-Blog-Key', sent)).send(draft('choose-a-domain'));
+        const res = await (sent === undefined ? req : req.set('Authorization', `Bearer ${sent}`)).send(draft('choose-a-domain'));
         expect(res.status).toBe(401);
+        expect(BlogPost.docs).toHaveLength(0);
+    });
+
+    it('the marketing agent\'s key, which reads the sign-up report, cannot publish', async () => {
+        process.env.SIGNUP_SOURCES_KEY = 'm'.repeat(32);
+        expect((await publish(draft('choose-a-domain'), 'm'.repeat(32))).status).toBe(401);
         expect(BlogPost.docs).toHaveLength(0);
     });
 });

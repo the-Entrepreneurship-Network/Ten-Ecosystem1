@@ -103,6 +103,7 @@ describe('GET /api/growth/signup-sources', () => {
     const OLD_KEY = process.env.SIGNUP_SOURCES_KEY;
     afterEach(() => {
         if (OLD_KEY === undefined) delete process.env.SIGNUP_SOURCES_KEY; else process.env.SIGNUP_SOURCES_KEY = OLD_KEY;
+        delete process.env.SEO_AGENT_KEY;
     });
 
     function mount({ students = [], signedIn = false } = {}) {
@@ -161,8 +162,16 @@ describe('GET /api/growth/signup-sources', () => {
         expect(r.status).toBe(401);
     });
 
-    it('the key opens nothing else in Growth OS', async () => {
-        process.env.SIGNUP_SOURCES_KEY = KEY;
+    it('the SEO agent reads it with its own key, SEO_AGENT_KEY', async () => {
+        process.env.SEO_AGENT_KEY = KEY;
+        const { app } = mount({ students: [{ signupRef: 'blog-python-internship' }] });
+        const r = await request(app).get('/api/growth/signup-sources').set('Authorization', 'Bearer ' + KEY);
+        expect(r.status).toBe(200);
+        expect(r.body.sources).toEqual([{ ref: 'blog-python-internship', signups: 1 }]);
+    });
+
+    it.each(['SIGNUP_SOURCES_KEY', 'SEO_AGENT_KEY'])('%s opens nothing else in Growth OS', async (name) => {
+        process.env[name] = KEY;
         const { app } = mount();
         const r = await request(app).get('/api/growth/campaigns').set('Authorization', 'Bearer ' + KEY);
         expect(r.status).toBe(401);

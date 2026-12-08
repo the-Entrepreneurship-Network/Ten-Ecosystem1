@@ -366,7 +366,8 @@ loads.
   data (totals, top 50 queries, top 50 pages) and PageSpeed on a phone for
   every sitemap page. Each source fails on its own and says why in
   `problems`. Read with `GET /api/growth/seo-weekly?weeks=N` (newest first,
-  at most 12) using the sign-up report's key, `SIGNUP_SOURCES_KEY`.
+  at most 12) with the sign-up report's key, `SIGNUP_SOURCES_KEY`, or the SEO
+  agent's, `SEO_AGENT_KEY`.
   `SEO_SNAPSHOT_CRON=off` stops it. Setup, once (₹0):
   1. At console.cloud.google.com **as growth@**, in its project (My First
      Project, under the entrepreneurshipnetwork.net organisation): enable the
@@ -386,16 +387,18 @@ loads.
      The first snapshot is taken about two minutes later.
 - **The SEO agent** that acts on those numbers is a Claude scheduled task
   ("TEN SEO agent", Mondays 09:45 IST) in the TEN portal cloud environment,
-  which holds `SIGNUP_SOURCES_KEY` as a network secret for the portal's host.
+  which holds `SEO_AGENT_KEY` as a network secret for the portal's host.
   It opens one pull request a week with its changes and report
   (`docs/seo/log/`), and publishes up to 2 blog posts by itself. Its
   instructions are `docs/seo-agent.md`.
 - **The blog** (`/blog`, `routes/blog.js`, model `BlogPost`) is written and
   published by the SEO agent alone. Posts are kept in MongoDB, not in the
   repository, so a post goes live with no pull request and no one reading it
-  first. The agent sends `POST /api/blog/posts` with `BLOG_PUBLISH_KEY` as an
-  `X-Blog-Key` header, which the TEN portal environment adds as a second network
-  secret for the portal's host; with no key set, nothing can publish. The site
+  first. The agent sends `POST /api/blog/posts` with `SEO_AGENT_KEY` as
+  `Authorization: Bearer …`, which the TEN portal environment adds. An
+  environment can send a host only one key, so the same key also reads the two
+  Growth OS reports; `SIGNUP_SOURCES_KEY` cannot publish. With no
+  `SEO_AGENT_KEY` set, nothing can publish. The site
   itself refuses a third new post in any 7 days, any HTML (a post is a small
   Markdown subset, escaped as it is drawn), links that are not https or this
   site, and any promise of a job, placement or stipend. Sending
@@ -880,7 +883,8 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
   saved with it as `signupRef`. Anything that is not a plain label is dropped.
 - `GET /api/growth/signup-sources?days=30` counts sign-ups per label. A Growth
   OS session can read it. So can the marketing agent, with `SIGNUP_SOURCES_KEY`
-  as `Authorization: Bearer …`; that key opens this one route only.
+  as `Authorization: Bearer …`, and the SEO agent, with `SEO_AGENT_KEY`; the
+  marketing key opens this route and `seo-weekly` only.
 - The college letter links with `ref=college-<domain>`, so each college's
   sign-ups are counted to it.
 - Students' own Refer & Earn links are `ref=stu-<code>` (§7.13). The report
@@ -1782,7 +1786,7 @@ except SMTP, which fails silently (§11). By area:
 | AI | `GEMINI_API_KEY` (aliases `GOOGLE_API_KEY`, `GEMINI_KEY` work only in `utils/gemini.js`), `GEMINI_MODEL`, `IDEA_AGENT_ENABLED`, `IDEA_AGENT_CRON`, `AI_COORDINATOR` (`off` switches the AI Coordinator off; on by default) |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT` |
 | Growth OS | `GROWTH_PROVIDER_CAP` (15,000), `GROWTH_STAGE1_LIMIT` (7,500), `GROWTH_EXTENSION_MAX` (4,000), `GROWTH_PORTAL_RESERVE` (3,500), `GROWTH_QUOTA_RESET_DAY` (1), `GROWTH_SEND_THROTTLE_MS` (2,000), `GROWTH_ATTRIBUTION_DAYS` (30), `SIGNUP_SOURCES_KEY` (24+ characters; lets the marketing agent read sign-ups by source, and nothing else) |
-| Blog | `BLOG_PUBLISH_KEY` (24+ characters; lets the SEO agent publish, edit and hide `/blog` posts, sent as `X-Blog-Key`, and nothing else) |
+| SEO agent | `SEO_AGENT_KEY` (24+ characters; the SEO agent's one key: reads the sign-up and `seo-weekly` reports, and publishes, edits and hides `/blog` posts; nothing else) |
 | College agent | `COLLEGE_AGENT_CRON` (or `off`), `COLLEGE_AGENT_BATCH`, `COLLEGE_AGENT_CONCURRENCY`, `COLLEGE_DEADLINE_MS`, `COLLEGE_FETCH_TIMEOUT_MS`, `COLLEGE_PATH_DELAY_MS`, `COLLEGE_MAX_CONTACTS`, `COLLEGE_BATCH_SIZE`, `COLLEGE_RESUME_ON_BOOT` |
 | Attendance agent | `ATTENDANCE_AGENT_ENABLED`, `ATTENDANCE_REPORT_CRON`, `ATTENDANCE_REPORT_DAY`, `ATTENDANCE_REPORT_TO`, `ATTENDANCE_TZ`, `ATTENDANCE_LOGIN_RETENTION_DAYS`, `ATTENDANCE_TRANSPORT`, `N8N_ATTENDANCE_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`, `ATTENDANCE_SHEET_URL` / `_ID` / `_CSV_URL` / `_GID`, `ATTENDANCE_SHEET_CACHE_SECONDS`, `ATTENDANCE_REQUIRED_PER_DAY`, `ATTENDANCE_INCLUDE_PORTAL_LOGINS` |
 | Payments | `PAYMENT_ENABLED`, `PAYMENT_PROVIDER`, `UPI_ID`, `PAYMENTSETU_API_KEY`, `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, `SETU_SCHEME_ID`, `SETU_BASE_URL`, `SETU_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |

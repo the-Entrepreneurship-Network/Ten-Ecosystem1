@@ -10,7 +10,7 @@
  *              client with no session and must stay public
  */
 
-const crypto = require('crypto');
+const { sendsKey } = require('../utils/agentKey');
 const express = require('express');
 const mongoose = require('mongoose');
 const rateLimit = require('express-rate-limit');
@@ -828,18 +828,17 @@ trackingRouter.get('/cu/:id/:sig', async (req, res) => {
 // ─── sign-ups by source ──────────────────────────────────────────────────────
 
 /*
- * The marketing and SEO agents read the two routes below with
- * SIGNUP_SOURCES_KEY, sent as "Authorization: Bearer <key>". The key opens
- * these two read-only routes and nothing else in Growth OS. With no key set,
- * or one shorter than 24 characters, only a Growth OS session can read them.
+ * The agents read the two routes below with a key sent as
+ * "Authorization: Bearer <key>" (utils/agentKey.js): the marketing agent with
+ * SIGNUP_SOURCES_KEY, the SEO agent with SEO_AGENT_KEY. The SEO agent's
+ * environment can send the portal only one key, so SEO_AGENT_KEY also
+ * publishes its blog posts (routes/blog.js); SIGNUP_SOURCES_KEY cannot. Neither
+ * opens anything else in Growth OS. With no key set, or one shorter than 24
+ * characters, only a Growth OS session can read them.
  */
 function sourcesKeyOr(signedIn) {
-    return (req, res, next) => {
-        const key = Buffer.from(process.env.SIGNUP_SOURCES_KEY || '');
-        const sent = Buffer.from(String(req.get('authorization') || '').replace(/^Bearer\s+/i, ''));
-        if (key.length >= 24 && sent.length === key.length && crypto.timingSafeEqual(sent, key)) return next();
-        return signedIn(req, res, next);
-    };
+    return (req, res, next) => (sendsKey(req, 'SIGNUP_SOURCES_KEY') || sendsKey(req, 'SEO_AGENT_KEY')
+        ? next() : signedIn(req, res, next));
 }
 
 /**
