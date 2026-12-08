@@ -388,7 +388,22 @@ loads.
   ("TEN SEO agent", Mondays 09:45 IST) in the TEN portal cloud environment,
   which holds `SIGNUP_SOURCES_KEY` as a network secret for the portal's host.
   It opens one pull request a week with its changes and report
-  (`docs/seo/log/`). Its instructions are `docs/seo-agent.md`.
+  (`docs/seo/log/`), and publishes up to 2 blog posts by itself. Its
+  instructions are `docs/seo-agent.md`.
+- **The blog** (`/blog`, `routes/blog.js`, model `BlogPost`) is written and
+  published by the SEO agent alone. Posts are kept in MongoDB, not in the
+  repository, so a post goes live with no pull request and no one reading it
+  first. The agent sends `POST /api/blog/posts` with `BLOG_PUBLISH_KEY` as an
+  `X-Blog-Key` header, which the TEN portal environment adds as a second network
+  secret for the portal's host; with no key set, nothing can publish. The site
+  itself refuses a third new post in any 7 days, any HTML (a post is a small
+  Markdown subset, escaped as it is drawn), links that are not https or this
+  site, and any promise of a job, placement or stipend. Sending
+  `{ "slug": "…", "hidden": true }` takes a post off the site and the sitemap
+  at once. Every Apply button and internal link in a post carries
+  `?ref=blog-<slug>`, so the sign-up report shows which post brought a
+  student. The list and each live post are in the sitemap; an empty list is
+  noindex.
 - A visitor from a Google search (google.*, the Google app; not Gmail) is
   recorded by `public/ref.js` as if they came with `?ref=google`, so the
   sign-up report (`/api/growth/signup-sources`) counts them as `google`.
@@ -1767,6 +1782,7 @@ except SMTP, which fails silently (§11). By area:
 | AI | `GEMINI_API_KEY` (aliases `GOOGLE_API_KEY`, `GEMINI_KEY` work only in `utils/gemini.js`), `GEMINI_MODEL`, `IDEA_AGENT_ENABLED`, `IDEA_AGENT_CRON`, `AI_COORDINATOR` (`off` switches the AI Coordinator off; on by default) |
 | Push | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_CONTACT` |
 | Growth OS | `GROWTH_PROVIDER_CAP` (15,000), `GROWTH_STAGE1_LIMIT` (7,500), `GROWTH_EXTENSION_MAX` (4,000), `GROWTH_PORTAL_RESERVE` (3,500), `GROWTH_QUOTA_RESET_DAY` (1), `GROWTH_SEND_THROTTLE_MS` (2,000), `GROWTH_ATTRIBUTION_DAYS` (30), `SIGNUP_SOURCES_KEY` (24+ characters; lets the marketing agent read sign-ups by source, and nothing else) |
+| Blog | `BLOG_PUBLISH_KEY` (24+ characters; lets the SEO agent publish, edit and hide `/blog` posts, sent as `X-Blog-Key`, and nothing else) |
 | College agent | `COLLEGE_AGENT_CRON` (or `off`), `COLLEGE_AGENT_BATCH`, `COLLEGE_AGENT_CONCURRENCY`, `COLLEGE_DEADLINE_MS`, `COLLEGE_FETCH_TIMEOUT_MS`, `COLLEGE_PATH_DELAY_MS`, `COLLEGE_MAX_CONTACTS`, `COLLEGE_BATCH_SIZE`, `COLLEGE_RESUME_ON_BOOT` |
 | Attendance agent | `ATTENDANCE_AGENT_ENABLED`, `ATTENDANCE_REPORT_CRON`, `ATTENDANCE_REPORT_DAY`, `ATTENDANCE_REPORT_TO`, `ATTENDANCE_TZ`, `ATTENDANCE_LOGIN_RETENTION_DAYS`, `ATTENDANCE_TRANSPORT`, `N8N_ATTENDANCE_WEBHOOK_URL`, `N8N_WEBHOOK_SECRET`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_API_VERSION`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANG`, `ATTENDANCE_SHEET_URL` / `_ID` / `_CSV_URL` / `_GID`, `ATTENDANCE_SHEET_CACHE_SECONDS`, `ATTENDANCE_REQUIRED_PER_DAY`, `ATTENDANCE_INCLUDE_PORTAL_LOGINS` |
 | Payments | `PAYMENT_ENABLED`, `PAYMENT_PROVIDER`, `UPI_ID`, `PAYMENTSETU_API_KEY`, `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, `SETU_SCHEME_ID`, `SETU_BASE_URL`, `SETU_WEBHOOK_SECRET`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` |

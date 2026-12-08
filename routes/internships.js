@@ -228,6 +228,7 @@ footer a:hover{color:var(--ink);}
 <footer>
   <span>TEN — The Entrepreneurship Network</span>
   <a href="/">Home</a>
+  <a href="/blog">Blog</a>
   <a href="/domains">All domains</a>
   <a href="/overview">How the internship works</a>
   <a href="/verify-document">Verify a certificate</a>
@@ -254,6 +255,6 @@ router.pages = () => {
         .map((f) => fs.statSync(path.resolve(__dirname, f)).mtimeMs)));
     return offered().map((d) => ({ url: urlOf(d), lastmod }));
 };
-Object.assign(router, { ABOUT, slugOf, urlOf, offered, tenures, renderPage });
+Object.assign(router, { ABOUT, esc, slugOf, urlOf, offered, tenures, renderPage });
 
 module.exports = router;
