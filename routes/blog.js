@@ -6,8 +6,9 @@
  *
  * Posts are kept in MongoDB (models/BlogPost.js), not in this repository, so a
  * post goes live without a pull request. The agent publishes through
- * POST /api/blog/posts with BLOG_PUBLISH_KEY in an X-Blog-Key header, which its
- * cloud environment adds; nothing else can write here. No person reads a post
+ * POST /api/blog/posts with SEO_AGENT_KEY as "Authorization: Bearer <key>",
+ * which its cloud environment adds; no other key can write here.
+ * (The same key reads its two Growth OS reports: routes/growth.js.) No person reads a post
  * before it goes live, so three limits hold whatever the agent sends:
  *   - at most 2 new posts in any 7 days; an edit or a hide is not a new post;
  *   - a post is plain Markdown (headings, lists, bold, links), escaped as it is
@@ -16,11 +17,11 @@
  * Every Apply button and link within the site carries ?ref=blog-<slug>, so the
  * sign-up report (/api/growth/signup-sources) shows which post brought a student.
  */
-const crypto = require('crypto');
 const express = require('express');
 const mongoose = require('mongoose');
 const BlogPost = require('../models/BlogPost');
 const seo = require('../utils/seo');
+const { sendsKey } = require('../utils/agentKey');
 const internships = require('./internships');
 
 const { esc } = internships;
@@ -290,13 +291,6 @@ router.get('/blog/:slug', async (req, res, next) => {
     }
 });
 
-/** BLOG_PUBLISH_KEY (24+ characters) sent as X-Blog-Key. With no key set, nobody can publish. */
-function hasKey(req) {
-    const key = Buffer.from(process.env.BLOG_PUBLISH_KEY || '');
-    const sent = Buffer.from(String(req.get('x-blog-key') || ''));
-    return key.length >= 24 && sent.length === key.length && crypto.timingSafeEqual(sent, key);
-}
-
 /** The fields this request sets, each checked; throws a message the agent can act on. */
 function fieldsOf(b) {
     const f = {};
@@ -328,7 +322,9 @@ const summary = (p) => ({ slug: p.slug, url: urlOf(p.slug), title: p.title, hidd
  * already used changes only the fields sent, so { slug, hidden: true } hides it.
  */
 router.post('/api/blog/posts', async (req, res) => {
-    if (!hasKey(req)) return res.status(401).json({ success: false, message: 'Send BLOG_PUBLISH_KEY as X-Blog-Key.' });
+    if (!sendsKey(req, 'SEO_AGENT_KEY')) {
+        return res.status(401).json({ success: false, message: 'Publishing needs SEO_AGENT_KEY as "Authorization: Bearer <key>".' });
+    }
     const b = req.body || {};
     if (typeof b.slug !== 'string' || !SLUG.test(b.slug)) {
         return res.status(400).json({ success: false, message: 'slug must be 3 to 58 lowercase letters and digits, words joined by single hyphens.' });
