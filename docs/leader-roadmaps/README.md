@@ -29,6 +29,7 @@ Follow this every time. The owner should not have to explain it again.
 | Web Development | `web-development.md` | 5 Dec 2026 |
 | Artificial Intelligence | `artificial-intelligence.md` | 5 Dec 2026 |
 | Software Engineering | `software-engineering.md` | 5 Dec 2026 |
+| Data Science | `data-science.md` | 6 Dec 2026 (the owner asked for it before a leader was named) |
 
 Not made yet: on 5 Dec 2026 the Excel's Domains tab marked Java Development
 "Done", but its Leaders tab named no leader for it. Make it once a leader is
