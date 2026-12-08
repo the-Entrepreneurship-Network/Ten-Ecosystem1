@@ -1955,6 +1955,7 @@ first.
 | `seed-dev-student.js` | a test student in the local JSON database (refuses to run in production) | — |
 | `seedAdmin.js`, `seedPhase2.js`, `seedTalentProfiles.js` | test ecosystem accounts for local development. They refuse to run where NODE_ENV is production, in the shell or in `.env`, unless `ALLOW_SEED_IN_PRODUCTION=yes` is set for that run. `seedAdmin.js` takes its passwords from `SEED_FOUNDER_PASSWORD`, `SEED_MENTOR_PASSWORD`, `SEED_INVESTOR_PASSWORD` and `SEED_STUDENT_PASSWORD` | — |
 | `verify-security.sh` | drives a running server through security checks (two checks are outdated). The HR checks need `HR_EMAIL` and `HR_PASSWORD` (and optionally `HR_LEVEL`) in the environment, and are skipped without them | — |
+| `build-leader-roadmaps.js` | builds the domain leaders' 12-week roadmap PDFs from `docs/leader-roadmaps/` and the owner's leaders Excel. Runs anywhere and touches nothing on the server; read `docs/leader-roadmaps/README.md` first | — |
 | `server/harden-mongod.sh` | makes `mongod` self-healing: swap, log limits, watchdog, pm2 startup (`sudo`, idempotent) | `--check` is read-only |
 
 `npm run seed` (task tracks) only inserts and never overwrites an existing
