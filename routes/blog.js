@@ -10,7 +10,8 @@
  * which its cloud environment adds; no other key can write here.
  * (The same key reads its two Growth OS reports: routes/growth.js.) No person reads a post
  * before it goes live, so three limits hold whatever the agent sends:
- *   - at most 2 new posts in any 7 days; an edit or a hide is not a new post;
+ *   - at most 2 new posts a week, Monday to Sunday India time; an edit or a
+ *     hide is not a new post;
  *   - a post is plain Markdown (headings, lists, bold, links), escaped as it is
  *     drawn, so it cannot carry HTML or a script;
  *   - { slug, hidden: true } takes a post off the site and the sitemap at once.
@@ -27,6 +28,19 @@ const internships = require('./internships');
 const { esc } = internships;
 const NEW_PER_WEEK = 2;
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const IST_MS = 330 * 60 * 1000; // India is UTC+5:30 all year
+
+/**
+ * Monday 00:00 India time of the week `now` falls in. The weekly limit counts
+ * from here, not over the last 7 days: the agent runs every Monday, and a run
+ * that publishes a few minutes earlier than the last one must still find the
+ * week's posts free.
+ */
+function weekStart(now = new Date()) {
+    const local = new Date(now.getTime() + IST_MS);
+    const sinceMonday = (local.getUTCDay() + 6) % 7;
+    return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() - sinceMonday) - IST_MS);
+}
 // "blog-" + the slug has to fit a ?ref= label (utils/signupRef.js: 64 characters).
 const SLUG = /^(?=.{3,58}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const LIMITS = { title: [10, 100], description: [50, 160], body: [1500, 40000] };
@@ -348,13 +362,12 @@ router.post('/api/blog/posts', async (req, res) => {
         }
         // ponytail: count, then create, so two posts sent at the same instant could both pass.
         // The agent publishes one at a time; a unique index on a week number would close it.
-        const recent = await BlogPost.find({ createdAt: { $gt: new Date(Date.now() - WEEK_MS) } })
-            .sort({ createdAt: -1 }).limit(NEW_PER_WEEK).select('createdAt').lean();
-        if (recent.length >= NEW_PER_WEEK) {
-            const nextAt = new Date(new Date(recent[NEW_PER_WEEK - 1].createdAt).getTime() + WEEK_MS);
+        const from = weekStart();
+        if (await BlogPost.countDocuments({ createdAt: { $gte: from } }) >= NEW_PER_WEEK) {
+            const nextAt = new Date(from.getTime() + WEEK_MS);
             return res.status(429).json({
                 success: false,
-                message: `At most ${NEW_PER_WEEK} new posts in 7 days. The next one can go out after ${nextAt.toISOString()}.`,
+                message: `At most ${NEW_PER_WEEK} new posts a week (Monday to Sunday, India time). The next one can go out from ${nextAt.toISOString()}.`,
                 nextAt
             });
         }
@@ -379,6 +392,6 @@ router.pages = async () => {
         return [];
     }
 };
-Object.assign(router, { renderBody, renderList, renderPost, NEW_PER_WEEK });
+Object.assign(router, { renderBody, renderList, renderPost, weekStart, NEW_PER_WEEK });
 
 module.exports = router;
