@@ -130,4 +130,21 @@ function eventsLd(events) {
     });
 }
 
-module.exports = { SITE, PUBLIC_DIR, CANONICAL, NOINDEX, pageFiles, publicPages, sitemapXml, withJsonLd, courseLd, coursesLd, eventsLd };
+/** One /blog post (routes/blog.js), labelled as an article; `url` is its page. */
+function blogPostingLd(p, url) {
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: p.title,
+        description: p.description,
+        datePublished: new Date(p.createdAt).toISOString(),
+        dateModified: new Date(p.updatedAt || p.createdAt).toISOString(),
+        mainEntityOfPage: url,
+        url,
+        image: SITE + '/og-image.jpg',
+        author: ORG,
+        publisher: ORG
+    };
+}
+
+module.exports = { SITE, PUBLIC_DIR, CANONICAL, NOINDEX, pageFiles, publicPages, sitemapXml, withJsonLd, courseLd, coursesLd, eventsLd, blogPostingLd };

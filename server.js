@@ -2293,7 +2293,7 @@ app.get('/sitemap.xml', async (req, res) => {
     } catch (_e) { /* the list stands without the date */ }
     const pages = seo.publicPages().map((p) =>
         p.file === 'hackathon-portal/index.html' && newest > p.lastmod ? { ...p, lastmod: newest } : p)
-        .concat(require('./routes/internships').pages());
+        .concat(require('./routes/internships').pages(), await require('./routes/blog').pages());
     sitemapBuilt = { at: Date.now(), xml: seo.sitemapXml(pages) };
     res.type('application/xml').send(sitemapBuilt.xml);
 });
@@ -10478,6 +10478,10 @@ app.get('/domains', (req, res) => {
 
 // One page per internship domain: routes/internships.js.
 app.use('/internships', require('./routes/internships'));
+
+// The blog the SEO agent writes and publishes by itself (/blog, /blog/<slug>,
+// and POST /api/blog/posts for the agent): routes/blog.js.
+app.use(require('./routes/blog'));
 
 /*
  * student-journeys.html is gone; /domains replaced it.
