@@ -6,7 +6,7 @@
  * /blog: the SEO agent writes and publishes posts by itself (routes/blog.js).
  * Nobody reads a post before it goes live, so these are the limits that must
  * hold whatever the agent sends: only its key publishes, at most 2 new posts in
- * 7 days, no HTML or script in a post, and a hide that takes effect at once.
+ * a week, no HTML or script in a post, and a hide that takes effect at once.
  */
 jest.mock('mongoose', () => ({ connection: { readyState: 1 } }));
 jest.mock('../../models/BlogPost', () => {
@@ -14,7 +14,7 @@ jest.mock('../../models/BlogPost', () => {
     const docs = [];
     const matches = (d, filter) => Object.entries(filter).every(([k, v]) => {
         if (v && v.$ne !== undefined) return d[k] !== v.$ne;
-        if (v && v.$gt !== undefined) return d[k] > v.$gt;
+        if (v && v.$gte !== undefined) return d[k] >= v.$gte;
         return d[k] === v;
     });
     const query = (result) => {
@@ -36,6 +36,7 @@ jest.mock('../../models/BlogPost', () => {
         docs,
         find: jest.fn((filter) => query(docs.filter((d) => matches(d, filter)))),
         findOne: jest.fn((filter) => query(docs.find((d) => matches(d, filter)) || null)),
+        countDocuments: jest.fn(async (filter) => docs.filter((d) => matches(d, filter)).length),
         create: jest.fn(async (fields) => {
             const now = new Date();
             const d = {
@@ -138,13 +139,14 @@ describe('a new post goes live at once', () => {
     });
 });
 
-describe('at most 2 new posts in 7 days', () => {
+describe('at most 2 new posts a week, Monday to Sunday India time', () => {
     it('refuses a third, but edits and hides still work, and the limit counts hidden posts', async () => {
         expect((await publish(draft('post-one'))).status).toBe(201);
         expect((await publish(draft('post-two'))).status).toBe(201);
         const third = await publish(draft('post-three'));
         expect(third.status).toBe(429);
-        expect(third.body.message).toMatch(/At most 2 new posts in 7 days/);
+        expect(third.body.message).toMatch(/At most 2 new posts a week/);
+        expect(new Date(third.body.nextAt).getTime()).toBe(blog.weekStart().getTime() + 7 * DAY);
 
         const edit = await publish({ slug: 'post-one', title: 'How to choose your first internship domain' });
         expect(edit.status).toBe(200);
@@ -153,8 +155,17 @@ describe('at most 2 new posts in 7 days', () => {
         expect((await publish({ slug: 'post-two', hidden: true })).status).toBe(200);
         expect((await publish(draft('post-three'))).status).toBe(429);
 
-        BlogPost.docs[0].createdAt = new Date(Date.now() - 8 * DAY);
+        // Last week's posts leave the count when the new week starts.
+        BlogPost.docs[0].createdAt = new Date(blog.weekStart().getTime() - 1);
         expect((await publish(draft('post-three'))).status).toBe(201);
+    });
+
+    it('a week starts on Monday at midnight in India, so each Monday run finds the week free', () => {
+        const week = (iso) => blog.weekStart(new Date(iso)).toISOString();
+        expect(week('2026-12-08T10:00:00Z')).toBe('2026-12-06T18:30:00.000Z'); // Tuesday 15:30 IST
+        expect(week('2026-12-13T18:29:00Z')).toBe('2026-12-06T18:30:00.000Z'); // Sunday 23:59 IST
+        expect(week('2026-12-13T18:30:00Z')).toBe('2026-12-13T18:30:00.000Z'); // Monday 00:00 IST
+        expect(week('2026-12-14T04:15:00Z')).toBe('2026-12-13T18:30:00.000Z'); // the Monday 09:45 IST run
     });
 });
 

@@ -180,9 +180,9 @@ curl -s -X POST "https://virtualinternships.entrepreneurshipnetwork.net/api/blog
 
 The file is `{ "slug", "title", "description", "body", "domain" }`. 201 means it
 is live: open `/blog/<slug>` and check that it shows the title, the body and the
-Apply box. The site takes at most 2 new posts in any 7 days and answers 429,
-with the time of the next free slot, after that: that is the limit, not an error
-to work around. A 400 says what to fix. A 401 means the publishing key is not
+Apply box. The site takes at most 2 new posts a week (Monday to Sunday, India
+time) and answers 429, with the time the next week starts, after that: that is
+the limit, not an error to work around. A 400 says what to fix. A 401 means the publishing key is not
 set up: say so at the top of the report and publish nothing.
 
 **Fix or take down.** Send the same `slug` with only what changes, such as a

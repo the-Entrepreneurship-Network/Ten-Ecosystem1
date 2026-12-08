@@ -399,7 +399,7 @@ loads.
   environment can send a host only one key, so the same key also reads the two
   Growth OS reports; `SIGNUP_SOURCES_KEY` cannot publish. With no
   `SEO_AGENT_KEY` set, nothing can publish. The site
-  itself refuses a third new post in any 7 days, any HTML (a post is a small
+  itself refuses a third new post in a week (Monday to Sunday, India time), any HTML (a post is a small
   Markdown subset, escaped as it is drawn), links that are not https or this
   site, and any promise of a job, placement or stipend. Sending
   `{ "slug": "…", "hidden": true }` takes a post off the site and the sitemap
