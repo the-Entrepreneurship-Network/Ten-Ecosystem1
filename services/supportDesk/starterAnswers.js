@@ -273,11 +273,15 @@ module.exports = [
             'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter',
             'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter',
             'i have filled the offer letter form how much time to get the letter', 'how long does the offer letter take',
-            'filled the offer letter form when will i get it', 'how many days for offer letter after filling form'
+            'filled the offer letter form when will i get it', 'how many days for offer letter after filling form',
+            'completed the required form but not received offer letter or joining letter', 'please share my offer letter and joining letter',
+            'request for offer letter and joining letter', 'not yet received my offer letter or joining letter', 'kindly share my joining letter',
+            'offer letter and joining letter not received after filling the form'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
-            'download it any time in My Documents, under the My Documents tab.',
+            'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
+            'joining letter: the offer letter is the letter it issues.',
         personal: '{{offerLetterStatus}}'
     },
     {
