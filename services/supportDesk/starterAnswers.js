@@ -41,7 +41,7 @@ module.exports = [
             'i have joined the software internship but not received my employee id', 'joined the internship today kindly help me get my employee id', 'good morning i joined the tech internship no employee id yet', 'kindly please help me get my employee id', 'joined date today domain software please give employee id',
             'i have offer mail but employee id is not given in spreadsheet', 'got offer mail please provide employee id to attend internship', 'employee id not given in spread sheet', 'my employee id is not in the spread sheet please provide', 'received offer email but no employee id for internship',
             'the onboarding forms are asking for my employee id', 'how to proceed with onboarding without an employee id', 'shortlisted through unstop kindly provide my employee id and guide onboarding', 'onboarding form needs employee id but i do not have one', 'want to complete internship onboarding but no employee id',
-            'i didn\'t get my employment id yet', 'please assign my employment id asap', 'employment id not received', 'when will i get my employment id', 'kindly assign employment id',
+            'i didn\'t get my employment id yet', 'please assign my employment id asap', 'employment id not received', 'when will i get my employment id', 'kindly assign employment id', 'got shortlisted but did not get any employment id to fill attendance form', 'shortlisted for employment no employment id for attendance form',
             'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
@@ -74,7 +74,8 @@ module.exports = [
         examples: [
             'how to register', 'how can i join the internship', 'how to apply for the internship', 'registration process',
             'i want to join', 'how to enroll', 'registration kaise kare', 'where is the registration form',
-            'i am interested', 'interested in the internship', 'i am interested in joining'
+            'i am interested', 'interested in the internship', 'i am interested in joining',
+            'i want to join the ui ux design internship please send details', 'send me the internship details and whatsapp group link', 'i want to join please share details and group link'
         ],
         answer: 'You can register here: {{registerUrl}}\n\n' +
             'Choose "Student", pick your domain and your plan, and submit the form. Your Employee ID is created straight ' +
