@@ -426,6 +426,22 @@ module.exports = [
             'description and a screenshot, and your coordinator reviews them.'
     },
     {
+        key: 'task-screenshot',
+        question: 'Why is a screenshot required when I submit a task, and where is Your Domain Tasks?',
+        examples: [
+            'why is screenshot compulsory for task submission', 'make screenshot optional', 'screenshot required for every task',
+            'can i submit a task without a screenshot', 'why upload screenshot if bot approves', 'screenshot upload is mandatory',
+            'have to scroll down to find your domain tasks', 'shortcut to your domain tasks', 'where is your domain tasks section'
+        ],
+        answer: 'Your Domain Tasks opens straight from the cards at the top of your dashboard (the 📚 Your Domain Tasks card), ' +
+            'or from My Tasks in the menu, so there is no need to scroll down.\n\n' +
+            'The screenshot is required because task submissions are not approved by a bot. Your coordinator reviews each ' +
+            'submission, and the screenshot is the quick proof they look at next to your link and description. An automatic ' +
+            'pre-check only prepares notes for the coordinator; it approves nothing. One screenshot of the finished work is ' +
+            'enough, and a JPG keeps the upload small.\n\n' +
+            'Thank you for suggestions about the dashboard: the team reads them.'
+    },
+    {
         key: 'learn-exam',
         question: "The course exam will not start, or stays on \"Setting your paper\"",
         examples: [
