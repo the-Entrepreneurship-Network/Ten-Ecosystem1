@@ -39,7 +39,10 @@ module.exports = [
             'i am new here please provide my employee id', 'got your email from the group please give me employee id', 'there was a list of employee ids but my name was not there', 'my name is not on the employee id list', 'following up on my onboarding i have not received my employee id', 'update on when i will get my employee id', 'still waiting for my employee id after onboarding',
             'i am a student of internship i don\'t get employe i\'d', 'i don\'t get employe i\'d please provide', 'please provide employe i\'d as soon as possible', 'intern student no employe i\'d',
             'i have joined the software internship but not received my employee id', 'joined the internship today kindly help me get my employee id', 'good morning i joined the tech internship no employee id yet', 'kindly please help me get my employee id', 'joined date today domain software please give employee id',
-            'i have offer mail but employee id is not given in spreadsheet', 'got offer mail please provide employee id to attend internship', 'employee id not given in spread sheet', 'my employee id is not in the spread sheet please provide', 'received offer email but no employee id for internship'
+            'i have offer mail but employee id is not given in spreadsheet', 'got offer mail please provide employee id to attend internship', 'employee id not given in spread sheet', 'my employee id is not in the spread sheet please provide', 'received offer email but no employee id for internship',
+            'the onboarding forms are asking for my employee id', 'how to proceed with onboarding without an employee id', 'shortlisted through unstop kindly provide my employee id and guide onboarding', 'onboarding form needs employee id but i do not have one', 'want to complete internship onboarding but no employee id',
+            'i didn\'t get my employment id yet', 'please assign my employment id asap', 'employment id not received', 'when will i get my employment id', 'kindly assign employment id', 'got shortlisted but did not get any employment id to fill attendance form', 'shortlisted for employment no employment id for attendance form',
+            'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
@@ -71,7 +74,8 @@ module.exports = [
         examples: [
             'how to register', 'how can i join the internship', 'how to apply for the internship', 'registration process',
             'i want to join', 'how to enroll', 'registration kaise kare', 'where is the registration form',
-            'i am interested', 'interested in the internship', 'i am interested in joining'
+            'i am interested', 'interested in the internship', 'i am interested in joining',
+            'i want to join the ui ux design internship please send details', 'send me the internship details and whatsapp group link', 'i want to join please share details and group link'
         ],
         answer: 'You can register here: {{registerUrl}}\n\n' +
             'Choose "Student", pick your domain and your plan, and submit the form. Your Employee ID is created straight ' +
@@ -276,12 +280,17 @@ module.exports = [
             'filled the offer letter form when will i get it', 'how many days for offer letter after filling form',
             'completed the required form but not received offer letter or joining letter', 'please share my offer letter and joining letter',
             'request for offer letter and joining letter', 'not yet received my offer letter or joining letter', 'kindly share my joining letter',
-            'offer letter and joining letter not received after filling the form'
+            'offer letter and joining letter not received after filling the form',
+            'is it mandatory to upload documents for the offer letter', 'can i get the offer letter without documents',
+            'is there any alternative to uploading documents for offer letter', 'documents compulsory for offer letter',
+            'which documents are needed for the offer letter', 'offer letter without marksheet'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
-            'joining letter: the offer letter is the letter it issues.',
+            'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
+            'other way to get the offer letter in the portal; any government ID (Aadhaar, passport or voter ID) works ' +
+            'as address proof, and each file must be a PDF of up to 25 MB.',
         personal: '{{offerLetterStatus}}'
     },
     {
@@ -383,7 +392,9 @@ module.exports = [
             'i am new here can anyone tell me the process',
             'i am shortlisted what is my work', 'please explain what is my work', 'selected for internship what do i have to do',
             'what are the next steps in the internship', 'what do i have to do in the 3 months internship',
-            'next steps after joining the group', 'what is the process for the whole internship'
+            'next steps after joining the group', 'what is the process for the whole internship',
+            'is daily recruitment posting required for software interns', 'is the job posting task required for my domain',
+            'what is the joining date and reporting schedule', 'who will assign technical tasks'
         ],
         answer: "Here's what to do as an intern:\n" +
             '1. Mark your attendance every day from Monday to Saturday: first the official Google Form, then ' +
