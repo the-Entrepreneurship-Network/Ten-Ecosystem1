@@ -279,12 +279,17 @@ module.exports = [
             'filled the offer letter form when will i get it', 'how many days for offer letter after filling form',
             'completed the required form but not received offer letter or joining letter', 'please share my offer letter and joining letter',
             'request for offer letter and joining letter', 'not yet received my offer letter or joining letter', 'kindly share my joining letter',
-            'offer letter and joining letter not received after filling the form'
+            'offer letter and joining letter not received after filling the form',
+            'is it mandatory to upload documents for the offer letter', 'can i get the offer letter without documents',
+            'is there any alternative to uploading documents for offer letter', 'documents compulsory for offer letter',
+            'which documents are needed for the offer letter', 'offer letter without marksheet'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
-            'joining letter: the offer letter is the letter it issues.',
+            'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
+            'other way to get the offer letter in the portal; any government ID (Aadhaar, passport or voter ID) works ' +
+            'as address proof, and each file must be a PDF of up to 25 MB.',
         personal: '{{offerLetterStatus}}'
     },
     {
