@@ -311,6 +311,7 @@ loads.
 | `/contractor-login`, `/contractor-dashboard` | Contractor desk |
 | `/founder/directory`, `/mentor/directory`, `/investor/directory` | Directories of approved profiles |
 | `/talent-network`, `/programs`, `/community` | Three near-identical "Unified OS" pages (about 2,080 lines each) |
+| `/ventures`, `/ventures/<slug>` | TEN venture projects interns can choose to join (`routes/ventures.js`; see the ventures note in §6.5) |
 
 **Pages nothing links to** (candidates for deletion after checking):
 `success.html`, `groups.html`, `my-internships.html`, `hr-ecosystem.html`
@@ -407,6 +408,26 @@ loads.
   `?ref=blog-<slug>`, so the sign-up report shows which post brought a
   student. The list and each live post are in the sitemap; an empty list is
   noindex.
+- **TEN venture projects** (`/ventures`, `routes/ventures.js`). Four of TEN's
+  own products (`config/ventures.js`: Resume Engine, News Aggregator, Book
+  Engine, Investing), each with a lead domain, the domains it takes and four
+  two-week milestones. Interns **choose** to join from the venture's page;
+  joining changes none of their tasks, attendance or certificate. Only interns
+  in a domain the venture takes can join (`domains` and `alsoAccepts`). A
+  member hands in one https link per milestone (`models/VentureMember.js`).
+  Leaders are students, so their names are kept only in the database
+  (`models/VentureLeader.js`), never in this public repository, and are shown
+  only to someone signed in; the public page says "Led by TEN's <domain>
+  leader". Set or change one on the server with
+  `node scripts/venture-leader.js <venture> "<Full Name>" [email]`
+  (`--list`, `--clear`). If the name or email matches exactly one account,
+  the leader sees the team and its links on the project page; coordinators of
+  a domain the venture takes, HR and admins see them too. The three forms post
+  under `/api/ventures/`, are refused from another site's Origin, and send
+  anyone not signed in to `/login.html?next=…`. The list and the four pages
+  are in the sitemap, and each domain page on `/internships` links to its
+  venture. Not done yet: a line on the certificate for finished work, and a
+  link from the student dashboard.
 - A visitor from a Google search (google.*, the Google app; not Gmail) is
   recorded by `public/ref.js` as if they came with `?ref=google`, so the
   sign-up report (`/api/growth/signup-sources`) counts them as `google`.
@@ -1956,6 +1977,7 @@ first.
 | `seedAdmin.js`, `seedPhase2.js`, `seedTalentProfiles.js` | test ecosystem accounts for local development. They refuse to run where NODE_ENV is production, in the shell or in `.env`, unless `ALLOW_SEED_IN_PRODUCTION=yes` is set for that run. `seedAdmin.js` takes its passwords from `SEED_FOUNDER_PASSWORD`, `SEED_MENTOR_PASSWORD`, `SEED_INVESTOR_PASSWORD` and `SEED_STUDENT_PASSWORD` | — |
 | `verify-security.sh` | drives a running server through security checks (two checks are outdated). The HR checks need `HR_EMAIL` and `HR_PASSWORD` (and optionally `HR_LEVEL`) in the environment, and are skipped without them | — |
 | `build-leader-roadmaps.js` | builds the domain leaders' 12-week roadmap PDFs from `docs/leader-roadmaps/` and the owner's leaders Excel. Runs anywhere and touches nothing on the server; read `docs/leader-roadmaps/README.md` first | — |
+| `venture-leader.js` | sets, lists or clears who leads a TEN venture project (§6.5). Names go only into the database | writes when given a name or `--clear` |
 | `server/harden-mongod.sh` | makes `mongod` self-healing: swap, log limits, watchdog, pm2 startup (`sudo`, idempotent) | `--check` is read-only |
 
 `npm run seed` (task tracks) only inserts and never overwrites an existing
