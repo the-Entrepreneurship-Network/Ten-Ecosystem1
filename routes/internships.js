@@ -17,6 +17,7 @@ const express = require('express');
 const fs = require('fs');
 const path = require('path');
 const { DOMAINS } = require('../config/domains');
+const { VENTURES } = require('../config/ventures');
 const seo = require('../utils/seo');
 
 /** What the intern works on, in a sentence. Each one is a summary of that domain's task ladder. */
@@ -91,6 +92,12 @@ function renderPage(d, tasks, lengths) {
         : '<p class="sub">The task-by-task plan is published when you start.</p>';
     const lengthList = lengths.map((l) => `<li${/free/i.test(l.cost) ? ' class="free"' : ''}><b>${esc(l.name)}</b>`
         + `<span>${esc(l.cost)}</span></li>`).join('');
+    // A project on one of TEN's own ventures that this domain's interns may join (routes/ventures.js).
+    const ventures = VENTURES.filter((v) => v.domains.includes(d.name)).map((v) => `
+  <section>
+    <h2>Work on a real TEN product</h2>
+    <p>${name} interns can also join a project on <a href="/ventures/${v.slug}">${esc(v.name)}</a>, one of TEN's own ventures: ${esc(v.summary.charAt(0).toLowerCase() + v.summary.slice(1))} It is free and runs alongside your internship.</p>
+  </section>`).join('');
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -197,7 +204,7 @@ footer a:hover{color:var(--ink);}
     <h2>What you will work on</h2>
     <p class="sub">The 3-month internship, task by task. Each task opens in turn; you submit it in the portal and a coordinator reviews it.</p>
     ${taskList}
-  </section>
+  </section>${ventures}
   <section>
     <h2>How long, and what it costs</h2>
     <p class="sub">You pick the length when you register. Shorter internships cover fewer tasks; longer ones go further.</p>
@@ -229,6 +236,7 @@ footer a:hover{color:var(--ink);}
   <span>TEN — The Entrepreneurship Network</span>
   <a href="/">Home</a>
   <a href="/blog">Blog</a>
+  <a href="/ventures">TEN ventures</a>
   <a href="/domains">All domains</a>
   <a href="/overview">How the internship works</a>
   <a href="/verify-document">Verify a certificate</a>

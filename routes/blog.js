@@ -169,7 +169,7 @@ footer a:hover{color:var(--ink);}
 `;
 
 /** The page around the list or a post: the same head, bar and footer as the internship pages. */
-function page({ title, description, url, type, back, apply, noindex, main }) {
+function page({ title, description, url, type, back, apply, noindex, main, style = '' }) {
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -192,7 +192,7 @@ ${noindex ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#000000">
 <link rel="apple-touch-icon" href="/icons/icon-192.png">
-<style>${STYLE}</style>
+<style>${STYLE}${style}</style>
 <script src="/ref.js" defer></script>
 </head>
 <body>
@@ -206,6 +206,7 @@ ${main}
   <span>TEN — The Entrepreneurship Network</span>
   <a href="/">Home</a>
   <a href="/blog">Blog</a>
+  <a href="/ventures">TEN ventures</a>
   <a href="/domains">All domains</a>
   <a href="/overview">How the internship works</a>
   <a href="/verify-document">Verify a certificate</a>
@@ -392,6 +393,6 @@ router.pages = async () => {
         return [];
     }
 };
-Object.assign(router, { renderBody, renderList, renderPost, weekStart, NEW_PER_WEEK });
+Object.assign(router, { page, renderBody, renderList, renderPost, weekStart, NEW_PER_WEEK });
 
 module.exports = router;
