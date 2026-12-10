@@ -523,6 +523,11 @@ class FallbackQuery {
     // silently returned the FULL document. It now actually projects.
     select(fields) { this._select = fields; return this; }
     lean() { return this; }
+    // Mongoose's own Model.exists() is findOne().select().lean().setOptions(),
+    // and the wrapper does not replace exists(), so without this every exists()
+    // threw while the fallback was active, registration's staff-email check
+    // among them.
+    setOptions() { return this; }
 
     _applySelect(result) {
         if (!this._select || result == null) return result;
@@ -583,7 +588,14 @@ class FallbackQuery {
 const guardedExec = require('./utils/guardedExec');
 const { attendanceFormLink, FORM: ATTENDANCE_FORM } = require('./utils/attendanceForm');
 
+// Models already wrapped. mongoose.model('Submission') hands back the model it
+// made before, and the patch below used to wrap it again on every such lookup,
+// stacking one more layer on each query method per call until the next restart.
+const fileFallbackModels = new WeakSet();
+
 function wrapModelWithFileFallback(model) {
+    if (fileFallbackModels.has(model)) return;
+    fileFallbackModels.add(model);
     function isNetworkError(err) {
         if (!err) return false;
         const name = err.name || '';
@@ -1290,6 +1302,12 @@ mongoose.model = function(name, schema, collection) {
     wrapModelWithFileFallback(model);
     return model;
 };
+// Models made before the patch above never went through it. The require of
+// services/studentPropagation near the top makes Student, DomainTask,
+// StudentTaskProgress and StudentCoin, so with MongoDB down every Student
+// query threw instead of using the JSON store, and no intern could sign in or
+// register. Wrap whatever already exists, whoever made it.
+Object.values(mongoose.models).forEach(wrapModelWithFileFallback);
 const multer = require("multer");
 const nodemailer = require("nodemailer");
 
