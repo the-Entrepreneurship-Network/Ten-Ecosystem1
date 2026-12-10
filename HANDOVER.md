@@ -146,7 +146,15 @@ The fallback works by wrapping every model's query methods
 (`wrapModelWithFileFallback` in `server.js`). A wrapped `exec` must go through
 `utils/guardedExec.js`: populate calls `exec` with a callback, which returns
 nothing, and chaining `.catch` onto that made every `.populate()` throw while
-MongoDB was up.
+MongoDB was up. Models made before the `mongoose.model` patch runs are wrapped
+by the `Object.values(mongoose.models)` line right after it: the early require
+of `services/studentPropagation` makes Student and three task models, and
+until December 2026 those four were never wrapped, so with MongoDB down no
+intern could sign in or register. A model is wrapped once, however often
+`mongoose.model('Name')` looks it up. And any query method that Mongoose's own
+statics chain must exist on `FallbackQuery` (`exists()` chains `setOptions()`),
+or that static throws while MongoDB is down.
+`tests/server/fallbackWrapsEveryModel.test.js` covers all three.
 
 **Frontend.** Most pages are plain HTML, CSS and JavaScript in `public/`. Four
 products are React + Vite apps whose **built** output is committed to git
