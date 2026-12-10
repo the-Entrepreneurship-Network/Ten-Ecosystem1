@@ -100,6 +100,7 @@ const handler = liftRoute('app.post("/login",', {
     sanitizeStudent,
     rotateSession: noop,
     establishStudentSession: () => {},
+    refuseDeactivated: liftFunction('refuseDeactivated', { DEACTIVATED_MESSAGE: 'deactivated' }),
     passwordTag: () => 'tag',
     UNKNOWN_EMPLOYEE_ID_MESSAGE: 'unknown'
 });

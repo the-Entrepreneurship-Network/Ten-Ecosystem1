@@ -19,6 +19,12 @@ const studentsSchema = new mongoose.Schema({
     lastFailedLoginAt:   { type: Date, default: null },
     lockoutUntil: { type: Date, default: null },
     isLockedOut: { type: Boolean, default: false },
+    // HR switched this account off (Deactivate in the HR portal's side panel).
+    // The intern cannot sign in, and a session they still have ends at its next
+    // request. Nothing else on the record changes; Reactivate undoes it.
+    deactivated:   { type: Boolean, default: false },
+    deactivatedAt: { type: Date, default: null },
+    deactivatedBy: { type: String, default: "" },
     joiningDate: String,
     employeeId: { type: String, unique: true, sparse: true },
     // Always a bcrypt hash. There is deliberately no default: an account

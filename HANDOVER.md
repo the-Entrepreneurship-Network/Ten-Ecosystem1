@@ -238,6 +238,16 @@ portal hides by level is hidden in the browser only.
   session's student, never a token from a request header: HR's
   `Authorization: Bearer hr_…` checked against a student on another tab used
   to sign HR out the moment the HR portal opened.
+- **Deactivated interns:** HR's Deactivate button (§7.2) sets
+  `Student.deactivated`. Every student sign-in (`/login` by email or Employee
+  ID, `/student-login`) refuses that account once the password is right,
+  answering `deactivated: true`, which the sign-in pages show as an "Account
+  deactivated" popup. A wrong password gets the usual answer, so only the
+  account's owner learns it is deactivated. A session already open ends at its
+  next request (401 `ACCOUNT_DEACTIVATED` with `X-Session-Expired`, so
+  `session-guard.js` sends the page to sign in), and the domain switch refuses
+  a deactivated internship. It is per internship record (per Employee ID).
+  Nothing else on the record changes; Reactivate undoes it.
 
 - **Lockout:** 5 wrong passwords within 30 minutes lock that one account for
   15 minutes (`recordFailedAttempt` in `server.js`). Each failure is counted in
@@ -664,6 +674,10 @@ From the sidebar of `hr-portal.html`:
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+; §17 on the name
   correction).
+- **Deactivate / Reactivate an intern** (Student Details side panel): the
+  intern cannot sign in and sees an "Account deactivated" popup; their work
+  and documents stay. The list marks them DEACTIVATED. Routes:
+  `POST /students/:id/deactivate` and `/reactivate` (HR or admin). Rules: §5.2.
 - The ecosystem: approve, reject or suspend founders, mentors, investors and
   contractors.
 - Promotions: student → coordinator, coordinator → HR. The promoted person

@@ -1498,6 +1498,7 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     <button class="sp-btn-gold" onclick="generateDocsFromPanel()">📄 Generate Documents</button>
     <button class="sp-btn-blue" onclick="sendNotificationToStudent()">📧 Send Notification</button>
     <div class="sp-divider"></div>
+    <button class="sp-btn-danger" id="sp-deactivate-btn" onclick="toggleDeactivateFromPanel()">⛔ Deactivate Account</button>
     <button class="sp-btn-danger" onclick="deleteSidePanelStudent()">🗑 Delete Student</button>
   </div>
 </div>
@@ -2648,7 +2649,7 @@ function renderStudents(list){
     const id=_hrArg(s._id), nameArg=_hrArg(name);
     return`<tr id="srow-${_hrEsc(s._id)}">
       <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px">${i+1}</td>
-      <td style="font-weight:600;cursor:pointer" onclick="openSidePanel(${id})">${_hrEsc(name)}</td>
+      <td style="font-weight:600;cursor:pointer" onclick="openSidePanel(${id})">${_hrEsc(name)}${s.deactivated?' <span title="HR deactivated this account: the intern cannot sign in" style="font-size:9px;font-weight:800;letter-spacing:0.5px;background:rgba(244,63,94,0.12);color:var(--red);border:1px solid rgba(244,63,94,0.3);padding:1px 6px;border-radius:4px;margin-left:6px;vertical-align:middle;white-space:nowrap">DEACTIVATED</span>':''}</td>
       <td style="font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--gold)">${_hrEsc(s.employeeId||'')}${joinerBadge(s)}</td>
       <td><span class="tag tag-pending">${_hrEsc(s.domain||'')}</span></td>
       <td class="tbl-clip" title="${_hrEsc(collegeText(s))}" style="color:var(--muted);font-size:13px">${_hrEsc(collegeText(s))}</td>
@@ -2693,7 +2694,10 @@ function openSidePanel(id){
   document.getElementById('sp-joining').value=s.joiningDate||'';
   const fn=((s.firstName||'')+' '+(s.lastName||'')).trim();
   document.getElementById('sp-name-display').textContent=fn||'—';
-  document.getElementById('sp-empid-display').textContent=s.employeeId||'—';
+  document.getElementById('sp-empid-display').textContent=(s.employeeId||'—')+(s.deactivated?' · DEACTIVATED':'');
+  const deactBtn=document.getElementById('sp-deactivate-btn');
+  deactBtn.textContent=s.deactivated?'✅ Reactivate Account':'⛔ Deactivate Account';
+  deactBtn.className=s.deactivated?'sp-btn-blue':'sp-btn-danger';
   document.getElementById('sp-avatar-char').textContent=(s.firstName||'?')[0].toUpperCase();
   document.getElementById('sidePanel').classList.add('open');
   document.getElementById('spOverlay').classList.add('open');
@@ -2837,6 +2841,24 @@ function deleteSidePanelStudent(){
   const id=document.getElementById('sp-id').value;
   const name=document.getElementById('sp-name-display').textContent;
   closeSidePanel();confirmDelStudent(id,name);
+}
+// Deactivate stops the intern signing in and ends a session they have open;
+// their work and documents stay. Reactivate lets them sign in again.
+async function toggleDeactivateFromPanel(){
+  const id=document.getElementById('sp-id').value;
+  const s=allStudents.find(x=>x._id===id)||allTrackerStudents.find(x=>x._id===id);
+  const name=document.getElementById('sp-name-display').textContent;
+  const off=!(s&&s.deactivated);
+  if(!confirm(off
+    ? 'Deactivate '+name+'?\n\nThey will not be able to sign in, and a session they have open ends. Their work and documents stay, and you can reactivate the account at any time.'
+    : 'Reactivate '+name+'?\n\nThey will be able to sign in again.')) return;
+  try{
+    const res=await fetch('/students/'+encodeURIComponent(id)+'/'+(off?'deactivate':'reactivate'),{method:'POST',credentials:'same-origin'});
+    if(!res.ok){ showHRToast('❌ '+await studentWriteError(res),'error'); return; }
+    closeSidePanel();
+    showHRToast(off?'⛔ Account deactivated. They can no longer sign in.':'✅ Account reactivated. They can sign in again.','success');
+    allStudents=[];allTrackerStudents=[];loadStudents();
+  }catch(e){showHRToast('❌ Could not reach the server. Please try again.','error');}
 }
 function generateDocsFromPanel(){
   const id=document.getElementById('sp-id').value;
