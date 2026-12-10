@@ -444,6 +444,18 @@ form.addEventListener("submit", async (e) => {
         }).then((r) => { if (r.isConfirmed) window.location.href = data.registerUrl || "/register"; });
         return;
       }
+      if (data.deactivated) {
+        // HR switched this intern's account off in the HR portal.
+        Swal.fire({
+          icon: "warning",
+          title: "Account deactivated",
+          text: data.message,
+          background: "#0e1428",
+          color: "#F0EEE8",
+          confirmButtonColor: "#EF4444"
+        });
+        return;
+      }
       Swal.fire({
         icon: "error",
         title: "Access Denied",

@@ -1607,7 +1607,7 @@ async function requireStudentSession(req, res, next) {
     // The /api guard (verifySingleSession) never sees the routes outside /api,
     // so a replaced, reset or removed session is refused here as well.
     const refused = await studentSessionRefusal(req);
-    if (refused) return res.status(401).json({ success: false, ...refused });
+    if (refused) return sendStudentRefusal(req, res, refused);
     if (sessionEmployeeId(req)) return next();
 
     try {
@@ -3660,6 +3660,20 @@ function getRemainingLockoutTime(user) {
 
 const loginEvents = require("./services/v2/loginEvents");
 
+const DEACTIVATED_MESSAGE = "Your account has been deactivated by HR, so you cannot sign in. " +
+    "If you think this is a mistake, write to " + require("./utils/mailer").COMPLAINTS_EMAIL + ".";
+
+/**
+ * An intern HR deactivated may not sign in. Asked once the password is right,
+ * so the answer tells only the account's owner. Answers for them and returns
+ * true; the sign-in pages show it as an "Account deactivated" popup.
+ */
+function refuseDeactivated(res, student) {
+    if (!student || !student.deactivated) return false;
+    res.json({ success: false, deactivated: true, message: DEACTIVATED_MESSAGE });
+    return true;
+}
+
 async function checkLockout(res, user, userModel) {
     const minutes = getRemainingLockoutTime(user);
     if (minutes > 0) {
@@ -3860,6 +3874,24 @@ try{
                 }
             }
             
+            // If student, get the legacy Student record.
+            //
+            // The lookup is case-insensitive. EcosystemUser.email is stored
+            // lowercased; a Student row created before that convention can hold
+            // "Name@Gmail.com", and an exact match then missed it — the student
+            // signed in successfully but the dashboard rendered the fallback
+            // identity below and greeted them "Welcome, Student".
+            //
+            // Looked up before anything is written, so a deactivated intern's
+            // refused sign-in stamps no lastLoginAt and rotates no token.
+            let student = null;
+            if (user.role === 'student') {
+                const emailRx = new RegExp("^\\s*" +
+                    String(user.email || "").replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "\\s*$", "i");
+                student = await Student.findOne({ email: { $regex: emailRx } });
+                if (refuseDeactivated(res, student)) return;
+            }
+
             // Password match on locked accounts resets attempts
             await clearFailedAttempts(user, EcosystemUser);
 
@@ -3870,18 +3902,7 @@ try{
             user.lastLoginAt = new Date();
             try { await user.save(); } catch(e) {}
 
-            // If student, get the legacy Student record.
-            //
-            // The lookup is case-insensitive. EcosystemUser.email is stored
-            // lowercased; a Student row created before that convention can hold
-            // "Name@Gmail.com", and an exact match then missed it — the student
-            // signed in successfully but the dashboard rendered the fallback
-            // identity below and greeted them "Welcome, Student".
-            let student = null;
             if (user.role === 'student') {
-                const emailRx = new RegExp("^\\s*" +
-                    String(user.email || "").replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&') + "\\s*$", "i");
-                student = await Student.findOne({ email: { $regex: emailRx } });
                 if (student) {
                     // activeSessionToken goes on the Student too, not only on
                     // the EcosystemUser.
@@ -4017,6 +4038,7 @@ try{
                 pwdMatch = await bcrypt.compare(password, student.password || "");
             } catch(e) {}
             if (pwdMatch) {
+                if (refuseDeactivated(res, student)) return;
                 await clearFailedAttempts(student, Student);
                 const crypto = require("crypto");
                 const sessionToken = "ten_sess_" + crypto.randomBytes(24).toString("hex");
@@ -4139,6 +4161,7 @@ try{
         if (!pwdMatch) {
             return await recordFailedAttempt(res, student, Student, "Invalid Password");
         }
+        if (refuseDeactivated(res, student)) return;
         const crypto = require("crypto");
         const sessionToken = "ten_sess_" + crypto.randomBytes(24).toString("hex");
 
@@ -4256,7 +4279,7 @@ function sessionCredentials(req) {
  *
  * A session ends when another sign-in replaced it, when an admin reset the
  * account's credentials (that rotates the token), when the account is gone, or
- * when HR suspended it. A database error ends nothing. Asked once per request:
+ * when HR suspended or deactivated it. A database error ends nothing. Asked once per request:
  * /api routes guarded by requireStudentSession reach it twice.
  */
 function studentSessionRefusal(req) {
@@ -4282,7 +4305,7 @@ function studentSessionRefusal(req) {
         try {
             [dbUser, dbStudent] = await Promise.all([
                 EcosystemUser.findById(ecoId || userId).select('activeSessionToken isActive').lean(),
-                Student.findById(userId).select('activeSessionToken').lean()
+                Student.findById(userId).select('activeSessionToken deactivated').lean()
             ]);
         } catch (err) {
             return null;
@@ -4290,6 +4313,9 @@ function studentSessionRefusal(req) {
 
         if (!dbUser && !dbStudent) {
             return { code: "ACCOUNT_REMOVED", message: "This account no longer exists. Please contact support." };
+        }
+        if (dbStudent && dbStudent.deactivated) {
+            return { code: "ACCOUNT_DEACTIVATED", message: DEACTIVATED_MESSAGE };
         }
         if (dbUser && dbUser.isActive === false) {
             return { code: "ACCOUNT_SUSPENDED", message: "Your account has been Suspended by HR. Please contact support." };
@@ -4305,9 +4331,22 @@ function studentSessionRefusal(req) {
     return req._studentRefusal;
 }
 
+/**
+ * Answer a refused student session. A deactivated intern is signed out here,
+ * and the X-Session-Expired header sends their page to the sign-in screen
+ * (public/session-guard.js), where signing in shows why.
+ */
+function sendStudentRefusal(req, res, refused) {
+    if (refused.code === "ACCOUNT_DEACTIVATED") {
+        if (req.session) req.session.student = null;
+        res.set("X-Session-Expired", "1");
+    }
+    return res.status(401).json({ success: false, ...refused });
+}
+
 async function verifySingleSession(req, res, next) {
     const refused = await studentSessionRefusal(req);
-    if (refused) return res.status(401).json({ success: false, ...refused });
+    if (refused) return sendStudentRefusal(req, res, refused);
     next();
 }
 
@@ -5383,7 +5422,7 @@ try{
     if(!isHRSession(req)){
         return res.status(401).json({ message:"Unauthorized" });
     }
-    const students = await Student.find().select('firstName lastName email whatsapp domain collegeName college employeeId tenure joiningDate createdAt joinerType employeeIdOverride').sort({ createdAt:-1 }).lean();
+    const students = await Student.find().select('firstName lastName email whatsapp domain collegeName college employeeId tenure joiningDate createdAt joinerType employeeIdOverride deactivated deactivatedAt').sort({ createdAt:-1 }).lean();
     res.json({ success:true, students });
 }catch(error){ res.status(500).json({ message:"Error fetching students" }); }
 });
@@ -5905,6 +5944,32 @@ try{
 }
 });
 
+// ================= DEACTIVATE / REACTIVATE STUDENT =================
+
+/**
+ * HR switches an intern's account off, or on again. A deactivated intern cannot
+ * sign in (refuseDeactivated) and a session they still have ends at its next
+ * request (studentSessionRefusal). Their work, documents and records stay.
+ */
+async function setStudentDeactivated(req, res, deactivated) {
+    try {
+        const s = req.session || {};
+        const by = (s.hr && (s.hr.username || s.hr.email)) || (s.adminUser && s.adminUser.username) || "staff";
+        const change = deactivated
+            ? { deactivated: true, deactivatedAt: new Date(), deactivatedBy: String(by) }
+            : { deactivated: false, deactivatedAt: null, deactivatedBy: "" };
+        const updated = await Student.findByIdAndUpdate(req.params.id, { $set: change }, { new: true });
+        if (!updated) return res.status(404).json({ success: false, message: "Student not found" });
+        res.json({ success: true, deactivated });
+    } catch (error) {
+        if (error && error.name === "CastError") return res.status(404).json({ success: false, message: "Student not found" });
+        console.error("[students] deactivate failed:", error && error.message);
+        res.status(500).json({ success: false, message: "Could not change the account. Nothing was changed; please try again." });
+    }
+}
+app.post("/students/:id/deactivate", requireHROrAdminAPI, (req, res) => setStudentDeactivated(req, res, true));
+app.post("/students/:id/reactivate", requireHROrAdminAPI, (req, res) => setStudentDeactivated(req, res, false));
+
 // ================= DELETE STUDENT =================
 
 app.delete("/students/:id", requireHROrAdminAPI, async(req,res)=>{
@@ -5944,6 +6009,7 @@ try{
     if(!pwdMatch){
         return await recordFailedAttempt(res, student, Student, "Invalid Employee ID or Password");
     }
+    if (refuseDeactivated(res, student)) return;
 
     await clearFailedAttempts(student, Student);
 
@@ -8949,8 +9015,10 @@ try{
     }
 
     if(!target) return res.json({ success:false, message:"You are not registered in that domain" });
+    // HR deactivated that internship: it cannot be opened from another one either.
+    if(target.deactivated) return res.json({ success:false, deactivated:true, message:DEACTIVATED_MESSAGE });
 
-    // Fetch and auto-heal linked domains for target to keep lists matching 
+    // Fetch and auto-heal linked domains for target to keep lists matching
     const targetEmailLc = String(target.email || "").trim().toLowerCase();
     let computedLinked = target.linkedDomains || [];
     if (targetEmailLc) {
