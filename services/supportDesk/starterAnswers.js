@@ -720,7 +720,8 @@ module.exports = [
             'my coins are not increasing', 'coins not credited after completing tasks', 'how to earn coins',
             'how can i withdraw my coins', 'minimum coins for withdrawal', 'how to redeem coins',
             'coins not added to my account', 'what can i do with my coins', 'coin withdrawal process',
-            'do coins convert to money'
+            'do coins convert to money', 'how can i earn cash in this internship', 'can i withdraw money',
+            'how do referral rewards work'
         ],
         answer: 'Coins are added when a task is approved, not when you hand it in. For a Task Journey task that ' +
             'happens when you pass its quiz: 50 coins on the first try, 25 on a retry. For a task your coordinator ' +
@@ -729,7 +730,22 @@ module.exports = [
             'history on your Task Journey page.\n\n' +
             'Coins are not paid out as cash, and there is no withdrawal. They work as a discount: once you have at ' +
             'least 100 coins, you can use them to pay part of the price of some paid extras, such as certificate ' +
-            'upgrades and mentor sessions (100 coins = ₹50 off).'
+            'upgrades and mentor sessions (100 coins = ₹50 off).\n\n' +
+            'You can earn real cash through referrals: when someone you refer joins one of our programs, you get ' +
+            'a share of what they pay, and that money can be withdrawn. The Referral section of your portal shows ' +
+            'your link, how the rewards work and how to withdraw them.'
+    },
+    {
+        key: 'classes-training-sessions',
+        question: 'Why are there no classes or training sessions in my internship?',
+        examples: [
+            'no classes are being conducted', 'when will training sessions start', 'there are no live sessions',
+            'no technical sessions in the internship', 'when will classes begin', 'no guidance or training given',
+            'are there any classes for interns', 'when do the training sessions happen'
+        ],
+        answer: 'Training sessions and classes are scheduled by our team for each batch and announced to you when ' +
+            'they begin. You do not need to wait for them to start learning: you can join the central scrum to be ' +
+            'assigned real projects right away, and your Task Journey and domain tasks keep you practising every day.'
     },
     {
         key: 'stamp-limitless-technologies',
