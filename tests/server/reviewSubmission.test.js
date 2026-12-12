@@ -83,7 +83,7 @@ describe('the certificate approval has one path too', () => {
     });
 });
 
-describe('an AI review is labelled as the AI\'s', () => {
+describe('an AI review: labelled for the coordinator, plain feedback for the student', () => {
     it('on the coordinator\'s card, which keeps its Approve and Reject buttons', () => {
         const src = read('public/coordinator-dashboard.html');
         expect(src).toContain('${isReviewed && sub.reviewedBy !== "ai"');
@@ -92,12 +92,13 @@ describe('an AI review is labelled as the AI\'s', () => {
         expect(src).not.toContain('The AI Coordinator decided');
     });
 
-    it('on the student\'s card, with the way to change it', () => {
+    it('on the student\'s card, as the coordinator team\'s feedback with a way to send the work again', () => {
         const src = read('public/student-dashboard.html');
-        // Read as the coordinator's feedback, with a small AI-assisted tag: it never passes for a person.
-        expect(src).toContain("📝 COORDINATOR FEEDBACK${sub.reviewedBy === 'ai' ? ' <span title=\"Reviewed with AI assistance for the coordinator team. Your coordinator can change this decision.\"");
-        expect(src).toContain('>AI-assisted</span>');
-        expect(src).toContain('Make these changes and submit the task again: it is checked again as soon as you do.');
+        // The owner's call (December 2026): no AI label for the student. It still
+        // never signs as a person: messages come from "TEN Coordinator Team".
+        expect(src).toContain('📝 COORDINATOR FEEDBACK</div>');
+        expect(src).not.toContain('AI-assisted</span>');
         expect(src).not.toContain('AI COORDINATOR FEEDBACK');
+        expect(src).toContain("${sub.status === 'Rejected' ? `<div style=\"font-size:11px;color:#94a3b8;margin-top:6px;\">Make these changes, then tap Resubmit Task below.");
     });
 });

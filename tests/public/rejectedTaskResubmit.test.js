@@ -41,3 +41,66 @@ test('a submitted or approved task stays locked, a pending one can be submitted'
     expect(render([task('Approved')])).toMatch(/<button[^>]*disabled/);
     expect(render([task('Pending')])).toContain('Submit Task');
 });
+
+/*
+ * The Submitted Tasks card: work asked for changes is sent again, never
+ * deleted. Deleting it took the task off the student's list, so it was
+ * skipped instead of redone. The review reads as the coordinator team's.
+ */
+function loadSubmissionsCard() {
+    const start = html.indexOf('function aiPrecheckLine(sub, reviewed){');
+    const end = html.indexOf('function updateAttendanceButton(', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const container = { innerHTML: '' };
+    const opened = [];
+    const sandbox = {
+        document: { getElementById: () => container },
+        getStatusClass: () => '',
+        openSubmissionModalForTask: (...a) => opened.push(['task', ...a]),
+        openSubmissionModalForCaseStudy: (...a) => opened.push(['caseStudy', ...a]),
+    };
+    vm.createContext(sandbox);
+    const helpers = ['_cmEsc', '_cmArg', '_cmUrl'].map((n) => html.match(new RegExp('^function ' + n + '\\(.*$', 'm'))[0]).join('\n');
+    vm.runInContext(helpers + '\n' + html.slice(start, end)
+        + '\nthis.renderSubmissions = renderSubmissions; this.resubmitSubmission = resubmitSubmission;', sandbox);
+    return {
+        render: (subs) => { sandbox.renderSubmissions(subs); return container.innerHTML; },
+        resubmit: (...a) => sandbox.resubmitSubmission(...a),
+        opened,
+    };
+}
+
+const sub = (status, extra) => Object.assign({
+    _id: 's1', task: "Day 2: Data's Story", domain: 'Data Science', status,
+    feedback: 'Add a README that says how to run it.', reviewedBy: 'ai',
+}, extra);
+
+test('work asked for changes can be resubmitted from Submitted Tasks, and nothing can be deleted', () => {
+    const card = loadSubmissionsCard();
+    const rejected = card.render([sub('Rejected')]);
+    expect(rejected).toContain('Resubmit Task');
+    expect(rejected).toContain('onclick="resubmitSubmission(&quot;Day 2: Data&#39;s Story&quot;,false)"');
+    expect(rejected).toContain('COORDINATOR FEEDBACK');
+    expect(rejected).not.toMatch(/delete/i);
+    expect(rejected).not.toMatch(/\bAI\b|AI-assisted/);
+
+    const approved = card.render([sub('Approved', { reviewedBy: '' })]);
+    expect(approved).not.toContain('Resubmit');
+    expect(approved).not.toMatch(/delete/i);
+
+    const pending = card.render([sub('Pending', { feedback: 'No Feedback Yet', aiCheck: { problems: ['No screenshot is attached.'] } })]);
+    expect(pending).not.toContain('Resubmit');
+    expect(pending).toContain('<b>Quick check</b>');
+    expect(pending).not.toMatch(/\bAI\b|[Aa]utomatic/);
+});
+
+test('Resubmit opens the form the task was first handed in with', () => {
+    const card = loadSubmissionsCard();
+    card.resubmit("Day 2: Data's Story", false);
+    card.resubmit('Case Study: Pricing', true);
+    expect(card.opened).toEqual([
+        ['task', null, "Day 2: Data's Story"],
+        ['caseStudy', 'Case Study: Pricing'],
+    ]);
+});

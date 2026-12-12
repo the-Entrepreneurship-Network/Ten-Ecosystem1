@@ -4759,7 +4759,10 @@ try{
       targetAssignment = await TaskAssignment.findOne({ employeeId, title: task });
     }
 
-    if (targetAssignment && targetAssignment.status !== "Pending" && !(resubmission && targetAssignment.status === "Rejected")) {
+    // A resubmission goes by the submission's own status: a bulk "ask for
+    // changes", or a coordinator overruling an approval, leaves the assignment
+    // at Submitted or Approved, and the second attempt was dropped as a duplicate.
+    if (targetAssignment && targetAssignment.status !== "Pending" && !resubmission) {
       console.log(`[Double Submission Block] Ignored duplicate status write. TaskAssignment is currently in '${targetAssignment.status}' state.`);
       return res.json({ success: true, message: "Task has already been submitted successfully!" });
     }
@@ -7438,42 +7441,9 @@ try{
 }catch(e){ console.log(e); res.json({ success:false, students:[] }); }
 });
 
-// ==================================================================
-// =============== TASK SUBMISSION DELETION (BUG FIX 3) =============
-// ==================================================================
-// Owner-only delete; Pending submissions cannot be deleted (must be reviewed first).
-app.delete("/submissions/:id", async(req,res)=>{
-try{
-    const id = req.params.id;
-    // Whose submission this is comes from the session: an employeeId in the
-    // body or query used to stand in as proof of ownership.
-    const me = await findSessionStudent(req);
-    if(!me) return sessionExpired(res);
-    const sub = await Submission.findById(id);
-    if(!sub) return res.status(404).json({ success:false, message:"Submission not found" });
-    if(sub.employeeId !== me.employeeId){
-        return res.status(403).json({ success:false, message:"You can only delete your own submissions" });
-    }
-    if(sub.status !== "Approved" && sub.status !== "Rejected"){
-        return res.status(400).json({ success:false, message:"Only reviewed (Approved/Rejected) submissions can be deleted" });
-    }
-
-    // Best-effort cleanup of uploaded files (image/pdf) — never fails the request
-    [sub.image, sub.pdf].forEach(p => {
-        if(!p) return;
-        try{
-            const local = p.replace(/^\//, "");
-            if(local && fs.existsSync(local)) fs.unlinkSync(local);
-        }catch(_){}
-    });
-
-    await Submission.findByIdAndDelete(id);
-    res.json({ success:true, message:"Submission deleted" });
-}catch(e){
-    console.log(e);
-    res.status(500).json({ success:false, message:"Failed to delete submission" });
-}
-});
+// Students don't delete submissions: deleting one asked for changes took the
+// task off their list, so it was skipped. They resubmit it through
+// /submit-task, which replaces it and has it reviewed again.
 
 // ==================================================================
 // =================== REAL-TIME CHAT (Socket.IO) ===================
@@ -9215,39 +9185,6 @@ try{
         }catch(e){ failed++; }
     }
     res.json({ success:true, created, updated, failed, total: students.length });
-}catch(e){ console.log(e); res.status(500).json({ success:false }); }
-});
-
-// ==================================================================
-// =========== STUDENT: bulk delete reviewed submissions ============
-// ==================================================================
-app.post("/submissions/bulk-delete", async(req,res)=>{
-try{
-    // Only the signed-in student's own submissions: the employeeId in the body
-    // used to decide whose they were.
-    const me = await findSessionStudent(req);
-    if(!me) return sessionExpired(res);
-    const employeeId = me.employeeId;
-    const { ids } = req.body || {};
-    if(!Array.isArray(ids) || !ids.length)
-        return res.json({ success:false, message:"ids[] required" });
-
-    const subs = await Submission.find({ _id: { $in: ids }, employeeId });
-    let deleted = 0, skipped = 0;
-    for(const s of subs){
-        if(s.status !== "Approved" && s.status !== "Rejected"){ skipped++; continue; }
-        // Best-effort file cleanup (matches the single-delete route)
-        [s.image, s.pdf].forEach(p => {
-            if(!p) return;
-            try{
-                const local = String(p).replace(/^\//, "");
-                if(local && fs.existsSync(local)) fs.unlinkSync(local);
-            }catch(_){}
-        });
-        await Submission.findByIdAndDelete(s._id);
-        deleted++;
-    }
-    res.json({ success:true, deleted, skipped });
 }catch(e){ console.log(e); res.status(500).json({ success:false }); }
 });
 
