@@ -3097,11 +3097,14 @@ function renderTaskCards(tasks) {
   // internship period, the next day opens once every task is handed in.
   const handedIn = ["Submitted", "Approved", "Auto-Approved"];
   const allDone = tasks.every((t) => handedIn.includes(t.status));
+  // The list runs from Day 1, so a student on Day 24 had to scroll past every
+  // finished task each time. Open it at the first task still to hand in.
+  const nextIdx = tasks.findIndex((t) => !handedIn.includes(t.status));
   container.innerHTML = (allDone
     ? `<div style="background:rgba(139,92,246,0.08);border:1px solid rgba(139,92,246,0.25);color:#c4b5fd;border-radius:10px;padding:10px 14px;font-size:13px;line-height:1.5;margin-bottom:12px;">
          You have handed in every task. New ones open each day, one level harder than the last.
        </div>`
-    : "") + tasks.map((task) => {
+    : "") + tasks.map((task, idx) => {
     const dc = diffColors[task.difficulty] || diffColors["Beginner"];
     // A rejected task ("ask for changes") is submitted again: /submit-task
     // accepts that second attempt, so the card must offer it.
@@ -3132,7 +3135,7 @@ function renderTaskCards(tasks) {
       `;
     }
     return `
-      <div class="task-card">
+      <div class="task-card"${idx === nextIdx ? ' data-next-task="1" style="scroll-margin-top:12px;"' : ""}>
         <div class="task-card-header">
           <span class="task-number">Day ${_cmEsc(task.dayNumber)} · Task ${_cmEsc(task.taskNumber)}</span>
           <span style="display:inline-flex;gap:6px;">
@@ -3151,6 +3154,18 @@ function renderTaskCards(tasks) {
         ${btnHtml}
       </div>`;
   }).join("");
+  scrollToNextTask(container);
+}
+
+// Bring the first task still to hand in (marked data-next-task) into view,
+// inside the section modal's scrolling body.
+function scrollToNextTask(container) {
+  if (!container || typeof container.querySelector !== "function") return;
+  const card = container.querySelector('[data-next-task="1"]');
+  if (!card || typeof card.scrollIntoView !== "function") return;
+  setTimeout(function () {
+    card.scrollIntoView({ block: "start", behavior: "auto" });
+  }, 0);
 }
 
 // Updated openSubmissionModal for backend tasks

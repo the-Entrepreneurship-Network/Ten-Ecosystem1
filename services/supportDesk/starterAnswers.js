@@ -728,4 +728,18 @@ module.exports = [
             '"Limitless Technologies" and the letter names "The Entrepreneurship Network (Limitless Technologies LLP)". ' +
             'Your certificates and other documents carry the same stamp.'
     },
+    {
+        key: 'domain-tasks-open-at-current-day',
+        question: 'Why does Your Domain Tasks always start from Day 1?',
+        examples: [
+            'your domain tasks always opens from day 1', 'task list starts from day 1 every time',
+            'have to scroll through completed tasks to find today\'s task', 'domain tasks do not open at my current day',
+            'cannot find my current day task without scrolling', 'please scroll to the current task automatically',
+            'show pending tasks first in domain tasks', 'remember my scroll position in domain tasks'
+        ],
+        answer: 'Your Domain Tasks now opens at the first task you still have to hand in, so you no longer need to ' +
+            'scroll past the days you have finished. Earlier days are still there above it: scroll up to see them. ' +
+            'If you have handed in every task, the list opens at the top. If it still opens at Day 1 for you, refresh ' +
+            'the page once so your browser loads the latest version.'
+    },
 ];
