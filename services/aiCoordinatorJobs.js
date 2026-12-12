@@ -618,7 +618,7 @@ function reportText(r) {
         '',
         'The AI approves a submission only when every check passed and it read the work and found it the task; it asks for changes when a check failed, or when the work is not the task or is missing a main part of it.',
         'It approves a student for a certificate only when the internship has ended with 75% attendance and five approved tasks; HR still decides.',
-        'Anything it could not check waits for a person. Each decision is labelled as the AI\'s in both dashboards.'
+        'Anything it could not check waits for a person. Each decision is labelled as the AI\'s on the coordinators\' dashboard; interns see it as the coordinator team\'s feedback.'
     ].join('\n');
 }
 

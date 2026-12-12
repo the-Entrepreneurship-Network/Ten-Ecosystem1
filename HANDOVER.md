@@ -1278,7 +1278,7 @@ hidden from Messages.
     button. Clear cases the AI reviews itself (below). **Re-check** runs it again (`POST
     /api/v2/ai-coordinator/precheck/:id`).
   - While it waits, the intern's card shows the automatic check's result
-    ("Automatic check: …"), with a portal and phone notice (no email) when
+    ("Quick check: …"), with a portal and phone notice (no email) when
     something needs fixing.
   - The pre-check itself never writes `feedback` or `status`. The step it
     replaced wrote Gemini's text into `feedback`, where the student saw it as
@@ -1303,9 +1303,13 @@ hidden from Messages.
     `reviewSubmission()` in `server.js`, the same function as the Approve
     button, so the student's notice, the Task Journey, milestones, the
     certificate check and badges happen the same way. `reviewedBy: "ai"`
-    marks it. The intern's card reads "COORDINATOR FEEDBACK" with a small
-    **"AI-assisted"** tag; the coordinator's card says "Reviewed
-    automatically: approved" or "changes asked". The intern's notice is
+    marks it. The intern's card reads "COORDINATOR FEEDBACK", with no AI
+    label (the owner's call, December 2026: reviews read as the coordinator
+    team's); the coordinator's card says "Reviewed
+    automatically: approved" or "changes asked". Interns cannot delete a
+    submission: one asked for changes has **Resubmit Task**, which opens the
+    same form, and `/submit-task` puts the new version in its place and
+    reviews it again. The intern's notice is
     "Task Approved: <task>" (or Rejected) with the feedback as the message,
     the same shape as a coordinator's own review. Messages to interns come
     from **"TEN Coordinator Team"** (`SENDER` in `services/aiCoordinator.js`);

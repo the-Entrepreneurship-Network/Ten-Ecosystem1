@@ -2,9 +2,8 @@
  *   - TenExtras2.injectStudent({ student, mountId })
  *       My Coordinator card + My Domains switcher (only renders if there
  *       are linked domains beyond the current one).
- *   - TenExtras2.bulkDeleteSelector({ tableSelector }) — adds checkboxes
- *       to existing submission rows (renderSubmissions output) and a
- *       floating action bar.
+ *
+ * Students don't delete submissions: one asked for changes is resubmitted.
  *
  * Keeps the same gold/dark theme as ten-extras.js.
  */
@@ -32,10 +31,7 @@
             + ".tx2-domain-name{font-weight:700;font-size:13px;color:#cdd9ec;margin-bottom:4px;}"
             + ".tx2-domain-id{font-family:'JetBrains Mono',monospace;font-size:11px;color:#f5c542;}"
             + ".tx2-domain-cur{font-size:10px;color:#10b981;font-weight:700;margin-top:4px;letter-spacing:1px;text-transform:uppercase;}"
-            + ".tx2-empty{color:#5a7299;font-size:12px;padding:14px 0;}"
-            + ".tx2-bar{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0c1220;border:1px solid rgba(245,197,66,0.32);border-radius:14px;padding:10px 16px;display:none;align-items:center;gap:10px;z-index:9997;box-shadow:0 14px 40px rgba(0,0,0,.5);}"
-            + ".tx2-bar.show{display:flex;}"
-            + ".tx2-bar .count{font-size:13px;color:#cdd9ec;font-weight:700;}";
+            + ".tx2-empty{color:#5a7299;font-size:12px;padding:14px 0;}";
         const s = document.createElement("style");
         s.id = "tx2-styles"; s.textContent = css;
         document.head.appendChild(s);
@@ -147,69 +143,5 @@
         }
     }
 
-    /* Adds checkboxes + a floating action bar to existing submission cards.
-     * Expects the dashboard's renderSubmissions output where each card has
-     * data-id and data-status attributes.
-     */
-    function bulkSubmissionsToolbar(opts) {
-        styles();
-        const containerSel = opts && opts.containerSel || "#submissionContainer";
-        const employeeId = opts.employeeId;
-        if (!document.getElementById("tx2-bar")) {
-            const bar = document.createElement("div");
-            bar.id = "tx2-bar"; bar.className = "tx2-bar";
-            bar.innerHTML =
-                '<span class="count" id="tx2-count">0 selected</span>'
-                + '<button class="tx2-btn" id="tx2-delete" style="background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border:none;">🗑 Delete Selected</button>'
-                + '<button class="tx2-btn" id="tx2-clear">Clear</button>';
-            document.body.appendChild(bar);
-            document.getElementById("tx2-clear").addEventListener("click", () => {
-                document.querySelectorAll('.tx2-cb:checked').forEach(c => c.checked = false);
-                refreshBar();
-            });
-            document.getElementById("tx2-delete").addEventListener("click", async () => {
-                const ids = Array.from(document.querySelectorAll('.tx2-cb:checked')).map(c => c.dataset.id);
-                if (!ids.length) return;
-                const msg = "Delete " + ids.length + " reviewed submission" + (ids.length === 1 ? "" : "s") + "? This cannot be undone.";
-                if (!confirm(msg)) return;
-                try {
-                    const r = await fetch("/submissions/bulk-delete", {
-                        method: "POST", headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ ids, employeeId })
-                    });
-                    const d = await r.json();
-                    if (d.success) {
-                        if (opts.onDeleted) opts.onDeleted(d.deleted, d.skipped);
-                        else if (window.loadStudentSubmissions) window.loadStudentSubmissions();
-                    } else {
-                        alert(d.message || "Bulk delete failed.");
-                    }
-                } catch (e) { alert("Network error."); }
-            });
-        }
-        // Decorate each existing submission card with a checkbox if it doesn't have one yet
-        const container = document.querySelector(containerSel);
-        if (!container) return;
-        container.querySelectorAll("[data-sub-id]").forEach(card => {
-            if (card.querySelector(".tx2-cb-wrap")) return;
-            const status = card.dataset.subStatus;
-            if (status !== "Approved" && status !== "Rejected") return;     // pending: no checkbox
-            const wrap = document.createElement("label");
-            wrap.className = "tx2-cb-wrap";
-            wrap.style.cssText = "display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#9aa4bf;margin-top:6px;cursor:pointer;";
-            wrap.innerHTML = '<input type="checkbox" class="tx2-cb" data-id="' + esc(card.dataset.subId) + '"> Select for bulk delete';
-            card.appendChild(wrap);
-            wrap.querySelector("input").addEventListener("change", refreshBar);
-        });
-
-        function refreshBar() {
-            const sel = document.querySelectorAll('.tx2-cb:checked').length;
-            const bar = document.getElementById("tx2-bar");
-            const count = document.getElementById("tx2-count");
-            if (sel > 0) { bar.classList.add("show"); count.textContent = sel + " selected"; }
-            else { bar.classList.remove("show"); }
-        }
-    }
-
-    w.TenExtras2 = { injectStudent, bulkSubmissionsToolbar };
+    w.TenExtras2 = { injectStudent };
 })(window);

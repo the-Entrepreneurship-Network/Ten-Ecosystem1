@@ -33,8 +33,8 @@ const NAME = 'TEN AI Coordinator';
 /*
  * Who its messages to students come from: the coordinator team it works for.
  * NAME stays its name where staff read it (an approver, the summaries). It
- * never signs as a person, and the student's card marks its reviews as
- * AI-assisted.
+ * never signs as a person. The student's card shows its reviews as the
+ * coordinator team's feedback, with no AI label (the owner's call, Dec 2026).
  */
 const SENDER = 'TEN Coordinator Team';
 const enabled = () => !/^(off|false|0|no)$/i.test(String(process.env.AI_COORDINATOR || 'on').trim());

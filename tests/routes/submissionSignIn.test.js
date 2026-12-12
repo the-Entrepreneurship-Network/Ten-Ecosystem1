@@ -3,10 +3,11 @@
 /**
  * Task submissions are written only by someone signed in to write them.
  *
- * Submitting took the student from the Employee ID in the form, deleting took
- * an Employee ID in the body or query as proof of ownership, and approving or
- * rejecting checked nothing at all. The routes live inline in server.js, so
- * this reads their source, as attendanceSignIn.test.js does.
+ * Submitting took the student from the Employee ID in the form, and approving
+ * or rejecting checked nothing at all. Students no longer delete submissions:
+ * deleting one asked for changes skipped the task, so it is resubmitted
+ * instead. The routes live inline in server.js, so this reads their source,
+ * as attendanceSignIn.test.js does.
  */
 const fs = require('fs');
 const path = require('path');
@@ -27,13 +28,15 @@ test('a student submits only their own task, and a signed-out upload is refused 
   expect(route).toMatch(/asked !== student\.employeeId\)\s*return res\.status\(403\)/);
 });
 
-test.each([
-  'app.delete("/submissions/:id"',
-  'app.post("/submissions/bulk-delete"'
-])('%s deletes only the signed-in student\'s own submissions', (head) => {
-  const route = routeOf(head);
-  expect(route).toMatch(fromSession);
-  expect(route).not.toMatch(/req\.(body|query)\)? *&& *req\.(body|query)\.employeeId|const \{ ids, employeeId \}/);
+test('a student resubmits work asked for changes, and cannot delete it', () => {
+  expect(server).not.toContain('app.delete("/submissions/:id"');
+  expect(server).not.toContain('app.post("/submissions/bulk-delete"');
+  // The submission's own Rejected status decides: a bulk reject, or an overruled
+  // approval, left its assignment at Submitted or Approved, and the second
+  // attempt was dropped as a duplicate while the student was told it went in.
+  const route = routeOf('app.post("/submit-task"');
+  expect(route).toMatch(/const resubmission = !!\(existingSubmission && existingSubmission\.status === "Rejected"\);/);
+  expect(route).toMatch(/if \(targetAssignment && targetAssignment\.status !== "Pending" && !resubmission\) \{/);
 });
 
 test.each([
