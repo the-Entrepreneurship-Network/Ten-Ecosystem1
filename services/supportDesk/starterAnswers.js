@@ -714,6 +714,24 @@ module.exports = [
             'coordinator posts appear in My Tasks as well.'
     },
     {
+        key: 'coins-earn-and-use',
+        question: 'Why are my coins not increasing, and how do I withdraw them?',
+        examples: [
+            'my coins are not increasing', 'coins not credited after completing tasks', 'how to earn coins',
+            'how can i withdraw my coins', 'minimum coins for withdrawal', 'how to redeem coins',
+            'coins not added to my account', 'what can i do with my coins', 'coin withdrawal process',
+            'do coins convert to money'
+        ],
+        answer: 'Coins are added when a task is approved, not when you hand it in. For a Task Journey task that ' +
+            'happens when you pass its quiz: 50 coins on the first try, 25 on a retry. For a task your coordinator ' +
+            'reviews, the coins shown on the task are added when it is approved. You also get 5 coins for each day ' +
+            'you mark attendance, with extra coins for 7-day streaks. Every coin you receive is listed in the coin ' +
+            'history on your Task Journey page.\n\n' +
+            'Coins are not paid out as cash, and there is no withdrawal. They work as a discount: once you have at ' +
+            'least 100 coins, you can use them to pay part of the price of some paid extras, such as certificate ' +
+            'upgrades and mentor sessions (100 coins = ₹50 off).'
+    },
+    {
         key: 'stamp-limitless-technologies',
         question: 'Why does the stamp on my offer letter say Limitless Technologies?',
         examples: [
