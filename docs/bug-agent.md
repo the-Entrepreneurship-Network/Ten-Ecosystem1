@@ -251,6 +251,10 @@ An answer starts working once its pull request is merged and deployed.
 
 - From growth@, to the student's address only: the copy's Reply-To (check the
   recipient before sending), subject `Re: <original subject>`.
+- Send with `send_message` (`to` = the student's address, `replyThreadId` =
+  the copy's thread). Do not use the connector's `reply` tool on a copy: it
+  ignores the Reply-To and sends to complaints@, so the student never gets it
+  (seen 12 Dec).
 - Short, friendly, plain English, signed "TEN Support Team".
 - Links: the Gmail connector turns every web address into a google.com
   redirect, even in plain text, so a pasted address reaches the student as a
@@ -260,6 +264,23 @@ An answer starts working once its pull request is merged and deployed.
 - At most one reply per thread per pass. Never reply to automatic mail.
 - Create the Gmail labels the first time you need them; they nest under
   "Bug agent".
+
+## How the team answers (learned from their own replies)
+
+When a person on the team answers a student by hand, read it and follow it
+next time. So far:
+
+- **Coins and money.** Coins are a discount, not cash. If a student asks
+  how to earn or withdraw money, also tell them referrals pay real cash: a
+  share of what someone they refer pays, which can be withdrawn. Details are
+  in the Referral section of the portal (`services/referrals.js`).
+- **Asking for detail on a bug** (for example the same quiz questions every
+  week): ask which week or page, for a screenshot, and say that a short
+  screen recording works too if it is hard to describe.
+- **No classes or training sessions yet.** Sessions are scheduled for each
+  batch and announced. Meanwhile the student can join the central scrum to
+  be assigned real projects. Never promise a start date yourself. If the
+  student needs the date, label `Bug agent/Needs person`.
 
 End the pass with a few lines: what you handled, what you replied, any PR you
 opened.
