@@ -53,3 +53,11 @@ test('the sitemap gets every offered domain, and the retired duplicates get no p
     expect(urls).toContain(seo.SITE + '/internships/space-intern');
     expect(urls.join(' ')).not.toMatch(/hr-management|space-research/);
 });
+
+test('the AI page title starts with the words students search ("ai internship"), and og:title matches', () => {
+    const d = pages.offered().find((o) => o.name === 'Artificial Intelligence');
+    const html = pages.renderPage(d, [], TENURES);
+    const title = head(html).match(/<title>([^<]*)<\/title>/)[1];
+    expect(title).toBe('AI Internship Online (Artificial Intelligence) | TEN');
+    expect(meta(html, 'property="og:title"')).toBe(title);
+});
