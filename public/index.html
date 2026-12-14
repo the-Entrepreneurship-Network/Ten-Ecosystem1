@@ -986,7 +986,7 @@
   <div style="display:grid; gap:30px; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); max-width:1000px; margin:0 auto 50px; text-align:left;">
     <div>
       <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.2em; color:#777; margin-bottom:12px;">FOR STUDENTS</p>
-      <p style="line-height:2.1; font-size:13.5px;"><a href="student-portal/" style="color:#ccc; text-decoration:none;">TEN Career Studio</a><br><a href="register.html" style="color:#ccc; text-decoration:none;">Join as an intern</a><br><a href="student-login.html" style="color:#ccc; text-decoration:none;">Student login</a><br><a href="/domains" style="color:#ccc; text-decoration:none;">Domains</a></p>
+      <p style="line-height:2.1; font-size:13.5px;"><a href="student-portal/" style="color:#ccc; text-decoration:none;">TEN Career Studio</a><br><a href="register.html" style="color:#ccc; text-decoration:none;">Join as an intern</a><br><a href="student-login.html" style="color:#ccc; text-decoration:none;">Student login</a><br><a href="/domains" style="color:#ccc; text-decoration:none;">Domains</a><br><a href="/blog" style="color:#ccc; text-decoration:none;">Blog: internship guides</a></p>
     </div>
     <div>
       <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.2em; color:#777; margin-bottom:12px;">FOR EMPLOYERS</p>
@@ -1003,6 +1003,15 @@
       <p style="line-height:2.1; font-size:13.5px; color:#ccc;">info@entrepreneurshipnetwork.net<br>New Delhi, India<br>Operations global remote</p>
     </div>
   </div>
+  <!-- One plain link per /internships/<slug> page (routes/internships.js), so
+       Google and visitors reach each domain page from the home page in one
+       step; /domains draws its links with JavaScript. The list must match the
+       selectable domains in config/domains.js:
+       tests/public/homeInternshipLinks.test.js fails if they drift apart. -->
+  <nav aria-label="Internships by domain" style="max-width:1000px; margin:0 auto 40px; text-align:left;">
+    <p style="font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.2em; color:#777; margin-bottom:12px;">INTERNSHIPS BY DOMAIN</p>
+    <p style="line-height:2.1; font-size:13.5px; color:#777;"><a href="/internships/devops-with-aws" style="color:#ccc; text-decoration:none;">DevOps with AWS</a> · <a href="/internships/python-development" style="color:#ccc; text-decoration:none;">Python Development</a> · <a href="/internships/java-development" style="color:#ccc; text-decoration:none;">Java Development</a> · <a href="/internships/web-development" style="color:#ccc; text-decoration:none;">Web Development</a> · <a href="/internships/mern-stack-development" style="color:#ccc; text-decoration:none;">MERN Stack Development</a> · <a href="/internships/artificial-intelligence" style="color:#ccc; text-decoration:none;">Artificial Intelligence</a> · <a href="/internships/data-science" style="color:#ccc; text-decoration:none;">Data Science</a> · <a href="/internships/cyber-security" style="color:#ccc; text-decoration:none;">Cyber Security</a> · <a href="/internships/software-engineering" style="color:#ccc; text-decoration:none;">Software Engineering</a> · <a href="/internships/flutter-development" style="color:#ccc; text-decoration:none;">Flutter Development</a> · <a href="/internships/business-development" style="color:#ccc; text-decoration:none;">Business Development</a> · <a href="/internships/hr" style="color:#ccc; text-decoration:none;">HR</a> · <a href="/internships/space-intern" style="color:#ccc; text-decoration:none;">Space</a> · <a href="/internships/venture-capital" style="color:#ccc; text-decoration:none;">Venture Capital</a> · <a href="/internships/finance" style="color:#ccc; text-decoration:none;">Finance</a></p>
+  </nav>
   <div class="foot-links">
     <a href="https://www.entrepreneurshipnetwork.net/" target="_blank" rel="noopener noreferrer" style="color:#f5c542">Main website</a><a href="academics.html">Academics</a><a href="student-portal/">TEN Career Studio</a><a href="student-login.html">Login</a>
   </div>

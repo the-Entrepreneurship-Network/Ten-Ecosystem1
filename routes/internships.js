@@ -39,6 +39,16 @@ const ABOUT = {
     'Finance': 'Learn startup finance from the investor\'s side: business models, market sizing, valuation methods, due diligence, term sheets and exit strategies.'
 };
 
+/**
+ * A title in the words students search with, where they differ from the
+ * domain's name (Search Console: "ai internship", "ai internship for
+ * students"). It still contains the full name, ends in TEN and stays within
+ * 60 characters; every other domain keeps the standard title.
+ */
+const TITLE = {
+    'Artificial Intelligence': 'AI Internship Online (Artificial Intelligence) | TEN'
+};
+
 const slugOf = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const offered = () => DOMAINS.filter((d) => d.selectable);
 const urlOf = (d) => `${seo.SITE}/internships/${slugOf(d.name)}`;
@@ -81,7 +91,7 @@ function renderPage(d, tasks, lengths) {
     const apply = `/register.html?role=student&amp;domain=${encodeURIComponent(d.name)}`;
     const course = `/academic-register?domain=${encodeURIComponent(d.name)}`;
     const span = lengths.length ? `${lengths[0].name} to ${lengths[lengths.length - 1].name}`.toLowerCase() : '';
-    const title = `${d.name} Internship with Certificate | TEN`;
+    const title = TITLE[d.name] || `${d.name} Internship with Certificate | TEN`;
     const description = `Remote ${d.name} internship for students at TEN: real tasks reviewed by a coordinator,`
         + `${span ? ` ${span},` : ''} and a verifiable certificate.`;
     const others = offered().filter((o) => o.name !== d.name)
@@ -263,6 +273,6 @@ router.pages = () => {
         .map((f) => fs.statSync(path.resolve(__dirname, f)).mtimeMs)));
     return offered().map((d) => ({ url: urlOf(d), lastmod }));
 };
-Object.assign(router, { ABOUT, esc, slugOf, urlOf, offered, tenures, renderPage });
+Object.assign(router, { ABOUT, TITLE, esc, slugOf, urlOf, offered, tenures, renderPage });
 
 module.exports = router;
