@@ -201,6 +201,8 @@ const studentsSchema = new mongoose.Schema({
         of: new mongoose.Schema({
             start:      { type: Date,   default: null },
             end:        { type: Date,   default: null },
+            name:       { type: String, default: '' },
+            corrected:  { type: Boolean, default: false },
             setBy:      { type: String, default: "" },
             setByLevel: { type: Number, default: null },
             at:         { type: Date,   default: Date.now }
