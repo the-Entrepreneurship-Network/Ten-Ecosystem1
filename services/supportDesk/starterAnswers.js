@@ -283,7 +283,9 @@ module.exports = [
             'offer letter and joining letter not received after filling the form',
             'is it mandatory to upload documents for the offer letter', 'can i get the offer letter without documents',
             'is there any alternative to uploading documents for offer letter', 'documents compulsory for offer letter',
-            'which documents are needed for the offer letter', 'offer letter without marksheet'
+            'which documents are needed for the offer letter', 'offer letter without marksheet',
+            'where will i find my offer letter', 'i have to submit my offer letter to my tnp department',
+            'offer letter needed for college tnp', 'where is my offer letter on the portal'
         ],
         answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
@@ -411,7 +413,9 @@ module.exports = [
         question: 'How do I do and submit my tasks?',
         examples: [
             'how to submit a task', 'where are my tasks', 'task not unlocked', 'next week is not opening', 'quiz is locked',
-            'how to submit the assignment', 'task kaise submit kare', 'my task is not approved', 'coordinator task submission'
+            'how to submit the assignment', 'task kaise submit kare', 'my task is not approved', 'coordinator task submission',
+            'what tasks do i have to perform in my internship', 'what work do i have to do in the internship',
+            'what are my internship tasks'
         ],
         answer: 'Your weekly tasks are in 🪙 Task Journey on the dashboard. For each task, watch at least 80% of the video ' +
             'and then take the quiz. Passing the quiz approves the task automatically, and the next week opens once every ' +
@@ -775,5 +779,24 @@ module.exports = [
             'scroll past the days you have finished. Earlier days are still there above it: scroll up to see them. ' +
             'If you have handed in every task, the list opens at the top. If it still opens at Day 1 for you, refresh ' +
             'the page once so your browser loads the latest version.'
+    },
+    {
+        key: 'tasks-and-offer-letter',
+        question: 'What tasks do I have to do in my internship, and where do I find my offer letter?',
+        examples: [
+            'what tasks i have to perform in my internship and where will i find my offer letter',
+            'what are my tasks and where is my offer letter', 'what should i do in the internship and how to get offer letter',
+            'tasks and offer letter for tnp department', 'enquire what tasks to perform also where is the offer letter',
+            'what work do i do and when do i get my offer letter'
+        ],
+        answer: 'Here are both.\n\n' +
+            '1. Your tasks: sign in and open 🪙 Task Journey on your dashboard. For each weekly task, watch at least 80% ' +
+            'of the video and then take the quiz. Passing the quiz approves the task, and the next week opens once every ' +
+            'task of the current week is approved. Tasks your coordinator posts are under My Tasks: submit them with your ' +
+            'GitHub or Google Drive link, a short description and a screenshot. Mark your attendance every day too.\n\n' +
+            '2. Your offer letter: open My Documents on your dashboard and go to Upload Documents. Upload your address ' +
+            'proof (Aadhaar, passport, voter ID or any government ID) and your latest college marksheet, each a PDF of up ' +
+            'to 25 MB. Once HR approves them, your offer letter is emailed to you as a PDF, and you can download it any ' +
+            'time from My Documents, for example to give to your college.'
     },
 ];
