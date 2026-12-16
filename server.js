@@ -11880,6 +11880,26 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                 }
             } catch (_) {}
         } else if (action === 'reject') {
+            // The student's coins were held when they sent the payment proof,
+            // the moment its reference was saved. A rejected booking gives them
+            // back. The switch to 'failed' happens once, in the database, so a
+            // second click returns nothing more.
+            const held = redemption.coinsRedeemed || 0;
+            const flipped = held > 0 && redemption.paymentId
+                ? await CoinRedemption.updateOne(
+                    { _id: redemption._id, status: 'pending', paymentId: redemption.paymentId },
+                    { $set: { status: 'failed' } }
+                ).catch(() => null)
+                : null;
+            if (flipped && flipped.modifiedCount === 1) {
+                await require('./models/new/StudentCoin').updateOne(
+                    { studentId: redemption.studentId },
+                    {
+                        $inc: { totalCoins: held },
+                        $push: { coinsHistory: { action: `Returned: payment not verified for ${redemption.title}`, coins: held, timestamp: new Date() } }
+                    }
+                ).catch(() => {});
+            }
             redemption.status = 'failed';
             await require('./models/Payment').updateOne(
                 { invoiceRef: 'INV-MKT-' + redemption._id, status: 'pending_verification' },
@@ -11904,7 +11924,7 @@ app.post("/api/v2/coordinator/verify-payment", requireStaffSession, async (req, 
                             <hr style="border-color:rgba(239,68,68,0.3);margin-bottom:20px;">
                             <p>Dear <strong>${escapeHtml(student.name || 'TEN Intern')}</strong>,</p>
                             <p>Unfortunately, your payment verification for <strong>${escapeHtml(redemption.title)}</strong> (UTR: ${escapeHtml(redemption.paymentId)}) has failed or could not be verified by our team.</p>
-                            <p>No coins were debited from your account. Please check your transaction reference / UTR number or upload a correct proof of payment on your student dashboard again.</p>
+                            <p>Any coins held for this booking are back in your account. Please check your transaction reference / UTR number or upload a correct proof of payment on your student dashboard again.</p>
                             <p>If you believe this is an error, please contact your coordinator or support team immediately.</p>
                             <p>Thank you,<br>The Entrepreneurship Network Team</p>
                           </div>

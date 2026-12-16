@@ -104,6 +104,8 @@ test('Career resources explain a paid section, then open it in the portal, which
         expect(page.indexOf(`href="${paid}`)).toBeGreaterThan(signUp);
     }
     expect(unescape(pages['mentors.html'])).toMatch(/student-dashboard\.html\?[^"#]*#ten-extras-mount"/);
+    // The checkout lets the student pick the mentor (or leave it to the coordinator).
+    expect(unescape(pages['mentors.html'])).toMatch(/choose your mentor from the list, or leave the choice to your coordinator/);
 });
 
 test('an upcoming company stays a draft until it has an internship', () => {

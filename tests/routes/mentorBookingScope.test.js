@@ -103,7 +103,7 @@ const KNOWN = new Set([MENTOR_A, MENTOR_B, ...STUDENTS.map((s) => s.email)]);
 
 function bookings() {
     const row = (n, fields) => ({
-        _id: id(n), itemType: 'mentorship', title: 'Extended Mentor Session (45 Min)', status: 'assigned', paymentId: `UTR-${n}`,
+        _id: id(n), studentId: `student-${n}`, itemType: 'mentorship', title: 'Extended Mentor Session (45 Min)', status: 'assigned', paymentId: `UTR-${n}`,
         coinsRedeemed: 200, netPaidAmount: 400, meetUrl: 'https://meet.google.com/new', completedAt: null, mentorName: '', slotTime: '', ...fields
     });
     const one = { employeeId: 'TEN/WEB/0001', studentName: 'Student One', studentEmail: 'student.one@example.test', domain: WEB };
@@ -144,12 +144,21 @@ function harness() {
         findById: jest.fn((bookingId) => (typeof bookingId === 'string' && /^[0-9a-f]{24}$/.test(bookingId)
             ? Promise.resolve(rows.find((b) => b._id === bookingId) || null)
             : Promise.reject(Object.assign(new Error('Cast to ObjectId failed'), { name: 'CastError' })))),
-        find: jest.fn((filter) => query(rows.filter((b) => matches(b, filter))))
+        find: jest.fn((filter) => query(rows.filter((b) => matches(b, filter)))),
+        // A conditional update: it changes the row only if the row still matches.
+        updateOne: jest.fn(async ({ _id, ...rest }, update) => {
+            const b = rows.find((r) => r._id === String(_id) && matches(r, rest));
+            if (!b) return { matchedCount: 0, modifiedCount: 0 };
+            Object.assign(b, update.$set);
+            return { matchedCount: 1, modifiedCount: 1 };
+        })
     };
     const Student = { findOne: jest.fn((filter) => query(STUDENTS.find((s) => matches(s, filter)) || null)) };
     const counts = { countDocuments: jest.fn(() => Promise.resolve(2)) };
     const payments = [];
     const Payment = { updateOne: jest.fn(async (filter, update) => { payments.push([filter, update]); return {}; }) };
+    const coinRefunds = [];
+    const StudentCoin = { updateOne: jest.fn(async (filter, update) => { coinRefunds.push([filter, update]); return { modifiedCount: 1 }; }) };
     const EcosystemUser = { findOne: jest.fn((filter) => query(ACCOUNTS.find((u) => matches(u, filter)) || null)) };
     const MentorProfile = { exists: jest.fn(async ({ userId, verificationStatus }) => (
         ACCOUNTS.some((u) => u._id === userId && u.approved && verificationStatus === 'approved') ? { _id: 'p-' + userId } : null)) };
@@ -161,6 +170,7 @@ function harness() {
         './models/Attendance': counts,
         './models/Submission': counts,
         './models/Payment': Payment,
+        './models/new/StudentCoin': StudentCoin,
         './models/EcosystemUser': EcosystemUser,
         './models/MentorProfile': MentorProfile,
         './utils/mailer': { createEmailTransporter: () => transporter, EMAIL_FROM: 'TEN <no-reply@example.test>' }
@@ -182,7 +192,7 @@ function harness() {
         const r = request(app)[method](url).set('x-test-as', who || '');
         return body === undefined ? r : r.send(body);
     };
-    return { app, sent, saved, payments, byId, state, call };
+    return { app, sent, saved, payments, coinRefunds, byId, state, call };
 }
 
 const recipients = (h) => h.sent.map((m) => String(m.to).toLowerCase().trim());
@@ -417,6 +427,28 @@ describe('POST /api/v2/coordinator/verify-payment', () => {
         expect([r.status, r.body.success, h.byId(7).status]).toEqual([200, true, 'failed']);
         expect(h.payments.map(([f]) => f.invoiceRef)).toEqual(['INV-MKT-' + id(6), 'INV-MKT-' + id(7)]);
         expect(recipients(h)).toEqual(['student.three@example.test', 'student.two@example.test']);
+    });
+
+    test('rejecting a payment gives back the coins held for it, once', async () => {
+        const h = harness();
+        let r = await verify(h, 'coordWeb', { bookingId: id(6), action: 'reject' });
+        expect([r.status, r.body.success, h.byId(6).status]).toEqual([200, true, 'failed']);
+        expect(h.coinRefunds).toHaveLength(1);
+        const [filter, update] = h.coinRefunds[0];
+        expect(filter).toEqual({ studentId: 'student-6' });
+        expect(update.$inc).toEqual({ totalCoins: 200 });
+        expect(update.$push.coinsHistory).toMatchObject({ coins: 200 });
+
+        // Decided once: a second click gives nothing more.
+        r = await verify(h, 'coordWeb', { bookingId: id(6), action: 'reject' });
+        expect(r.body.success).toBe(false);
+        expect(h.coinRefunds).toHaveLength(1);
+
+        // No payment proof was saved, so no coins were held: none come back.
+        h.byId(7).paymentId = '';
+        r = await verify(h, 'hr', { bookingId: id(7), action: 'reject' });
+        expect([r.body.success, h.byId(7).status]).toEqual([true, 'failed']);
+        expect(h.coinRefunds).toHaveLength(1);
     });
 });
 

@@ -897,7 +897,7 @@
                         statusHtml = `
                           <div style="margin-top:6px;padding:8px;background:rgba(56,189,248,0.08);border:1px solid rgba(56,189,248,0.2);border-radius:8px;font-size:11px;">
                             <div style="color:#38bdf8;font-weight:800;">👤 ASSIGNED MENTOR:</div>
-                            <div style="color:#fff;font-weight:700;margin-top:2px;">${b.mentorName || 'Senior Web Engineer'} (${b.mentorEmail || 'shindedevaraj0@gmail.com'})</div>
+                            <div style="color:#fff;font-weight:700;margin-top:2px;">${b.mentorName || 'Your mentor'}${b.mentorEmail ? ` (${b.mentorEmail})` : ''}</div>
                             <div style="color:#9aa4bf;margin-top:4px;">⏰ Slot Confirmed: <b>${b.slotTime || 'Tomorrow, 5:00 PM'}</b></div>
                             <div style="color:#e2eaf7;font-style:italic;margin-top:4px;">🎥 Meeting link will be shared to email & here once mentor launches the session.</div>
                           </div>
@@ -938,6 +938,7 @@
 
                         <div style="border-top:1px dashed rgba(255,255,255,0.05);padding-top:8px;font-size:11px;color:#9aa4bf;display:flex;flex-direction:column;gap:4px;">
                           <div>💳 <b>UTR Number:</b> <span style="font-family:monospace;color:#f5c542;">${esc(b.paymentId || 'N/A')}</span></div>
+                          ${b.requestedMentorName && (b.status === 'pending' || b.status === 'completed') ? `<div>🧑‍🏫 <b>Mentor you picked:</b> ${esc(b.requestedMentorName)}</div>` : ''}
                           ${statusHtml}
                         </div>
                       </div>
@@ -1167,6 +1168,15 @@
                 </div>
               </div>
 
+              ${String(itemKey).startsWith("mentor_") ? `
+              <div style="margin:12px 0;">
+                <label for="mkt-mentor-choice" style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Choose your mentor</label>
+                <select id="mkt-mentor-choice" style="width:100%;margin-top:6px;padding:10px;background:#111827;border:1px solid rgba(245,197,66,0.3);border-radius:10px;color:#fff;font-size:13px;">
+                  <option value="">Let my coordinator choose</option>
+                </select>
+                <div style="font-size:11px;color:#9aa4bf;margin-top:6px;">After your payment is checked, your coordinator books this mentor and sets the time.</div>
+              </div>` : ""}
+
               <div style="margin:12px 0;">
                 <label style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Select Preferred Payment Method</label>
                 <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px;">
@@ -1187,8 +1197,32 @@
         const existingModal = document.getElementById("mkt-checkout-modal");
         if (existingModal) existingModal.remove();
         document.body.insertAdjacentHTML("beforeend", modalHtml);
+        loadMentorChoices();
 
         TenExtras.switchPaymentMethod('upi', itemKey, employeeId, q.coinsToUse, q.netPaidAmount);
+    }
+
+    // The mentors a student can pick at checkout: the approved directory, less
+    // anyone not taking sessions. The server checks the pick again. If the list
+    // cannot load, the default stands and the coordinator chooses.
+    async function loadMentorChoices() {
+        const sel = document.getElementById("mkt-mentor-choice");
+        if (!sel) return;
+        try {
+            const res = await fetch("/api/mentor/directory?limit=50", { credentials: "same-origin" });
+            const d = await res.json();
+            const mentors = (d && d.success && Array.isArray(d.data) ? d.data : [])
+                .filter(p => p && p.userId && p.userId._id && p.userId.role === "mentor" && p.availability !== "not_available");
+            sel.insertAdjacentHTML("beforeend", mentors.map(p =>
+                `<option value="${esc(p.userId._id)}">${esc(p.userId.fullName || "Mentor")}${p.headline ? " — " + esc(String(p.headline).slice(0, 60)) : ""}</option>`
+            ).join(""));
+        } catch (_) {}
+    }
+
+    // The mentor picked in the open checkout, or undefined (left to the coordinator).
+    function mentorChoice() {
+        const sel = document.getElementById("mkt-mentor-choice");
+        return sel && sel.value ? sel.value : undefined;
     }
 
     function attachPaymentInputMasks() {
@@ -1950,7 +1984,7 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
             const res = await fetch("/api/v2/marketplace/verify-payment", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-employee-id": employeeId || "" },
-                body: JSON.stringify({ itemKey, provider: provider || 'card', coinsRedeemed: coinsToUse, utr: refId })
+                body: JSON.stringify({ itemKey, provider: provider || 'card', coinsRedeemed: coinsToUse, utr: refId, mentorId: mentorChoice() })
             });
             const d = await res.json();
             if (d.success) {
@@ -1998,7 +2032,7 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
             const res = await fetch("/api/v2/marketplace/verify-payment", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-employee-id": employeeId || "" },
-                body: JSON.stringify({ itemKey, utr, coinsRedeemed: coinsToUse || 0 })
+                body: JSON.stringify({ itemKey, utr, coinsRedeemed: coinsToUse || 0, mentorId: mentorChoice() })
             });
             const d = await res.json();
             
@@ -2349,7 +2383,7 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
                 const res = await fetch("/api/v2/marketplace/verify-payment", {
                     method: "POST",
                     headers: { "Content-Type": "application/json", "x-employee-id": employeeId || "" },
-                    body: JSON.stringify({ itemKey, provider: 'manual', coinsRedeemed: coinsToUse || 0, utr: freeRef })
+                    body: JSON.stringify({ itemKey, provider: 'manual', coinsRedeemed: coinsToUse || 0, utr: freeRef, mentorId: mentorChoice() })
                 });
                 const d = await res.json();
                 if (d.success) {
@@ -2402,7 +2436,7 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
             const checkoutRes = await fetch("/api/v2/marketplace/checkout", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "x-employee-id": employeeId || "" },
-                body: JSON.stringify({ itemKey, proposedCoins: coinsToUse, paymentGateway: 'razorpay' })
+                body: JSON.stringify({ itemKey, proposedCoins: coinsToUse, paymentGateway: 'razorpay', mentorId: mentorChoice() })
             });
             const checkoutData = await checkoutRes.json();
             if (!checkoutData.success) {

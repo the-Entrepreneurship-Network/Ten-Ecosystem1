@@ -82,6 +82,18 @@ const CoinRedemptionSchema = new mongoose.Schema({
         type: String,
         default: 'Web Development'
     },
+    // The mentor the student picked when booking, if they picked one. The
+    // marketplace checks it is an approved mentor before saving it. The
+    // coordinator sees it and still assigns the mentor below, with the time.
+    requestedMentorId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'EcosystemUser',
+        default: null
+    },
+    requestedMentorName: {
+        type: String,
+        default: ''
+    },
     mentorName: {
         type: String,
         default: ''
