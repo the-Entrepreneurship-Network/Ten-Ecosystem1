@@ -1,0 +1,462 @@
+'use strict';
+
+/**
+ * TEN Internship Aggregator, phase 1: a static site built from the portal's own data.
+ *
+ *   node aggregator/build.js                       writes aggregator/dist/
+ *   SITE_URL=https://example.com node build.js     the address it is served from
+ *
+ * Nothing here runs on the portal's server: express serves only public/, and the
+ * deploy does not build this. Cloudflare Pages builds it on every push to main:
+ *   root directory  aggregator        build command  node build.js
+ *   output          dist              variable       SITE_URL (production only)
+ * Without SITE_URL every page says noindex, so a preview is never indexed.
+ *
+ * A listing can only say what the portal offers:
+ *   - one internship per domain a new intern can choose (config/domains.js),
+ *     described by config/domainAbout.js, with the lengths and fees read from
+ *     the registration form, as routes/internships.js reads them;
+ *   - one project per TEN venture (config/ventures.js).
+ * The companies are companies.json, the PRD's 30. An "upcoming" one has no page
+ * until it has an internship. No dependencies, so Pages installs nothing.
+ */
+const fs = require('fs');
+const path = require('path');
+const { DOMAINS } = require('../config/domains');
+const { VENTURES } = require('../config/ventures');
+const { ABOUT, SKILLS, INDUSTRY } = require('../config/domainAbout');
+const { SITE: PORTAL } = require('../utils/seo');
+const COMPANIES = require('./companies.json');
+
+const ROOT = path.join(__dirname, '..');
+const NAME = 'TEN Internship Aggregator';
+
+// As in routes/internships.js, which needs express and so cannot be required here.
+const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+const listOf = (a, and = 'and') => a.length > 1 ? `${a.slice(0, -1).join(', ')} ${and} ${a[a.length - 1]}` : a[0];
+const plural = (n, word, many = `${word}s`) => `${n} ${n === 1 ? word : many}`;
+/** A meta description: whole words, at most n characters. */
+const clip = (s, n = 158) => (s.length <= n ? s : `${s.slice(0, n - 1).replace(/\s+\S*$/, '')}…`);
+
+/** The lengths and fees on the registration form, parsed as routes/internships.js tenures() does. */
+function tenures() {
+    const html = fs.readFileSync(path.join(ROOT, 'public', 'register.html'), 'utf8');
+    const at = html.indexOf('id="stu_tenure"');
+    const select = at < 0 ? '' : html.slice(at, html.indexOf('</select>', at));
+    return [...select.matchAll(/<option value="([^"]+)">[^<—]*—\s*([^<]+)<\/option>/g)]
+        .map((m) => ({ name: m[1], cost: m[2].trim() }));
+}
+
+/** Every redirect to the portal says where it came from: `ref` is what the portal records against a sign-up. */
+const track = (ref, content) => `ref=${ref}&utm_source=ten_internship_aggregator&utm_medium=referral`
+    + `&utm_campaign=internship_discovery&utm_content=${content}`;
+const portalHome = (content) => `${PORTAL}/?${track('agg', content)}`;
+const applyUrl = (job) => `${PORTAL}/register.html?role=student&domain=${encodeURIComponent(job.domain)}`
+    + `&${track(`agg-${job.slug}`, job.slug)}`;
+
+function companiesAndListings() {
+    const companies = COMPANIES.map((c) => ({ ...c, slug: slugOf(c.name) }));
+    const bySlug = new Map(companies.map((c) => [c.slug, c]));
+    if (bySlug.size !== companies.length) throw new Error('aggregator: two companies in companies.json share a slug');
+    for (const c of companies) {
+        for (const k of ['website', 'linkedin']) {
+            if (c[k] && !/^https:\/\/[^\s"<>]+$/.test(c[k])) throw new Error(`aggregator: ${c.name}'s ${k} is not an https address`);
+        }
+    }
+
+    const lengths = tenures();
+    if (!lengths.length) throw new Error('aggregator: no lengths found in public/register.html #stu_tenure');
+    const free = lengths.filter((l) => /free/i.test(l.cost)).map((l) => l.name.toLowerCase());
+    const span = `${lengths[0].name} to ${lengths[lengths.length - 1].name}`.toLowerCase();
+
+    const ten = bySlug.get('ten');
+    const domains = DOMAINS.filter((d) => d.selectable).map((d) => {
+        const missing = Object.entries({ ABOUT, SKILLS, INDUSTRY }).filter(([, map]) => !map[d.name]).map(([k]) => k);
+        if (missing.length) throw new Error(`aggregator: add "${d.name}" to ${missing.join(', ')} in config/domainAbout.js`);
+        const title = `${d.name.replace(/ Intern$/, '')} Intern`;
+        const slug = slugOf(`${title} ${ten.slug}`);
+        return {
+            slug, title, company: ten, domain: d.name,
+            industry: INDUSTRY[d.name], skills: SKILLS[d.name], summary: ABOUT[d.name], about: [ABOUT[d.name]],
+            duration: span[0].toUpperCase() + span.slice(1),
+            fee: free.length ? `Free for ${listOf(free, 'or')}` : 'See lengths and fees',
+            eligibility: 'Open to students',
+            certificate: 'Verifiable, with 75% attendance and your tasks finished',
+            lengths,
+            doing: [
+                `Do real ${d.name} work, released one task at a time.`,
+                'Mark your attendance every day.',
+                'Submit each task in the portal for a coordinator to review.',
+                'Finish your tasks with 75% attendance or better to receive verifiable documents.'
+            ].map(esc),
+            more: { href: `${PORTAL}/internships/${slugOf(d.name)}?ref=agg-${slug}`, text: `The ${d.name} internship on TEN Virtual Internships, with its task plan` }
+        };
+    });
+
+    const ventures = VENTURES.map((v) => {
+        const company = bySlug.get(slugOf(v.name));
+        if (!company) throw new Error(`aggregator: venture "${v.name}" is not in companies.json`);
+        const weeks = v.milestones.length * 2; // routes/ventures.js gives each milestone two weeks
+        return {
+            slug: slugOf(`Project Intern ${company.slug}`), title: 'Project Intern', company, domain: v.leadDomain,
+            industry: INDUSTRY[v.leadDomain], skills: v.skills, summary: v.summary, about: [v.about, v.project],
+            duration: `${weeks} weeks, alongside a TEN internship`,
+            fee: 'Free',
+            eligibility: `TEN interns in ${listOf(v.domains, 'or')}`,
+            doing: v.milestones.map((m, i) => `<b>Weeks ${2 * i + 1}–${2 * i + 2}: ${esc(m.title)}.</b> ${esc(m.about)}`),
+            join: [
+                `Apply for a TEN internship in ${listOf(v.domains, 'or')}.`,
+                `Once you are signed in, open <a href="${esc(`${PORTAL}/ventures/${v.slug}`)}">the project's page</a> on TEN Virtual Internships and press Join.`,
+                `Work through the milestones over ${weeks} weeks, with a leader.`
+            ],
+            note: 'This is one of TEN\'s own ventures. Joining is free, does not replace your internship tasks, and is not a job or placement offer.'
+        };
+    });
+
+    const listings = [...domains, ...ventures];
+    for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
+    // An upcoming company stays a draft until it has an internship (PRD 3.2).
+    const shown = companies.filter((c) => c.status !== 'upcoming' || c.jobs.length);
+    return { companies: shown, listings, domainCount: domains.length };
+}
+
+/** The company's mark: TEN's logo, or its initials in TEN's colours. */
+function logo(c, size = 44) {
+    if (c.slug === 'ten') return `<img class="logo" src="/logo.png" alt="" width="${size}" height="${size}">`;
+    const words = c.name.replace(/^TENX? /, '').split(/\s+/);
+    const initials = (words.length > 1 ? words[0][0] + words[1][0] : words[0].slice(0, 2)).toUpperCase();
+    return `<span class="logo mono" style="width:${size}px;height:${size}px;font-size:${Math.round(size * 0.36)}px" aria-hidden="true">${esc(initials)}</span>`;
+}
+
+function card(j) {
+    const q = [j.title, j.company.name, j.industry, j.domain, ...j.skills, j.summary].join(' ').toLowerCase();
+    const extra = j.skills.length - 4;
+    return `<li class="card" data-industry="${esc(j.industry)}" data-company="${esc(j.company.name)}" data-q="${esc(q)}">
+  <div class="card-top">${logo(j.company)}<div><h3><a href="/internships/${j.slug}">${esc(j.title)}</a></h3><p class="co">${esc(j.company.name)} · ${esc(j.industry)}</p></div></div>
+  <p class="meta"><span>Remote</span><span>${esc(j.duration.replace(/, alongside.*/, ''))}</span><span>Unpaid</span></p>
+  <ul class="skills">${j.skills.slice(0, 4).map((s) => `<li>${esc(s)}</li>`).join('')}${extra > 0 ? `<li class="more">+${extra}</li>` : ''}</ul>
+  <p class="card-foot"><span class="badge">TEN programme</span><span class="go" aria-hidden="true">View internship →</span></p>
+</li>`;
+}
+
+function companyCard(c) {
+    const q = [c.name, c.industry || '', c.description || ''].join(' ').toLowerCase();
+    return `<li class="card company" data-industry="${esc(c.industry || '')}" data-q="${esc(q)}">
+  <div class="card-top">${logo(c)}<div><h3><a href="/companies/${c.slug}">${esc(c.name)}</a></h3><p class="co">${esc(c.industry || 'TEN company')}</p></div></div>
+  ${c.description ? `<p class="desc">${esc(c.description)}</p>` : ''}
+  <p class="card-foot"><span class="${c.jobs.length ? 'badge badge-green' : 'badge badge-quiet'}">${c.jobs.length ? `${plural(c.jobs.length, 'internship')}` : 'No internships listed'}</span><span class="go" aria-hidden="true">View company →</span></p>
+</li>`;
+}
+
+const crumbs = (trail) => `<nav class="crumbs" aria-label="Breadcrumb"><ol>${trail.map(([text, href]) => href
+    ? `<li><a href="${href}">${esc(text)}</a></li>` : `<li aria-current="page">${esc(text)}</li>`).join('')}</ol></nav>`;
+
+const filters = (selects) => `<form class="filters" id="filters" role="search" hidden>
+  <label class="field grow"><span class="sr">Search</span><input name="q" type="search" placeholder="Search by role, skill, company or industry" autocomplete="off"></label>
+  ${selects.filter(([, , values]) => values.length > 1).map(([name, all, values]) => `<label class="field"><span class="sr">${esc(all)}</span><select name="${name}"><option value="">${esc(all)}</option>${values.map((v) => `<option>${esc(v)}</option>`).join('')}</select></label>`).join('\n  ')}
+  <button class="btn btn-line" type="reset">Clear</button>
+</form>`;
+
+const uniq = (a) => [...new Set(a)].filter(Boolean).sort();
+
+function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '') {
+    const indexable = Boolean(siteUrl);
+    const site = (siteUrl || process.env.CF_PAGES_URL || 'http://localhost:8788').replace(/\/+$/, '');
+    const { companies, listings, domainCount } = companiesAndListings();
+    const hiring = companies.filter((c) => c.jobs.length);
+    const industries = uniq([...listings.map((j) => j.industry), ...companies.map((c) => c.industry)])
+        .map((name) => ({ name, jobs: listings.filter((j) => j.industry === name), companies: companies.filter((c) => c.industry === name) }))
+        .sort((a, b) => b.jobs.length - a.jobs.length || a.name.localeCompare(b.name));
+    const sitemap = [];
+
+    fs.rmSync(out, { recursive: true, force: true });
+    const put = (rel, content) => {
+        fs.mkdirSync(path.dirname(path.join(out, rel)), { recursive: true });
+        fs.writeFileSync(path.join(out, rel), content);
+    };
+
+    const page = ({ file, url, title, description, body, nav, noindex, script }) => {
+        if (!noindex) sitemap.push(site + url);
+        const here = (n) => (nav === n ? ' aria-current="page"' : '');
+        put(file, `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+${noindex || !indexable ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${esc(site + url)}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="${NAME}">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${esc(site + url)}">
+<meta property="og:image" content="${esc(site)}/og-image.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0b1e3c">
+<link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/style.css">
+${script ? '<script src="/filter.js" defer></script>\n' : ''}</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36"><span><b>TEN</b> Internship Aggregator</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="/internships"${here('internships')}>Internships</a>
+      <a href="/companies"${here('companies')}>Companies</a>
+      <a href="/industries"${here('industries')}>Industries</a>
+      <a href="/#resources">Career resources</a>
+      <a href="/#employers">For employers</a>
+      <a class="btn btn-go" href="${esc(portalHome('nav'))}">Explore TEN Virtual Internships</a>
+    </nav>
+  </div>
+</header>
+<main id="main">
+${body}
+</main>
+<footer class="foot">
+  <div class="wrap foot-in">
+    <div>
+      <a class="brand" href="/"><img src="/logo.png" alt="" width="32" height="32"><span><b>TEN</b> Internship Aggregator</span></a>
+      <p>Internships from across TEN, The Entrepreneurship Network. You apply for every one of them through TEN Virtual Internships.</p>
+    </div>
+    <ul>
+      <li><a href="/internships">Internships</a></li>
+      <li><a href="/companies">Companies</a></li>
+      <li><a href="/industries">Industries</a></li>
+      <li><a href="${esc(portalHome('footer'))}">TEN Virtual Internships</a></li>
+      <li><a href="https://entrepreneurshipnetwork.net">The Entrepreneurship Network</a></li>
+      <li><a href="https://www.linkedin.com/company/the-entrepreneurship-network">TEN on LinkedIn</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
+`);
+    };
+
+    const applyBand = (heading, text, href, label = 'Explore TEN Virtual Internships') => `<section class="band"><div class="wrap band-in">
+  <div><h2>${esc(heading)}</h2><p>${esc(text)}</p></div>
+  <a class="btn btn-go btn-lg" href="${esc(href)}">${esc(label)}</a>
+</div></section>`;
+
+    // Home
+    page({
+        file: 'index.html', url: '/',
+        title: `${NAME}: find your next internship`,
+        description: clip(`Find internships across TEN companies: ${plural(listings.length, 'remote internship')} in ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name.toLowerCase()))}. Apply through TEN Virtual Internships.`),
+        body: `<section class="hero"><div class="wrap">
+  <h1>Find Your Next <em>Internship</em></h1>
+  <p class="lede">Explore internships from TEN's companies and ventures, and apply through TEN Virtual Internships.</p>
+  <form class="search" action="/internships" method="get" role="search">
+    <label class="sr" for="home-q">Search internships</label>
+    <input id="home-q" name="q" type="search" placeholder="Role, skill, company or industry" autocomplete="off">
+    <button class="btn btn-go" type="submit">Search</button>
+  </form>
+  <p class="hero-links"><a class="btn btn-light" href="/internships">Explore Internships</a><a class="btn btn-ghost" href="/companies">Explore Companies</a></p>
+  <ul class="stats">
+    <li><b>${listings.length}</b> internships</li>
+    <li><b>${hiring.length}</b> companies hiring</li>
+    <li><b>${industries.filter((i) => i.jobs.length).length}</b> industries</li>
+  </ul>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><h2>Internships open now</h2><a href="/internships">See all ${listings.length} internships →</a></div>
+  <ul class="cards">${listings.slice(0, 6).map(card).join('\n')}</ul>
+</div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2>Explore by industry</h2><a href="/industries">All industries →</a></div>
+  <ul class="chips">${industries.filter((i) => i.jobs.length).map((i) => `<li><a href="/internships?industry=${encodeURIComponent(i.name)}">${esc(i.name)} <span>${i.jobs.length}</span></a></li>`).join('')}</ul>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><h2>Companies hiring interns</h2><a href="/companies">All ${companies.length} companies →</a></div>
+  <ul class="cards">${hiring.map(companyCard).join('\n')}</ul>
+</div></section>
+<section class="sec alt" id="resources"><div class="wrap">
+  <div class="sec-head"><h2>Career resources</h2></div>
+  <ul class="cards resources">
+    <li class="card"><h3><a href="https://resume.entrepreneurshipnetwork.net">Build your resume</a></h3><p>TEN Resume Engine builds a resume from ATS-friendly templates.</p></li>
+    <li class="card"><h3><a href="https://mentor.entrepreneurshipnetwork.net">Find a mentor</a></h3><p>TEN Mentorship connects you with a mentor to guide your journey.</p></li>
+    <li class="card"><h3><a href="${esc(`${PORTAL}/blog`)}">Read the TEN blog</a></h3><p>Articles on internships, skills and careers from TEN Virtual Internships.</p></li>
+    <li class="card"><h3><a href="${esc(`${PORTAL}/overview`)}">How a TEN internship works</a></h3><p>Tasks, attendance, reviews and the certificate, step by step.</p></li>
+  </ul>
+</div></section>
+<section class="sec" id="employers"><div class="wrap"><div class="narrow">
+  <h2>For employers</h2>
+  <p>Every internship here today is one of TEN's own. Companies outside TEN will be able to submit internships for review in a later release. To talk about listing yours now, write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.</p>
+</div></div></section>
+${applyBand('Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`, portalHome('home-band'))}`
+    });
+
+    // The listing directory
+    page({
+        file: 'internships.html', url: '/internships', nav: 'internships', script: true,
+        title: `Internships at TEN companies | ${NAME}`,
+        description: `${plural(listings.length, 'internship')} from ${plural(hiring.length, 'TEN company', 'TEN companies')}, searchable by role, skill, company and industry. Apply through TEN Virtual Internships.`,
+        body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Internships']])}
+  <h1>Internships</h1>
+  <p class="lede">${plural(listings.length, 'internship')} from ${plural(hiring.length, 'TEN company', 'TEN companies')}. You apply for each one through TEN Virtual Internships.</p>
+</div></section>
+<section class="sec tight"><div class="wrap">
+  ${filters([['industry', 'All industries', uniq(listings.map((j) => j.industry))], ['company', 'All companies', uniq(listings.map((j) => j.company.name))]])}
+  <p class="count" id="count" data-noun="internship|internships" aria-live="polite">${plural(listings.length, 'internship')}</p>
+  <ul class="cards" id="list">${listings.map(card).join('\n')}</ul>
+  <p class="empty" id="empty" hidden>No internship matches that. <a href="/internships">Show them all</a>.</p>
+</div></section>`
+    });
+
+    // One page per internship
+    const slugs = new Set();
+    for (const j of listings) {
+        if (slugs.has(j.slug)) throw new Error(`aggregator: two internships share the address /internships/${j.slug}`);
+        slugs.add(j.slug);
+        const c = j.company;
+        const related = [...listings.filter((o) => o !== j && o.industry === j.industry), ...listings.filter((o) => o.industry !== j.industry)].slice(0, 3);
+        const fact = (term, value) => `<div><dt>${term}</dt><dd>${esc(value)}</dd></div>`;
+        page({
+            file: `internships/${j.slug}.html`, url: `/internships/${j.slug}`, nav: 'internships',
+            title: `${j.title} at ${c.name} | ${NAME}`,
+            description: clip(`Remote ${j.title} at ${c.name}: ${j.summary}`),
+            body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Internships', '/internships'], [`${j.title}, ${c.name}`]])}
+  <div class="title-row">${logo(c, 56)}<div>
+    <h1>${esc(j.title)}</h1>
+    <p class="co"><a href="/companies/${c.slug}">${esc(c.name)}</a> · ${esc(j.industry)} · Remote</p>
+  </div></div>
+  <p class="badges"><span class="badge">TEN programme</span><span class="badge badge-quiet">Unpaid</span></p>
+</div></section>
+<section class="sec tight"><div class="wrap detail">
+  <div class="detail-main">
+    <section><h2>About the internship</h2>${j.about.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
+    <section><h2>What you will do</h2><ul class="ticks">${j.doing.map((d) => `<li>${d}</li>`).join('')}</ul></section>
+    <section><h2>Skills you will use</h2><ul class="skills big">${j.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>
+    ${j.lengths ? `<section><h2>Lengths and fees</h2><p>You choose the length when you register. Shorter internships cover fewer tasks.</p><ul class="lengths">${j.lengths.map((l) => `<li${/free/i.test(l.cost) ? ' class="free"' : ''}><b>${esc(l.name)}</b><span>${esc(l.cost)}</span></li>`).join('')}</ul></section>` : ''}
+    ${j.join ? `<section><h2>How to join</h2><ol class="steps">${j.join.map((s) => `<li>${s}</li>`).join('')}</ol><p class="note">${esc(j.note)}</p></section>` : ''}
+    <section><h2>About ${esc(c.name)}</h2>${c.description ? `<p>${esc(c.description)}</p>` : ''}<p class="links"><a href="/companies/${c.slug}">Company profile</a>${c.website ? `<a href="${esc(c.website)}">Website</a>` : ''}${c.linkedin ? `<a href="${esc(c.linkedin)}">LinkedIn</a>` : ''}</p></section>
+  </div>
+  <aside class="detail-side">
+    <div class="facts-card">
+      <dl class="facts">
+        ${fact('Location', 'Remote')}
+        ${fact('Duration', j.duration)}
+        ${fact('Stipend', 'Unpaid')}
+        ${fact('Fee', j.fee)}
+        ${fact('Eligibility', j.eligibility)}
+        ${fact('Deadline', 'None listed')}
+        ${j.certificate ? fact('Certificate', j.certificate) : ''}
+      </dl>
+      <a class="btn btn-go btn-block" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>
+    </div>
+  </aside>
+</div></section>
+<section class="band"><div class="wrap band-in">
+  <div><h2>Ready to apply?</h2><p>Explore and apply through TEN Virtual Internships.</p>${j.more ? `<p class="more"><a href="${esc(j.more.href)}">${esc(j.more.text)}</a></p>` : ''}</div>
+  <a class="btn btn-go btn-lg" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><h2>More internships</h2><a href="/internships">See all →</a></div>
+  <ul class="cards">${related.map(card).join('\n')}</ul>
+</div></section>`
+        });
+    }
+
+    // The company directory, and one page per company
+    page({
+        file: 'companies.html', url: '/companies', nav: 'companies', script: true,
+        title: `Companies at TEN | ${NAME}`,
+        description: `${plural(companies.length, 'company', 'companies')} in the TEN ecosystem, ${hiring.length} of them with internships open now.`,
+        body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Companies']])}
+  <h1>Companies</h1>
+  <p class="lede">${plural(companies.length, 'company', 'companies')} across TEN, The Entrepreneurship Network. ${hiring.length} of them have internships open now.</p>
+</div></section>
+<section class="sec tight"><div class="wrap">
+  ${filters([['industry', 'All industries', uniq(companies.map((c) => c.industry))]])}
+  <p class="count" id="count" data-noun="company|companies" aria-live="polite">${plural(companies.length, 'company', 'companies')}</p>
+  <ul class="cards" id="list">${[...hiring, ...companies.filter((c) => !c.jobs.length)].map(companyCard).join('\n')}</ul>
+  <p class="empty" id="empty" hidden>No company matches that. <a href="/companies">Show them all</a>.</p>
+</div></section>`
+    });
+
+    for (const c of companies) {
+        const thin = !c.description && !c.jobs.length;
+        const others = [...companies.filter((o) => o !== c && o.industry && o.industry === c.industry), ...companies.filter((o) => o !== c && o.industry !== c.industry && o.jobs.length)].slice(0, 6);
+        page({
+            file: `companies/${c.slug}.html`, url: `/companies/${c.slug}`, nav: 'companies', noindex: thin,
+            title: `${c.name}${c.jobs.length ? ' internships' : ''} | ${NAME}`,
+            description: clip((c.description ? `${c.name}: ${c.description}` : `${c.name}, a TEN company.`)
+                + (c.jobs.length ? ` ${plural(c.jobs.length, 'internship')} open now.` : '')),
+            body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Companies', '/companies'], [c.name]])}
+  <div class="title-row">${logo(c, 64)}<div>
+    <h1>${esc(c.name)}</h1>
+    <p class="co">${esc(c.industry || 'TEN company')}</p>
+  </div></div>
+  ${c.description ? `<p class="lede">${esc(c.description)}</p>` : ''}
+  <p class="links">${c.website ? `<a href="${esc(c.website)}">Website</a>` : ''}${c.linkedin ? `<a href="${esc(c.linkedin)}">LinkedIn</a>` : ''}</p>
+</div></section>
+<section class="sec tight"><div class="wrap">
+  <div class="sec-head"><h2>${c.jobs.length ? `Internships at ${esc(c.name)} (${c.jobs.length})` : 'Internships'}</h2></div>
+  ${c.jobs.length ? `<ul class="cards">${c.jobs.map(card).join('\n')}</ul>`
+        : `<p class="empty-box">No internships at ${esc(c.name)} are listed right now. TEN Virtual Internships has remote internships in ${domainCount} domains.<br><a class="btn btn-go" href="${esc(portalHome(`company-${c.slug}`))}">Explore TEN Virtual Internships</a></p>`}
+</div></section>
+${others.length ? `<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2>Other TEN companies</h2><a href="/companies">All companies →</a></div>
+  <ul class="cards">${others.map(companyCard).join('\n')}</ul>
+</div></section>` : ''}`
+        });
+    }
+
+    // Industries
+    page({
+        file: 'industries.html', url: '/industries', nav: 'industries',
+        title: `Internships by industry | ${NAME}`,
+        description: `Internships at TEN companies by industry: ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name))}.`,
+        body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Industries']])}
+  <h1>Industries</h1>
+  <p class="lede">The industries TEN's companies work in, and the internships open in each.</p>
+</div></section>
+<section class="sec tight"><div class="wrap">
+  <ul class="cards">${industries.map((i) => `<li class="card industry">
+    <h3>${i.jobs.length ? `<a href="/internships?industry=${encodeURIComponent(i.name)}">${esc(i.name)}</a>` : esc(i.name)}</h3>
+    <p class="co">${i.jobs.length ? plural(i.jobs.length, 'internship') : 'No internships listed yet'}</p>
+    ${i.companies.length ? `<p class="desc">${i.companies.map((c) => `<a href="/companies/${c.slug}">${esc(c.name)}</a>`).join(', ')}</p>` : ''}
+  </li>`).join('\n')}</ul>
+</div></section>`
+    });
+
+    page({
+        file: '404.html', url: '/404', noindex: true,
+        title: `Page not found | ${NAME}`,
+        description: 'This page does not exist.',
+        body: `<section class="head"><div class="wrap"><div class="narrow">
+  <h1>Page not found</h1>
+  <p class="lede">There is no page at this address. It may have moved, or the internship may have closed.</p>
+  <p class="hero-links"><a class="btn btn-go" href="/internships">See all internships</a><a class="btn btn-line" href="/">Go to the home page</a></p>
+</div></div></section>`
+    });
+
+    put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + sitemap.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
+    put('robots.txt', `User-agent: *\n${indexable ? 'Allow: /' : 'Disallow: /'}\nSitemap: ${site}/sitemap.xml\n`);
+    for (const [from, to] of [[path.join(__dirname, 'style.css'), 'style.css'], [path.join(__dirname, 'filter.js'), 'filter.js'],
+        [path.join(__dirname, 'logo.png'), 'logo.png'], [path.join(ROOT, 'public', 'og-image.jpg'), 'og-image.jpg']]) {
+        fs.copyFileSync(from, path.join(out, to));
+    }
+    return { out, pages: sitemap.length, listings: listings.length, companies: companies.length };
+}
+
+module.exports = { build };
+
+if (require.main === module) {
+    const r = build();
+    console.log(`aggregator: ${r.listings} internships, ${r.companies} companies, ${r.pages} indexable pages in ${r.out}`);
+}

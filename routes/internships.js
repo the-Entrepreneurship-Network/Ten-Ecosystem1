@@ -6,7 +6,8 @@
  *
  * Rendered here rather than kept as files, so a domain added to the config has
  * its page, its sitemap entry and its course label from the next deploy. Only
- * ABOUT below is written by hand; everything else comes from the portal:
+ * ABOUT (config/domainAbout.js) is written by hand; everything else comes from
+ * the portal:
  *   - the tasks: the 3-month ladder a new intern is given (taskEngine);
  *   - the tenures and fees: the registration form's own <select>;
  *   - the certificate terms: what the home page already states.
@@ -18,26 +19,8 @@ const fs = require('fs');
 const path = require('path');
 const { DOMAINS } = require('../config/domains');
 const { VENTURES } = require('../config/ventures');
+const { ABOUT } = require('../config/domainAbout');
 const seo = require('../utils/seo');
-
-/** What the intern works on, in a sentence. Each one is a summary of that domain's task ladder. */
-const ABOUT = {
-    'DevOps with AWS': 'Learn to ship software the way teams run it in production: Linux, shell scripting and Git, then CI/CD pipelines, Docker, AWS, Kubernetes and Terraform.',
-    'Python Development': 'Go from Python basics to working back-end code: data structures, files and object-oriented programming, then databases, web scraping, Flask and REST APIs.',
-    'Java Development': 'Learn Java from the ground up: object-oriented programming, collections, files and JDBC, then Spring Boot services with CRUD, authentication and tests.',
-    'Web Development': 'Build real websites: HTML, CSS and JavaScript, responsive design and deployment, then React with hooks, routing and APIs, ending in a project of your own.',
-    'MERN Stack Development': 'Build full-stack apps with MongoDB, Express, React and Node: APIs, authentication, state management, file uploads, real-time features and testing.',
-    'Artificial Intelligence': 'Build machine-learning models in Python: prepare and explore data, train and evaluate classifiers, engineer features and work with text through NLP.',
-    'Data Science': 'Work with data in Python: cleaning, exploratory analysis, visualisation and statistics, then machine-learning models and how to evaluate them.',
-    'Cyber Security': 'Learn to defend systems by understanding attacks: networking and Linux, the OWASP Top 10, cryptography, ethical hacking, malware analysis and incident response.',
-    'Software Engineering': 'Learn how software is designed and built in teams: requirements, system design, design patterns, clean code, testing, and database and API design.',
-    'Flutter Development': 'Build mobile apps with Flutter: widgets, layouts and navigation, state management, APIs and Firebase, animations, local storage and push notifications.',
-    'Business Development': 'Analyse a real business: stakeholders, market and competitor research, Excel analysis and dashboards, revenue and financial models, ending in a strategy presentation.',
-    'HR': 'Run the people side of a company: recruitment, job descriptions, interviews and onboarding, engagement and performance, HR analytics, labour law and policy writing.',
-    'Space Intern': 'Study how space missions work: orbital mechanics, spacecraft systems, remote sensing and satellite data, astrophysics and mission planning, ending in a research proposal.',
-    'Venture Capital': 'See how investors back startups: deal sourcing, market sizing, valuation, due diligence, term sheets and portfolio strategy, ending in a mock investment committee.',
-    'Finance': 'Learn startup finance from the investor\'s side: business models, market sizing, valuation methods, due diligence, term sheets and exit strategies.'
-};
 
 /**
  * A title in the words students search with, where they differ from the
@@ -269,7 +252,7 @@ router.get('/:slug', async (req, res, next) => {
 
 /** For /sitemap.xml: every domain page, dated by the newest of the files it is built from. */
 router.pages = () => {
-    const lastmod = new Date(Math.max(...[__filename, '../config/domains.js', '../public/register.html']
+    const lastmod = new Date(Math.max(...[__filename, '../config/domains.js', '../config/domainAbout.js', '../public/register.html']
         .map((f) => fs.statSync(path.resolve(__dirname, f)).mtimeMs)));
     return offered().map((d) => ({ url: urlOf(d), lastmod }));
 };
