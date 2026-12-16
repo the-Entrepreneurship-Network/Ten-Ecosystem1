@@ -140,8 +140,21 @@ async function load() {
     return;
   }
   state = d;
+  // Paid and approved: on to the page the paywall stopped (middleware/studioGate.js
+  // sends it as next), so the student lands in what they paid for.
+  const back = WANT && d.portals && d.portals[WANT] && d.portals[WANT].granted && sameSitePath(NEXT);
+  if (back) { location.replace(back); return; }
   document.getElementById('sheetUpi').textContent = d.upiId;
   render();
+}
+
+// A path on this site, or ''. next comes from the address bar, so never another site.
+function sameSitePath(raw) {
+  if (!raw || raw.charAt(0) !== '/') return '';
+  try {
+    const u = new URL(raw, location.origin);
+    return u.origin === location.origin ? u.pathname + u.search + u.hash : '';
+  } catch (e) { return ''; }
 }
 
 function noticeHtml(d) {

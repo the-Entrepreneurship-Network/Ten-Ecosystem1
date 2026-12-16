@@ -87,20 +87,23 @@ test('every way into the portal carries a ref it will record, and every Apply ti
     expectPortalLinksTracked(pages);
 });
 
-test('Career resources open a page on what each product gives and what is paid, not the product itself', () => {
+test('Career resources explain a paid section, then open it in the portal, which takes payment first', () => {
     const home = pages['index.html'];
     expect(home).toContain('<a href="/resume">Build your resume</a>');
     expect(home).toContain('<a href="/mentors">Find a mentor</a>');
-    expect(home).not.toMatch(/href="https:\/\/(resume|mentor)\.entrepreneurshipnetwork\.net/);
-    for (const [file, product] of [['resume.html', 'https://resume.entrepreneurshipnetwork.net'], ['mentors.html', 'https://mentor.entrepreneurshipnetwork.net']]) {
-        expect(pages[file]).toMatch(/<h2>What you get<\/h2>[\s\S]*<h2>How it works<\/h2>[\s\S]*<h2>What is paid<\/h2>/);
-        expect(pages[file]).toContain(`href="${product}"`);
+    // The portal's paywalls: /resume-portal is gated by middleware/studioGate.js, and mentor
+    // sessions are bought in the dashboard's Coin Marketplace (#ten-extras-mount).
+    for (const [file, slug, paid] of [['resume.html', 'resume', `${PORTAL}/resume-portal/?ref=agg-resume&`],
+        ['mentors.html', 'mentors', `${PORTAL}/student-dashboard.html?ref=agg-mentors&`]]) {
+        const page = unescape(pages[file]);
+        expect(page).toMatch(/<h2>What you get<\/h2>[\s\S]*<h2>How it works<\/h2>[\s\S]*<h2>What is paid<\/h2>/);
+        expect(page).not.toMatch(/https:\/\/(resume|mentor)\.entrepreneurshipnetwork\.net/);
+        // A new student registers first: the portal sends registration nowhere else.
+        const signUp = page.indexOf(`href="${PORTAL}/register.html?role=student&ref=agg-${slug}&`);
+        expect(signUp).toBeGreaterThan(-1);
+        expect(page.indexOf(`href="${paid}`)).toBeGreaterThan(signUp);
     }
-    // The mentor page asks for a student sign-up first, and the portal credits it to this page.
-    const mentors = unescape(pages['mentors.html']);
-    const signUp = mentors.indexOf(`${PORTAL}/register.html?role=student&ref=agg-mentors&`);
-    expect(signUp).toBeGreaterThan(-1);
-    expect(mentors.indexOf('href="https://mentor.entrepreneurshipnetwork.net"')).toBeGreaterThan(signUp);
+    expect(unescape(pages['mentors.html'])).toMatch(/student-dashboard\.html\?[^"#]*#ten-extras-mount"/);
 });
 
 test('an upcoming company stays a draft until it has an internship', () => {

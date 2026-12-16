@@ -2453,7 +2453,7 @@ function toggleTheme(){var c=localStorage.getItem('ten-theme')||'dark';var n=c==
 let student = JSON.parse(localStorage.getItem("student"));
 
 if(!student){
-  window.location.href="/login.html";
+  window.location.href='/login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
 }
 
 // Silently refresh phone/college/dates from server so profile modal always shows correct data
@@ -5294,7 +5294,7 @@ startStudentSSE();
 </script>
 
 <!-- ===== Phase 1 extras: streak, badges, timeline, leaderboard, LinkedIn, GCal ===== -->
-<script src="/ten-extras.js?v=20260809_v205"></script>
+<script src="/ten-extras.js?v=20261216_v206"></script>
 <script src="/ten-extras2.js?v=20261212_v49"></script>
 <script src="/session-timeout.js"></script>
 <script>
@@ -7488,10 +7488,10 @@ function acknowledgeWelcomePortal() {
     var stu = JSON.parse(localStorage.getItem('student') || '{}');
     var empId = stu.employeeId || localStorage.getItem('employeeId') || localStorage.getItem('ten_employee_id') || '';
     if (!empId) {
-      window.location.href = 'login.html';
+      window.location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
     }
   } catch(e) {
-    window.location.href = 'login.html';
+    window.location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search + location.hash);
   }
 })();
 

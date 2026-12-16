@@ -430,8 +430,8 @@ ${body}
 <section class="sec alt" id="resources"><div class="wrap">
   <div class="sec-head"><h2>Career resources</h2></div>
   <ul class="cards resources">
-    <li class="card"><h3><a href="/resume">Build your resume</a></h3><p>TEN Resume Engine builds a resume from ATS-friendly templates. See what you get before you start.</p></li>
-    <li class="card"><h3><a href="/mentors">Find a mentor</a></h3><p>TEN Mentorship connects you with a mentor to guide your journey. See how it works before you join.</p></li>
+    <li class="card"><h3><a href="/resume">Build your resume</a></h3><p>TEN's Resume Portal builds an ATS-proof resume and checks it against a real job description. See what ₹150 gets you before you pay.</p></li>
+    <li class="card"><h3><a href="/mentors">Find a mentor</a></h3><p>One-to-one online sessions with a TEN mentor, from ₹250. See how booking works before you pay.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/blog`)}">Read the TEN blog</a></h3><p>Articles on internships, skills and careers from TEN Virtual Internships.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/overview`)}">How a TEN internship works</a></h3><p>Tasks, attendance, reviews and the certificate, step by step.</p></li>
   </ul>
@@ -584,40 +584,44 @@ ${others.length ? `<section class="sec alt"><div class="wrap">
 </div></section>`
     });
 
-    // Career resources: what a TEN product gives, and what is paid, before a student leaves for it.
-    // Every claim is taken from the product's own site (or TEN's) - check there before adding one.
-    const RESUME = 'https://resume.entrepreneurshipnetwork.net';
-    const MENTORS = 'https://mentor.entrepreneurshipnetwork.net';
-    const signUp = `${PORTAL}/register.html?role=student&${track('agg-mentors', 'mentors')}`;
+    // Career resources: what a paid TEN section gives, and what it costs, before a student pays.
+    // Both buttons open the portal, which takes payment first (manual UPI, approved by TEN's team):
+    // the Resume Portal through the Career Studio (config/studioPricing.js, middleware/studioGate.js),
+    // mentor sessions through the Coin Marketplace (routes/v2/marketplace.js). Check the price there
+    // before changing one here.
+    const signUp = (slug) => `${PORTAL}/register.html?role=student&${track(`agg-${slug}`, slug)}`;
+    const resumePortal = `${PORTAL}/resume-portal/?${track('agg-resume', 'resume')}`;
+    // The Coin Marketplace is the first panel in #ten-extras-mount, so the browser scrolls to it.
+    const mentorSessions = `${PORTAL}/student-dashboard.html?${track('agg-mentors', 'mentors')}#ten-extras-mount`;
     const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
+    const upiStep = 'Pay by UPI: scan the QR code, then enter the UTR (the transaction reference) from your payment app.';
     for (const r of [{
-        slug: 'resume', heading: 'Build your resume', product: 'TEN Resume Engine',
-        title: `Build your resume with TEN Resume Engine | ${NAME}`,
-        description: 'TEN Resume Engine builds your resume from ATS-friendly templates, with an AI assistant that reviews what you write. See what you get, and what is paid, before you start.',
-        lede: 'TEN Resume Engine is the resume builder from TEN\'s own ventures. Here is what you get, and what is paid, before you open it.',
-        gets: ['Templates made to get through applicant tracking systems (ATS): one for freshers with no experience yet, and one for experienced candidates.',
-            'A layout you can change to suit your level of experience.',
-            'An AI assistant that gives feedback on what you write, as you write it.',
-            'A live preview: every change shows on your resume as you make it.',
-            'Nothing to install. It runs in your browser.'],
-        steps: [`Open ${link(RESUME, 'TEN Resume Engine')} and pick a template.`, 'Change the layout to suit your experience.',
-            'Fill in your details. The AI assistant suggests improvements, and the preview updates as you type.', 'Download your resume.'],
-        paid: 'Some features of TEN Resume Engine are paid. The builder tells you before you use one, so you see it working before you decide whether to pay.',
-        facts: [['For', 'Freshers and experienced candidates'], ['Cost', 'Some features are paid'], ['Runs in', 'Your browser']],
-        actions: [[RESUME, 'Open TEN Resume Engine']],
+        slug: 'resume', heading: 'Build your resume', product: 'TEN',
+        title: `Build your resume in TEN's Resume Portal | ${NAME}`,
+        description: 'Build an ATS-proof resume in TEN\'s Resume Portal and have it checked against a real job description. ₹150, paid once by UPI. See what you get before you pay.',
+        lede: 'The Resume Portal is part of the TEN Career Studio. It costs ₹150, paid once, and opens as soon as TEN approves your payment. Here is what you get before you pay.',
+        gets: ['An ATS-proof resume built from your real work.', 'A line-by-line check against a job description you choose.',
+            'A resume you export and reuse for every application.'],
+        steps: [`${link(signUp('resume'), 'Register as a student')} on TEN Virtual Internships, if you have not already.`,
+            'Sign in and open the Resume Portal. You see the payment page first.', `${upiStep} The price is ₹150.`,
+            'TEN checks your payment, usually within a day. Once it is approved you get an email, and the Resume Portal opens for you.'],
+        paid: 'The Resume Portal costs ₹150, paid once. Nothing opens until TEN has approved your payment. The whole Career Studio (the course, the Resume Portal and the Job Portal) is ₹500. If your paid internship track already includes the Career Studio, there is nothing to pay.',
+        facts: [['Before you start', 'Register as a student'], ['Cost', '₹150, paid once'], ['Pay by', 'UPI'], ['Opens', 'When TEN approves your payment, usually within a day']],
+        actions: [[signUp('resume'), 'Register as a student'], [resumePortal, 'Pay ₹150 and open the Resume Portal', 'Registered already?']],
         band: ['No experience to list yet?', 'A remote TEN internship gives you real tasks to put on your resume, a coordinator\'s review and a verifiable certificate.'],
     }, {
-        slug: 'mentors', heading: 'Find a mentor', product: 'TEN Mentorship',
-        title: `Find a mentor with TEN Mentorship | ${NAME}`,
-        description: 'TEN Mentorship connects students with mentors for one-to-one online sessions. Register as a student first, then explore the mentors and book one if they fit.',
-        lede: 'TEN Mentorship connects you with a mentor to guide your journey. Sessions are paid, so here is how it works before you pay for anything.',
-        gets: ['One-to-one online sessions with a mentor you choose.', 'Mentors with industry experience, whom you can look through before you choose.',
-            'Help with what you are stuck on: your career, your resume, or a startup idea.'],
-        steps: [`${link(signUp, 'Register as a student')} on TEN Virtual Internships.`, `Open ${link(MENTORS, 'TEN Mentors')} and look through the mentors.`,
-            'If one fits what you need, book a session with them. That is the paid step.'],
-        paid: 'Sessions with a mentor are paid. Looking through the mentors is not, so you can see who is there before you decide.',
-        facts: [['Before you start', 'Register as a student'], ['Sessions', 'One-to-one, online'], ['Cost', 'Sessions are paid']],
-        actions: [[signUp, 'Register as a student'], [MENTORS, 'Explore mentors', 'Registered already?']],
+        slug: 'mentors', heading: 'Find a mentor', product: 'TEN',
+        title: `Book a one-to-one mentor session with TEN | ${NAME}`,
+        description: 'Book a one-to-one online session with a TEN mentor: 30 minutes for ₹250, 45 for ₹500 or 60 for ₹1,000. Register as a student, pay by UPI, and TEN books your mentor and time.',
+        lede: 'TEN mentor sessions are one-to-one and online. You pay for a session first, then TEN books your mentor and a time. Here is how it works before you pay.',
+        gets: ['30 minutes of resume and career advice: ₹250.', '45 minutes of technical mock interview and feedback: ₹500.',
+            '60 minutes of one-to-one founder and leadership advice: ₹1,000.', 'An email with your mentor\'s name and the time, once your session is booked.'],
+        steps: [`${link(signUp('mentors'), 'Register as a student')} on TEN Virtual Internships, if you have not already.`,
+            'Sign in and open Coin Marketplace &amp; Rewards on your dashboard. Pick a session.', upiStep,
+            'Your coordinator checks the payment and books a mentor and a time for you. You get an email with both, and the booking shows on your dashboard.'],
+        paid: 'Every session is paid before it is booked: ₹250, ₹500 or ₹1,000. TEN Coins you have earned on your internship take money off the price (100 coins take off ₹50), up to ₹100, ₹200 or ₹400 a session.',
+        facts: [['Before you start', 'Register as a student'], ['Sessions', 'One-to-one, online'], ['Cost', '₹250 to ₹1,000 a session'], ['Pay by', 'UPI']],
+        actions: [[signUp('mentors'), 'Register as a student'], [mentorSessions, 'Book a mentor session', 'Registered already?']],
         band: ['Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`],
     }]) {
         const maker = companies.find((c) => c.name === r.product);
