@@ -3724,13 +3724,14 @@ async function loadMentorshipBookingsQueue() {
         matchingMentors = mentors; // Fallback to all verified mentors if none match yet
       }
 
-      const mentorOptionsHtml = [
-        `<option value="shindedevaraj0@gmail.com|Senior Web Engineer Mentor">shindedevaraj0@gmail.com (Senior Web Engineer)</option>`,
-        ...matchingMentors.map(m => {
+      // The mentor the student picked leads the menu, selected, even when their
+      // expertise is not this domain. The coordinator can still change it.
+      const picked = b.requestedMentorId ? mentors.find(m => String(m._id) === String(b.requestedMentorId)) : null;
+      const menu = picked ? [picked, ...matchingMentors.filter(m => m !== picked)] : matchingMentors;
+      const mentorOptionsHtml = menu.length ? menu.map(m => {
           const displayTitle = m.profile ? `${m.profile.headline || 'Domain Mentor'}` : 'Domain Mentor';
-          return `<option value="${_esc(m.email.toLowerCase().trim())}|${_esc(m.fullName)}">${_esc(m.email)} (${_esc(displayTitle)})</option>`;
-        })
-      ].join('');
+          return `<option value="${_esc(String(m.email || '').toLowerCase().trim())}|${_esc(m.fullName)}"${m === picked ? ' selected' : ''}>${_esc(m.email)} (${_esc(displayTitle)})${m === picked ? ' (student\'s pick)' : ''}</option>`;
+        }).join('') : `<option value="">No approved mentors yet</option>`;
 
       const bDate = b.createdAt ? new Date(b.createdAt).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : 'Just Now';
       const coinsSaved = b.coinsRedeemed || 0;
@@ -3783,7 +3784,7 @@ async function loadMentorshipBookingsQueue() {
               <div>
                 <label style="font-size:10px;color:#9aa4bf;display:block;margin-bottom:4px;font-weight:700;">SELECT EXPERT MENTOR</label>
                 <select id="mentorSelect_${_esc(b._id)}" style="width:100%;background:#080c16;border:1px solid rgba(212,175,55,0.4);color:#fff;padding:9px 12px;border-radius:8px;font-size:12px;outline:none;font-weight:700;cursor:pointer;">
-                  \${mentorOptionsHtml}
+                  ${mentorOptionsHtml}
                 </select>
               </div>
               <div>
@@ -3846,6 +3847,7 @@ async function loadMentorshipBookingsQueue() {
           <div>💳 <b>UTR / Payment Ref:</b> <span style="color:#f5c542;font-family:monospace;font-weight:900;">${_esc(utr)}</span></div>
           <div>💰 <b>Coins Saved:</b> <span style="color:#f5c542;font-weight:800;">🪙 ${_esc(coinsSaved)} Coins</span></div>
           <div>💵 <b>Net Paid:</b> <span style="color:#10b981;font-weight:800;">₹${_esc(amountPaid)}</span> <span style="font-size:9px;color:#9aa4bf;">(Original: ₹${_esc(retailPrice)})</span></div>
+          ${b.requestedMentorName ? `<div style="grid-column: span 2;">🧑‍🏫 <b>Mentor the student picked:</b> <span style="color:#fff;font-weight:700;">${_esc(b.requestedMentorName)}</span></div>` : ''}
           <div style="grid-column: span 2; border-top: 1px dashed rgba(255,255,255,0.04); padding-top: 6px;">📅 <b>Booking Complete Date/Time:</b> <span style="color:#22d3ee;font-weight:700;">${bDate}</span></div>
         </div>
 
@@ -3983,7 +3985,11 @@ async function viewStudentProfileFromCoord(employeeId) {
 }
 
 async function assignMentorToBooking(bookingId) {
-  const selectedMentor = document.getElementById(`mentorSelect_${bookingId}`)?.value || "shindedevaraj0@gmail.com|Senior Web Engineer";
+  const selectedMentor = document.getElementById(`mentorSelect_${bookingId}`)?.value || "";
+  if (!selectedMentor) {
+    Swal.fire("No mentor selected", "Pick an approved mentor from the list first.", "warning");
+    return;
+  }
   const [mentorEmail, mentorName] = selectedMentor.split('|');
   const slotTime = document.getElementById(`slotTime_${bookingId}`)?.value || "Tomorrow, 5:00 PM";
   

@@ -431,7 +431,7 @@ ${body}
   <div class="sec-head"><h2>Career resources</h2></div>
   <ul class="cards resources">
     <li class="card"><h3><a href="/resume">Build your resume</a></h3><p>TEN's Resume Portal builds an ATS-proof resume and checks it against a real job description. See what ₹150 gets you before you pay.</p></li>
-    <li class="card"><h3><a href="/mentors">Find a mentor</a></h3><p>One-to-one online sessions with a TEN mentor, from ₹250. See how booking works before you pay.</p></li>
+    <li class="card"><h3><a href="/mentors">Find a mentor</a></h3><p>Choose a TEN mentor for a one-to-one online session, from ₹250. See how booking works before you pay.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/blog`)}">Read the TEN blog</a></h3><p>Articles on internships, skills and careers from TEN Virtual Internships.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/overview`)}">How a TEN internship works</a></h3><p>Tasks, attendance, reviews and the certificate, step by step.</p></li>
   </ul>
@@ -612,15 +612,15 @@ ${others.length ? `<section class="sec alt"><div class="wrap">
     }, {
         slug: 'mentors', heading: 'Find a mentor', product: 'TEN',
         title: `Book a one-to-one mentor session with TEN | ${NAME}`,
-        description: 'Book a one-to-one online session with a TEN mentor: 30 minutes for ₹250, 45 for ₹500 or 60 for ₹1,000. Register as a student, pay by UPI, and TEN books your mentor and time.',
-        lede: 'TEN mentor sessions are one-to-one and online. You pay for a session first, then TEN books your mentor and a time. Here is how it works before you pay.',
+        description: 'Book a one-to-one online session with a TEN mentor you choose: 30 minutes for ₹250, 45 for ₹500 or 60 for ₹1,000. Register as a student and pay by UPI.',
+        lede: 'TEN mentor sessions are one-to-one and online. You choose a session and a mentor and pay first, then your coordinator sets the time. Here is how it works before you pay.',
         gets: ['30 minutes of resume and career advice: ₹250.', '45 minutes of technical mock interview and feedback: ₹500.',
-            '60 minutes of one-to-one founder and leadership advice: ₹1,000.', 'An email with your mentor\'s name and the time, once your session is booked.'],
+            '60 minutes of one-to-one founder and leadership advice: ₹1,000.', 'The mentor you choose, or one your coordinator picks if you leave it to them.', 'An email with your mentor\'s name and the time, once your session is booked.'],
         steps: [`${link(signUp('mentors'), 'Register as a student')} on TEN Virtual Internships, if you have not already.`,
-            'Sign in and open Coin Marketplace &amp; Rewards on your dashboard. Pick a session.', upiStep,
-            'Your coordinator checks the payment and books a mentor and a time for you. You get an email with both, and the booking shows on your dashboard.'],
+            'Sign in and open Coin Marketplace &amp; Rewards on your dashboard. Pick a session, then choose your mentor from the list, or leave the choice to your coordinator.', upiStep,
+            'Your coordinator checks the payment, then books your mentor (the one you chose, when they are free) and a time. You get an email with both, and the booking shows on your dashboard.'],
         paid: 'Every session is paid before it is booked: ₹250, ₹500 or ₹1,000. TEN Coins you have earned on your internship take money off the price (100 coins take off ₹50), up to ₹100, ₹200 or ₹400 a session.',
-        facts: [['Before you start', 'Register as a student'], ['Sessions', 'One-to-one, online'], ['Cost', '₹250 to ₹1,000 a session'], ['Pay by', 'UPI']],
+        facts: [['Before you start', 'Register as a student'], ['Sessions', 'One-to-one, online'], ['Mentor', 'You choose, or your coordinator does'], ['Cost', '₹250 to ₹1,000 a session'], ['Pay by', 'UPI']],
         actions: [[signUp('mentors'), 'Register as a student'], [mentorSessions, 'Book a mentor session', 'Registered already?']],
         band: ['Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`],
     }]) {

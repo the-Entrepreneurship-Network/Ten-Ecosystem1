@@ -78,6 +78,37 @@ const CATALOG_LOOKUP = Object.fromEntries(
     [...MENTORSHIP_CATALOG, ...CERTIFICATE_CATALOG].map(item => [item.key, item])
 );
 
+// What CoinRedemption.paymentGateway accepts. A payment's provider ('upi',
+// 'card', 'manual') is none of these, and saving it as the gateway failed
+// validation, so a booking paid by UPI was never saved.
+const GATEWAYS = ['razorpay', 'paymentsetu', 'upi_qr', 'test_dev'];
+const gatewayFor = (name) => (GATEWAYS.includes(name) ? name : 'upi_qr');
+
+/**
+ * The mentor a student picked at checkout, as booking fields, or {} when they
+ * left the choice to the coordinator. Only an approved mentor who is taking
+ * sessions counts. Anything else is dropped, not refused: by the time this
+ * runs the student has paid, and the coordinator can still choose.
+ */
+async function requestedMentor(mentorId) {
+    if (typeof mentorId !== 'string' || !/^[a-f0-9]{24}$/i.test(mentorId)) return {};
+    try {
+        const EcosystemUser = require('../../models/EcosystemUser');
+        const MentorProfile = require('../../models/MentorProfile');
+        const user = await EcosystemUser.findOne({ _id: mentorId, role: 'mentor' }).select('fullName').lean();
+        if (!user) return {};
+        const listed = await MentorProfile.exists({
+            userId: user._id,
+            verificationStatus: 'approved',
+            availability: { $ne: 'not_available' }
+        });
+        return listed ? { requestedMentorId: user._id, requestedMentorName: user.fullName || '' } : {};
+    } catch (err) {
+        console.error("[Marketplace] Could not check the chosen mentor:", err.message);
+        return {};
+    }
+}
+
 // Helper: the signed-in student, or null.
 //
 // It used to fall back to an `x-employee-id` header (or an employeeId in the
@@ -271,9 +302,7 @@ router.post('/checkout', async (req, res) => {
         const discountRupees = coinsToUse * COIN_TO_INR;
         const netPaidAmount = Math.max(0, item.retailPrice - discountRupees);
 
-        const gatewayChoice = ['razorpay', 'paymentsetu', 'upi_qr', 'test_dev'].includes(paymentGateway)
-            ? paymentGateway
-            : 'upi_qr';
+        const gatewayChoice = gatewayFor(paymentGateway);
 
         // Create Redemption Escrow Record (Status: PENDING)
         const redemption = await CoinRedemption.create({
@@ -291,7 +320,8 @@ router.post('/checkout', async (req, res) => {
             netPaidAmount: netPaidAmount,
             paymentGateway: gatewayChoice,
             status: 'pending',
-            escrowExpiresAt: new Date(Date.now() + 15 * 60 * 1000)
+            escrowExpiresAt: new Date(Date.now() + 15 * 60 * 1000),
+            ...(item.certType ? {} : await requestedMentor((req.body || {}).mentorId))
         });
 
         let razorpayOrderId = null;
@@ -369,7 +399,7 @@ router.post('/verify-payment', async (req, res) => {
             return res.status(401).json({ success: false, message: "Please sign in to continue." });
         }
 
-        const { redemptionId, itemKey, utr, paymentId, transactionRef, provider, coinsRedeemed, cardDetails, bankName, walletName } = req.body || {};
+        const { redemptionId, itemKey, utr, paymentId, transactionRef, provider, coinsRedeemed, mentorId, cardDetails, bankName, walletName } = req.body || {};
         let paymentProvider = (provider || 'upi').toLowerCase();
 
         const StudentCoin = require('../../models/new/StudentCoin');
@@ -377,6 +407,10 @@ router.post('/verify-payment', async (req, res) => {
         let studentCoins = coinDoc ? coinDoc.totalCoins : 0;
 
         let redemption = null;
+        // A booking this request makes. It is saved only once its payment
+        // reference passes the checks below; saving it first left a pending
+        // booking with no reference behind every refused attempt.
+        let newBooking = null;
 
         if (redemptionId) {
             redemption = await CoinRedemption.findOne({ _id: redemptionId, employeeId: student.employeeId });
@@ -384,10 +418,13 @@ router.post('/verify-payment', async (req, res) => {
             const item = CATALOG_LOOKUP[itemKey];
             if (item) {
                 const requestedCoins = parseInt(coinsRedeemed);
-                const coinsToUse = isNaN(requestedCoins) ? Math.min(studentCoins, item.coinsRequiredForMax || 0) : Math.min(studentCoins, requestedCoins);
+                // The same ceiling the quote shows: no more coins than the item's
+                // maximum discount, however many are sent.
+                const maxCoinsAllowed = Math.min(studentCoins, item.coinsRequiredForMax || 0);
+                const coinsToUse = isNaN(requestedCoins) ? maxCoinsAllowed : Math.min(maxCoinsAllowed, Math.max(0, requestedCoins));
                 const discountRupees = coinsToUse * COIN_TO_INR;
                 const netPaidAmount = Math.max(0, item.retailPrice - discountRupees);
-                redemption = await CoinRedemption.create({
+                newBooking = {
                     studentId: student._id,
                     employeeId: student.employeeId,
                     studentName: student.name || 'Student Intern',
@@ -400,15 +437,16 @@ router.post('/verify-payment', async (req, res) => {
                     discountAmount: discountRupees,
                     coinsRedeemed: coinsToUse,
                     netPaidAmount: netPaidAmount,
-                    paymentGateway: paymentProvider,
-                    status: 'pending'
-                });
+                    status: 'pending',
+                    ...(item.certType ? {} : await requestedMentor(mentorId))
+                };
             }
         }
 
-        if (!redemption) {
+        if (!redemption && !newBooking) {
             return res.status(404).json({ success: false, message: "Redemption record not found" });
         }
+        const payable = (redemption || newBooking).netPaidAmount;
 
         let utrNumber = String(utr || paymentId || transactionRef || '').trim();
         // Only a payment the gateway itself confirms completes on its own. The
@@ -430,53 +468,50 @@ router.post('/verify-payment', async (req, res) => {
                 });
             }
 
-            // Real validation: query Razorpay to check if the UTR actually exists in payments list
-            try {
-                const Razorpay = require("razorpay");
-                const rzp = new Razorpay({
-                    key_id: paymentConfig.RAZORPAY_KEY_ID || 'rzp_test_5yZ2gGg1x2X2xY',
-                    key_secret: paymentConfig.RAZORPAY_KEY_SECRET || 'testsecret'
-                });
-                
-                // Fetch the last 100 payments from Razorpay to search for this transaction reference
-                const rzpPayments = await rzp.payments.all({ count: 100 });
-                const matched = rzpPayments.items.find(p => {
-                    const aq = p.acquirer_data || {};
-                    const rrn = aq.rrn || aq.upi_transaction_id || aq.bank_transaction_id || '';
-                    return String(rrn).trim() === utrNumber || String(p.id).trim() === utrNumber;
-                });
+            // A UTR that Razorpay recorded completes the purchase on its own when
+            // the amount matches. Any other UTR waits for the coordinator, who
+            // checks the payment and approves it. Such UTRs used to be refused,
+            // but the checkout's QR is a Paytm one: its payments are never in
+            // Razorpay, so no UPI payment could ever be accepted.
+            let matched = null;
+            if (paymentConfig.RAZORPAY_KEY_ID && paymentConfig.RAZORPAY_KEY_SECRET) {
+                try {
+                    const Razorpay = require("razorpay");
+                    const rzp = new Razorpay({
+                        key_id: paymentConfig.RAZORPAY_KEY_ID,
+                        key_secret: paymentConfig.RAZORPAY_KEY_SECRET
+                    });
+                    // Fetch the last 100 payments from Razorpay to search for this transaction reference
+                    const rzpPayments = await rzp.payments.all({ count: 100 });
+                    matched = rzpPayments.items.find(p => {
+                        const aq = p.acquirer_data || {};
+                        const rrn = aq.rrn || aq.upi_transaction_id || aq.bank_transaction_id || '';
+                        return String(rrn).trim() === utrNumber || String(p.id).trim() === utrNumber;
+                    }) || null;
+                } catch (rzpErr) {
+                    console.error("[Marketplace] UPI UTR lookup failed:", rzpErr.message);
+                }
+            }
 
-                if (matched) {
-                    if (matched.status === 'captured' || matched.status === 'authorized') {
-                        const paidAmt = matched.amount / 100;
-                        if (Math.abs(paidAmt - redemption.netPaidAmount) <= 2) {
-                            // Valid transaction! Auto-complete redemption instantly
-                            paymentProvider = 'razorpay';
-                            gatewayVerified = true;
-                        } else {
-                            return res.status(400).json({
-                                success: false,
-                                message: `UTR matches transaction but amount (₹${paidAmt}) does not match payable (₹${redemption.netPaidAmount}).`
-                            });
-                        }
+            if (matched) {
+                if (matched.status === 'captured' || matched.status === 'authorized') {
+                    const paidAmt = matched.amount / 100;
+                    if (Math.abs(paidAmt - payable) <= 2) {
+                        // Valid transaction! Auto-complete redemption instantly
+                        paymentProvider = 'razorpay';
+                        gatewayVerified = true;
                     } else {
                         return res.status(400).json({
                             success: false,
-                            message: `Transaction found for UTR, but its status is '${matched.status}'. Please complete payment.`
+                            message: `UTR matches transaction but amount (₹${paidAmt}) does not match payable (₹${payable}).`
                         });
                     }
                 } else {
                     return res.status(400).json({
                         success: false,
-                        message: "Invalid UPI UTR! No matching transaction was found in our payment gateway records. Please verify and enter the correct UTR."
+                        message: `Transaction found for UTR, but its status is '${matched.status}'. Please complete payment.`
                     });
                 }
-            } catch (rzpErr) {
-                console.error("[Marketplace] UPI UTR Verification Error:", rzpErr.message);
-                return res.status(400).json({
-                    success: false,
-                    message: "UTR verification failed. Please make sure the payment went through or try again."
-                });
             }
         } else {
             if (!utrNumber || utrNumber.length < 5) {
@@ -485,6 +520,10 @@ router.post('/verify-payment', async (req, res) => {
                     message: `Valid ${paymentProvider.toUpperCase()} Gateway Transaction ID / Payment Reference is required to complete redemption.`
                 });
             }
+        }
+
+        if (!redemption) {
+            redemption = await CoinRedemption.create({ ...newBooking, paymentGateway: gatewayFor(paymentProvider) });
         }
 
         if (redemption.status === 'completed') {
