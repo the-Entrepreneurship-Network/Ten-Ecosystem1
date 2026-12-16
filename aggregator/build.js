@@ -1,28 +1,36 @@
 'use strict';
 
 /**
- * TEN Internship Aggregator, phase 1: a static site built from the portal's own data.
+ * TEN Internships (the aggregator): a static site built from the portal's own data
+ * and from the admin sheet.
  *
  *   node aggregator/build.js                       writes aggregator/dist/
  *   SITE_URL=https://example.com node build.js     the address it is served from
  *
  * Nothing here runs on the portal's server: express serves only public/, and the
- * deploy does not build this. Cloudflare Pages builds it on every push to main:
+ * deploy does not build this. Cloudflare Pages builds it on every push to main,
+ * and whenever the admin sheet calls its deploy hook (docs/aggregator-admin.md):
  *   root directory  aggregator        build command  node build.js
- *   output          dist              variable       SITE_URL (production only)
+ *   output          dist              variables      SITE_URL (production only),
+ *                                                    SHEET_INTERNSHIPS_CSV, SHEET_COMPANIES_CSV
  * Without SITE_URL every page says noindex, so a preview is never indexed.
  *
  * A listing can only say what the portal offers:
  *   - one internship per domain a new intern can choose (config/domains.js),
  *     described by config/domainAbout.js, with the lengths and fees read from
  *     the registration form, as routes/internships.js reads them;
- *   - one project per TEN venture (config/ventures.js).
- * The companies are companies.json, the PRD's 30. An "upcoming" one has no page
- * until it has an internship. No dependencies, so Pages installs nothing.
+ *   - one project per TEN venture (config/ventures.js);
+ *   - one internship per Published row of the sheet's Internships tab. Each is
+ *     applied for through the portal in the domain its row names, so it carries
+ *     the same lengths, fees and certificate as that domain's internship.
+ * The companies are companies.json, the PRD's, plus or edited by the sheet's
+ * Companies tab. An "upcoming" one has no page until it has an internship, and a
+ * "hidden" one none at all. If the sheet cannot be read, the build fails and the
+ * site already live stays up. No dependencies, so Pages installs nothing.
  */
 const fs = require('fs');
 const path = require('path');
-const { DOMAINS } = require('../config/domains');
+const { DOMAINS, SELECTABLE_DOMAIN_NAMES } = require('../config/domains');
 const { VENTURES } = require('../config/ventures');
 const { ABOUT, SKILLS, INDUSTRY } = require('../config/domainAbout');
 const { SITE: PORTAL } = require('../utils/seo');
@@ -53,16 +61,111 @@ function tenures() {
 const track = (ref, content) => `ref=${ref}&utm_source=ten_internship_aggregator&utm_medium=referral`
     + `&utm_campaign=internship_discovery&utm_content=${content}`;
 const portalHome = (content) => `${PORTAL}/?${track('agg', content)}`;
+/** The portal keeps a ref of at most 64 characters (utils/signupRef.js), so a long address is cut short. */
+const refOf = (slug) => `agg-${slug}`.slice(0, 64);
 const applyUrl = (job) => `${PORTAL}/register.html?role=student&domain=${encodeURIComponent(job.domain)}`
-    + `&${track(`agg-${job.slug}`, job.slug)}`;
+    + `&${track(refOf(job.slug), job.slug)}`;
 
-function companiesAndListings() {
+const HTTPS = /^https:\/\/[^\s"<>]+$/;
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+/** 2026-12-31 as "31 December 2026", or null when it is not a real date written that way. */
+function dateOf(iso) {
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso) || Number.isNaN(d.getTime()) || !d.toISOString().startsWith(iso)) return null;
+    return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`;
+}
+/** Days a listing stays up after its deadline (PRD 7: a configurable grace period). */
+const GRACE_DAYS = Math.max(0, Number(process.env.EXPIRY_GRACE_DAYS) || 0);
+
+/** The rows of a CSV file. A quoted field may hold commas, line breaks and "" for a quote, as Google Sheets writes them. */
+function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (quoted) {
+            if (ch !== '"') field += ch;
+            else if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+        } else if (ch === '"') quoted = true;
+        else if (ch === ',') { row.push(field); field = ''; }
+        else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && text[i + 1] === '\n') i++;
+            row.push(field); rows.push(row); row = []; field = '';
+        } else field += ch;
+    }
+    if (field || row.length) { row.push(field); rows.push(row); }
+    return rows;
+}
+
+/** The columns each tab of the admin sheet must have. Without them it is not the sheet: perhaps a sign-in page. */
+const SHEET_COLUMNS = {
+    Internships: ['status', 'company', 'title', 'domain', 'description'],
+    Companies: ['name']
+};
+
+/** A tab's rows, keyed by its lower-cased headers, each with the row number the sheet shows. */
+function records(text, tab) {
+    const [head = [], ...rows] = parseCsv(text.replace(/^﻿/, ''));
+    const keys = head.map((h) => h.trim().toLowerCase());
+    const missing = SHEET_COLUMNS[tab].filter((k) => !keys.includes(k));
+    if (missing.length) throw new Error(`aggregator: the sheet's ${tab} tab has no ${listOf(missing)} column${missing.length > 1 ? 's' : ''}`);
+    return rows.map((r, i) => ({ ...Object.fromEntries(keys.map((k, j) => [k, (r[j] || '').trim()])), rowNumber: i + 2 }))
+        .filter((r) => keys.some((k) => r[k]));
+}
+
+/** The admin sheet, each tab published to the web as CSV (docs/aggregator-admin.md). A tab with no address is empty. */
+async function loadSheet(env = process.env) {
+    const read = async (tab, url) => {
+        if (!url) return [];
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`aggregator: the sheet's ${tab} tab answered ${res.status}`);
+        return records(await res.text(), tab);
+    };
+    return { internships: await read('Internships', env.SHEET_INTERNSHIPS_CSV), companies: await read('Companies', env.SHEET_COMPANIES_CSV) };
+}
+
+/** What an intern does in a domain's internship. A sheet row without its own Responsibilities says the same. */
+const stepsIn = (domain) => [
+    `Do real ${domain} work, released one task at a time.`,
+    'Mark your attendance every day.',
+    'Submit each task in the portal for a coordinator to review.',
+    'Finish your tasks with 75% attendance or better to receive verifiable documents.'
+].map(esc);
+
+function companiesAndListings({ sheet = { internships: [], companies: [] }, now = Date.now() } = {}) {
+    const problems = [];
     const companies = COMPANIES.map((c) => ({ ...c, slug: slugOf(c.name) }));
     const bySlug = new Map(companies.map((c) => [c.slug, c]));
     if (bySlug.size !== companies.length) throw new Error('aggregator: two companies in companies.json share a slug');
     for (const c of companies) {
         for (const k of ['website', 'linkedin']) {
-            if (c[k] && !/^https:\/\/[^\s"<>]+$/.test(c[k])) throw new Error(`aggregator: ${c.name}'s ${k} is not an https address`);
+            if (c[k] && !HTTPS.test(c[k])) throw new Error(`aggregator: ${c.name}'s ${k} is not an https address`);
+        }
+    }
+
+    // The Companies tab edits a company, found by its name, or adds one. A blank cell keeps what the site has.
+    for (const r of sheet.companies) {
+        const at = `Companies row ${r.rowNumber}`;
+        const slug = slugOf(r.name);
+        if (!slug) { problems.push(`${at} is skipped: it has no name`); continue; }
+        const edit = {};
+        if (r.industry) edit.industry = r.industry;
+        if (r.description) edit.description = r.description;
+        for (const k of ['website', 'linkedin']) {
+            if (HTTPS.test(r[k] || '')) edit[k] = r[k];
+            else if (r[k]) problems.push(`${at}: its ${k} "${r[k]}" does not start with https://, so it is left out`);
+        }
+        const status = (r.status || '').toLowerCase();
+        if (['active', 'upcoming', 'hidden'].includes(status)) edit.status = status;
+        else if (status) problems.push(`${at}: its status "${r.status}" is not Active, Upcoming or Hidden, so it is ignored`);
+        const known = bySlug.get(slug);
+        if (known) Object.assign(known, edit);
+        else {
+            const added = { name: r.name, status: 'active', ...edit, slug };
+            companies.push(added);
+            bySlug.set(slug, added);
         }
     }
 
@@ -85,13 +188,8 @@ function companiesAndListings() {
             eligibility: 'Open to students',
             certificate: 'Verifiable, with 75% attendance and your tasks finished',
             lengths,
-            doing: [
-                `Do real ${d.name} work, released one task at a time.`,
-                'Mark your attendance every day.',
-                'Submit each task in the portal for a coordinator to review.',
-                'Finish your tasks with 75% attendance or better to receive verifiable documents.'
-            ].map(esc),
-            more: { href: `${PORTAL}/internships/${slugOf(d.name)}?ref=agg-${slug}`, text: `The ${d.name} internship on TEN Virtual Internships, with its task plan` }
+            doing: stepsIn(d.name),
+            more: { href: `${PORTAL}/internships/${slugOf(d.name)}?ref=${refOf(slug)}`, text: `The ${d.name} internship on TEN Virtual Internships, with its task plan` }
         };
     });
 
@@ -115,11 +213,53 @@ function companiesAndListings() {
         };
     });
 
-    const listings = [...domains, ...ventures];
+    // The Internships tab: each Published row is one more internship. It is applied for through the portal
+    // in the row's domain, so it keeps that domain internship's lengths, fees and certificate.
+    const byDomain = new Map(domains.map((j) => [j.domain.toLowerCase(), j]));
+    const taken = new Set([...domains, ...ventures].map((j) => j.slug));
+    const fromSheet = [];
+    for (const r of sheet.internships) {
+        if (r.status.toLowerCase() !== 'published') continue;
+        const at = `Internships row ${r.rowNumber}`;
+        const company = bySlug.get(slugOf(r.company));
+        const base = byDomain.get(r.domain.toLowerCase());
+        const deadline = r.deadline ? dateOf(r.deadline) : '';
+        const why = !r.title ? 'it has no title'
+            : !r.description ? 'it has no description'
+                : !company ? `no company is called "${r.company}"`
+                    : !base ? `"${r.domain}" is not a domain on the registration form`
+                        : deadline === null ? `its deadline "${r.deadline}" is not a date written like 2026-12-31` : '';
+        if (why) { problems.push(`${at} is not on the site: ${why}`); continue; }
+        // The deadline is the last day to apply, in India. The listing goes at the first build after it, plus any grace days.
+        if (deadline && Date.parse(`${r.deadline}T23:59:59.999+05:30`) + GRACE_DAYS * 864e5 < now) continue;
+        const slug = slugOf(`${r.title} ${company.slug}`);
+        if (taken.has(slug)) { problems.push(`${at} is not on the site: another internship already has its address, /internships/${slug}`); continue; }
+        taken.add(slug);
+        const about = r.description.split(/\s*\n\s*/).filter(Boolean);
+        const steps = (r.responsibilities || '').split(/\s*\n\s*/).filter(Boolean);
+        fromSheet.push({
+            ...base, slug, title: r.title, company,
+            industry: r.industry || base.industry,
+            skills: r.skills ? r.skills.split(/\s*[,\n]\s*/).filter(Boolean) : base.skills,
+            summary: about[0], about,
+            doing: steps.length ? steps.map(esc) : base.doing,
+            duration: r.duration || base.duration,
+            eligibility: r.eligibility || base.eligibility,
+            location: r.location, stipend: r.stipend, deadline, openings: r.openings,
+            featured: /^(yes|y|true|1)$/i.test(r.featured || ''),
+            more: { ...base.more, href: base.more.href.replace(/ref=[^&]*/, `ref=${refOf(slug)}`) }
+        });
+    }
+
+    // Featured internships first. Otherwise the sheet's, in its order, then the portal's own.
+    const listings = [...fromSheet, ...domains, ...ventures]
+        .filter((j) => j.company.status !== 'hidden')
+        .map((j) => ({ ...j, location: j.location || 'Remote', stipend: j.stipend || 'Unpaid' }))
+        .sort((a, b) => Boolean(b.featured) - Boolean(a.featured));
     for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
-    // An upcoming company stays a draft until it has an internship (PRD 3.2).
-    const shown = companies.filter((c) => c.status !== 'upcoming' || c.jobs.length);
-    return { companies: shown, listings, domainCount: domains.length };
+    // An upcoming company stays a draft until it has an internship (PRD 3.2). A hidden one never shows.
+    const shown = companies.filter((c) => c.status !== 'hidden' && (c.status !== 'upcoming' || c.jobs.length));
+    return { companies: shown, listings, domainCount: domains.length, problems };
 }
 
 /** The company's mark: TEN's logo, or its initials in TEN's colours. */
@@ -135,9 +275,9 @@ function card(j) {
     const extra = j.skills.length - 4;
     return `<li class="card" data-industry="${esc(j.industry)}" data-company="${esc(j.company.name)}" data-q="${esc(q)}">
   <div class="card-top">${logo(j.company)}<div><h3><a href="/internships/${j.slug}">${esc(j.title)}</a></h3><p class="co">${esc(j.company.name)} · ${esc(j.industry)}</p></div></div>
-  <p class="meta"><span>Remote</span><span>${esc(j.duration.replace(/, alongside.*/, ''))}</span><span>Unpaid</span></p>
+  <p class="meta"><span>${esc(j.location)}</span><span>${esc(j.duration.replace(/, alongside.*/, ''))}</span><span>${esc(j.stipend)}</span></p>
   <ul class="skills">${j.skills.slice(0, 4).map((s) => `<li>${esc(s)}</li>`).join('')}${extra > 0 ? `<li class="more">+${extra}</li>` : ''}</ul>
-  <p class="card-foot"><span class="badge">TEN programme</span><span class="go" aria-hidden="true">View internship →</span></p>
+  <p class="card-foot">${j.featured ? '<span class="badge badge-feat">Featured</span>' : '<span class="badge">TEN programme</span>'}<span class="go" aria-hidden="true">View internship →</span></p>
 </li>`;
 }
 
@@ -161,10 +301,11 @@ const filters = (selects) => `<form class="filters" id="filters" role="search" h
 
 const uniq = (a) => [...new Set(a)].filter(Boolean).sort();
 
-function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '') {
+/** Writes the site. `sheet` is what loadSheet() read, and `now` the moment deadlines are measured against. */
+function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '', { sheet, now } = {}) {
     const indexable = Boolean(siteUrl);
     const site = (siteUrl || process.env.CF_PAGES_URL || 'http://localhost:8788').replace(/\/+$/, '');
-    const { companies, listings, domainCount } = companiesAndListings();
+    const { companies, listings, domainCount, problems } = companiesAndListings({ sheet, now });
     const hiring = companies.filter((c) => c.jobs.length);
     const industries = uniq([...listings.map((j) => j.industry), ...companies.map((c) => c.industry)])
         .map((name) => ({ name, jobs: listings.filter((j) => j.industry === name), companies: companies.filter((c) => c.industry === name) }))
@@ -325,14 +466,14 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
         page({
             file: `internships/${j.slug}.html`, url: `/internships/${j.slug}`, nav: 'internships',
             title: `${j.title} at ${c.name} | ${NAME}`,
-            description: clip(`Remote ${j.title} at ${c.name}: ${j.summary}`),
+            description: clip(j.location === 'Remote' ? `Remote ${j.title} at ${c.name}: ${j.summary}` : `${j.title} at ${c.name}, ${j.location}: ${j.summary}`),
             body: `<section class="head"><div class="wrap">
   ${crumbs([['Home', '/'], ['Internships', '/internships'], [`${j.title}, ${c.name}`]])}
   <div class="title-row">${logo(c, 56)}<div>
     <h1>${esc(j.title)}</h1>
-    <p class="co"><a href="/companies/${c.slug}">${esc(c.name)}</a> · ${esc(j.industry)} · Remote</p>
+    <p class="co"><a href="/companies/${c.slug}">${esc(c.name)}</a> · ${esc(j.industry)} · ${esc(j.location)}</p>
   </div></div>
-  <p class="badges"><span class="badge">TEN programme</span><span class="badge badge-quiet">Unpaid</span></p>
+  <p class="badges">${j.featured ? '<span class="badge badge-feat">Featured</span>' : ''}<span class="badge">TEN programme</span><span class="badge badge-quiet">${esc(j.stipend)}</span></p>
 </div></section>
 <section class="sec tight"><div class="wrap detail">
   <div class="detail-main">
@@ -346,12 +487,12 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
   <aside class="detail-side">
     <div class="facts-card">
       <dl class="facts">
-        ${fact('Location', 'Remote')}
+        ${fact('Location', j.location)}
         ${fact('Duration', j.duration)}
-        ${fact('Stipend', 'Unpaid')}
+        ${fact('Stipend', j.stipend)}
         ${fact('Fee', j.fee)}
         ${fact('Eligibility', j.eligibility)}
-        ${fact('Deadline', 'None listed')}
+        ${fact('Deadline', j.deadline || 'None listed')}${j.openings ? fact('Openings', j.openings) : ''}
         ${j.certificate ? fact('Certificate', j.certificate) : ''}
       </dl>
       <a class="btn btn-go btn-block" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>
@@ -453,12 +594,19 @@ ${others.length ? `<section class="sec alt"><div class="wrap">
         [path.join(__dirname, 'logo.png'), 'logo.png'], [path.join(ROOT, 'public', 'og-image.jpg'), 'og-image.jpg']]) {
         fs.copyFileSync(from, path.join(out, to));
     }
-    return { out, pages: sitemap.length, listings: listings.length, companies: companies.length };
+    return { out, pages: sitemap.length, listings: listings.length, companies: companies.length, problems };
 }
 
-module.exports = { build };
+module.exports = { build, loadSheet, parseCsv, records };
 
 if (require.main === module) {
-    const r = build();
-    console.log(`aggregator: ${r.listings} internships, ${r.companies} companies, ${r.pages} indexable pages in ${r.out}`);
+    // If the sheet cannot be read the build fails, so Cloudflare keeps the site that is live.
+    loadSheet().then((sheet) => {
+        const r = build(undefined, undefined, { sheet });
+        for (const p of r.problems) console.warn(`aggregator: ${p}`);
+        console.log(`aggregator: ${r.listings} internships, ${r.companies} companies, ${r.pages} indexable pages in ${r.out}`);
+    }).catch((e) => {
+        console.error(e.message);
+        process.exitCode = 1;
+    });
 }
