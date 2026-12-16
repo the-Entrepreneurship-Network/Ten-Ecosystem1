@@ -1118,38 +1118,27 @@
             if (resData.success) q = resData;
         } catch (_) {}
 
-        if (!q || !q.coinsToUse) {
-            let stuCoins = 500;
-            try { 
-                const st = JSON.parse(localStorage.getItem("student") || "{}");
-                if (typeof st.coins === 'number' && st.coins > 0) {
-                    stuCoins = st.coins;
-                } else {
-                    st.coins = 500;
-                    localStorage.setItem("student", JSON.stringify(st));
-                }
-            } catch(_) {}
-
+        // The server's quote is the price. A student with no coins is quoted the full price and
+        // that quote stands: this used to invent 500 coins for them, so the QR asked for less than
+        // verify-payment then recorded. Without any quote: the full price, no coins, which is what
+        // verify-payment records when it is sent no coins.
+        if (!q) {
             const itemMap = {
-                "mentor_250": { title: "Standard Mentor Session (30 Min)", retailPrice: 250, maxCoins: 200 },
-                "mentor_500": { title: "Extended Mentor Session (45 Min)", retailPrice: 500, maxCoins: 400 },
-                "mentor_1000": { title: "Executive Founder Session (60 Min)", retailPrice: 1000, maxCoins: 800 },
-                "cert_expert": { title: "Expert Certificate Upgrade", retailPrice: 100, maxCoins: 100 },
-                "cert_nano": { title: "Nano Degree Upgrade", retailPrice: 1000, maxCoins: 600 },
-                "cert_fellowship": { title: "Fellowship Certificate Upgrade", retailPrice: 2500, maxCoins: 1000 }
+                "mentor_250": { title: "Standard Mentor Session (30 Min)", retailPrice: 250 },
+                "mentor_500": { title: "Extended Mentor Session (45 Min)", retailPrice: 500 },
+                "mentor_1000": { title: "Executive Founder Session (60 Min)", retailPrice: 1000 },
+                "cert_expert": { title: "Expert Certificate Upgrade", retailPrice: 100 },
+                "cert_nano": { title: "Nano Degree Upgrade", retailPrice: 1000 },
+                "cert_fellowship": { title: "Fellowship Certificate Upgrade", retailPrice: 2500 }
             };
-            const it = itemMap[itemKey] || { title: "Marketplace Item", retailPrice: 500, maxCoins: 400 };
-
-            const coinsToUse = Math.min(stuCoins, it.maxCoins);
-            const discountRupees = coinsToUse * 0.50;
-
+            const it = itemMap[itemKey] || { title: "Marketplace Item", retailPrice: 500 };
             q = {
                 success: true,
                 title: it.title,
                 retailPrice: it.retailPrice,
-                discountRupees: discountRupees,
-                coinsToUse: coinsToUse,
-                netPaidAmount: Math.max(0, it.retailPrice - discountRupees)
+                discountRupees: 0,
+                coinsToUse: 0,
+                netPaidAmount: it.retailPrice
             };
         }
 
