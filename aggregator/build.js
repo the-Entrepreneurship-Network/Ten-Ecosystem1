@@ -12,7 +12,8 @@
  * and whenever the admin sheet calls its deploy hook (docs/aggregator-admin.md):
  *   root directory  aggregator        build command  node build.js
  *   output          dist              variables      SITE_URL (production only),
- *                                                    SHEET_INTERNSHIPS_CSV, SHEET_COMPANIES_CSV
+ *                                                    SHEET_INTERNSHIPS_CSV, SHEET_COMPANIES_CSV,
+ *                                                    EMPLOYER_FORM_URL (the sheet's employer form)
  * Without SITE_URL every page says noindex, so a preview is never indexed.
  *
  * A listing can only say what the portal offers:
@@ -301,11 +302,16 @@ const filters = (selects) => `<form class="filters" id="filters" role="search" h
 
 const uniq = (a) => [...new Set(a)].filter(Boolean).sort();
 
-/** Writes the site. `sheet` is what loadSheet() read, and `now` the moment deadlines are measured against. */
-function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '', { sheet, now } = {}) {
+/**
+ * Writes the site. `sheet` is what loadSheet() read, `now` the moment deadlines are measured against,
+ * and `employerForm` the address of the form employers submit internships through.
+ */
+function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '', { sheet, now, employerForm } = {}) {
     const indexable = Boolean(siteUrl);
     const site = (siteUrl || process.env.CF_PAGES_URL || 'http://localhost:8788').replace(/\/+$/, '');
     const { companies, listings, domainCount, problems } = companiesAndListings({ sheet, now });
+    const form = HTTPS.test(employerForm || '') ? employerForm : '';
+    if (employerForm && !form) problems.push(`EMPLOYER_FORM_URL "${employerForm}" does not start with https://, so For employers links to no form`);
     const hiring = companies.filter((c) => c.jobs.length);
     const industries = uniq([...listings.map((j) => j.industry), ...companies.map((c) => c.industry)])
         .map((name) => ({ name, jobs: listings.filter((j) => j.industry === name), companies: companies.filter((c) => c.industry === name) }))
@@ -432,7 +438,9 @@ ${body}
 </div></section>
 <section class="sec" id="employers"><div class="wrap"><div class="narrow">
   <h2>For employers</h2>
-  <p>Every internship here today is one of TEN's own. Companies outside TEN will be able to submit internships for review in a later release. To talk about listing yours now, write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.</p>
+  <p>Companies outside TEN can list their internships here. TEN reviews each one before it is published, and students apply through TEN Virtual Internships.${form ? '' : ' To list yours, write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.'}</p>
+  ${form ? `<p><a class="btn btn-line" href="${esc(form)}">Submit an internship</a></p>
+  <p>Questions? Write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.</p>` : ''}
 </div></div></section>
 ${applyBand('Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`, portalHome('home-band'))}`
     });
@@ -602,7 +610,7 @@ module.exports = { build, loadSheet, parseCsv, records };
 if (require.main === module) {
     // If the sheet cannot be read the build fails, so Cloudflare keeps the site that is live.
     loadSheet().then((sheet) => {
-        const r = build(undefined, undefined, { sheet });
+        const r = build(undefined, undefined, { sheet, employerForm: process.env.EMPLOYER_FORM_URL });
         for (const p of r.problems) console.warn(`aggregator: ${p}`);
         console.log(`aggregator: ${r.listings} internships, ${r.companies} companies, ${r.pages} indexable pages in ${r.out}`);
     }).catch((e) => {
