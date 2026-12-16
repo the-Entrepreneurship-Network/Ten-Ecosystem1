@@ -187,6 +187,7 @@ function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_UR
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${esc(title)}</title>
 <meta name="description" content="${esc(description)}">
+<meta name="google-site-verification" content="nIblNQNZP5XkTOgOpRCpuf792kkWhYNZrBec7SCjiN4">
 ${noindex || !indexable ? '<meta name="robots" content="noindex">\n' : ''}<link rel="canonical" href="${esc(site + url)}">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="${NAME}">
