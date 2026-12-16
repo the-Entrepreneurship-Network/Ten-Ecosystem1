@@ -56,8 +56,12 @@ function expectPortalLinksTracked(built) {
     }
     for (const u of register) {
         expect(u.searchParams.get('role')).toBe('student');
-        expect(SELECTABLE_DOMAIN_NAMES).toContain(u.searchParams.get('domain'));
+        if (u.searchParams.has('domain')) expect(SELECTABLE_DOMAIN_NAMES).toContain(u.searchParams.get('domain'));
     }
+    // A plain sign-up (the mentor page's) has no domain to tick; an Apply always does.
+    const applies = Object.values(built).flatMap((html) => [...html.matchAll(/href="([^"]+)">Apply Through/g)].map((m) => new URL(unescape(m[1]))));
+    expect(applies.length).toBeGreaterThan(0);
+    for (const u of applies) expect(SELECTABLE_DOMAIN_NAMES).toContain(u.searchParams.get('domain'));
 }
 
 let out;
@@ -81,6 +85,22 @@ test('every link inside the site leads to a page or file that was built', () => 
 
 test('every way into the portal carries a ref it will record, and every Apply ticks a real domain', () => {
     expectPortalLinksTracked(pages);
+});
+
+test('Career resources open a page on what each product gives and what is paid, not the product itself', () => {
+    const home = pages['index.html'];
+    expect(home).toContain('<a href="/resume">Build your resume</a>');
+    expect(home).toContain('<a href="/mentors">Find a mentor</a>');
+    expect(home).not.toMatch(/href="https:\/\/(resume|mentor)\.entrepreneurshipnetwork\.net/);
+    for (const [file, product] of [['resume.html', 'https://resume.entrepreneurshipnetwork.net'], ['mentors.html', 'https://mentor.entrepreneurshipnetwork.net']]) {
+        expect(pages[file]).toMatch(/<h2>What you get<\/h2>[\s\S]*<h2>How it works<\/h2>[\s\S]*<h2>What is paid<\/h2>/);
+        expect(pages[file]).toContain(`href="${product}"`);
+    }
+    // The mentor page asks for a student sign-up first, and the portal credits it to this page.
+    const mentors = unescape(pages['mentors.html']);
+    const signUp = mentors.indexOf(`${PORTAL}/register.html?role=student&ref=agg-mentors&`);
+    expect(signUp).toBeGreaterThan(-1);
+    expect(mentors.indexOf('href="https://mentor.entrepreneurshipnetwork.net"')).toBeGreaterThan(signUp);
 });
 
 test('an upcoming company stays a draft until it has an internship', () => {

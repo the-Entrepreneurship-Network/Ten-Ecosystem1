@@ -430,8 +430,8 @@ ${body}
 <section class="sec alt" id="resources"><div class="wrap">
   <div class="sec-head"><h2>Career resources</h2></div>
   <ul class="cards resources">
-    <li class="card"><h3><a href="https://resume.entrepreneurshipnetwork.net">Build your resume</a></h3><p>TEN Resume Engine builds a resume from ATS-friendly templates.</p></li>
-    <li class="card"><h3><a href="https://mentor.entrepreneurshipnetwork.net">Find a mentor</a></h3><p>TEN Mentorship connects you with a mentor to guide your journey.</p></li>
+    <li class="card"><h3><a href="/resume">Build your resume</a></h3><p>TEN Resume Engine builds a resume from ATS-friendly templates. See what you get before you start.</p></li>
+    <li class="card"><h3><a href="/mentors">Find a mentor</a></h3><p>TEN Mentorship connects you with a mentor to guide your journey. See how it works before you join.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/blog`)}">Read the TEN blog</a></h3><p>Articles on internships, skills and careers from TEN Virtual Internships.</p></li>
     <li class="card"><h3><a href="${esc(`${PORTAL}/overview`)}">How a TEN internship works</a></h3><p>Tasks, attendance, reviews and the certificate, step by step.</p></li>
   </ul>
@@ -583,6 +583,70 @@ ${others.length ? `<section class="sec alt"><div class="wrap">
   </li>`).join('\n')}</ul>
 </div></section>`
     });
+
+    // Career resources: what a TEN product gives, and what is paid, before a student leaves for it.
+    // Every claim is taken from the product's own site (or TEN's) - check there before adding one.
+    const RESUME = 'https://resume.entrepreneurshipnetwork.net';
+    const MENTORS = 'https://mentor.entrepreneurshipnetwork.net';
+    const signUp = `${PORTAL}/register.html?role=student&${track('agg-mentors', 'mentors')}`;
+    const link = (href, text) => `<a href="${esc(href)}">${esc(text)}</a>`;
+    for (const r of [{
+        slug: 'resume', heading: 'Build your resume', product: 'TEN Resume Engine',
+        title: `Build your resume with TEN Resume Engine | ${NAME}`,
+        description: 'TEN Resume Engine builds your resume from ATS-friendly templates, with an AI assistant that reviews what you write. See what you get, and what is paid, before you start.',
+        lede: 'TEN Resume Engine is the resume builder from TEN\'s own ventures. Here is what you get, and what is paid, before you open it.',
+        gets: ['Templates made to get through applicant tracking systems (ATS): one for freshers with no experience yet, and one for experienced candidates.',
+            'A layout you can change to suit your level of experience.',
+            'An AI assistant that gives feedback on what you write, as you write it.',
+            'A live preview: every change shows on your resume as you make it.',
+            'Nothing to install. It runs in your browser.'],
+        steps: [`Open ${link(RESUME, 'TEN Resume Engine')} and pick a template.`, 'Change the layout to suit your experience.',
+            'Fill in your details. The AI assistant suggests improvements, and the preview updates as you type.', 'Download your resume.'],
+        paid: 'Some features of TEN Resume Engine are paid. The builder tells you before you use one, so you see it working before you decide whether to pay.',
+        facts: [['For', 'Freshers and experienced candidates'], ['Cost', 'Some features are paid'], ['Runs in', 'Your browser']],
+        actions: [[RESUME, 'Open TEN Resume Engine']],
+        band: ['No experience to list yet?', 'A remote TEN internship gives you real tasks to put on your resume, a coordinator\'s review and a verifiable certificate.'],
+    }, {
+        slug: 'mentors', heading: 'Find a mentor', product: 'TEN Mentorship',
+        title: `Find a mentor with TEN Mentorship | ${NAME}`,
+        description: 'TEN Mentorship connects students with mentors for one-to-one online sessions. Register as a student first, then explore the mentors and book one if they fit.',
+        lede: 'TEN Mentorship connects you with a mentor to guide your journey. Sessions are paid, so here is how it works before you pay for anything.',
+        gets: ['One-to-one online sessions with a mentor you choose.', 'Mentors with industry experience, whom you can look through before you choose.',
+            'Help with what you are stuck on: your career, your resume, or a startup idea.'],
+        steps: [`${link(signUp, 'Register as a student')} on TEN Virtual Internships.`, `Open ${link(MENTORS, 'TEN Mentors')} and look through the mentors.`,
+            'If one fits what you need, book a session with them. That is the paid step.'],
+        paid: 'Sessions with a mentor are paid. Looking through the mentors is not, so you can see who is there before you decide.',
+        facts: [['Before you start', 'Register as a student'], ['Sessions', 'One-to-one, online'], ['Cost', 'Sessions are paid']],
+        actions: [[signUp, 'Register as a student'], [MENTORS, 'Explore mentors', 'Registered already?']],
+        band: ['Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`],
+    }]) {
+        const maker = companies.find((c) => c.name === r.product);
+        page({
+            file: `${r.slug}.html`, url: `/${r.slug}`, title: r.title, description: clip(r.description),
+            body: `<section class="head"><div class="wrap">
+  ${crumbs([['Home', '/'], ['Career resources', '/#resources'], [r.heading]])}
+  <h1>${esc(r.heading)}</h1>
+  <p class="lede">${esc(r.lede)}</p>
+</div></section>
+<section class="sec tight"><div class="wrap detail">
+  <div class="detail-main">
+    <section><h2>What you get</h2><ul class="ticks">${r.gets.map((g) => `<li>${esc(g)}</li>`).join('')}</ul></section>
+    <section><h2>How it works</h2><ol class="steps">${r.steps.map((s) => `<li>${s}</li>`).join('')}</ol></section>
+    <section><h2>What is paid</h2><p>${esc(r.paid)}</p></section>
+  </div>
+  <aside class="detail-side">
+    <div class="facts-card">
+      <dl class="facts">
+        <div><dt>Made by</dt><dd>${maker ? `<a href="/companies/${maker.slug}">${esc(r.product)}</a>` : esc(r.product)}</dd></div>
+        ${r.facts.map(([dt, dd]) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}</dd></div>`).join('\n        ')}
+      </dl>
+      ${r.actions.map(([href, label, hint], i) => `${hint ? `<p class="hint">${esc(hint)}</p>` : ''}<a class="btn ${i ? 'btn-line' : 'btn-go'} btn-block" href="${esc(href)}">${esc(label)}</a>`).join('\n      ')}
+    </div>
+  </aside>
+</div></section>
+${applyBand(...r.band, portalHome(r.slug))}`
+        });
+    }
 
     page({
         file: '404.html', url: '/404', noindex: true,
