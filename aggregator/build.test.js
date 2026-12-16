@@ -11,6 +11,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const vm = require('vm');
 const { build, parseCsv, records } = require('./build');
 const { SIGNUP_REF } = require('../utils/signupRef');
 const { DOMAINS, SELECTABLE_DOMAIN_NAMES } = require('../config/domains');
@@ -202,5 +203,181 @@ TEN Art,,,,,http://not-https.example.com
     test('every link still works, and every Apply still carries a ref the portal records', () => {
         expect(brokenLinks(sheetOut, sheetPages)).toEqual([]);
         expectPortalLinksTracked(sheetPages);
+    });
+});
+
+/**
+ * The employer form: the Apps Script in docs/aggregator-admin.md, as an admin pastes it, run against
+ * a stand-in for Google's services. It cannot prove Google's API behaves as written, only that the
+ * script asks for what the build needs and files an answer where the build reads it.
+ */
+describe('the employer form', () => {
+    const script = fs.readFileSync(path.join(__dirname, '..', 'docs', 'aggregator-admin.md'), 'utf8').match(/```js\n([\s\S]*?)```/)[1];
+    const FORM_URL = 'https://docs.google.com/forms/d/e/form-1/viewform';
+    const HEADERS = ['Status', 'Company', 'Title', 'Domain', 'Description', 'Responsibilities', 'Skills', 'Industry', 'Location',
+        'Duration', 'Stipend', 'Eligibility', 'Openings', 'Deadline', 'Featured']; // the order the admin sheet has
+    const col = (h) => HEADERS.indexOf(h);
+    const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
+
+    // A tab is its rows, as getValues() gives them. Sheets keeps a leading ' out of the value.
+    function tab(rows) {
+        const t = { rows, sent: [], notes: {} };
+        t.getDataRange = () => ({ getValues: () => rows.map((r) => rows[0].map((_, j) => (r[j] === undefined ? '' : r[j]))) });
+        t.getMaxRows = () => 1000;
+        t.insertRowsAfter = () => {};
+        t.getRange = (row, column) => ({
+            setValues: ([values]) => { t.sent.push([...values]); rows[row - 1] = values.map((v) => (typeof v === 'string' ? v.replace(/^'/, '') : v)); },
+            setNote: (note) => { t.notes[`${row},${column}`] = note; }
+        });
+        return t;
+    }
+
+    function fakeForm() {
+        const f = { items: [], destination: null };
+        const item = () => {
+            const it = { required: false };
+            f.items.push(it);
+            const api = {
+                setTitle: (t) => { it.title = t; return api; },
+                setHelpText: () => api,
+                setRequired: (r) => { it.required = r; return api; },
+                setChoiceValues: (c) => { it.choices = [...c]; return api; },
+                setValidation: () => api
+            };
+            return api;
+        };
+        return Object.assign(f, {
+            setDescription: () => f, setConfirmationMessage: () => f,
+            addTextItem: item, addParagraphTextItem: item, addListItem: item, addDateItem: item,
+            setDestination: (type, id) => { f.destination = id; return f; },
+            getDestinationId: () => f.destination, getId: () => 'form-1', getPublishedUrl: () => FORM_URL
+        });
+    }
+
+    const internships = tab([HEADERS,
+        ['Published', 'TEN Marketing', 'Influencer Campaign Intern', 'Business Development', 'Plan influencer campaigns.', '', '', '', '', '', '', '', '', '', true],
+        // The unticked boxes the sheet shows below its last row
+        ...[1, 2, 3].map(() => HEADERS.map((h) => (h === 'Featured' ? false : '')))]);
+    const companies = tab([['Name', 'Status', 'Industry', 'Description', 'Website', 'LinkedIn'], ...COMPANIES.map((c) => [c.name, '', '', '', '', ''])]);
+    const form = fakeForm();
+    const triggers = [];
+    const props = {};
+    const logs = [];
+    const sheet = { getId: () => 'sheet-1', getSheetByName: (name) => ({ Internships: internships, Companies: companies })[name] };
+    const validation = () => { const b = { requireTextIsEmail: () => b, requireTextMatchesPattern: () => b, requireWholeNumber: () => b, setHelpText: () => b, build: () => ({}) }; return b; };
+    const appsScript = vm.createContext({
+        SpreadsheetApp: { getActive: () => sheet, openById: (id) => (id === 'sheet-1' ? sheet : null), flush() {} },
+        FormApp: { create: () => form, openById: () => form, createTextValidation: validation, DestinationType: { SPREADSHEET: 'SPREADSHEET' } },
+        ScriptApp: { newTrigger: (fn) => ({ forForm: (f) => ({ onFormSubmit: () => ({ create: () => triggers.push({ fn, form: f }) }) }) }) },
+        PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+        LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+        Logger: { log: (m) => logs.push(m) }
+    });
+    vm.runInContext(script, appsScript);
+
+    /** Sends answers, keyed by question, as Forms does: a question left blank is not in the response. */
+    const submit = (answers) => {
+        for (const question of Object.keys(answers)) expect(form.items.map((i) => i.title)).toContain(question);
+        appsScript.onEmployerSubmit({
+            source: form,
+            response: { getItemResponses: () => Object.entries(answers).map(([q, a]) => ({ getItem: () => ({ getTitle: () => q }), getResponse: () => a })) }
+        });
+    };
+
+    test('setting it up makes one form, filed in the sheet, that asks for each column in the domains the portal has', () => {
+        appsScript.setUpEmployerForm();
+        expect(form.destination).toBe('sheet-1');
+        expect(triggers).toEqual([{ fn: 'onEmployerSubmit', form }]);
+        expect(logs).toEqual([`The employer form: ${FORM_URL}`]);
+        expect(form.items.find((i) => i.title === 'Domain').choices).toEqual(SELECTABLE_DOMAIN_NAMES);
+        expect(form.items.filter((i) => i.required).map((i) => i.title)).toEqual(expect.arrayContaining(['Company', 'Title', 'Domain', 'Description', 'Your work email', 'Company website']));
+        // Every other question is named after the column its answer goes to.
+        const aboutTheEmployer = ['Your work email', 'Company website', 'Company LinkedIn', 'About the company'];
+        for (const { title } of form.items) if (!aboutTheEmployer.includes(title)) expect(HEADERS).toContain(title);
+        expect(() => appsScript.setUpEmployerForm()).toThrow(`The employer form already exists: ${FORM_URL}`);
+    });
+
+    const formula = '=IMPORTXML("https://evil.example", "//a")\nWrite tests for robot firmware.';
+
+    test('a submission arrives as a Pending review row, its new company as Upcoming, with the checks in a note', () => {
+        submit({
+            'Your work email': 'jo@acme-robotics.example', Company: 'Acme Robotics', 'Company website': 'https://www.acme-robotics.example/careers',
+            Industry: 'Robotics', 'About the company': 'Acme Robotics builds warehouse robots.', Title: 'Robotics Intern',
+            Domain: 'Software Engineering', Description: formula, Duration: '3/4 of a year', Deadline: '2026-12-31'
+        });
+        const sent = internships.sent[0];
+        // Under the last row, over the unticked boxes, and every answer kept as text, never a formula or a date.
+        expect(sent.slice(0, 5)).toEqual(["'Pending review", "'Acme Robotics", "'Robotics Intern", "'Software Engineering", `'${formula}`]);
+        expect([sent[col('Duration')], sent[col('Industry')], sent[col('Featured')]]).toEqual(["'3/4 of a year", "'Robotics", '']);
+        const deadline = sent[col('Deadline')];
+        expect(isDate(deadline) && [deadline.getFullYear(), deadline.getMonth() + 1, deadline.getDate()]).toEqual([2026, 12, 31]);
+        expect(internships.rows[2][0]).toBe('Pending review');
+        expect(internships.rows[4][col('Featured')]).toBe(false);
+        expect(internships.notes['3,1']).toBe([
+            'From jo@acme-robotics.example, through the employer form.',
+            "Their email is at their website's domain, acme-robotics.example.",
+            'A new company, added to the Companies tab as Upcoming. Its page goes up with its first published internship, so check its row too.'
+        ].join('\n'));
+        expect(companies.rows[COMPANIES.length + 1]).toEqual(['Acme Robotics', 'Upcoming', 'Robotics', 'Acme Robotics builds warehouse robots.', 'https://www.acme-robotics.example/careers', '']);
+    });
+
+    test('the same internship sent again, from an email off the website\'s domain, says both', () => {
+        submit({
+            'Your work email': 'acme.robotics.hr@gmail.com', Company: 'acme robotics', 'Company website': 'https://acme-robotics.example',
+            Industry: 'Robotics', 'About the company': 'Warehouse robots.', Title: 'Robotics intern', Domain: 'Software Engineering',
+            Description: 'The same internship again.'
+        });
+        expect(internships.rows[3][0]).toBe('Pending review');
+        expect(internships.notes['4,1']).toBe([
+            'From acme.robotics.hr@gmail.com, through the employer form.',
+            "Check before publishing: their email is at gmail.com, not at their website's domain, acme-robotics.example.",
+            'acme robotics is already on the Companies tab: check the internship is really theirs.',
+            'Row 3 has the same title and company: only one of the two can be published.'
+        ].join('\n'));
+        expect(companies.rows).toHaveLength(COMPANIES.length + 2);
+    });
+
+    test('once an admin publishes it, it is an internship at its new company, and For employers links to the form', () => {
+        // The tabs as Google publishes them: dates as the column shows them, boxes as TRUE and FALSE.
+        const cell = (v) => {
+            const s = isDate(v) ? [v.getFullYear(), v.getMonth() + 1, v.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
+                : typeof v === 'boolean' ? String(v).toUpperCase() : String(v);
+            return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+        };
+        const csv = (t) => t.rows.map((r) => r.map(cell).join(',')).join('\n');
+        internships.rows[2][col('Status')] = 'Published';
+        const out = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-employer-'));
+        try {
+            const result = build(out, SITE, {
+                sheet: { internships: records(csv(internships), 'Internships'), companies: records(csv(companies), 'Companies') },
+                now: Date.parse('2026-12-16T12:00:00+05:30'),
+                employerForm: FORM_URL
+            });
+            const built = htmlIn(out);
+            expect(result.problems).toEqual([]);
+            const html = built[`internships${path.sep}robotics-intern-acme-robotics.html`];
+            expect(html).toContain('Write tests for robot firmware.');
+            expect(html).toContain('=IMPORTXML(&quot;https://evil.example&quot;');
+            expect(html).toContain('register.html?role=student&amp;domain=Software%20Engineering');
+            expect(built[`companies${path.sep}acme-robotics.html`]).toContain('Acme Robotics builds warehouse robots.');
+            expect(built['index.html']).toContain(`<a class="btn btn-line" href="${FORM_URL}">Submit an internship</a>`);
+            expect(brokenLinks(out, built)).toEqual([]);
+            expectPortalLinksTracked(built);
+        } finally {
+            fs.rmSync(out, { recursive: true, force: true });
+        }
+    });
+
+    test('with no form, or one not on https, For employers gives the email address', () => {
+        const out = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-noform-'));
+        try {
+            const result = build(out, SITE, { employerForm: 'http://forms.example/apply' });
+            const home = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+            expect(result.problems).toEqual(['EMPLOYER_FORM_URL "http://forms.example/apply" does not start with https://, so For employers links to no form']);
+            expect(home).not.toContain('Submit an internship');
+            expect(home).toContain('To list yours, write to <a href="mailto:hr@entrepreneurshipnetwork.net">');
+        } finally {
+            fs.rmSync(out, { recursive: true, force: true });
+        }
     });
 });

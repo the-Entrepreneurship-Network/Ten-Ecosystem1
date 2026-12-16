@@ -4,12 +4,16 @@ TEN Internships (internships.entrepreneurshipnetwork.net) is built by
 `aggregator/build.js` on Cloudflare Pages. Besides the portal's own internships,
 it reads one Google Sheet with two tabs, **Internships** and **Companies**. Each
 row of Internships marked **Published** becomes an internship page. Editing the
-sheet is the admin: there is no login to build, and it costs ₹0.
+sheet is the admin: there is no login to build, and it costs ₹0. Companies
+outside TEN submit internships through a Google Form, which files each one in
+the sheet for review.
 
 | To | In the sheet |
 | --- | --- |
 | Add, edit or take down an internship | Edit its row, or change its Status |
 | Approve a listing | Set Status to Published |
+| Review an employer's internship | It arrives as a **Pending review** row. Point at its Status for the checks, then set Published or Rejected |
+| Pause employer submissions | In the form: Responses → turn off Accepting responses |
 | Import many at once | File → Import → upload a CSV or Excel file → Append to current sheet |
 | Export | File → Download → Comma-separated values |
 | Feature a listing | Featured: tick it (or write Yes) |
@@ -21,8 +25,10 @@ The site rebuilds every morning, and whenever someone picks **TEN Internships �
 Publish now** in the sheet's menu. A rebuild takes a few minutes. Google can take
 up to 5 minutes to pass a sheet edit on, so if a change is missing, publish again.
 
-Everything in the two tabs, drafts included, can be read by anyone who has their
-published links. Keep private notes out of the sheet.
+Every cell of the two tabs, drafts included, can be read by anyone who has their
+published links, so keep private notes out of the cells. Notes on cells are not
+published, and neither is the employer form's own answers tab, as long as only
+the two tabs are (step 1 below).
 
 ## Internships tab
 
@@ -70,6 +76,26 @@ what the site has.**
 | Website | Starting https:// |
 | LinkedIn | Starting https:// |
 
+## Employer submissions
+
+Companies outside TEN submit internships through the employer form (step 5
+below), which the site links from For employers. Each submission arrives as a
+**Pending review** row on Internships, so nothing an employer sends is public
+until someone here publishes it. Its Status cell has a note saying:
+
+- who sent it, and whether their work email is at their website's domain. An
+  email elsewhere (gmail.com, say) is not proof of a fake, but check it: open
+  their website and LinkedIn, or write to them;
+- whether the company is already on the Companies tab. A submission in the name
+  of a TEN company, or of one already listed, needs checking that it is theirs;
+- whether another row has the same title and company. Only one of the two can be
+  published, as an internship's address is its title and company.
+
+A new company is added to the Companies tab as **Upcoming**, with what the
+employer wrote about it. It has no page until its first internship is published,
+so read its row before publishing. To be emailed about each submission: in the
+form, Responses → ⋮ → Get email notifications for new responses.
+
 ## When a row is not on the site
 
 The build leaves out a Published row, and the site still builds, when:
@@ -91,7 +117,10 @@ the build fails and the site stays as it was.
 
 1. **Publish both tabs.** In the sheet, File → Share → Publish to web. Under
    Link, pick **Internships** and **Comma-separated values (.csv)**, then
-   Publish, and copy the link. Do the same for **Companies**.
+   Publish, and copy the link. Do the same for **Companies**. Then open
+   **Published content and settings** and choose just those two tabs, not
+   Entire document: the employer form's answers tab holds employers' emails and
+   must never be published.
 2. **Give Cloudflare the links.** Cloudflare → Workers & Pages → ten-aggregator →
    Settings → Variables and Secrets → Production. Add:
    - `SHEET_INTERNSHIPS_CSV`: the Internships link
@@ -106,9 +135,15 @@ the build fails and the site stays as it was.
    to India, then under Script properties add `DEPLOY_HOOK` with the deploy
    hook's address. Back in the editor, choose `setUp` and Run, and allow it. Reload
    the sheet: the **TEN Internships** menu appears.
+5. **Make the employer form.** In the Apps Script editor, choose
+   `setUpEmployerForm` and Run, and allow it. It makes the form in your Drive,
+   files its answers in this sheet, and writes the form's link in the Execution
+   log. Add that link in Cloudflare, as in step 2, as `EMPLOYER_FORM_URL`, then
+   Publish now: For employers on the site gets a **Submit an internship** button.
+   Run it once. A second run only shows the link of the form it made.
 
 ```js
-/** TEN Internships: rebuilds internships.entrepreneurshipnetwork.net from this sheet. */
+/** TEN Internships: rebuilds internships.entrepreneurshipnetwork.net from this sheet, and files employers' internships in it. */
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('TEN Internships').addItem('Publish now', 'publishNow').addToUi();
 }
@@ -131,7 +166,107 @@ function setUp() {
   ScriptApp.newTrigger('deploy').timeBased().everyDays(1).atHour(6).create();
   deploy();
 }
+
+/** The domains on TEN Virtual Internships' registration form (config/domains.js). Each internship is applied for in one. */
+const DOMAINS = ['DevOps with AWS', 'Python Development', 'Java Development', 'Web Development', 'MERN Stack Development',
+  'Artificial Intelligence', 'Data Science', 'Cyber Security', 'Software Engineering', 'Flutter Development',
+  'Business Development', 'HR', 'Space Intern', 'Venture Capital', 'Finance'];
+
+/** Run once. Makes the employer form, files its answers in this sheet, and writes the form's link in the log. */
+function setUpEmployerForm() {
+  const props = PropertiesService.getScriptProperties();
+  const made = props.getProperty('EMPLOYER_FORM');
+  if (made) throw new Error('The employer form already exists: ' + FormApp.openById(made).getPublishedUrl());
+  const form = FormApp.create('List an internship on TEN Internships')
+    .setDescription('TEN reviews every internship before it is published on internships.entrepreneurshipnetwork.net. Students apply for it through TEN Virtual Internships.')
+    .setConfirmationMessage('Thank you. TEN reviews every internship before it is published, and will write to you at the email you gave.');
+  const https = () => FormApp.createTextValidation().requireTextMatchesPattern('https://\\S+').setHelpText('Starts with https://').build();
+  const ask = (title, help, required) => form.addTextItem().setTitle(title).setHelpText(help).setRequired(required);
+  const askLong = (title, help, required) => form.addParagraphTextItem().setTitle(title).setHelpText(help).setRequired(required);
+  ask('Your work email', 'At your company\'s domain, so TEN can check the internship is yours. It is not published.', true)
+    .setValidation(FormApp.createTextValidation().requireTextIsEmail().build());
+  ask('Company', '', true);
+  ask('Company website', 'Starts with https://', true).setValidation(https());
+  ask('Company LinkedIn', 'Starts with https://', false).setValidation(https());
+  ask('Industry', 'e.g. Marketing', true);
+  askLong('About the company', 'A sentence or two for its page', true);
+  ask('Title', 'e.g. Influencer Campaign Intern', true);
+  form.addListItem().setTitle('Domain').setHelpText('The area of TEN Virtual Internships closest to it. Students apply in this domain.')
+    .setChoiceValues(DOMAINS).setRequired(true);
+  askLong('Description', 'What the intern will do and learn, in your own words. Each line is a paragraph.', true);
+  askLong('Responsibilities', 'One per line', false);
+  ask('Skills', 'Separated by commas', false);
+  ask('Location', 'e.g. Remote, or Hybrid (Pune)', false);
+  ask('Duration', 'e.g. 3 months', false);
+  ask('Stipend', 'e.g. ₹5,000 a month', false);
+  ask('Eligibility', 'e.g. Final-year students', false);
+  ask('Openings', 'How many interns', false).setValidation(FormApp.createTextValidation().requireWholeNumber().build());
+  form.addDateItem().setTitle('Deadline').setHelpText('The last day to apply').setRequired(false);
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, SpreadsheetApp.getActive().getId());
+  ScriptApp.newTrigger('onEmployerSubmit').forForm(form).onFormSubmit().create();
+  props.setProperty('EMPLOYER_FORM', form.getId());
+  Logger.log('The employer form: ' + form.getPublishedUrl());
+}
+
+/** Files an answer to the employer form as a Pending review row on Internships, adding its company if it is new. */
+function onEmployerSubmit(e) {
+  const a = {};
+  e.response.getItemResponses().forEach((r) => { a[r.getItem().getTitle().toLowerCase()] = String(r.getResponse()).trim(); });
+  const ss = SpreadsheetApp.openById(e.source.getDestinationId());
+  const lock = LockService.getScriptLock();
+  lock.waitLock(30000); // two submissions at once must not write the same row
+  try {
+    const email = a['your work email'];
+    const mail = email.split('@').pop().toLowerCase();
+    const site = ((a['company website'].match(/^https:\/\/(?:www\.)?([^/:?#]+)/i) || [])[1] || '').toLowerCase();
+    const notes = ['From ' + email + ', through the employer form.',
+      mail === site || site.endsWith('.' + mail) || mail.endsWith('.' + site)
+        ? 'Their email is at their website\'s domain, ' + site + '.'
+        : 'Check before publishing: their email is at ' + mail + ', not at their website\'s domain, ' + site + '.'];
+    const companies = ss.getSheetByName('Companies');
+    if (rowsOf(companies).some((r) => slugOf(r.name) === slugOf(a.company))) {
+      notes.push(a.company + ' is already on the Companies tab: check the internship is really theirs.');
+    } else {
+      write(companies, { name: a.company, status: 'Upcoming', industry: a.industry, description: a['about the company'], website: a['company website'], linkedin: a['company linkedin'] });
+      notes.push('A new company, added to the Companies tab as Upcoming. Its page goes up with its first published internship, so check its row too.');
+    }
+    const internships = ss.getSheetByName('Internships');
+    const address = slugOf(a.title + ' ' + slugOf(a.company));
+    const twin = rowsOf(internships).find((r) => slugOf(r.title + ' ' + slugOf(r.company)) === address);
+    if (twin) notes.push('Row ' + twin.row + ' has the same title and company: only one of the two can be published.');
+    const [y, m, d] = (a.deadline || '').split('-').map(Number);
+    write(internships, Object.assign({}, a, { status: 'Pending review', featured: '', deadline: d ? new Date(y, m - 1, d, 12) : '' }), notes.join('\n'));
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/** As aggregator/build.js makes an address: "Robotics Intern, Acme" is robotics-intern-acme. */
+const slugOf = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** A tab's rows below its headers, each an object keyed by lowercased header, with its row number. */
+function rowsOf(sheet) {
+  const [head, ...rows] = sheet.getDataRange().getValues();
+  const keys = head.map((h) => String(h).trim().toLowerCase());
+  return rows.map((r, i) => Object.assign(Object.fromEntries(keys.map((k, j) => [k, r[j]])), { row: i + 2 }));
+}
+
+/** Writes `values`, keyed by header, into the row after the last with a Status, Company, Title or Name, with a note on its Status. */
+function write(sheet, values, note) {
+  const [head, ...rows] = sheet.getDataRange().getValues();
+  const keys = head.map((h) => String(h).trim().toLowerCase());
+  const marks = ['status', 'company', 'title', 'name'].map((k) => keys.indexOf(k)).filter((j) => j >= 0);
+  let n = rows.length;
+  while (n && marks.every((j) => String(rows[n - 1][j]).trim() === '')) n--; // unticked boxes below do not count
+  const at = n + 2;
+  if (at > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), 1);
+  // A leading ' keeps what an employer typed as text: "3/4" is not made a date, nor "=..." a formula.
+  sheet.getRange(at, 1, 1, keys.length).setValues([keys.map((k) => (values[k] instanceof Date ? values[k] : values[k] ? '\'' + values[k] : ''))]);
+  if (note) sheet.getRange(at, Math.max(1, keys.indexOf('status') + 1)).setNote(note);
+}
 ```
 
 Each rebuild is one of Cloudflare's 500 free builds a month: about 30 for the
-daily one, plus each Publish now and each merge.
+daily one, plus each Publish now and each merge. The form and the script are
+free too.
