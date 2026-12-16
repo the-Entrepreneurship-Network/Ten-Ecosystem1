@@ -42,7 +42,9 @@ module.exports = [
             'i have offer mail but employee id is not given in spreadsheet', 'got offer mail please provide employee id to attend internship', 'employee id not given in spread sheet', 'my employee id is not in the spread sheet please provide', 'received offer email but no employee id for internship',
             'the onboarding forms are asking for my employee id', 'how to proceed with onboarding without an employee id', 'shortlisted through unstop kindly provide my employee id and guide onboarding', 'onboarding form needs employee id but i do not have one', 'want to complete internship onboarding but no employee id',
             'i didn\'t get my employment id yet', 'please assign my employment id asap', 'employment id not received', 'when will i get my employment id', 'kindly assign employment id', 'got shortlisted but did not get any employment id to fill attendance form', 'shortlisted for employment no employment id for attendance form',
-            'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id'
+            'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id',
+            'my domain is not in the employment id form', 'data science not available in employee id form', 'cannot select my domain in the employee id form',
+            'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
