@@ -29,7 +29,7 @@ const { SITE: PORTAL } = require('../utils/seo');
 const COMPANIES = require('./companies.json');
 
 const ROOT = path.join(__dirname, '..');
-const NAME = 'TEN Internship Aggregator';
+const NAME = 'TEN Internships';
 
 // As in routes/internships.js, which needs express and so cannot be required here.
 const slugOf = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -206,7 +206,7 @@ ${script ? '<script src="/filter.js" defer></script>\n' : ''}</head>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
   <div class="wrap top-in">
-    <a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36"><span><b>TEN</b> Internship Aggregator</span></a>
+    <a class="brand" href="/"><img src="/logo.png" alt="" width="36" height="36"><span><b>TEN</b> Internships</span></a>
     <nav class="nav" aria-label="Main">
       <a href="/internships"${here('internships')}>Internships</a>
       <a href="/companies"${here('companies')}>Companies</a>
@@ -223,7 +223,7 @@ ${body}
 <footer class="foot">
   <div class="wrap foot-in">
     <div>
-      <a class="brand" href="/"><img src="/logo.png" alt="" width="32" height="32"><span><b>TEN</b> Internship Aggregator</span></a>
+      <a class="brand" href="/"><img src="/logo.png" alt="" width="32" height="32"><span><b>TEN</b> Internships</span></a>
       <p>Internships from across TEN, The Entrepreneurship Network. You apply for every one of them through TEN Virtual Internships.</p>
     </div>
     <ul>
