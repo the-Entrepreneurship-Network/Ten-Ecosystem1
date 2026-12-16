@@ -136,3 +136,6 @@ would do, but the flag that applies it differs from script to script:
 `--apply`, `--write`, `--fix`, `--unlock` or `--send`. The full list is in
 [HANDOVER.md §14.4](HANDOVER.md#144-scripts). Run a script without the flag
 first and read the output.
+## Contributors
+
+- Hemanjana Dasari (@Hemanjana28) - Improved README documentation and added contributor section
