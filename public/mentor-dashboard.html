@@ -496,7 +496,8 @@
       container.innerHTML = '<div class="text-xs text-slate-400 text-center py-4">↻ Fetching live assigned mentorship sessions...</div>';
 
       try {
-        const mentorEmail = (activeUser && activeUser.email) ? activeUser.email : "shindedevaraj0@gmail.com";
+        // Only staff may name a mentor here; for a mentor the server answers with their own sessions.
+        const mentorEmail = (activeUser && activeUser.email) || '';
         const res = await fetch('/api/v2/mentor/assigned-sessions?email=' + encodeURIComponent(mentorEmail));
         const data = await res.json();
 
