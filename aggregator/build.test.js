@@ -127,6 +127,42 @@ test('the sitemap lists exactly the pages that may be indexed', () => {
     expect(inSitemap.every((u) => u.startsWith(SITE))).toBe(true);
 });
 
+const text = (s) => s.replace(/&#39;/g, '\'').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+/** The home page's structured data. [^<]* also checks that nothing in it can close its script tag. */
+const graphOf = (html) => JSON.parse(html.match(/<script type="application\/ld\+json">([^<]*)<\/script>/)[1])['@graph'];
+
+test('the home page answers students\' questions with what the site says, and marks them up for search engines', () => {
+    const graph = graphOf(pages['index.html']);
+    // One organisation across TEN's sites, with one list of profiles: the portal home page's.
+    const portal = fs.readFileSync(path.join(__dirname, '..', 'public', 'index.html'), 'utf8');
+    const ten = JSON.parse(portal.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])['@graph'].find((n) => n['@type'] === 'Organization');
+    expect(graph.find((n) => n['@type'] === 'Organization')).toEqual(ten);
+    expect(ten.sameAs).toContain('https://www.linkedin.com/company/the-entrepreneurship-network');
+    expect(graph.find((n) => n['@type'] === 'WebSite')).toMatchObject({ name: 'TEN Internships', url: `${SITE}/`, publisher: { '@id': ten['@id'] } });
+    // Google reads FAQ markup only when the page shows the same questions and answers.
+    const faq = graph.find((n) => n['@type'] === 'FAQPage').mainEntity.map((q) => [q.name, q.acceptedAnswer.text]);
+    const shown = pages['index.html'].match(/<section class="sec alt" id="faq">([\s\S]*?)<\/section>/)[1];
+    expect([...shown.matchAll(/<h3>([^<]*)<\/h3>\s*<p>([^<]*)<\/p>/g)].map((m) => [text(m[1]), text(m[2])])).toEqual(faq);
+    // The lengths and fees are the registration form's.
+    const answer = Object.fromEntries(faq);
+    expect(answer['How long is a TEN internship?']).toBe('You choose the length when you register: 1 week, 15 days, 1 month, 45 days, 3 months or 6 months.');
+    expect(answer['Does a TEN internship cost anything?']).toBe('It is free if you choose 45 days, 3 months or 6 months. The other lengths cost ₹2000 for 1 week, ₹1500 for 15 days and ₹1000 for 1 month.');
+    expect(Object.values(pages).filter((html) => html.includes('application/ld+json'))).toHaveLength(1);
+});
+
+test('llms.txt gives AI assistants the same answers and links every page the sitemap lists, and no other', () => {
+    const llms = fs.readFileSync(path.join(out, 'llms.txt'), 'utf8');
+    expect(llms).toMatch(/^# TEN Internships\n\n> Internships from TEN, The Entrepreneurship Network: \d+ internships at \d+ TEN companies\./);
+    for (const q of graphOf(pages['index.html']).find((n) => n['@type'] === 'FAQPage').mainEntity) {
+        expect(llms).toContain(`\n- **${q.name}** ${q.acceptedAnswer.text}\n`);
+    }
+    const inSitemap = [...fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
+    const linked = [...llms.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]).filter((u) => u.startsWith(SITE));
+    expect(linked.sort()).toEqual(inSitemap.sort());
+    // Headings only where llmstxt.org puts them: the title, then the lists of links.
+    expect(llms.match(/^#+ .*/gm)).toEqual(['# TEN Internships', '## Internships', '## Companies', '## Pages', '## Optional']);
+});
+
 test('without SITE_URL, as on a preview, nothing can be indexed', () => {
     const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-preview-'));
     try {
@@ -386,6 +422,7 @@ describe('the employer form', () => {
             expect(html).toContain('register.html?role=student&amp;domain=Software%20Engineering');
             expect(built[`companies${path.sep}acme-robotics.html`]).toContain('Acme Robotics builds warehouse robots.');
             expect(built['index.html']).toContain(`<a class="btn btn-line" href="${FORM_URL}">Submit an internship</a>`);
+            expect(built['index.html']).toContain('<h3>How can a company list its internship here?</h3>\n  <p>Submit it with the form under For employers on this page.');
             expect(brokenLinks(out, built)).toEqual([]);
             expectPortalLinksTracked(built);
         } finally {
@@ -401,6 +438,7 @@ describe('the employer form', () => {
             expect(result.problems).toEqual(['EMPLOYER_FORM_URL "http://forms.example/apply" does not start with https://, so For employers links to no form']);
             expect(home).not.toContain('Submit an internship');
             expect(home).toContain('To list yours, write to <a href="mailto:hr@entrepreneurshipnetwork.net">');
+            expect(home).toContain('<h3>How can a company list its internship here?</h3>\n  <p>Write to hr@entrepreneurshipnetwork.net.');
         } finally {
             fs.rmSync(out, { recursive: true, force: true });
         }
