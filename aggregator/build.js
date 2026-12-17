@@ -58,6 +58,15 @@ function tenures() {
         .map((m) => ({ name: m[1], cost: m[2].trim() }));
 }
 
+/** TEN as the portal's home page describes it to search engines, so both sites name one organisation with one list of profiles. */
+function organisation() {
+    const html = fs.readFileSync(path.join(ROOT, 'public', 'index.html'), 'utf8');
+    const ld = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
+    const org = ld && (JSON.parse(ld[1])['@graph'] || []).find((n) => n['@type'] === 'Organization');
+    if (!org || !org['@id'] || !Array.isArray(org.sameAs)) throw new Error('aggregator: no Organization with an @id and sameAs in public/index.html\'s structured data');
+    return org;
+}
+
 /** Every redirect to the portal says where it came from: `ref` is what the portal records against a sign-up. */
 const track = (ref, content) => `ref=${ref}&utm_source=ten_internship_aggregator&utm_medium=referral`
     + `&utm_campaign=internship_discovery&utm_content=${content}`;
@@ -260,7 +269,7 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
     for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
     // An upcoming company stays a draft until it has an internship (PRD 3.2). A hidden one never shows.
     const shown = companies.filter((c) => c.status !== 'hidden' && (c.status !== 'upcoming' || c.jobs.length));
-    return { companies: shown, listings, domainCount: domains.length, problems };
+    return { companies: shown, listings, domainCount: domains.length, lengths, problems };
 }
 
 /** The company's mark: TEN's logo, or its initials in TEN's colours. */
@@ -309,14 +318,30 @@ const uniq = (a) => [...new Set(a)].filter(Boolean).sort();
 function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_URL || '', { sheet, now, employerForm } = {}) {
     const indexable = Boolean(siteUrl);
     const site = (siteUrl || process.env.CF_PAGES_URL || 'http://localhost:8788').replace(/\/+$/, '');
-    const { companies, listings, domainCount, problems } = companiesAndListings({ sheet, now });
+    const { companies, listings, domainCount, lengths, problems } = companiesAndListings({ sheet, now });
     const form = HTTPS.test(employerForm || '') ? employerForm : '';
     if (employerForm && !form) problems.push(`EMPLOYER_FORM_URL "${employerForm}" does not start with https://, so For employers links to no form`);
+    const ORG = organisation();
+
+    // What students ask, answered with what the site already says. The home page shows the answers and
+    // marks them up as an FAQPage for search engines and AI assistants; llms.txt repeats them.
+    const lower = (l) => l.name.toLowerCase();
+    const free = lengths.filter((l) => /free/i.test(l.cost));
+    const fees = lengths.filter((l) => !free.includes(l)).map((l) => `${(l.cost.match(/₹\s*[\d,]+/) || [l.cost])[0]} for ${lower(l)}`);
+    const faq = [
+        ['How do I apply for an internship here?', 'Open the internship and press Apply Through TEN Virtual Internships. You register there as a student, in the internship\'s domain, and choose how long your internship lasts.'],
+        ['How long is a TEN internship?', `You choose the length when you register: ${listOf(lengths.map(lower), 'or')}.`],
+        ['Does a TEN internship cost anything?', [free.length ? `It is free if you choose ${listOf(free.map(lower), 'or')}.` : '', fees.length ? `The other lengths cost ${listOf(fees)}.` : ''].join(' ').trim()],
+        ['Do TEN internships pay a stipend?', 'No, TEN\'s own internships are unpaid. An internship from another company shows its stipend on its page, if it has one.'],
+        ['Do I get a certificate?', 'Yes, a verifiable one. You receive it when you finish your tasks with 75% attendance or better.'],
+        ['Are TEN internships remote?', 'Yes, TEN\'s own internships are remote. Your tasks are released one at a time, you mark your attendance every day, and a coordinator reviews each task you submit. Each listing shows its location.'],
+        ['How can a company list its internship here?', `${form ? 'Submit it with the form under For employers on this page.' : 'Write to hr@entrepreneurshipnetwork.net.'} TEN reviews each internship before it is published, and students apply through TEN Virtual Internships.`]
+    ];
     const hiring = companies.filter((c) => c.jobs.length);
     const industries = uniq([...listings.map((j) => j.industry), ...companies.map((c) => c.industry)])
         .map((name) => ({ name, jobs: listings.filter((j) => j.industry === name), companies: companies.filter((c) => c.industry === name) }))
         .sort((a, b) => b.jobs.length - a.jobs.length || a.name.localeCompare(b.name));
-    const sitemap = [];
+    const indexed = []; // the pages that may be indexed: sitemap.xml and llms.txt list them
 
     fs.rmSync(out, { recursive: true, force: true });
     const put = (rel, content) => {
@@ -324,8 +349,8 @@ function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_UR
         fs.writeFileSync(path.join(out, rel), content);
     };
 
-    const page = ({ file, url, title, description, body, nav, noindex, script }) => {
-        if (!noindex) sitemap.push(site + url);
+    const page = ({ file, url, title, description, body, nav, noindex, script, ld }) => {
+        if (!noindex) indexed.push({ url, title, description });
         const here = (n) => (nav === n ? ' aria-current="page"' : '');
         put(file, `<!DOCTYPE html>
 <html lang="en">
@@ -350,7 +375,7 @@ ${noindex || !indexable ? '<meta name="robots" content="noindex">\n' : ''}<link 
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="/style.css">
-${script ? '<script src="/filter.js" defer></script>\n' : ''}</head>
+${script ? '<script src="/filter.js" defer></script>\n' : ''}${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>\n` : ''}</head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
@@ -400,6 +425,11 @@ ${body}
         file: 'index.html', url: '/',
         title: `${NAME}: find your next internship`,
         description: clip(`Find internships across TEN companies: ${plural(listings.length, 'remote internship')} in ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name.toLowerCase()))}. Apply through TEN Virtual Internships.`),
+        ld: { '@context': 'https://schema.org', '@graph': [
+            ORG,
+            { '@type': 'WebSite', '@id': `${site}/#website`, name: NAME, url: `${site}/`, publisher: { '@id': ORG['@id'] } },
+            { '@type': 'FAQPage', '@id': `${site}/#faq`, mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }
+        ] },
         body: `<section class="hero"><div class="wrap">
   <h1>Find Your Next <em>Internship</em></h1>
   <p class="lede">Explore internships from TEN's companies and ventures, and apply through TEN Virtual Internships.</p>
@@ -441,6 +471,10 @@ ${body}
   <p>Companies outside TEN can list their internships here. TEN reviews each one before it is published, and students apply through TEN Virtual Internships.${form ? '' : ' To list yours, write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.'}</p>
   ${form ? `<p><a class="btn btn-line" href="${esc(form)}">Submit an internship</a></p>
   <p>Questions? Write to <a href="mailto:hr@entrepreneurshipnetwork.net">hr@entrepreneurshipnetwork.net</a>.</p>` : ''}
+</div></div></section>
+<section class="sec alt" id="faq"><div class="wrap"><div class="narrow">
+  <h2>Questions about TEN internships</h2>
+  ${faq.map(([q, a]) => `<h3>${esc(q)}</h3>\n  <p>${esc(a)}</p>`).join('\n  ')}
 </div></div></section>
 ${applyBand('Start your internship with TEN', `Remote internships in ${domainCount} domains, with real tasks, a coordinator's review and a verifiable certificate.`, portalHome('home-band'))}`
     });
@@ -664,13 +698,39 @@ ${applyBand(...r.band, portalHome(r.slug))}`
     });
 
     put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        + sitemap.map((u) => `  <url><loc>${esc(u)}</loc></url>`).join('\n') + '\n</urlset>\n');
+        + indexed.map((p) => `  <url><loc>${esc(site + p.url)}</loc></url>`).join('\n') + '\n</urlset>\n');
     put('robots.txt', `User-agent: *\n${indexable ? 'Allow: /' : 'Disallow: /'}\nSitemap: ${site}/sitemap.xml\n`);
+    // llms.txt (llmstxt.org): the site in brief for AI assistants, with the same answers and the sitemap's pages.
+    const list = (ps) => ps.map((p) => `- [${p.title.replace(` | ${NAME}`, '').replace(/[[\]]/g, '\\$&')}](${site}${p.url}): ${p.description.replace(/\s+/g, ' ')}`).join('\n');
+    const under = (dir) => indexed.filter((p) => p.url.startsWith(`/${dir}/`));
+    put('llms.txt', `# ${NAME}
+
+> Internships from TEN, The Entrepreneurship Network: ${plural(listings.length, 'internship')} at ${plural(hiring.length, 'TEN company', 'TEN companies')}. Students apply for every one through TEN Virtual Internships, TEN's internship portal.
+
+${faq.map(([q, a]) => `- **${q}** ${a}`).join('\n')}
+
+## Internships
+
+${list(under('internships'))}
+
+## Companies
+
+${list(under('companies'))}
+
+## Pages
+
+${list(indexed.filter((p) => !/^\/(internships|companies)\//.test(p.url)))}
+
+## Optional
+
+- [TEN Virtual Internships](${PORTAL}/): where students register, do their tasks and receive their certificate.
+- [The Entrepreneurship Network](${ORG.url}): TEN's own site.
+`);
     for (const [from, to] of [[path.join(__dirname, 'style.css'), 'style.css'], [path.join(__dirname, 'filter.js'), 'filter.js'],
         [path.join(__dirname, 'logo.png'), 'logo.png'], [path.join(ROOT, 'public', 'og-image.jpg'), 'og-image.jpg']]) {
         fs.copyFileSync(from, path.join(out, to));
     }
-    return { out, pages: sitemap.length, listings: listings.length, companies: companies.length, problems };
+    return { out, pages: indexed.length, listings: listings.length, companies: companies.length, problems };
 }
 
 module.exports = { build, loadSheet, parseCsv, records };

@@ -89,6 +89,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .sec-head a { font-size: 14.5px; font-weight: 700; text-decoration: none; }
 .sec-head a:hover { text-decoration: underline; }
 .narrow p { margin-top: 10px; color: var(--muted); font-size: 16px; }
+.narrow h3 { margin-top: 24px; font-size: 18px; font-weight: 700; }
 .head { background: #fff; border-bottom: 1px solid var(--line); padding: 22px 0 28px; }
 .head h1 { font-size: clamp(28px, 4.6vw, 42px); font-weight: 800; }
 .head .lede { margin-top: 10px; color: var(--muted); font-size: 16.5px; max-width: 68ch; }
