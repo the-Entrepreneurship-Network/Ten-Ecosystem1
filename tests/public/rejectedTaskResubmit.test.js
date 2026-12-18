@@ -104,3 +104,52 @@ test('Resubmit opens the form the task was first handed in with', () => {
         ['caseStudy', 'Case Study: Pricing'],
     ]);
 });
+
+/*
+ * The Coordinator Task card: a task the coordinator gave by hand (text or a
+ * file) is handed in by its title, with no assignment. Once rejected, its card
+ * stayed locked at "Submitted (Rejected)", so the student saw no way to send
+ * the corrected work from the place they had handed it in.
+ */
+function loadCoordinatorTasks(coordTasks, submissions) {
+    const start = html.indexOf('function renderCoordinatorTasks(');
+    const end = html.indexOf('function openCoordinatorTaskSubmission(', start);
+    expect(start).toBeGreaterThan(-1);
+    expect(end).toBeGreaterThan(start);
+    const container = { innerHTML: '' };
+    const sandbox = { document: { getElementById: () => container }, coordTasks };
+    sandbox.window = { _studentSubmissions: submissions };
+    vm.createContext(sandbox);
+    const helpers = ['_cmEsc', '_cmArg', '_cmUrl'].map((n) => html.match(new RegExp('^function ' + n + '\\(.*$', 'm'))[0]).join('\n');
+    vm.runInContext(helpers + '\n' + html.slice(start, end) + '\nthis.renderCoordinatorTasks = renderCoordinatorTasks;', sandbox);
+    return (...a) => { sandbox.renderCoordinatorTasks(...a); return container.innerHTML; };
+}
+
+test('a rejected coordinator task can be submitted again from its own card', () => {
+    const tasks = ['Build a landing page', 'Write the report'];
+    const out = loadCoordinatorTasks(tasks, [
+        { task: 'Coordinator Task 1: Build a landing page', status: 'Rejected' },
+        { task: 'Coordinator Task 2: Write the report', status: 'Approved' },
+    ])();
+    expect(out).toContain('Resubmit Task');
+    expect(out).toContain('onclick="openCoordinatorTaskSubmission(0)"');
+    expect(out).not.toContain('Submitted (Rejected)');
+    // The approved one stays locked.
+    expect(out).toContain('Submitted (Approved)');
+    expect(out).not.toContain('openCoordinatorTaskSubmission(1)');
+});
+
+test('a rejected coordinator task file can be submitted again, a pending one stays locked', () => {
+    const rejected = loadCoordinatorTasks([], [
+        { task: 'Coordinator Task File: brief.pdf', status: 'Rejected' },
+    ])('/uploads/brief.pdf', 'brief.pdf');
+    expect(rejected).toContain('Resubmit Task');
+    expect(rejected).toContain('openCoordinatorFileSubmission(&quot;brief.pdf&quot;)');
+    expect(rejected).not.toMatch(/<button[^>]*disabled/);
+
+    const pending = loadCoordinatorTasks([], [
+        { task: 'Coordinator Task File: brief.pdf', status: 'Pending' },
+    ])('/uploads/brief.pdf', 'brief.pdf');
+    expect(pending).toContain('Submitted (Pending)');
+    expect(pending).not.toContain('Resubmit');
+});

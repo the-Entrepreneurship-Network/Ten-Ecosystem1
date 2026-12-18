@@ -2958,7 +2958,16 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
     const fileTaskTitle = "Coordinator Task File: " + (fileName || "Coordinator Task File");
     const submission = (window._studentSubmissions || []).find(sub => sub.task && sub.task.trim().toLowerCase() === fileTaskTitle.trim().toLowerCase());
     let btnHtml = "";
-    if (submission) {
+    // Work asked for changes is handed in again from its own card, as on a
+    // domain task: /submit-task takes the second attempt. The card used to
+    // stay locked at "Submitted (Rejected)".
+    if (submission && submission.status === "Rejected") {
+      btnHtml = `
+        <button class="primary-btn" onclick="openCoordinatorFileSubmission(${_cmArg(fileName || "Coordinator Task File")})">
+          Resubmit Task →
+        </button>
+      `;
+    } else if (submission) {
       btnHtml = `
         <button class="primary-btn" disabled 
                 style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
@@ -2997,7 +3006,13 @@ function renderCoordinatorTasks(fileUrl="", fileName=""){
       const textTaskTitle = "Coordinator Task " + (index + 1) + ": " + task;
       const submission = (window._studentSubmissions || []).find(sub => sub.task && sub.task.trim().toLowerCase() === textTaskTitle.trim().toLowerCase());
       let btnHtml = "";
-      if (submission) {
+      if (submission && submission.status === "Rejected") {
+        btnHtml = `
+          <button class="primary-btn" onclick="openCoordinatorTaskSubmission(${index})">
+            Resubmit Task →
+          </button>
+        `;
+      } else if (submission) {
         btnHtml = `
           <button class="primary-btn" disabled 
                   style="background:rgba(16,185,129,0.1) !important; color:#34d399 !important; border:1px solid rgba(16,185,129,0.25) !important; cursor:not-allowed; opacity:0.85;">
