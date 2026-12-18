@@ -679,13 +679,17 @@ module.exports = [
             'how to resubmit rejected task', 'task rejected how to submit again', 'no option to resubmit my task',
             'please reopen my task submission', 'i submitted the wrong github link', 'wrong repository url submitted',
             'enable resubmission for my task', 'can i replace my github link after submission',
-            'rejected task no resubmit button', 'reset my task submission'
+            'rejected task no resubmit button', 'reset my task submission',
+            'coordinator task rejected cannot find resubmit button', 'reopen my coordinator task',
+            'repository was private now public how to resubmit'
         ],
-        answer: 'A rejected task can be submitted again by you. Open My Tasks on your dashboard: the rejected task shows a ' +
-            'Resubmit Task button. Click it, enter the correct link (for GitHub, a public repository) and attach your files, ' +
-            'then submit. Your new submission replaces the old one and is checked again from the start.\n\n' +
+        answer: 'A rejected task can be submitted again by you. Open My Tasks on your dashboard (or the Coordinator Task ' +
+            'card, for a task your coordinator gave you): the rejected task shows a Resubmit Task button. The same button ' +
+            'is in Submitted Tasks, under the feedback on the rejected task. Click it, enter the correct link (for GitHub, ' +
+            'a public repository) and attach your files, then submit. Your new submission replaces the old one and is ' +
+            'checked again from the start.\n\n' +
             'If you do not see the button, refresh the page first. If it is still not there, reply to this email with the ' +
-            'name of the task and a screenshot of My Tasks.'
+            'name of the task and a screenshot of the page.'
     },
     {
         key: 'site-not-opening',
