@@ -6,13 +6,15 @@ it reads one Google Sheet with two tabs, **Internships** and **Companies**. Each
 row of Internships marked **Published** becomes an internship page. Editing the
 sheet is the admin: there is no login to build, and it costs ₹0. Companies
 outside TEN submit internships through a Google Form, which files each one in
-the sheet for review.
+the sheet for review. Each week the sourcing agent (`docs/sourcing-agent.md`)
+adds internships it found on companies' own websites, also for review.
 
 | To | In the sheet |
 | --- | --- |
 | Add, edit or take down an internship | Edit its row, or change its Status |
 | Approve a listing | Set Status to Published |
 | Review an employer's internship | It arrives as a **Pending review** row. Point at its Status for the checks, then set Published or Rejected |
+| Review an internship the sourcing agent found | It arrives as a **Pending review** row with an Apply link. Check it as below, then set Published or Rejected |
 | Pause employer submissions | In the form: Responses → turn off Accepting responses |
 | Import many at once | File → Import → upload a CSV or Excel file → Append to current sheet |
 | Export | File → Download → Comma-separated values |
@@ -52,11 +54,21 @@ does not know is ignored.
 | Openings | | e.g. 4 | Not shown |
 | Deadline | | The last day to apply, written **2026-12-31** | None |
 | Featured | | Tick, or Yes. Featured internships come first | Not featured |
+| Apply link | | Only for an internship a company outside TEN runs itself: its posting on the company's website, starting https:// | Applied for through TEN Virtual Internships |
+| Checked | with an Apply link | The last day someone saw the posting still open, written **2026-12-31** | |
 
-Every internship is applied for through TEN Virtual Internships in its Domain,
-so its page also shows that domain's lengths, fees and certificate. Its address
-is its title and company, for example
+An internship without an Apply link is applied for through TEN Virtual
+Internships in its Domain, so its page also shows that domain's lengths, fees
+and certificate. Its address is its title and company, for example
 `/internships/influencer-campaign-intern-ten-marketing`.
+
+An internship with an Apply link is the company's own: its Apply button opens
+the link, its page says TEN found it on the company's website, and it shows
+none of TEN's lengths, fees or certificate. A blank Duration, Stipend or
+Eligibility shows as "Not listed", and it needs its Location. Beside it, the
+page offers a TEN internship in its Domain. It comes off the site 14 days after
+its Checked date, so someone has to keep checking it: the sourcing agent does,
+every week.
 
 Write each description for that internship. Hundreds of pages that differ only
 in a name look like spam to Google, and it can drop the whole site.
@@ -96,6 +108,28 @@ employer wrote about it. It has no page until its first internship is published,
 so read its row before publishing. To be emailed about each submission: in the
 form, Responses → ⋮ → Get email notifications for new responses.
 
+## Internships the sourcing agent finds
+
+Every Wednesday the sourcing agent, a Claude scheduled task, searches
+companies' own careers pages for internships in TEN's domains, in India or
+remote. Each one it keeps arrives as a **Pending review** row with an Apply
+link and today's date in Checked, and its company, if new, as an **Upcoming**
+row on Companies. It never publishes. Before setting Published:
+
+- open the Apply link. It must be the company's own posting, open now, for an
+  internship, with nothing to pay;
+- check the row says what the posting says: title, location, duration,
+  stipend, deadline;
+- read the Description: it should be in plain words of its own, not the
+  posting's;
+- read the company's row on Companies.
+
+If anything is wrong, set Rejected: the agent never adds the same posting
+again. Each week it also re-opens every Published and Pending review row with
+an Apply link: it sets Checked to that day while the posting is open, and
+Archived once it has closed. To stop it, turn the task off at
+claude.ai/code/routines.
+
 ## When a row is not on the site
 
 The build leaves out a Published row, and the site still builds, when:
@@ -104,7 +138,9 @@ The build leaves out a Published row, and the site still builds, when:
 - no company has its Company name;
 - its Domain is not one on the registration form;
 - its Deadline is not written like 2026-12-31, or has passed;
-- another internship already has the same title at the same company.
+- another internship already has the same title at the same company;
+- it has an Apply link that does not start with https://, or no Location, or
+  no Checked date written like 2026-12-31, or one more than 14 days ago.
 
 Each one is logged by the build, as
 `aggregator: Internships row 7 is not on the site: "Painting" is not a domain on the registration form`,
@@ -269,4 +305,5 @@ function write(sheet, values, note) {
 
 Each rebuild is one of Cloudflare's 500 free builds a month: about 30 for the
 daily one, plus each Publish now and each merge. The form and the script are
-free too.
+free too, and so is the sourcing agent: it runs on the Claude plan, with the
+Exa and Google Sheets connectors.

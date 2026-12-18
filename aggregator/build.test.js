@@ -267,6 +267,94 @@ TEN Art,,,,,http://not-https.example.com
     });
 });
 
+/** Rows with an Apply link: internships the sourcing agent (docs/sourcing-agent.md) found on companies' own websites. */
+describe('an internship found on another company\'s website', () => {
+    const internships = `Status,Company,Title,Domain,Description,Responsibilities,Skills,Industry,Location,Duration,Stipend,Eligibility,Openings,Deadline,Featured,Apply link,Checked
+Published,Orbit Analytics,Data Science Intern,Data Science,"Orbit Analytics builds forecasting tools for retailers.
+The intern cleans sales data and tests forecasting models.","Clean and join sales data
+Test forecasting models","Python, SQL",,Bengaluru,6 months,"₹20,000 a month",,,2026-12-31,FALSE,https://jobs.example.com/orbit/data-science-intern,2026-12-15
+Published,Orbit Analytics,Quiet Intern,Data Science,Only what its posting says.,,,,Remote,,,,,,FALSE,https://jobs.example.com/orbit/quiet,2026-12-02
+Published,Orbit Analytics,Plain Link Intern,Data Science,Its link is not https.,,,,Remote,,,,,,FALSE,http://jobs.example.com/orbit/plain,2026-12-15
+Published,Orbit Analytics,Nowhere Intern,Data Science,It has no location.,,,,,,,,,,FALSE,https://jobs.example.com/orbit/nowhere,2026-12-15
+Published,Orbit Analytics,Unchecked Intern,Data Science,Nobody checked it.,,,,Remote,,,,,,FALSE,https://jobs.example.com/orbit/unchecked,
+Published,Orbit Analytics,Stale Intern,Data Science,Last checked a month ago.,,,,Remote,,,,,,FALSE,https://jobs.example.com/orbit/stale,2026-11-16
+Pending review,Orbit Analytics,Waiting Intern,Data Science,Not approved yet.,,,,Remote,,,,,,FALSE,https://jobs.example.com/orbit/waiting,2026-12-15
+`;
+    const companies = `Name,Status,Industry,Description,Website,LinkedIn
+Orbit Analytics,Upcoming,Analytics,Orbit Analytics builds forecasting tools for retailers.,https://orbit.example.com,
+`;
+    let dir;
+    let built;
+    let result;
+    beforeAll(() => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-found-'));
+        result = build(dir, SITE, {
+            sheet: { internships: records(internships, 'Internships'), companies: records(companies, 'Companies') },
+            now: Date.parse('2026-12-16T12:00:00+05:30')
+        });
+        built = htmlIn(dir);
+    });
+    afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+    const page = (slug) => built[`internships${path.sep}${slug}.html`];
+    /** The page's own part, above the band that offers a TEN internship and the cards of others. */
+    const own = (slug) => page(slug).split('<section class="band">')[0];
+
+    test('its Apply opens the company\'s posting, and its page says only what its row says', () => {
+        const html = own('data-science-intern-orbit-analytics');
+        expect(html).toContain('<a class="btn btn-go btn-block" href="https://jobs.example.com/orbit/data-science-intern" rel="nofollow">Apply on Orbit Analytics\'s website</a>');
+        expect(html).toContain('TEN found this internship on Orbit Analytics\'s own website. You apply there, and Orbit Analytics chooses its interns.');
+        for (const said of ['Bengaluru', '<dt>Duration</dt><dd>6 months</dd>', '₹20,000 a month', '<dt>Checked open</dt><dd>15 December 2026</dd>',
+            '31 December 2026', 'Clean and join sales data', '<li>SQL</li>', 'Apply on company site']) {
+            expect(html).toContain(said);
+        }
+        // Nothing of a TEN internship: its badge, fees, lengths, certificate, steps or Apply.
+        for (const ten of ['TEN programme', '<dt>Fee</dt>', 'Lengths and fees', '<dt>Certificate</dt>', 'Mark your attendance', 'Apply Through']) {
+            expect(html).not.toContain(ten);
+        }
+    });
+
+    test('beside it, the page offers a TEN internship in its domain, credited to it', () => {
+        const band = unescape(page('data-science-intern-orbit-analytics').match(/<section class="band">[\s\S]*?<\/section>/)[0]);
+        expect(band).toContain(`href="${PORTAL}/register.html?role=student&domain=Data%20Science&ref=agg-data-science-intern-orbit-analytics&`);
+        expect(band).toContain('>Start a TEN internship in Data Science</a>');
+        expect(band).toContain(`${PORTAL}/internships/data-science?ref=agg-data-science-intern-orbit-analytics"`);
+    });
+
+    test('what its row leaves blank is "Not listed", never a TEN default', () => {
+        const html = own('quiet-intern-orbit-analytics');
+        for (const blank of ['Duration', 'Stipend', 'Eligibility']) expect(html).toContain(`<dt>${blank}</dt><dd>Not listed</dd>`);
+        for (const ten of ['Unpaid', 'What you will do', 'Skills you will use', 'badge-quiet']) expect(html).not.toContain(ten);
+    });
+
+    test('one with a bad link, no location, or no recent check is left out, and the build says why', () => {
+        expect(result.problems).toEqual([
+            'Internships row 4 is not on the site: its apply link "http://jobs.example.com/orbit/plain" does not start with https://',
+            'Internships row 5 is not on the site: an internship with an apply link needs its location',
+            'Internships row 6 is not on the site: an internship with an apply link needs the day it was last checked open, written like 2026-12-31',
+            'Internships row 7 is not on the site: it was last checked open on 16 November 2026, more than 14 days ago'
+        ]);
+        for (const slug of ['plain-link-intern', 'nowhere-intern', 'unchecked-intern', 'stale-intern', 'waiting-intern']) {
+            expect(page(`${slug}-orbit-analytics`)).toBeUndefined();
+        }
+    });
+
+    test('the site stops saying every internship is TEN\'s, or applied for through TEN', () => {
+        const card = built['internships.html'].match(/<li class="card"[^>]*data-company="Orbit Analytics"[\s\S]*?<p class="card-foot">.*/)[0];
+        expect(card).toContain('<span class="badge">Apply on company site</span>');
+        expect(built['internships.html']).toContain('<title>Internships at TEN and other companies | TEN Internships</title>');
+        expect(built['index.html']).toContain('Internships from TEN, The Entrepreneurship Network, and other companies. Each one says where you apply for it.');
+        expect(built['index.html']).not.toMatch(/<meta name="description" content="[^"]*remote internships/);
+        const faq = Object.fromEntries(graphOf(built['index.html']).find((n) => n['@type'] === 'FAQPage').mainEntity.map((q) => [q.name, q.acceptedAnswer.text]));
+        expect(faq['How do I apply for an internship here?']).toMatch(/another company's website is applied for on that website, with the company\.$/);
+        expect(fs.readFileSync(path.join(dir, 'llms.txt'), 'utf8')).toMatch(/^# TEN Internships\n\n> Internships from TEN, The Entrepreneurship Network, and other companies: \d+ internships at \d+ companies\./);
+    });
+
+    test('every link still works, and every way into the portal is still tracked', () => {
+        expect(brokenLinks(dir, built)).toEqual([]);
+        expectPortalLinksTracked(built);
+    });
+});
+
 /**
  * The employer form: the Apps Script in docs/aggregator-admin.md, as an admin pastes it, run against
  * a stand-in for Google's services. It cannot prove Google's API behaves as written, only that the
@@ -276,7 +364,7 @@ describe('the employer form', () => {
     const script = fs.readFileSync(path.join(__dirname, '..', 'docs', 'aggregator-admin.md'), 'utf8').match(/```js\n([\s\S]*?)```/)[1];
     const FORM_URL = 'https://docs.google.com/forms/d/e/form-1/viewform';
     const HEADERS = ['Status', 'Company', 'Title', 'Domain', 'Description', 'Responsibilities', 'Skills', 'Industry', 'Location',
-        'Duration', 'Stipend', 'Eligibility', 'Openings', 'Deadline', 'Featured']; // the order the admin sheet has
+        'Duration', 'Stipend', 'Eligibility', 'Openings', 'Deadline', 'Featured', 'Apply link', 'Checked']; // the order the admin sheet has
     const col = (h) => HEADERS.indexOf(h);
     const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
 
@@ -423,6 +511,9 @@ describe('the employer form', () => {
             expect(built[`companies${path.sep}acme-robotics.html`]).toContain('Acme Robotics builds warehouse robots.');
             expect(built['index.html']).toContain(`<a class="btn btn-line" href="${FORM_URL}">Submit an internship</a>`);
             expect(built['index.html']).toContain('<h3>How can a company list its internship here?</h3>\n  <p>Submit it with the form under For employers on this page.');
+            // A company outside TEN is listed, but every internship is still applied for through TEN.
+            expect(built['internships.html']).toContain('<title>Internships at TEN and other companies | TEN Internships</title>');
+            expect(built['index.html']).toContain('Internships from TEN, The Entrepreneurship Network, and other companies. You apply for every one of them through TEN Virtual Internships.');
             expect(brokenLinks(out, built)).toEqual([]);
             expectPortalLinksTracked(built);
         } finally {
