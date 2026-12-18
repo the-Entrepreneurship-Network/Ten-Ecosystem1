@@ -23,11 +23,18 @@
  *   - one project per TEN venture (config/ventures.js);
  *   - one internship per Published row of the sheet's Internships tab. Each is
  *     applied for through the portal in the domain its row names, so it carries
- *     the same lengths, fees and certificate as that domain's internship.
+ *     the same lengths, fees and certificate as that domain's internship;
+ *   - unless its row has an Apply link: then it is another company's internship,
+ *     found on that company's own website (docs/sourcing-agent.md). Its page says
+ *     only what its row says, its Apply opens the link, and it offers a TEN
+ *     internship in its domain beside it. It stays up while someone has checked
+ *     it was still open within the last FRESH_DAYS days.
  * The companies are companies.json, the PRD's, plus or edited by the sheet's
- * Companies tab. An "upcoming" one has no page until it has an internship, and a
- * "hidden" one none at all. If the sheet cannot be read, the build fails and the
- * site already live stays up. No dependencies, so Pages installs nothing.
+ * Companies tab. Only companies.json's are TEN's, and the site says "TEN
+ * companies" only while it lists no other. An "upcoming" one has no page until
+ * it has an internship, and a "hidden" one none at all. If the sheet cannot be
+ * read, the build fails and the site already live stays up. No dependencies, so
+ * Pages installs nothing.
  */
 const fs = require('fs');
 const path = require('path');
@@ -86,6 +93,8 @@ function dateOf(iso) {
 }
 /** Days a listing stays up after its deadline (PRD 7: a configurable grace period). */
 const GRACE_DAYS = Math.max(0, Number(process.env.EXPIRY_GRACE_DAYS) || 0);
+/** Days another company's internship stays up after it was last checked open. The sourcing agent checks weekly. */
+const FRESH_DAYS = 14;
 
 /** The rows of a CSV file. A quoted field may hold commas, line breaks and "" for a quote, as Google Sheets writes them. */
 function parseCsv(text) {
@@ -146,7 +155,7 @@ const stepsIn = (domain) => [
 
 function companiesAndListings({ sheet = { internships: [], companies: [] }, now = Date.now() } = {}) {
     const problems = [];
-    const companies = COMPANIES.map((c) => ({ ...c, slug: slugOf(c.name) }));
+    const companies = COMPANIES.map((c) => ({ ...c, ten: true, slug: slugOf(c.name) }));
     const bySlug = new Map(companies.map((c) => [c.slug, c]));
     if (bySlug.size !== companies.length) throw new Error('aggregator: two companies in companies.json share a slug');
     for (const c of companies) {
@@ -224,7 +233,8 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
     });
 
     // The Internships tab: each Published row is one more internship. It is applied for through the portal
-    // in the row's domain, so it keeps that domain internship's lengths, fees and certificate.
+    // in the row's domain, so it keeps that domain internship's lengths, fees and certificate. A row with an
+    // Apply link is another company's, applied for on its website: it says only what its row says.
     const byDomain = new Map(domains.map((j) => [j.domain.toLowerCase(), j]));
     const taken = new Set([...domains, ...ventures].map((j) => j.slug));
     const fromSheet = [];
@@ -234,37 +244,50 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
         const company = bySlug.get(slugOf(r.company));
         const base = byDomain.get(r.domain.toLowerCase());
         const deadline = r.deadline ? dateOf(r.deadline) : '';
+        const link = r['apply link'] || '';
+        const checked = link ? dateOf(r.checked || '') : '';
         const why = !r.title ? 'it has no title'
             : !r.description ? 'it has no description'
-                : !company ? `no company is called "${r.company}"`
-                    : !base ? `"${r.domain}" is not a domain on the registration form`
-                        : deadline === null ? `its deadline "${r.deadline}" is not a date written like 2026-12-31` : '';
+            : !company ? `no company is called "${r.company}"`
+            : !base ? `"${r.domain}" is not a domain on the registration form`
+            : deadline === null ? `its deadline "${r.deadline}" is not a date written like 2026-12-31`
+            : link && !HTTPS.test(link) ? `its apply link "${link}" does not start with https://`
+            : link && !r.location ? 'an internship with an apply link needs its location'
+            : checked === null ? `an internship with an apply link needs the day it was last checked open, written like 2026-12-31${r.checked ? `, not "${r.checked}"` : ''}` : '';
         if (why) { problems.push(`${at} is not on the site: ${why}`); continue; }
         // The deadline is the last day to apply, in India. The listing goes at the first build after it, plus any grace days.
         if (deadline && Date.parse(`${r.deadline}T23:59:59.999+05:30`) + GRACE_DAYS * 864e5 < now) continue;
+        // Another company's posting can close without a deadline, so it stays up only while someone keeps checking it.
+        if (checked && Date.parse(`${r.checked}T23:59:59.999+05:30`) + FRESH_DAYS * 864e5 < now) {
+            problems.push(`${at} is not on the site: it was last checked open on ${checked}, more than ${FRESH_DAYS} days ago`);
+            continue;
+        }
         const slug = slugOf(`${r.title} ${company.slug}`);
         if (taken.has(slug)) { problems.push(`${at} is not on the site: another internship already has its address, /internships/${slug}`); continue; }
         taken.add(slug);
         const about = r.description.split(/\s*\n\s*/).filter(Boolean);
         const steps = (r.responsibilities || '').split(/\s*\n\s*/).filter(Boolean);
+        const skills = (r.skills || '').split(/\s*[,\n]\s*/).filter(Boolean);
         fromSheet.push({
             ...base, slug, title: r.title, company,
             industry: r.industry || base.industry,
-            skills: r.skills ? r.skills.split(/\s*[,\n]\s*/).filter(Boolean) : base.skills,
+            skills: skills.length || link ? skills : base.skills,
             summary: about[0], about,
-            doing: steps.length ? steps.map(esc) : base.doing,
-            duration: r.duration || base.duration,
-            eligibility: r.eligibility || base.eligibility,
+            doing: steps.length || link ? steps.map(esc) : base.doing,
+            duration: r.duration || (link ? '' : base.duration),
+            eligibility: r.eligibility || (link ? '' : base.eligibility),
             location: r.location, stipend: r.stipend, deadline, openings: r.openings,
             featured: /^(yes|y|true|1)$/i.test(r.featured || ''),
-            more: { ...base.more, href: base.more.href.replace(/ref=[^&]*/, `ref=${refOf(slug)}`) }
+            more: { ...base.more, href: base.more.href.replace(/ref=[^&]*/, `ref=${refOf(slug)}`) },
+            // None of TEN's lengths, fees or certificate: the company sets its own.
+            ...(link ? { applyLink: link, checked, lengths: null, fee: null, certificate: null } : {})
         });
     }
 
     // Featured internships first. Otherwise the sheet's, in its order, then the portal's own.
     const listings = [...fromSheet, ...domains, ...ventures]
         .filter((j) => j.company.status !== 'hidden')
-        .map((j) => ({ ...j, location: j.location || 'Remote', stipend: j.stipend || 'Unpaid' }))
+        .map((j) => ({ ...j, location: j.location || 'Remote', stipend: j.stipend || (j.applyLink ? '' : 'Unpaid') }))
         .sort((a, b) => Boolean(b.featured) - Boolean(a.featured));
     for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
     // An upcoming company stays a draft until it has an internship (PRD 3.2). A hidden one never shows.
@@ -285,16 +308,16 @@ function card(j) {
     const extra = j.skills.length - 4;
     return `<li class="card" data-industry="${esc(j.industry)}" data-company="${esc(j.company.name)}" data-q="${esc(q)}">
   <div class="card-top">${logo(j.company)}<div><h3><a href="/internships/${j.slug}">${esc(j.title)}</a></h3><p class="co">${esc(j.company.name)} · ${esc(j.industry)}</p></div></div>
-  <p class="meta"><span>${esc(j.location)}</span><span>${esc(j.duration.replace(/, alongside.*/, ''))}</span><span>${esc(j.stipend)}</span></p>
-  <ul class="skills">${j.skills.slice(0, 4).map((s) => `<li>${esc(s)}</li>`).join('')}${extra > 0 ? `<li class="more">+${extra}</li>` : ''}</ul>
-  <p class="card-foot">${j.featured ? '<span class="badge badge-feat">Featured</span>' : '<span class="badge">TEN programme</span>'}<span class="go" aria-hidden="true">View internship →</span></p>
+  <p class="meta">${[j.location, j.duration.replace(/, alongside.*/, ''), j.stipend].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</p>
+  ${j.skills.length ? `<ul class="skills">${j.skills.slice(0, 4).map((s) => `<li>${esc(s)}</li>`).join('')}${extra > 0 ? `<li class="more">+${extra}</li>` : ''}</ul>` : ''}
+  <p class="card-foot">${j.featured ? '<span class="badge badge-feat">Featured</span>' : `<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>`}<span class="go" aria-hidden="true">View internship →</span></p>
 </li>`;
 }
 
 function companyCard(c) {
     const q = [c.name, c.industry || '', c.description || ''].join(' ').toLowerCase();
     return `<li class="card company" data-industry="${esc(c.industry || '')}" data-q="${esc(q)}">
-  <div class="card-top">${logo(c)}<div><h3><a href="/companies/${c.slug}">${esc(c.name)}</a></h3><p class="co">${esc(c.industry || 'TEN company')}</p></div></div>
+  <div class="card-top">${logo(c)}<div><h3><a href="/companies/${c.slug}">${esc(c.name)}</a></h3><p class="co">${esc(c.industry || (c.ten ? 'TEN company' : 'Company'))}</p></div></div>
   ${c.description ? `<p class="desc">${esc(c.description)}</p>` : ''}
   <p class="card-foot"><span class="${c.jobs.length ? 'badge badge-green' : 'badge badge-quiet'}">${c.jobs.length ? `${plural(c.jobs.length, 'internship')}` : 'No internships listed'}</span><span class="go" aria-hidden="true">View company →</span></p>
 </li>`;
@@ -322,6 +345,10 @@ function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_UR
     const form = HTTPS.test(employerForm || '') ? employerForm : '';
     if (employerForm && !form) problems.push(`EMPLOYER_FORM_URL "${employerForm}" does not start with https://, so For employers links to no form`);
     const ORG = organisation();
+    // The site says "TEN companies", and that every internship is applied for through the portal, only while both are true.
+    const tenOnly = companies.every((c) => c.ten);
+    const viaTen = listings.every((j) => !j.applyLink);
+    const cos = (n) => (tenOnly ? plural(n, 'TEN company', 'TEN companies') : plural(n, 'company', 'companies'));
 
     // What students ask, answered with what the site already says. The home page shows the answers and
     // marks them up as an FAQPage for search engines and AI assistants; llms.txt repeats them.
@@ -329,11 +356,14 @@ function build(out = path.join(__dirname, 'dist'), siteUrl = process.env.SITE_UR
     const free = lengths.filter((l) => /free/i.test(l.cost));
     const fees = lengths.filter((l) => !free.includes(l)).map((l) => `${(l.cost.match(/₹\s*[\d,]+/) || [l.cost])[0]} for ${lower(l)}`);
     const faq = [
-        ['How do I apply for an internship here?', 'Open the internship and press Apply Through TEN Virtual Internships. You register there as a student, in the internship\'s domain, and choose how long your internship lasts.'],
+        ['How do I apply for an internship here?', viaTen
+            ? 'Open the internship and press Apply Through TEN Virtual Internships. You register there as a student, in the internship\'s domain, and choose how long your internship lasts.'
+            : 'Open the internship and press its Apply button. Through TEN Virtual Internships, you register there as a student, in the internship\'s domain, and choose how long your internship lasts. An internship TEN found on another company\'s website is applied for on that website, with the company.'],
         ['How long is a TEN internship?', `You choose the length when you register: ${listOf(lengths.map(lower), 'or')}.`],
         ['Does a TEN internship cost anything?', [free.length ? `It is free if you choose ${listOf(free.map(lower), 'or')}.` : '', fees.length ? `The other lengths cost ${listOf(fees)}.` : ''].join(' ').trim()],
         ['Do TEN internships pay a stipend?', 'No, TEN\'s own internships are unpaid. An internship from another company shows its stipend on its page, if it has one.'],
-        ['Do I get a certificate?', 'Yes, a verifiable one. You receive it when you finish your tasks with 75% attendance or better.'],
+        ['Do I get a certificate?', viaTen ? 'Yes, a verifiable one. You receive it when you finish your tasks with 75% attendance or better.'
+            : 'From a TEN internship, yes: a verifiable one, when you finish your tasks with 75% attendance or better. An internship at another company gives what that company offers.'],
         ['Are TEN internships remote?', 'Yes, TEN\'s own internships are remote. Your tasks are released one at a time, you mark your attendance every day, and a coordinator reviews each task you submit. Each listing shows its location.'],
         ['How can a company list its internship here?', `${form ? 'Submit it with the form under For employers on this page.' : 'Write to hr@entrepreneurshipnetwork.net.'} TEN reviews each internship before it is published, and students apply through TEN Virtual Internships.`]
     ];
@@ -398,7 +428,7 @@ ${body}
   <div class="wrap foot-in">
     <div>
       <a class="brand" href="/"><img src="/logo.png" alt="" width="32" height="32"><span><b>TEN</b> Internships</span></a>
-      <p>Internships from across TEN, The Entrepreneurship Network. You apply for every one of them through TEN Virtual Internships.</p>
+      <p>${tenOnly ? 'Internships from across TEN, The Entrepreneurship Network.' : 'Internships from TEN, The Entrepreneurship Network, and other companies.'} ${viaTen ? 'You apply for every one of them through TEN Virtual Internships.' : 'Each one says where you apply for it.'}</p>
     </div>
     <ul>
       <li><a href="/internships">Internships</a></li>
@@ -424,7 +454,7 @@ ${body}
     page({
         file: 'index.html', url: '/',
         title: `${NAME}: find your next internship`,
-        description: clip(`Find internships across TEN companies: ${plural(listings.length, 'remote internship')} in ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name.toLowerCase()))}. Apply through TEN Virtual Internships.`),
+        description: clip(`Find internships ${tenOnly ? 'across TEN companies' : 'at TEN and other companies'}: ${plural(listings.length, listings.every((j) => j.location === 'Remote') ? 'remote internship' : 'internship')} in ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name.toLowerCase()))}.${viaTen ? ' Apply through TEN Virtual Internships.' : ''}`),
         ld: { '@context': 'https://schema.org', '@graph': [
             ORG,
             { '@type': 'WebSite', '@id': `${site}/#website`, name: NAME, url: `${site}/`, publisher: { '@id': ORG['@id'] } },
@@ -432,7 +462,7 @@ ${body}
         ] },
         body: `<section class="hero"><div class="wrap">
   <h1>Find Your Next <em>Internship</em></h1>
-  <p class="lede">Explore internships from TEN's companies and ventures, and apply through TEN Virtual Internships.</p>
+  <p class="lede">Explore internships from TEN's companies and ventures${tenOnly ? '' : ' and from other companies'}${viaTen ? ', and apply through TEN Virtual Internships.' : '. Each one says where to apply: through TEN Virtual Internships, or on the company\'s own website.'}</p>
   <form class="search" action="/internships" method="get" role="search">
     <label class="sr" for="home-q">Search internships</label>
     <input id="home-q" name="q" type="search" placeholder="Role, skill, company or industry" autocomplete="off">
@@ -482,12 +512,12 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
     // The listing directory
     page({
         file: 'internships.html', url: '/internships', nav: 'internships', script: true,
-        title: `Internships at TEN companies | ${NAME}`,
-        description: `${plural(listings.length, 'internship')} from ${plural(hiring.length, 'TEN company', 'TEN companies')}, searchable by role, skill, company and industry. Apply through TEN Virtual Internships.`,
+        title: `Internships at ${tenOnly ? 'TEN companies' : 'TEN and other companies'} | ${NAME}`,
+        description: `${plural(listings.length, 'internship')} from ${cos(hiring.length)}, searchable by role, skill, company and industry.${viaTen ? ' Apply through TEN Virtual Internships.' : ''}`,
         body: `<section class="head"><div class="wrap">
   ${crumbs([['Home', '/'], ['Internships']])}
   <h1>Internships</h1>
-  <p class="lede">${plural(listings.length, 'internship')} from ${plural(hiring.length, 'TEN company', 'TEN companies')}. You apply for each one through TEN Virtual Internships.</p>
+  <p class="lede">${plural(listings.length, 'internship')} from ${cos(hiring.length)}. ${viaTen ? 'You apply for each one through TEN Virtual Internships.' : 'Each one says where you apply for it.'}</p>
 </div></section>
 <section class="sec tight"><div class="wrap">
   ${filters([['industry', 'All industries', uniq(listings.map((j) => j.industry))], ['company', 'All companies', uniq(listings.map((j) => j.company.name))]])}
@@ -505,6 +535,7 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
         const c = j.company;
         const related = [...listings.filter((o) => o !== j && o.industry === j.industry), ...listings.filter((o) => o.industry !== j.industry)].slice(0, 3);
         const fact = (term, value) => `<div><dt>${term}</dt><dd>${esc(value)}</dd></div>`;
+        const area = j.domain.replace(/ Intern$/, ''); // "Space Intern" is the Space domain
         page({
             file: `internships/${j.slug}.html`, url: `/internships/${j.slug}`, nav: 'internships',
             title: `${j.title} at ${c.name} | ${NAME}`,
@@ -515,13 +546,13 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
     <h1>${esc(j.title)}</h1>
     <p class="co"><a href="/companies/${c.slug}">${esc(c.name)}</a> · ${esc(j.industry)} · ${esc(j.location)}</p>
   </div></div>
-  <p class="badges">${j.featured ? '<span class="badge badge-feat">Featured</span>' : ''}<span class="badge">TEN programme</span><span class="badge badge-quiet">${esc(j.stipend)}</span></p>
+  <p class="badges">${j.featured ? '<span class="badge badge-feat">Featured</span>' : ''}<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>${j.stipend ? `<span class="badge badge-quiet">${esc(j.stipend)}</span>` : ''}</p>
 </div></section>
 <section class="sec tight"><div class="wrap detail">
   <div class="detail-main">
     <section><h2>About the internship</h2>${j.about.map((p) => `<p>${esc(p)}</p>`).join('')}</section>
-    <section><h2>What you will do</h2><ul class="ticks">${j.doing.map((d) => `<li>${d}</li>`).join('')}</ul></section>
-    <section><h2>Skills you will use</h2><ul class="skills big">${j.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>
+    ${j.doing.length ? `<section><h2>What you will do</h2><ul class="ticks">${j.doing.map((d) => `<li>${d}</li>`).join('')}</ul></section>` : ''}
+    ${j.skills.length ? `<section><h2>Skills you will use</h2><ul class="skills big">${j.skills.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></section>` : ''}
     ${j.lengths ? `<section><h2>Lengths and fees</h2><p>You choose the length when you register. Shorter internships cover fewer tasks.</p><ul class="lengths">${j.lengths.map((l) => `<li${/free/i.test(l.cost) ? ' class="free"' : ''}><b>${esc(l.name)}</b><span>${esc(l.cost)}</span></li>`).join('')}</ul></section>` : ''}
     ${j.join ? `<section><h2>How to join</h2><ol class="steps">${j.join.map((s) => `<li>${s}</li>`).join('')}</ol><p class="note">${esc(j.note)}</p></section>` : ''}
     <section><h2>About ${esc(c.name)}</h2>${c.description ? `<p>${esc(c.description)}</p>` : ''}<p class="links"><a href="/companies/${c.slug}">Company profile</a>${c.website ? `<a href="${esc(c.website)}">Website</a>` : ''}${c.linkedin ? `<a href="${esc(c.linkedin)}">LinkedIn</a>` : ''}</p></section>
@@ -530,20 +561,22 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
     <div class="facts-card">
       <dl class="facts">
         ${fact('Location', j.location)}
-        ${fact('Duration', j.duration)}
-        ${fact('Stipend', j.stipend)}
-        ${fact('Fee', j.fee)}
-        ${fact('Eligibility', j.eligibility)}
+        ${fact('Duration', j.duration || 'Not listed')}
+        ${fact('Stipend', j.stipend || 'Not listed')}
+        ${j.fee ? fact('Fee', j.fee) : ''}
+        ${fact('Eligibility', j.eligibility || 'Not listed')}
         ${fact('Deadline', j.deadline || 'None listed')}${j.openings ? fact('Openings', j.openings) : ''}
-        ${j.certificate ? fact('Certificate', j.certificate) : ''}
+        ${j.certificate ? fact('Certificate', j.certificate) : ''}${j.checked ? fact('Checked open', j.checked) : ''}
       </dl>
-      <a class="btn btn-go btn-block" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>
+      ${j.applyLink ? `<a class="btn btn-go btn-block" href="${esc(j.applyLink)}" rel="nofollow">Apply on ${esc(c.name)}'s website</a>
+      <p class="hint">TEN found this internship on ${esc(c.name)}'s own website. You apply there, and ${esc(c.name)} chooses its interns.</p>`
+        : `<a class="btn btn-go btn-block" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>`}
     </div>
   </aside>
 </div></section>
 <section class="band"><div class="wrap band-in">
-  <div><h2>Ready to apply?</h2><p>Explore and apply through TEN Virtual Internships.</p>${j.more ? `<p class="more"><a href="${esc(j.more.href)}">${esc(j.more.text)}</a></p>` : ''}</div>
-  <a class="btn btn-go btn-lg" href="${esc(applyUrl(j))}">Apply Through TEN Virtual Internships</a>
+  <div><h2>${j.applyLink ? 'Get experience with TEN too' : 'Ready to apply?'}</h2><p>${j.applyLink ? `Alongside your applications, a remote TEN internship in ${esc(area)} gives you real tasks, a coordinator's review and a verifiable certificate.` : 'Explore and apply through TEN Virtual Internships.'}</p>${j.more ? `<p class="more"><a href="${esc(j.more.href)}">${esc(j.more.text)}</a></p>` : ''}</div>
+  <a class="btn btn-go btn-lg" href="${esc(applyUrl(j))}">${j.applyLink ? `Start a TEN internship in ${esc(area)}` : 'Apply Through TEN Virtual Internships'}</a>
 </div></section>
 <section class="sec"><div class="wrap">
   <div class="sec-head"><h2>More internships</h2><a href="/internships">See all →</a></div>
@@ -555,12 +588,12 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
     // The company directory, and one page per company
     page({
         file: 'companies.html', url: '/companies', nav: 'companies', script: true,
-        title: `Companies at TEN | ${NAME}`,
-        description: `${plural(companies.length, 'company', 'companies')} in the TEN ecosystem, ${hiring.length} of them with internships open now.`,
+        title: `${tenOnly ? 'Companies at TEN' : 'Companies'} | ${NAME}`,
+        description: `${plural(companies.length, 'company', 'companies')} ${tenOnly ? 'in the TEN ecosystem' : 'on TEN Internships'}, ${hiring.length} of them with internships open now.`,
         body: `<section class="head"><div class="wrap">
   ${crumbs([['Home', '/'], ['Companies']])}
   <h1>Companies</h1>
-  <p class="lede">${plural(companies.length, 'company', 'companies')} across TEN, The Entrepreneurship Network. ${hiring.length} of them have internships open now.</p>
+  <p class="lede">${plural(companies.length, 'company', 'companies')} ${tenOnly ? 'across TEN, The Entrepreneurship Network' : 'from TEN, The Entrepreneurship Network, and beyond'}. ${hiring.length} of them have internships open now.</p>
 </div></section>
 <section class="sec tight"><div class="wrap">
   ${filters([['industry', 'All industries', uniq(companies.map((c) => c.industry))]])}
@@ -576,13 +609,13 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
         page({
             file: `companies/${c.slug}.html`, url: `/companies/${c.slug}`, nav: 'companies', noindex: thin,
             title: `${c.name}${c.jobs.length ? ' internships' : ''} | ${NAME}`,
-            description: clip((c.description ? `${c.name}: ${c.description}` : `${c.name}, a TEN company.`)
+            description: clip((c.description ? `${c.name}: ${c.description}` : `${c.name}${c.ten ? ', a TEN company' : ''}.`)
                 + (c.jobs.length ? ` ${plural(c.jobs.length, 'internship')} open now.` : '')),
             body: `<section class="head"><div class="wrap">
   ${crumbs([['Home', '/'], ['Companies', '/companies'], [c.name]])}
   <div class="title-row">${logo(c, 64)}<div>
     <h1>${esc(c.name)}</h1>
-    <p class="co">${esc(c.industry || 'TEN company')}</p>
+    <p class="co">${esc(c.industry || (c.ten ? 'TEN company' : 'Company'))}</p>
   </div></div>
   ${c.description ? `<p class="lede">${esc(c.description)}</p>` : ''}
   <p class="links">${c.website ? `<a href="${esc(c.website)}">Website</a>` : ''}${c.linkedin ? `<a href="${esc(c.linkedin)}">LinkedIn</a>` : ''}</p>
@@ -593,7 +626,7 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
         : `<p class="empty-box">No internships at ${esc(c.name)} are listed right now. TEN Virtual Internships has remote internships in ${domainCount} domains.<br><a class="btn btn-go" href="${esc(portalHome(`company-${c.slug}`))}">Explore TEN Virtual Internships</a></p>`}
 </div></section>
 ${others.length ? `<section class="sec alt"><div class="wrap">
-  <div class="sec-head"><h2>Other TEN companies</h2><a href="/companies">All companies →</a></div>
+  <div class="sec-head"><h2>${others.every((o) => o.ten) ? 'Other TEN companies' : 'Other companies'}</h2><a href="/companies">All companies →</a></div>
   <ul class="cards">${others.map(companyCard).join('\n')}</ul>
 </div></section>` : ''}`
         });
@@ -603,11 +636,11 @@ ${others.length ? `<section class="sec alt"><div class="wrap">
     page({
         file: 'industries.html', url: '/industries', nav: 'industries',
         title: `Internships by industry | ${NAME}`,
-        description: `Internships at TEN companies by industry: ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name))}.`,
+        description: `Internships at ${tenOnly ? 'TEN companies' : 'TEN and other companies'} by industry: ${listOf(industries.filter((i) => i.jobs.length).map((i) => i.name))}.`,
         body: `<section class="head"><div class="wrap">
   ${crumbs([['Home', '/'], ['Industries']])}
   <h1>Industries</h1>
-  <p class="lede">The industries TEN's companies work in, and the internships open in each.</p>
+  <p class="lede">The industries ${tenOnly ? 'TEN\'s companies' : 'these companies'} work in, and the internships open in each.</p>
 </div></section>
 <section class="sec tight"><div class="wrap">
   <ul class="cards">${industries.map((i) => `<li class="card industry">
@@ -705,7 +738,7 @@ ${applyBand(...r.band, portalHome(r.slug))}`
     const under = (dir) => indexed.filter((p) => p.url.startsWith(`/${dir}/`));
     put('llms.txt', `# ${NAME}
 
-> Internships from TEN, The Entrepreneurship Network: ${plural(listings.length, 'internship')} at ${plural(hiring.length, 'TEN company', 'TEN companies')}. Students apply for every one through TEN Virtual Internships, TEN's internship portal.
+> Internships from TEN, The Entrepreneurship Network${tenOnly ? '' : ', and other companies'}: ${plural(listings.length, 'internship')} at ${cos(hiring.length)}. ${viaTen ? 'Students apply for every one through TEN Virtual Internships, TEN\'s internship portal.' : 'Students apply for TEN\'s through TEN Virtual Internships, TEN\'s internship portal, and for one TEN found on another company\'s website on that website.'}
 
 ${faq.map(([q, a]) => `- **${q}** ${a}`).join('\n')}
 
