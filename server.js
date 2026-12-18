@@ -4762,7 +4762,13 @@ try{
     // A resubmission goes by the submission's own status: a bulk "ask for
     // changes", or a coordinator overruling an approval, leaves the assignment
     // at Submitted or Approved, and the second attempt was dropped as a duplicate.
-    if (targetAssignment && targetAssignment.status !== "Pending" && !resubmission) {
+    //
+    // An assignment that is itself at Rejected is waiting for its second
+    // attempt, whatever name the first one was stored under: an older hand-in
+    // kept the title the form sent, so no submission is found by today's
+    // title, and the second attempt was dropped with "already submitted".
+    const assignmentAwaitsResubmission = !!(targetAssignment && targetAssignment.status === "Rejected");
+    if (targetAssignment && targetAssignment.status !== "Pending" && !resubmission && !assignmentAwaitsResubmission) {
       console.log(`[Double Submission Block] Ignored duplicate status write. TaskAssignment is currently in '${targetAssignment.status}' state.`);
       return res.json({ success: true, message: "Task has already been submitted successfully!" });
     }
@@ -4826,7 +4832,7 @@ try{
       );
     } else {
       await TaskAssignment.findOneAndUpdate(
-        { employeeId, title: task, status: resubmission ? { $in: ["Pending", "Rejected"] } : "Pending" },
+        { employeeId, title: task, status: (resubmission || assignmentAwaitsResubmission) ? { $in: ["Pending", "Rejected"] } : "Pending" },
         {
           status: "Submitted",
           submittedAt: new Date(),
