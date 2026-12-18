@@ -36,7 +36,24 @@ test('a student resubmits work asked for changes, and cannot delete it', () => {
   // attempt was dropped as a duplicate while the student was told it went in.
   const route = routeOf('app.post("/submit-task"');
   expect(route).toMatch(/const resubmission = !!\(existingSubmission && existingSubmission\.status === "Rejected"\);/);
-  expect(route).toMatch(/if \(targetAssignment && targetAssignment\.status !== "Pending" && !resubmission\) \{/);
+  expect(route).toMatch(/if \(targetAssignment && targetAssignment\.status !== "Pending" && !resubmission && !assignmentAwaitsResubmission\) \{/);
+});
+
+test('a task whose own assignment was asked for changes takes a second attempt, whatever name the first was stored under', () => {
+  // An older hand-in kept the title the form sent, so no submission is found
+  // by the assignment's title. The second attempt was then dropped as a
+  // duplicate, and the student was told it had been submitted.
+  const route = routeOf('app.post("/submit-task"');
+  expect(route).toMatch(/const assignmentAwaitsResubmission = !!\(targetAssignment && targetAssignment\.status === "Rejected"\);/);
+  // Decided after the assignment is looked up, and before the duplicate is dropped.
+  const found = route.indexOf('targetAssignment = await TaskAssignment.findOne({ employeeId, title: task });');
+  const decided = route.indexOf('const assignmentAwaitsResubmission');
+  const dropped = route.indexOf('Ignored duplicate status write');
+  expect(found).toBeGreaterThan(-1);
+  expect(decided).toBeGreaterThan(found);
+  expect(dropped).toBeGreaterThan(decided);
+  // A hand-in with no assignment id moves that Rejected assignment on to Submitted too.
+  expect(route).toMatch(/status: \(resubmission \|\| assignmentAwaitsResubmission\) \? \{ \$in: \["Pending", "Rejected"\] \} : "Pending"/);
 });
 
 test.each([
