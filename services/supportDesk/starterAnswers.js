@@ -568,8 +568,8 @@ module.exports = [
             'the java whatsapp group is currently full', 'interns whatsapp group says it is full please add me',
             'group is full please provide an alternative link', 'unable to join the group because it is full',
             'the data science group is full cant able to join', 'i want to join the group but it is full', 'domain group full please look into it',
-            'community group is showing full and not able to join', 'web development community group is showing full',
-            'the group is showing full', 'community group shows full cannot join', 'my domain community group is full and i am not able to join'
+            'community group is showing full and not able to join', 'for my domain the community group is showing full and i am not able to join',
+            'the group is showing full', 'community group shows full cannot join', 'showing full when i try to join the community'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
