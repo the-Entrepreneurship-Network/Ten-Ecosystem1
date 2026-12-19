@@ -374,12 +374,16 @@ module.exports = [
             'i posted my attendance in the whatsapp group', 'can i mark attendance in the group',
             'i attended the class but portal shows absent', 'attended today but marked absent',
             'my attendance shows absent', 'present in class but absent on portal',
-            'why is coordinator attendance absent'
+            'why is coordinator attendance absent',
+            'do i fill the attendance form twice a day', 'daily 2 time fill the form', 'how many times a day do i fill the attendance form',
+            'attendance form morning and evening', 'should i fill the form again in the evening'
         ],
         answer: "Attendance is marked every day from Monday to Saturday (Sundays don't count). On your dashboard, open " +
             '🪪 Attendance:\n' +
             '1. Click "Open Official Google Form", fill it in and submit it, then click "✓ Confirm Form Submitted".\n' +
             '2. Click "Mark Today\'s Attendance".\n\n' +
+            'The Google Form is filled twice a day, once in the morning and once in the evening. "Mark Today\'s ' +
+            'Attendance" is clicked once a day.\n\n' +
             'Joining a class does not mark your attendance by itself: you need to do both steps every day. In your ' +
             'attendance history, the Self column turns Present as soon as you click "Mark Today\'s Attendance". The ' +
             'Coordinator column is filled in by your coordinator after they check the day, so it can show Absent ' +
