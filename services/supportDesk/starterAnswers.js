@@ -64,7 +64,8 @@ module.exports = [
             'i didn\'t get my employment id yet', 'please assign my employment id asap', 'employment id not received', 'when will i get my employment id', 'kindly assign employment id', 'got shortlisted but did not get any employment id to fill attendance form', 'shortlisted for employment no employment id for attendance form',
             'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id',
             'my domain is not in the employment id form', 'data science not available in employee id form', 'cannot select my domain in the employee id form',
-            'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing'
+            'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing',
+            'added to the onboarding whatsapp group but no employee id', 'could not find my employee id in the provided spreadsheet', 'recently joined the internship please share my employee id at the earliest', 'qualified for the internship and got a task but no employee id', 'do i need any additional steps to receive my employee id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
@@ -529,7 +530,8 @@ module.exports = [
             'what is my designation', 'what is my official role', 'what title should i put on linkedin',
             'designation not mentioned in offer letter', 'who is my mentor', 'who is my assigned mentor',
             'which team should i join', 'team allocation', 'where will i get my tasks and instructions',
-            'clarification regarding internship role mentor and team'
+            'clarification regarding internship role mentor and team',
+            'i do not know my role or designation', 'what is my role in the internship', 'no employee id and i do not know my designation'
         ],
         answer: 'Your offer letter confirms a position as an intern at The Entrepreneurship Network (TEN), in the ' +
             'Domain shown in the box on the letter. On your resume and LinkedIn, use "<your Domain> Intern" at The ' +
@@ -597,7 +599,8 @@ module.exports = [
             'group is full please provide an alternative link', 'unable to join the group because it is full',
             'the data science group is full cant able to join', 'i want to join the group but it is full', 'domain group full please look into it',
             'community group is showing full and not able to join', 'for my domain the community group is showing full and i am not able to join',
-            'the group is showing full', 'community group shows full cannot join', 'showing full when i try to join the community'
+            'the group is showing full', 'community group shows full cannot join', 'showing full when i try to join the community',
+            'joined the main tech group but the domain groups say the community is full', 'whatsapp shows the community is full so i cannot join any domain', 'please add me to the domain group the community is full'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
