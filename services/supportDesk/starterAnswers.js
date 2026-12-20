@@ -858,4 +858,20 @@ module.exports = [
             'to 25 MB. Once HR approves them, your offer letter is emailed to you as a PDF, and you can download it any ' +
             'time from My Documents, for example to give to your college.'
     },
+    {
+        key: 'welcome-goal-wrong-domain',
+        question: 'The welcome screen after registering showed HR & Operations, but I chose a different domain. Is my domain wrong?',
+        examples: [
+            'welcome screen shows hr and operations but i selected python', 'recommended goal says hr & operations',
+            'i chose a technical domain but it says support hr', 'confirmation screen showed hr operations instead of my domain',
+            'goal shows hr & operations not my domain', 'was i allocated hr instead of my domain',
+            'dashboard popup says support hr and operations', 'wrong domain shown after registration hr'
+        ],
+        answer: 'That message came from the welcome popup on the dashboard, not from your registration. It used to show ' +
+            '"Support HR & Operations" to interns in many technical domains, and it now shows a goal for your own domain. ' +
+            'Your domain is the one you chose when you registered: you can check it in your Employee ID, whose middle part ' +
+            'is your domain\'s code (for example TEN/PY/... for Python Development, TEN/AI/... for Artificial Intelligence, ' +
+            'TEN/DS/... for Data Science). If the code in your Employee ID is not the domain you chose, reply and tell us, ' +
+            'and a member of the team will look at it.'
+    },
 ];
