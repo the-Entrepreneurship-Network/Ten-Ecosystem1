@@ -7,8 +7,12 @@
  * edited one is never overwritten by a later release.
  *
  * Deliberately NOT answered here, so they reach a person: the Letter of
- * Recommendation (its rules differ between pages), fines, stipend (the pages
- * disagree), name corrections, changing domain or plan, and refunds.
+ * Recommendation (its rules differ between pages), fines, name corrections,
+ * changing domain or plan, and refunds.
+ *
+ * The stipend answer is the team's own stipend and attendance notice
+ * (December 2026), not what the pages say: the hiring post on the tasks page
+ * still promises pay from day one.
  *
  * `answer` goes to anyone. `personal`, when present, goes instead to a
  * registered student Gmail verified, filled in from their account
@@ -17,6 +21,22 @@
 
 // The course certificate prices, from the one setting the checkout uses.
 const { CERT_PRICES } = require('../../config/payment');
+
+// The team's stipend and attendance notice (December 2026), written as a reply:
+// the way to the stipend first, then what stops it.
+const STIPEND = 'This is a free internship, and interns who do well can earn a stipend. Here is how:\n' +
+    '1. Have a 6-month tenure (the 6 Months plan).\n' +
+    '2. Clear an interview. You need deep, standard knowledge of these domains: Software Development, AI / ML, ' +
+    'Data Science and Cybersecurity. We have cut the list to just these four, so they can really be learned ' +
+    'within a 6-month tenure.\n' +
+    '3. If the interviewer is impressed, you get a real, industry-level project.\n' +
+    '4. If your work on that project is very good, you get the stipend. If it is not, there is no stipend.\n\n' +
+    'Attendance of 75% is compulsory. A day counts only when both are marked: your own attendance form, and ' +
+    "your coordinator's attendance, which is marked only when you join the Central Scrum. Filling in only the " +
+    'form, or sending screenshots, does not count. Below 75% there is no certificate and no LOR, the internship ' +
+    'is not valid, and there is no stipend, even with a 6-month tenure.\n\n' +
+    'Is your tenure shorter than 6 months? We are working on a way to extend it, and will share it with everyone soon.\n\n' +
+    'So the stipend is in your hands: join the Central Scrum, build deep knowledge, and do your best work on every task.';
 
 module.exports = [
     {
@@ -376,7 +396,9 @@ module.exports = [
             'my attendance shows absent', 'present in class but absent on portal',
             'why is coordinator attendance absent',
             'do i fill the attendance form twice a day', 'daily 2 time fill the form', 'how many times a day do i fill the attendance form',
-            'attendance form morning and evening', 'should i fill the form again in the evening'
+            'attendance form morning and evening', 'should i fill the form again in the evening',
+            'is 75 percent attendance compulsory', 'what happens if my attendance is below 75',
+            'does sending a screenshot count as attendance', 'what is the central scrum'
         ],
         answer: "Attendance is marked every day from Monday to Saturday (Sundays don't count). On your dashboard, open " +
             '🪪 Attendance:\n' +
@@ -386,10 +408,12 @@ module.exports = [
             'Attendance" is clicked once a day.\n\n' +
             'Joining a class does not mark your attendance by itself: you need to do both steps every day. In your ' +
             'attendance history, the Self column turns Present as soon as you click "Mark Today\'s Attendance". The ' +
-            'Coordinator column is filled in by your coordinator after they check the day, so it can show Absent ' +
-            'for a while.\n\n' +
-            'Keep your attendance above 75%, because your Letter of Completion needs it. The attendance panel shows your ' +
-            'percentage and how many more days you need.'
+            'Coordinator column is marked by your coordinator, only on days you join the Central Scrum, and it can ' +
+            'take a while to show.\n\n' +
+            'Attendance of 75% is compulsory, and a day counts only when both columns are marked. Filling in only the ' +
+            'form, or sending screenshots, does not count. Below 75% there is no certificate and no LOR, the internship ' +
+            'is not valid, and there is no stipend. The attendance panel shows your percentage and how many more days ' +
+            'you need.'
     },
     {
         key: 'daily-routine',
@@ -614,12 +638,32 @@ module.exports = [
             'when is my interview', 'interview kab hoga', 'is there a selection round',
             'how does the internship work and is there an interview', 'i did not understand how the internship works'
         ],
-        answer: 'There is no interview. You join by registering at {{registerUrl}}, and your Employee ID is created ' +
+        answer: 'There is no interview to join. You join by registering at {{registerUrl}}, and your Employee ID is created ' +
             'straight away and sent in your welcome email.\n\n' +
             'It is a virtual internship, done fully online. After you register, sign in at {{loginUrl}}. On your ' +
             "dashboard, mark your attendance every day from Monday to Saturday, and each week open 🪙 Task Journey to " +
             'watch the video and pass the quiz. Upload your address proof and marksheet under My Documents so your ' +
-            'offer letter can be issued.'
+            'offer letter can be issued.\n\n' +
+            'The one interview is for the stipend, for interns with a 6-month tenure.'
+    },
+    {
+        key: 'stipend',
+        question: 'How do I get a stipend?',
+        examples: [
+            'how do i get a stipend', 'when will i get my stipend', 'how will i get my stipend',
+            'when and how will i get my stipend can you explain the whole process', 'what is the stipend process',
+            'is there any stipend', 'is there any stipend for this internship', 'do we get a stipend',
+            'is this internship paid', 'is it a paid internship', 'is it paid or unpaid', 'will i get paid',
+            'how much stipend will i get', 'what is the stipend amount', 'stipend kab milega', 'stipend kaise milega',
+            'salary kab milegi', 'who gets the stipend', 'stipend eligibility criteria', 'am i eligible for the stipend',
+            'i have completed 6 months when will i get my stipend', 'i finished my tasks when will i get my stipend',
+            'when does the stipend start', 'is the stipend performance based', 'how does the stipend work',
+            'do interns get any salary', 'how do i clear the stipend interview',
+            'how do i get the industry project for the stipend'
+        ],
+        answer: STIPEND,
+        // Their plan, so they see straight away where they stand on the first step.
+        personal: 'You are on the {{plan}} plan.\n\n' + STIPEND
     },
     {
         key: 'qr-attendance',

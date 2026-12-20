@@ -29,6 +29,8 @@ const PHRASES = [
     [/\bcertificates?\b|\bcerti\b|\bcert\b/g, ' certificate '],
     [/\b(?:forgot|forget|forgotten|reset|recover|lost)\s+(?:my\s+|the\s+)?(?:password|pass|pwd)\b|\bpassword\s+(?:bhool|bhul)\b/g, ' passwordreset '],
     [/\b(?:log\s?-?in|sign\s?-?in|signin)\b/g, ' login '],
+    // Asking to be paid is asking about a stipend, not about paying a fee.
+    [/\bis (?:this|it|the) (?:internship )?(?:a )?(?:un)?paid\b|\bpaid or unpaid\b|\b(?:will|do|does|would|can) (?:i|we|interns?|you) (?:get|be) paid\b/g, ' stipend '],
     // Kept apart: "what is the fee" and "how do I pay" want different answers.
     [/\b(?:fees?|charges?|paisa|paise|amount|cost|price|pricing)\b/g, ' fee '],
     [/\b(?:pay|paid|paying|payments?|upi|utr)\b/g, ' pay '],
@@ -67,8 +69,14 @@ const STOP = new Set((
  * Always a person, whatever matches. The first line is what needs a human
  * because of what it is. The rest is where the portal itself is inconsistent
  * today (HANDOVER §17.2), so any fixed answer would be wrong for someone:
- * stipend, the Letter of Recommendation, fines, name corrections, changing
- * domain or plan, and end dates.
+ * the Letter of Recommendation, fines, name corrections, changing domain or
+ * plan, and end dates.
+ *
+ * Stipend was here too, until the team's stipend and attendance notice of
+ * December 2026 settled it. Its saved answer is written from that notice.
+ * A stipend that was due and has not arrived is still a person's: that is a
+ * payment dispute, not a question about the rules, and the matcher cannot
+ * tell the two apart because "not" and "nahi" carry no weight there.
  *
  * The course certificates (Expert, Nano Degree, Fellowship) were on this list
  * while their Download was a 404 and two tiers said "Payment coming soon".
@@ -78,13 +86,15 @@ const SENSITIVE = new RegExp('\\b(?:' + [
     'refunds?|money back|charge-?back|cheat(?:ed|ing)?|scam|fraud|fake|police|legal|lawyer|advocate|court|consumer forum',
     'harass(?:ed|ment|ing)?|abus(?:e|ed|ive)|threat(?:en|ened|ening)?|suicid(?:e|al)|kill myself|self[- ]harm|sexual(?:ly)?',
     'delete my (?:data|account)|remove my (?:data|account)|complaint against|misbehav(?:e|ed|iour|ior)',
-    'stipend|salary|paid internship|internship (?:is )?paid',
     'lor|letters? of recommendation|recommendation letters?',
     // Not a bare "fine": "it was working fine" is not about money.
     'fines|fine amount|(?:pay|paid|paying) (?:the |a |my )?fine|(?:attendance|lor|loc) fine|penalt(?:y|ies)',
     'wrong name|name (?:is )?wrong|name correction|correct(?:ion)? (?:in |of )?my name|spelling (?:mistake|error)|misspelt|misspelled',
     'change (?:my |the )?(?:domain|plan|tenure)|switch (?:my |the )?(?:domain|plan)',
-    'end date|extend (?:my )?internship|internship extension'
+    'end date|extend (?:my )?internship|internship extension',
+    "(?:not|never|(?:didn|haven|hasn)['’]?t|yet to)\\b[^.?!\\n]{0,20}\\b(?:receiv\\w*|get|got|credit\\w*|paid)\\b[^.?!\\n]{0,25}\\bstipend" +
+        '|stipend\\b[^.?!\\n]{0,25}\\b(?:not|never|nahi|nhi|yet to)\\b[^.?!\\n]{0,15}\\b(?:receiv\\w*|credit\\w*|paid|mil[ae]|aay[ai]|arrived|came)' +
+        '|stipend (?:is |has been |still |payment )*(?:pending|delayed|late|on hold)|where is my stipend'
 ].join('|') + ')\\b', 'i');
 
 function stem(t) {

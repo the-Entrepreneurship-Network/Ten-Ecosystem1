@@ -45,7 +45,16 @@ describe('emails get the answer they ask for', () => {
         ['I am eligible for all 3 certificates but I am not able to get any of them', 'course-certificate'],
         ['Nano degree is showing Claim It (Payment coming soon)', 'course-certificate'],
         ['I paid for my fellowship certificate yesterday, when will it be approved?', 'course-certificate'],
-        ['how much is the expert certificate', 'course-certificate']
+        ['how much is the expert certificate', 'course-certificate'],
+        // Stipend, answered from the team's notice of December 2026. The first is
+        // a complaints@ email from that month, word for word, held until then.
+        ['When and how will I get my stipend? Can you explain the whole process?', 'stipend'],
+        ['is this internship paid? do we get stipend?', 'stipend'],
+        ['stipend kab milega sir', 'stipend'],
+        ['I have completed 6 months, when will I get my stipend?', 'stipend'],
+        ['I have not completed 6 months, will I get stipend?', 'stipend'],
+        ['how do I clear the interview for the stipend', 'stipend'],
+        ['is 75% attendance compulsory', 'attendance']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });
@@ -54,7 +63,6 @@ describe('emails get the answer they ask for', () => {
 describe('a person answers', () => {
     test.each([
         // Where the portal contradicts itself today: any fixed answer is wrong for someone.
-        'is this internship paid? do we get stipend?',
         'what is the criteria for LOR',
         'my name is wrong on the certificate',
         'I want to change my domain from web development to data science',
@@ -62,6 +70,12 @@ describe('a person answers', () => {
         // Never a robot's call.
         'I want a refund',
         'Is this internship fake?',
+        // A stipend that was due and has not come: a payment dispute, not the rules.
+        'I completed my project but did not receive my stipend',
+        'my stipend has not been credited',
+        'I didn’t get my stipend for November',
+        'stipend nahi mila abhi tak',
+        'my stipend is still pending',
         // Nothing saved fits.
         'my laptop broke during the hackathon',
         'hello',
@@ -124,4 +138,14 @@ test('the course certificate answer quotes the checkout\'s prices and the 24-hou
     // Its examples never echo onto the neighbouring certificate questions.
     expect(answerFor('how to download my certificate')).toBe('completion-certificate');
     expect(match('how can a company verify my certificate', starters).answers.map((a) => a.entry.key)).toEqual(['verify-certificate']);
+});
+
+test('the stipend answer is the team\'s notice: the four steps, the four domains and both attendance marks', () => {
+    const { answer, personal } = starters.find((s) => s.key === 'stipend');
+    for (const words of ['6-month tenure', 'Clear an interview', 'industry-level project', 'very good',
+        'Software Development', 'AI / ML', 'Data Science', 'Cybersecurity', 'Attendance of 75% is compulsory',
+        'Central Scrum', 'sending screenshots, does not count']) expect(answer).toContain(words);
+    expect(personal).toContain('{{plan}}');
+    // A question about joining gets the interview answer alone, not the stipend one beside it.
+    expect(match('when is my interview', starters).answers.map((a) => a.entry.key)).toEqual(['interview']);
 });
