@@ -7439,6 +7439,25 @@ function submitTenureUtr() {
 <!-- ===== END ONBOARDING INSTRUCTION MODAL ===== -->
 
 <script>
+// The goal on the welcome popup, from the student's own domain. It used to
+// call every domain that was not web or software "Support HR & Operations",
+// so AI, Data Science, Cyber Security, DevOps and other interns (and anyone
+// whose domain had not loaded yet) were told they had joined HR.
+function welcomeRecommendation(domain) {
+  var name = String(domain || "").trim();
+  var d = name.toLowerCase();
+  if (d === "hr" || d === "hr management" || /\bhuman resources?\b/.test(d)) {
+    return {
+      title: "👥 Goal: Support HR & Operations!",
+      desc: "As an HR intern, you will help coordinate guidelines, support onboarding pathways, and assist with managing student correspondence. Complete your tasks and keep a high approval rating to qualify for your completion certificate."
+    };
+  }
+  return {
+    title: name ? "🎯 Goal: Get Certified in " + name + "!" : "🎯 Goal: Get Certified!",
+    desc: "Focus on completing your " + (name ? name + " " : "") + "tasks, tracking milestones daily, and maintaining a high approval rating to qualify for your official completion certificate."
+  };
+}
+
 function showWelcomeModalIfNeeded() {
   try {
     var stu = JSON.parse(localStorage.getItem('student') || '{}');
@@ -7449,13 +7468,9 @@ function showWelcomeModalIfNeeded() {
       return;
     }
 
-    var domain = (stu.domain || "").toLowerCase();
-    var isDeveloper = domain.includes("developer") || domain.includes("development") || domain.includes("web") || domain.includes("software") || domain.includes("coding") || domain.includes("flutter");
-
-    var recTitle = isDeveloper ? "💻 Goal: Get Certified!" : "👥 Goal: Support HR & Operations!";
-    var recDesc = isDeveloper 
-      ? "As a developer intern, you should focus on completing automated tasks, tracking milestones daily, and maintaining a high approval rating to qualify for your official completion certificate."
-      : "As an HR or operational intern, you will help coordinate guidelines, support onboarding pathways, track guidelines, and assist with managing student correspondence.";
+    var rec = welcomeRecommendation(stu.domain);
+    var recTitle = rec.title;
+    var recDesc = rec.desc;
 
     var titleEl = document.getElementById("welcomeRecommendationTitle");
     var descEl = document.getElementById("welcomeRecommendationDesc");
