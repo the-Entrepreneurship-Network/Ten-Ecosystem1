@@ -73,7 +73,7 @@ describe('server', () => {
   const start = (env) => new Promise((done) => {
     server = createServer(env).listen(0, '127.0.0.1', () => { base = `http://127.0.0.1:${server.address().port}`; done(); });
   });
-  const ask = (body, type = 'application/json') => realFetch(base + '/api/chat', { method: 'POST', headers: { 'content-type': type }, body });
+  const ask = (body, type = 'application/json', to = 'chat') => realFetch(base + '/api/' + to, { method: 'POST', headers: { 'content-type': type }, body });
 
   afterEach(() => {
     global.fetch = realFetch;
@@ -88,6 +88,22 @@ describe('server', () => {
     expect((await ask(question, 'text/plain')).status).toBe(415);
     expect((await ask('{bad')).status).toBe(400);
     expect((await ask(question)).status).toBe(503);
+    expect((await ask('{"audio":"not base64!"}', undefined, 'listen')).status).toBe(400);
+    expect((await ask('{"text":""}', undefined, 'speak')).status).toBe(400);
+    expect((await ask('{"text":"hi"}', undefined, 'speak')).status).toBe(503);
+  });
+
+  test('voice: hears the language, and returns the reply as audio', async () => {
+    await start({ GEMINI_API_KEY: 'test-key' });
+    const answer = (part) => { global.fetch = jest.fn(async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [part] } }] }) })); };
+    answer({ text: '{"text":" হ্যালো ","language":"bn-IN"}' });
+    expect(await (await ask('{"audio":"UklGRg=="}', undefined, 'listen')).json()).toEqual({ text: 'হ্যালো', lang: 'bn' });
+    answer({ text: '{"text":"Bonjour","language":"fr"}' });
+    expect(await (await ask('{"audio":"UklGRg=="}', undefined, 'listen')).json()).toEqual({ text: 'Bonjour', lang: null });
+    answer({ inlineData: { mimeType: 'audio/wav', data: 'UklGRg==' } });
+    const spoken = await ask('{"text":"হ্যালো"}', undefined, 'speak');
+    expect(spoken.headers.get('content-type')).toBe('audio/wav');
+    expect(await spoken.text()).toBe('RIFF');
   });
 
   test.each([

@@ -27,17 +27,23 @@ phone needs HTTPS hosting. The server has **no sign-in or rate limit**. Add both
 before hosting it publicly, or strangers can spend the AI key.
 
 **Cost:** no new infrastructure. AI answers are billed by the provider for each
-use; there is no spending cap in this code.
+use; there is no spending cap in this code. A spoken question can use three
+requests: writing it down, answering it and reading the answer aloud. Gemini's
+free tier allowed only 10 spoken replies a day when this was written.
+
+**Best browser: Microsoft Edge.** It has free natural voices for Bengali,
+Gujarati, Hindi, Kannada, Malayalam, Marathi, Nepali, Tamil, Telugu and Urdu,
+and the app uses them first. Elsewhere it uses the online voice.
 
 ## What the demo does
 
 | Brief | In this demo | Not yet |
 |---|---|---|
-| Voice | Tap to talk, spoken replies, tap to interrupt, typing | Wake word, interrupting by voice |
+| Voice | Tap to talk in any language the AI hears, spoken replies, tap to interrupt, typing | Wake word, interrupting by voice |
 | Memory | Saved only after a yes; view, edit, export, delete | Learning routines by itself |
 | Everyday help | Notes, timed reminders, online questions | Calendar, documents, web search |
 | Permissions | Asks before saving memory, deleting, using the microphone or sending to the AI; activity log | Connected apps |
-| Languages | 28 in the menu, at three levels (see Languages below); switch mid-chat | Detecting the spoken language |
+| Languages | 28 in the menu, at three levels (see Languages below); the spoken language is detected online | Detecting it offline |
 | Calling, device sync | – | Later stages |
 
 # Stage 1 assessment
@@ -62,8 +68,8 @@ it cannot run commands, so a misleading answer cannot change saved data.
 | Open the app | After one online visit | Yes |
 | Notes, memory, typed commands | Yes | Yes |
 | Reminders | While the app is open | While the app is open |
-| Speech to text | Depends on browser and language; assume no | Where the browser supports it |
-| Spoken replies | If the device has a voice installed | Same |
+| Speech to text | Depends on browser and language; assume no | Yes, with a Gemini key; otherwise where the browser supports it |
+| Spoken replies | If the device has a voice installed | Also from the online voice, with a Gemini key |
 | Open questions | No, and the app says so | Yes, with a key and permission |
 
 Nothing is queued, because nothing is synchronised yet.
@@ -91,7 +97,7 @@ testing with the pilot's actual phones.
 |---|---|---|
 | Someone opens the unlocked device | Data is **not encrypted** by the app | Encrypted storage, app lock |
 | Conversation sent without consent | Off until allowed; sharing memory is a separate switch | Provider data-retention agreement |
-| Browser sends audio to its maker | The user is told before first use | On-device speech where available |
+| Recordings, and replies read aloud, go to the AI provider or the browser's maker | The user is asked before first use | On-device speech where available |
 | AI key stolen | Stays on the server, never in errors | Secret manager, rotation |
 | Strangers use the server | Listens on this computer only | Sign-in, rate limits, spending cap |
 | Harmful text in an AI reply | Shown as text, never as HTML; cannot act | Confirmation for each connected action |
@@ -107,8 +113,8 @@ so it informs the user; it is not tamper-proof.
 |---|---|---|
 | A | Screens, offline commands and voice checked by native speakers | None yet |
 | B | Screens and offline commands written; voice depends on the device | English, Hindi, Urdu |
-| C | Main buttons translated; online chat; voice depends on the device | Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Tamil, Telugu |
-| D | In the menu, with English screens; online chat quality is unproven and voice is unlikely | Bodo, Dogri, Garo, Kashmiri, Khasi, Kokborok, Konkani, Maithili, Manipuri, Mizo, Nagamese, Sanskrit, Santali, Sindhi |
+| C | Main buttons translated; online chat and voice | Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Tamil, Telugu |
+| D | In the menu, with English screens; online chat and voice quality is unproven | Bodo, Dogri, Garo, Kashmiri, Khasi, Kokborok, Konkani, Maithili, Manipuri, Mizo, Nagamese, Sanskrit, Santali, Sindhi |
 
 These are India's 22 scheduled languages, English, and five more spoken in the
 north-eastern states. Offline commands can be typed in English, Hindi or Urdu
