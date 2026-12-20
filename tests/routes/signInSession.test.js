@@ -115,7 +115,11 @@ describe.each([
     // The student keeps their single-session token and their day, the partner
     // their password tag, the learner and the other console their sign-in.
     expect(now.session).toMatchObject({ ...SIGNED_IN, ...JSON.parse(JSON.stringify(other)) });
-    expect(now.maxAge).toBe(DAY);
+    // Still the student's day, not the 30-minute default. express-session works this
+    // out from two clock reads (the expiry it sets, then the time left), so when a
+    // millisecond ticks between them it comes out a millisecond short: never exact.
+    expect(now.maxAge).toBeGreaterThan(DAY - 1000);
+    expect(now.maxAge).toBeLessThanOrEqual(DAY);
     expect((await browser.get(base + '/session-check')).status).toBe(200);
 
     const old = (await request(app).get('/whoami').set('Cookie', held)).body;
