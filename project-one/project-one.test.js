@@ -16,11 +16,26 @@ describe('offline commands', () => {
     ['مجھے ۱۰ منٹ بعد گھر فون کرنا یاد دلانا', { action: 'remind', text: 'گھر فون کرنا', minutes: 10 }],
     ['مجھے 2 گھنٹے بعد meeting یاد دلانا', { action: 'remind', text: 'meeting', minutes: 120 }],
     ['mujhe 5 minute baad call karna yaad dilana', { action: 'remind', text: 'call karna', minutes: 5 }],
+    ['मुझे १० मिनट बाद घर फ़ोन करना याद दिलाना।', { action: 'remind', text: 'घर फ़ोन करना', minutes: 10 }],
+    ['मुझे 2 घंटे बाद meeting याद दिलाना', { action: 'remind', text: 'meeting', minutes: 120 }],
+    ['मेरे नोट्स दिखाओ', { action: 'list:notes' }],
+    ['नोट दिखाओ', { action: 'list:notes' }],
+    ['रिमाइंडर दिखाओ', { action: 'list:reminders' }],
+    ['हालचाल क्या है भाई', null],
     ['What is the capital of Japan?', null]
   ])('%s', (said, expected) => expect(parseCommand(said)).toEqual(expected));
 
-  test('every language has every text, and its own help examples work', () => {
-    for (const { text } of Object.values(LANGUAGES)) {
+  test('28 languages, each with a valid voice tag and letters, and no unknown text', () => {
+    expect(Object.keys(LANGUAGES)).toHaveLength(28);
+    for (const [code, { speech, script, text }] of Object.entries(LANGUAGES)) {
+      expect(new Intl.Locale(speech).language).toBe(code);
+      expect(script).toBeInstanceOf(RegExp);
+      expect(Object.keys(LANGUAGES.en.text)).toEqual(expect.arrayContaining(Object.keys(text)));
+    }
+  });
+
+  test('a fully translated language has every text, and its own help examples work', () => {
+    for (const { text } of [LANGUAGES.en, LANGUAGES.hi, LANGUAGES.ur]) {
       expect(Object.keys(text).sort()).toEqual(Object.keys(LANGUAGES.en.text).sort());
       const examples = text.help.split('\n').filter((l) => l.startsWith('• ')).slice(0, 3);
       expect(examples.map((l) => parseCommand(l.slice(2)).action)).toEqual(['remember', 'note', 'remind']);
@@ -29,6 +44,9 @@ describe('offline commands', () => {
 
   test('the voice follows the reply, not the menu', () => {
     expect(languageOf('آپ کیسے ہیں', 'en')).toBe('ur');
+    expect(languageOf('सब बढ़िया है भाई', 'en')).toBe('hi');
+    expect(languageOf('नमस्कार', 'mr')).toBe('mr');
+    expect(languageOf('வணக்கம்', 'en')).toBe('ta');
     expect(languageOf('Hello', 'ur')).toBe('en');
     expect(languageOf('123', 'ur')).toBe('ur');
   });
@@ -36,12 +54,13 @@ describe('offline commands', () => {
 
 test('validate refuses anything but a well-formed conversation', () => {
   const user = { role: 'user', text: 'hi' };
-  expect(validate({ messages: [user] })).toEqual({ messages: [user], memory: [] });
+  expect(validate({ messages: [user] })).toEqual({ messages: [user], memory: [], lang: 'en' });
   const bad = [
     null, {}, { messages: [] }, { messages: [user, user, user] },
     { messages: [{ role: 'system', text: 'x' }] },
     { messages: [{ role: 'user', text: 'x'.repeat(8001) }] },
-    { messages: [user], memory: [{}] }
+    { messages: [user], memory: [{}] },
+    { messages: [user], lang: 'constructor' }
   ];
   for (const body of bad) expect(validate(body)).toBeNull();
 });

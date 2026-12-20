@@ -10,6 +10,7 @@ body { margin: 0 auto; max-width: 42rem; padding: 1rem; background: var(--page);
 header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
 h1 { font-size: 1.3rem; margin: 0; }
 h2 { font-size: 1rem; margin: 1rem 0 .25rem; }
+#lang { max-width: 60%; }
 #net { flex-basis: 100%; margin: 0; font-size: .9rem; }
 #chat { display: flex; flex-direction: column; gap: .5rem; height: 50vh; overflow-y: auto; margin-top: .75rem; }
 #chat p { margin: 0; padding: .6rem .9rem; border-radius: 1rem; max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }

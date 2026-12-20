@@ -37,7 +37,7 @@ use; there is no spending cap in this code.
 | Memory | Saved only after a yes; view, edit, export, delete | Learning routines by itself |
 | Everyday help | Notes, timed reminders, online questions | Calendar, documents, web search |
 | Permissions | Asks before saving memory, deleting, using the microphone or sending to the AI; activity log | Connected apps |
-| Languages | English, Urdu and some Roman Urdu commands; switch mid-chat | Detecting the spoken language |
+| Languages | 28 in the menu, at three levels (see Languages below); switch mid-chat | Detecting the spoken language |
 | Calling, device sync | – | Later stages |
 
 # Stage 1 assessment
@@ -106,11 +106,16 @@ so it informs the user; it is not tamper-proof.
 | Level | Meaning | Languages |
 |---|---|---|
 | A | Screens, offline commands and voice checked by native speakers | None yet |
-| B | Screens and offline commands written; voice depends on the device | English, Urdu |
-| C | Typed questions to the online AI only; quality varies | Others the AI model knows |
+| B | Screens and offline commands written; voice depends on the device | English, Hindi, Urdu |
+| C | Main buttons translated; online chat; voice depends on the device | Assamese, Bengali, Gujarati, Kannada, Malayalam, Marathi, Nepali, Odia, Punjabi, Tamil, Telugu |
+| D | In the menu, with English screens; online chat quality is unproven and voice is unlikely | Bodo, Dogri, Garo, Kashmiri, Khasi, Kokborok, Konkani, Maithili, Manipuri, Mizo, Nagamese, Sanskrit, Santali, Sindhi |
 
-1. Native speakers review the Urdu text and commands; English and Urdu reach A.
-2. Add languages chosen from pilot users, one entry each in `app/languages.js`.
+These are India's 22 scheduled languages, English, and five more spoken in the
+north-eastern states. Offline commands can be typed in English, Hindi or Urdu
+whichever language is chosen. All translations were machine-written.
+
+1. Native speakers review every translation, starting with Hindi and Urdu.
+2. Finish the screens and commands of the languages pilot users choose, in `app/languages.js`.
 3. Measure recognition by accent and dialect, and publish the results.
 4. Work with speakers of languages that have little digital data.
 

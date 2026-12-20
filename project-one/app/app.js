@@ -25,7 +25,7 @@ let history = []; // the online conversation; never saved
 let busy = false;
 let listening = null;
 
-const t = (key) => LANGUAGES[state.settings.lang].text[key];
+const t = (key) => LANGUAGES[state.settings.lang].text[key] || LANGUAGES.en.text[key];
 
 /** Applies a change, logs it and saves. If saving fails, the change is undone and the user is told. */
 function change(action, edit) {
@@ -52,7 +52,7 @@ function bubble(who, text) {
 function speakAloud(text) {
   if (!state.settings.speak || !('speechSynthesis' in window)) return;
   const tag = LANGUAGES[languageOf(text, state.settings.lang)].speech;
-  const voice = speechSynthesis.getVoices().find((v) => v.lang.startsWith(tag.slice(0, 2)));
+  const voice = speechSynthesis.getVoices().find((v) => v.lang.split(/[-_]/)[0] === tag.split('-')[0]);
   $('notice').textContent = voice ? '' : t('noVoice');
   if (!voice) return;
   const line = new SpeechSynthesisUtterance(text);
@@ -112,7 +112,7 @@ async function askOnline(text) {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       // An odd number, so that the first message is always the user's.
-      body: JSON.stringify({ messages: history.slice(-9), memory })
+      body: JSON.stringify({ messages: history.slice(-9), memory, lang: state.settings.lang })
     });
     if (res.ok) reply = (await res.json()).reply;
     else if (res.status === 503) failure = 'noKey';
@@ -151,7 +151,7 @@ function toggleMic() {
     const heard = e.results[0][0].transcript;
     if (!handle(heard)) $('text').value = heard;
   };
-  listening.onerror = (e) => { if (e.error !== 'aborted') say(t('micFailed')); };
+  listening.onerror = (e) => { if (e.error !== 'aborted') say(t(e.error === 'language-not-supported' ? 'noMicLang' : 'micFailed')); };
   listening.onend = () => { listening = null; showMic(); };
   try { listening.start(); } catch { listening = null; say(t('micFailed')); }
   showMic();
@@ -202,7 +202,8 @@ function renderList(list) {
 
 function render() {
   const { lang } = state.settings;
-  document.documentElement.lang = lang;
+  // With only a few buttons translated, the page is still an English one.
+  document.documentElement.lang = LANGUAGES[lang].text.help ? lang : 'en';
   document.documentElement.dir = LANGUAGES[lang].dir;
   document.querySelectorAll('[data-t]').forEach((el) => { el.textContent = t(el.dataset.t); });
   $('text').placeholder = t('placeholder');
@@ -216,7 +217,7 @@ function render() {
   showMic();
 }
 
-for (const [code, { name }] of Object.entries(LANGUAGES)) $('lang').add(new Option(name, code));
+for (const [code, { name, english }] of Object.entries(LANGUAGES)) $('lang').add(new Option(name === english ? name : name + ' – ' + english, code));
 $('lang').onchange = (e) => change('language changed', () => { state.settings.lang = e.target.value; });
 for (const key of ['speak', 'cloud', 'share']) {
   $(key).onchange = (e) => {
