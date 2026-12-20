@@ -1,0 +1,32 @@
+:root {
+  color-scheme: light dark;
+  --accent: #0f5c5e;
+  --card: light-dark(#fff, #1b2526);
+  --page: light-dark(#eef3f2, #101718);
+  --ink: light-dark(#152021, #e8efee);
+}
+* { box-sizing: border-box; }
+body { margin: 0 auto; max-width: 42rem; padding: 1rem; background: var(--page); color: var(--ink); font: 1rem/1.6 system-ui, "Noto Nastaliq Urdu", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; }
+h1 { font-size: 1.3rem; margin: 0; }
+h2 { font-size: 1rem; margin: 1rem 0 .25rem; }
+#lang { max-width: 60%; }
+#net { flex-basis: 100%; margin: 0; font-size: .9rem; }
+#chat { display: flex; flex-direction: column; gap: .5rem; height: 50vh; overflow-y: auto; margin-top: .75rem; }
+#chat p { margin: 0; padding: .6rem .9rem; border-radius: 1rem; max-width: 85%; white-space: pre-wrap; overflow-wrap: anywhere; }
+#chat .one { align-self: flex-start; background: var(--card); }
+#chat .me { align-self: flex-end; background: var(--accent); color: #fff; }
+#notice { min-height: 1.6em; margin: .25rem 0; font-size: .9rem; }
+form { display: flex; gap: .5rem; }
+button, select, #text { min-height: 2.75rem; padding: .4rem .9rem; border: 1px solid var(--accent); border-radius: .7rem; background: var(--card); color: inherit; font: inherit; }
+#text { flex: 1; min-width: 0; }
+#mic { background: var(--accent); color: #fff; }
+#mic.active { background: #a32020; }
+:focus-visible { outline: 3px solid #d98a00; outline-offset: 2px; }
+details { margin-top: 1rem; padding: .6rem .9rem; border-radius: .7rem; background: var(--card); }
+summary { cursor: pointer; font-weight: 600; }
+label { display: block; padding: .5rem 0; }
+ul { margin: 0; padding: 0; list-style: none; }
+li { display: flex; align-items: center; gap: .5rem; padding: .25rem 0; }
+li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+#log { max-height: 12rem; overflow-y: auto; margin-bottom: 1rem; font-size: .9rem; }
