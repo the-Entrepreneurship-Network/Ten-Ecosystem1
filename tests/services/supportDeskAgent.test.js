@@ -107,7 +107,7 @@ function stores() {
     return { SupportTicket, SupportAnswer, SupportDeskState };
 }
 
-function load(mode) {
+function load(mode, starters = STARTERS) {
     jest.resetModules();
     process.env.SUPPORT_AGENT_MODE = mode;
     const s = stores();
@@ -120,7 +120,7 @@ function load(mode) {
         Type: { OBJECT: 'OBJECT', STRING: 'STRING' }
     };
     jest.doMock('../../utils/gemini', () => gem);
-    jest.doMock('../../services/supportDesk/starterAnswers', () => STARTERS);
+    jest.doMock('../../services/supportDesk/starterAnswers', () => starters);
     jest.doMock('../../services/supportDesk/facts', () => ({
         STATIC: { registerUrl: 'https://portal.test/register' },
         PLACEHOLDERS: [],
@@ -749,11 +749,23 @@ describe('The Help Desk page can show what was sent', () => {
         expect(ctx.SupportTicket.rows[0].reply).toContain('https://portal.test/register');
 
         ctx = load('send');
-        gmail = fakeGmail({ messages: [mail({ subject: 'stipend', body: 'is there any stipend for this' })] });
+        gmail = fakeGmail({ messages: [mail({ subject: 'stipend', body: 'I have not received my stipend yet' })] });
         await ctx.agent.runOnce({ gmail });
         expect(ctx.SupportTicket.rows[0].action).toBe('held');
         expect(ctx.SupportTicket.rows[0].reply).toMatch(/A member of our team will read your message and reply/);
     });
+});
+
+test('a registered student asking about the stipend gets the team\'s notice, opening with their own plan', async () => {
+    const ctx = load('send', jest.requireActual('../../services/supportDesk/starterAnswers'));
+    require('../../services/supportDesk/facts').valuesFor.mockResolvedValue({ firstName: 'Asha', plan: '6 Months (free)' });
+    ctx.gem.ask.mockResolvedValueOnce({ verdict: 'fixes' });
+    const gmail = fakeGmail({ messages: [mail({ subject: 'Related stipend', body: 'When and how will I get my stipend? Can you explain the whole process?' })] });
+    await ctx.agent.runOnce({ gmail });
+    expect(ctx.SupportTicket.rows[0].action).toBe('sent');
+    expect(gmail.sent[0].raw).toContain('You are on the 6 Months (free) plan.');
+    expect(gmail.sent[0].raw).toContain('Clear an interview');
+    expect(gmail.sent[0].raw).toContain('Attendance of 75% is compulsory');
 });
 
 describe('A sender Gmail did not verify', () => {
