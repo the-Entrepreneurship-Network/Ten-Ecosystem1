@@ -108,6 +108,17 @@ describe('the matcher itself', () => {
         expect(r.answers.map((a) => a.entry.key).sort()).toEqual(['attendance', 'offer-letter']);
     });
 
+    test('a group that shows as full gets the answer about a full group, not only how to join', () => {
+        const r = match('For web development community group is showing full and not able to join.', starters);
+        expect(r.answers.map((a) => a.entry.key)).toContain('whatsapp-community-full');
+    });
+
+    test('a misspelt greeting or "how" does not hide the question', () => {
+        expect(answerFor('Hallo hiw can i get an employee id?')).toBe('employee-id');
+        // The greeting alone is not a question.
+        expect(match('Hallo', starters).answers).toHaveLength(0);
+    });
+
     test('a stricter threshold sends the borderline email to a person', () => {
         const text = 'Sir please provide me the whatsapp group link of web development';
         expect(match(text, starters, { threshold: 0.5 }).answers).toHaveLength(1);

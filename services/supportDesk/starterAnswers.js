@@ -394,14 +394,18 @@ module.exports = [
             'i posted my attendance in the whatsapp group', 'can i mark attendance in the group',
             'i attended the class but portal shows absent', 'attended today but marked absent',
             'my attendance shows absent', 'present in class but absent on portal',
-            'why is coordinator attendance absent', 'is 75 percent attendance compulsory',
-            'what happens if my attendance is below 75', 'does sending a screenshot count as attendance',
-            'what is the central scrum'
+            'why is coordinator attendance absent',
+            'do i fill the attendance form twice a day', 'daily 2 time fill the form', 'how many times a day do i fill the attendance form',
+            'attendance form morning and evening', 'should i fill the form again in the evening',
+            'is 75 percent attendance compulsory', 'what happens if my attendance is below 75',
+            'does sending a screenshot count as attendance', 'what is the central scrum'
         ],
         answer: "Attendance is marked every day from Monday to Saturday (Sundays don't count). On your dashboard, open " +
             '🪪 Attendance:\n' +
             '1. Click "Open Official Google Form", fill it in and submit it, then click "✓ Confirm Form Submitted".\n' +
             '2. Click "Mark Today\'s Attendance".\n\n' +
+            'The Google Form is filled twice a day, once in the morning and once in the evening. "Mark Today\'s ' +
+            'Attendance" is clicked once a day.\n\n' +
             'Joining a class does not mark your attendance by itself: you need to do both steps every day. In your ' +
             'attendance history, the Self column turns Present as soon as you click "Mark Today\'s Attendance". The ' +
             'Coordinator column is marked by your coordinator, only on days you join the Central Scrum, and it can ' +
@@ -591,7 +595,9 @@ module.exports = [
             'domain group has reached its limit', 'the community has reached its member limit',
             'the java whatsapp group is currently full', 'interns whatsapp group says it is full please add me',
             'group is full please provide an alternative link', 'unable to join the group because it is full',
-            'the data science group is full cant able to join', 'i want to join the group but it is full', 'domain group full please look into it'
+            'the data science group is full cant able to join', 'i want to join the group but it is full', 'domain group full please look into it',
+            'community group is showing full and not able to join', 'for my domain the community group is showing full and i am not able to join',
+            'the group is showing full', 'community group shows full cannot join', 'showing full when i try to join the community'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
