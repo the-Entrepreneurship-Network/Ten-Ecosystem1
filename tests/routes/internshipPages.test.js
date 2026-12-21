@@ -61,3 +61,15 @@ test('the AI page title starts with the words students search ("ai internship"),
     expect(title).toBe('AI Internship Online (Artificial Intelligence) | TEN');
     expect(meta(html, 'property="og:title"')).toBe(title);
 });
+
+test('a domain page links to its blog guides, escaped, and shows no empty section without one', () => {
+    const d = pages.offered().find((o) => o.name === 'Artificial Intelligence');
+    const html = pages.renderPage(d, [], TENURES, [{ slug: 'ai-internship-for-students-skills-projects', title: 'AI <Internship> & You' }]);
+    expect(html).toContain('<h2>Guides for this internship</h2>');
+    expect(html).toContain('<a href="/blog/ai-internship-for-students-skills-projects">AI &lt;Internship&gt; &amp; You</a>');
+    expect(pages.renderPage(d, [], TENURES)).not.toContain('Guides for this internship');
+});
+
+test('without a database the guides lookup gives none and does not throw', async () => {
+    await expect(pages.guidesFor('artificial-intelligence')).resolves.toEqual([]);
+});
