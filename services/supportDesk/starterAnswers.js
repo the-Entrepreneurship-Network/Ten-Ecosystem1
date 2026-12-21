@@ -662,7 +662,9 @@ module.exports = [
             'i have completed 6 months when will i get my stipend', 'i finished my tasks when will i get my stipend',
             'when does the stipend start', 'is the stipend performance based', 'how does the stipend work',
             'do interns get any salary', 'how do i clear the stipend interview',
-            'how do i get the industry project for the stipend'
+            'how do i get the industry project for the stipend',
+            'is this free or paid and is there any stipend', 'is it free or paid', 'is this internship free or paid any stipend',
+            'free or paid internship and stipend details', 'is it free and will i get stipend'
         ],
         answer: STIPEND,
         // Their plan, so they see straight away where they stand on the first step.
