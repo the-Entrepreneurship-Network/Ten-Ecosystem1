@@ -64,6 +64,45 @@ test('letters already issued are reported as issued, with the date', async () =>
     expect(v.completionStatus).toMatch(/^Your Letter of Completion has been issued on 1 November 2026/);
 });
 
+describe('the selection confirmation a college prints', () => {
+    const intern = {
+        _id: 's9', name: 'asha rao', employeeId: 'TEN/AI/1005', domain: 'Artificial Intelligence', tenure: '6 Months',
+        internshipStartDate: new Date('2026-12-01T06:00:00Z'), createdAt: RECENT
+    };
+    const issued = { uploadStatus: 'approved', offerLetterSentAt: RECENT, offerLetterUrl: '/u/x.pdf',
+        offerLetterDocumentNumber: 'TEN/OL/2026/0042' };
+
+    test('once the offer letter is issued: who, which internship, and the offer letter to check it against', async () => {
+        const v = await load({ doc: issued }).valuesFor(intern);
+        expect(v.selectionConfirmed).toBe(true);
+        expect(v.selectionConfirmation).toMatch(/^This email confirms that Asha Rao has been selected for the Artificial Intelligence virtual internship at The Entrepreneurship Network \(TEN\)\./);
+        expect(v.selectionConfirmation).toContain('Employee ID: TEN/AI/1005');
+        expect(v.selectionConfirmation).toContain('Duration: 6 Months');
+        expect(v.selectionConfirmation).toContain('Start date: 1 December 2026');
+        expect(v.selectionConfirmation).toContain('Offer letter: issued on 1 November 2026, document number TEN/OL/2026/0042');
+        expect(v.selectionConfirmation).toContain('/verify-document?id=TEN%2FOL%2F2026%2F0042');
+    });
+
+    test('the name the offer letter printed, when HR corrected it there', async () => {
+        const corrected = Object.assign({}, intern, { certificateDates: { OFFER: { name: 'Asha K. Rao' } } });
+        expect((await load({ doc: issued }).valuesFor(corrected)).selectionConfirmation).toContain('Name: Asha K. Rao');
+    });
+
+    test('before the offer letter, no confirmation: where the offer letter is instead', async () => {
+        const v = await load({ doc: { uploadStatus: 'pending', uploadedAt: RECENT } }).valuesFor(intern);
+        expect(v.selectionConfirmed).toBe(false);
+        expect(v.selectionConfirmation).toMatch(/^We can send your selection confirmation once your offer letter is issued/);
+        expect(v.selectionConfirmation).toContain('as soon as HR approves your documents');
+        expect(v.selectionConfirmation).not.toContain('This email confirms');
+    });
+
+    test('an account without a domain confirms nothing', async () => {
+        const v = await load({ doc: issued }).valuesFor(Object.assign({}, intern, { domain: '' }));
+        expect(v.selectionConfirmation).toBe('');
+        expect(v.selectionConfirmed).toBe(false);
+    });
+});
+
 test('progress towards the Letter of Completion, or nothing when there are no tasks yet', async () => {
     let v = await load({ total: 12, approved: 5 }).valuesFor(fastTrack);
     expect(v.tasksStatus).toBe('So far, 5 of your 12 weekly tasks in the Task Journey are approved.');

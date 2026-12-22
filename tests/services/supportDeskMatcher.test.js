@@ -54,7 +54,19 @@ describe('emails get the answer they ask for', () => {
         ['I have completed 6 months, when will I get my stipend?', 'stipend'],
         ['I have not completed 6 months, will I get stipend?', 'stipend'],
         ['how do I clear the interview for the stipend', 'stipend'],
-        ['is 75% attendance compulsory', 'attendance']
+        ['is 75% attendance compulsory', 'attendance'],
+        // A college asking for an email, not the offer letter. The first is a
+        // complaints@ email of December 2026, word for word without the names.
+        ["Dear TEN Support Team, My college requires an official selection confirmation email from TEN's official email " +
+            'domain, confirming my selection for the Artificial Intelligence Internship, to complete the internship approval ' +
+            "process. The email can be addressed to me, as I need to submit a printed copy to my college's T&P Cell. I would " +
+            'be grateful if the team could share it today, as tomorrow is the final submission deadline. Thank you for your support.',
+        'selection-confirmation'],
+        ['Sir please send selection confirmation mail, my college is asking', 'selection-confirmation'],
+        ['Can you mail me a confirmation that I am doing this internship? My university needs it.', 'selection-confirmation'],
+        // ...while the offer letter, even for a college, stays the offer letter.
+        ['i have to submit my offer letter to my tnp department', 'offer-letter'],
+        ['i got the selection email when will i get the offer letter', 'offer-letter']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });

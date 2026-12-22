@@ -171,12 +171,12 @@ function render(template, values) {
     return missing ? null : out.trim();
 }
 
-function compose(firstName, blocks) {
+function compose(firstName, blocks, { feedback = true } = {}) {
     const body = blocks.length
-        ? blocks.join('\n\n') +
-          '\n\nDid this answer your question?\n\nYes, it is solved:\n' + YES +
-          '\n\nNo, I still need help:\n' + NO
-        : 'Thank you for writing to us. A member of our team will read your message and reply to you here soon.' +
+        ? blocks.join('\n\n') + (feedback
+            ? '\n\nDid this answer your question?\n\nYes, it is solved:\n' + YES + '\n\nNo, I still need help:\n' + NO
+            : '')
+        :'Thank you for writing to us. A member of our team will read your message and reply to you here soon.' +
           '\n\nIf you need help sooner, you can reach our team here:\n' + NO;
     return 'Hi ' + (firstName || 'there') + ',\n\n' + body + '\n\nTEN Support\nThe Entrepreneurship Network';
 }
@@ -347,7 +347,10 @@ async function decide(gmail, me, msg, mail, answers) {
         return Object.assign(base, { action: 'human', answers: [],
             reason: ('the sender is not verified (a saved answer fits: ' + used.map((u) => u.question).join('; ') + ')').slice(0, 300) });
     }
-    const text = compose(firstName, blocks);
+    // A selection confirmation gets printed for a college: no feedback links under it.
+    const formal = !!(student && values.selectionConfirmed && values.selectionConfirmation &&
+        blocks.some((b) => b.includes(values.selectionConfirmation)));
+    const text = compose(firstName, blocks, { feedback: !formal });
     const send = mode() === 'send';
     if (send) {
         await gmail.send(await rawReply({ me, to: from.email, subject, text, msg, auto: true }), msg.threadId);

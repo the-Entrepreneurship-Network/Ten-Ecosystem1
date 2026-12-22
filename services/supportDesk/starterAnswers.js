@@ -319,6 +319,31 @@ module.exports = [
         personal: '{{offerLetterStatus}}'
     },
     {
+        // A college asking for an email, not a letter. The confirmation is the student's
+        // own account (facts.js), sent only to the registered, Gmail-verified address.
+        key: 'selection-confirmation',
+        question: 'My college needs an email from TEN confirming my selection.',
+        examples: [
+            'my college requires an official selection confirmation email from your official email domain',
+            'please send a selection confirmation email for my college', 'selection confirmation mail for college',
+            'need an email confirming my selection for the internship for my college',
+            'my college t&p cell needs a confirmation mail from ten', 'tnp cell needs selection mail from company email id',
+            'internship confirmation email for college approval', 'please confirm my selection by email for my college',
+            'send me a mail that i am selected for the internship', 'email confirming that i am selected',
+            'college needs proof of selection from the company official mail id',
+            'selection confirmation mail required for internship approval in college',
+            'need official email from ten confirming my internship for the placement cell',
+            'can you send an email to confirm my internship selection', 'university needs email confirmation of my internship selection',
+            'college ko selection confirmation mail chahiye', 'confirmation mail bhejo college ke liye',
+            'selection mail chahiye college me submit karna hai'
+        ],
+        answer: 'We confirm a selection by email, from this address (TEN\'s official email), to the email address ' +
+            'registered for the internship, once the offer letter is issued. Please write to us from that address and ' +
+            'we will reply with your selection confirmation, ready to print. Your offer letter, emailed to you and in ' +
+            'My Documents, also confirms your internship, and anyone can check a TEN document at {{verifyUrl}}.',
+        personal: '{{selectionConfirmation}}'
+    },
+    {
         key: 'induction-recording',
         question: 'I missed the induction session. Is there a recording?',
         examples: [

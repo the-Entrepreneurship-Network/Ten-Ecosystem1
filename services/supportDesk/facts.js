@@ -19,6 +19,7 @@ const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
 const Payment = require('../../models/Payment');
 const { PORTAL_URL, COMPLAINTS_EMAIL } = require('../../utils/mailer');
 const { getFeeFor, isExempt, allPurposesFor } = require('../../config/tenurePayment');
+const { datesFor, nameFor } = require('../certificateDates');
 
 const STATIC = {
     portalUrl: PORTAL_URL,
@@ -39,6 +40,7 @@ const PLACEHOLDERS = [
     { key: 'offerLetterStatus', label: 'where their offer letter is' },
     { key: 'tasksStatus', label: 'how many weekly tasks are approved' },
     { key: 'completionStatus', label: 'where their Letter of Completion is' },
+    { key: 'selectionConfirmation', label: 'a selection confirmation to print, once their offer letter is issued' },
     { key: 'registerUrl', label: 'the registration page' },
     { key: 'loginUrl', label: 'the student sign-in page' },
     { key: 'verifyUrl', label: 'the document verification page' }
@@ -104,8 +106,11 @@ function documentsLine(doc) {
         'My Documents → Upload Documents (PDF only, up to 25 MB each).';
 }
 
+const offerIssued = (doc, student) =>
+    !!((doc && (doc.offerLetterSentAt || doc.offerLetterUrl)) || student.offerLetterStatus === 'issued');
+
 function offerLine(doc, student) {
-    if ((doc && (doc.offerLetterSentAt || doc.offerLetterUrl)) || student.offerLetterStatus === 'issued') {
+    if (offerIssued(doc, student)) {
         return `Your offer letter was issued${on(doc && doc.offerLetterSentAt)}. It was emailed to you, and you can ` +
             'download it any time in My Documents, under the My Documents tab.';
     }
@@ -120,6 +125,45 @@ function offerLine(doc, student) {
     }
     return 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
         'My Documents → Upload Documents and HR approves them.';
+}
+
+/** "asha rao" or "ASHA RAO" as "Asha Rao"; a name typed in mixed case is kept as typed. */
+function properName(name) {
+    const n = String(name || '').trim().replace(/\s+/g, ' ');
+    if (/[a-z]/.test(n) && /[A-Z]/.test(n)) return n;
+    return n.toLowerCase().replace(/(^|[\s'.-])(\p{L})/gu, (_, sep, c) => sep + c.toUpperCase());
+}
+
+/**
+ * A selection confirmation a college can print, said only once the offer letter is
+ * issued: the offer letter is what selects a student. Name, start date and number are
+ * the ones the offer letter uses (services/certificateDates.js), so the two agree. It
+ * goes only to the address registered for the internship, Gmail-verified (agent.js).
+ * Before the offer letter, where it is. Empty when the account lacks what it states.
+ */
+function selectionLine(doc, student, fee) {
+    if (!offerIssued(doc, student)) {
+        return 'We can send your selection confirmation once your offer letter is issued: write to us again then, ' +
+            'from this email address. ' + offerLine(doc, student);
+    }
+    const name = properName(nameFor(student, 'OFFER') || [student.firstName, student.lastName].filter(Boolean).join(' '));
+    if (!name || !student.employeeId || !student.domain) return '';
+    const { start } = datesFor(student, 'OFFER');
+    const number = doc && doc.offerLetterDocumentNumber;
+    return [
+        `This email confirms that ${name} has been selected for the ${student.domain} virtual internship at ` +
+            'The Entrepreneurship Network (TEN).',
+        [
+            `Name: ${name}`,
+            `Employee ID: ${student.employeeId}`,
+            `Internship: ${student.domain}, virtual (done fully online)`,
+            fee.label && `Duration: ${fee.label}`,
+            start && `Start date: ${day(start)}`,
+            `Offer letter: issued${on(doc && doc.offerLetterSentAt)}${number ? `, document number ${number}` : ''}`
+        ].filter(Boolean).join('\n'),
+        number ? `Anyone can check the offer letter at ${STATIC.verifyUrl}?id=${encodeURIComponent(number)}` : '',
+        "This confirmation is sent from TEN's official email address to the email address registered for the internship."
+    ].filter(Boolean).join('\n\n');
 }
 
 function completionLine(doc, student, approved, total) {
@@ -141,13 +185,17 @@ async function valuesFor(student) {
             StudentTaskProgress.countDocuments({ studentId: student._id, status: 'approved' }),
             feeLine(student, fee)
         ]);
+        const selection = selectionLine(doc, student, fee);
         return Object.assign(basics, {
             plan: fee.label ? `${fee.label} (${fee.required && !isExempt(student) ? 'fast-track, ₹' + fee.amount : 'free'})` : '',
             feeStatus,
             documentsStatus: documentsLine(doc),
             offerLetterStatus: offerLine(doc, student),
             tasksStatus: total ? `So far, ${approved} of your ${total} weekly tasks in the Task Journey are approved.` : '',
-            completionStatus: completionLine(doc, student, approved, total)
+            completionStatus: completionLine(doc, student, approved, total),
+            selectionConfirmation: selection,
+            // Not a placeholder: tells agent.js the confirmation itself was given, to print.
+            selectionConfirmed: offerIssued(doc, student) && !!selection
         });
     } catch (err) {
         // A failed lookup costs the personal touch, not the answer.

@@ -107,7 +107,7 @@ function stores() {
     return { SupportTicket, SupportAnswer, SupportDeskState };
 }
 
-function load(mode, starters = STARTERS) {
+function load(mode, starters = STARTERS, account = {}) {
     jest.resetModules();
     process.env.SUPPORT_AGENT_MODE = mode;
     const s = stores();
@@ -125,7 +125,7 @@ function load(mode, starters = STARTERS) {
         STATIC: { registerUrl: 'https://portal.test/register' },
         PLACEHOLDERS: [],
         findStudent: jest.fn(async (email) => (email === 'asha@gmail.com' ? { name: 'Asha Rao', employeeId: 'TEN/WEB/1001' } : null)),
-        valuesFor: jest.fn(async (st) => ({ firstName: 'Asha', employeeId: st.employeeId }))
+        valuesFor: jest.fn(async (st) => Object.assign({ firstName: 'Asha', employeeId: st.employeeId }, account))
     }));
     return Object.assign({ agent: require('../../services/supportDesk/agent'), gem }, s);
 }
@@ -176,6 +176,36 @@ describe('answering', () => {
         expect(gmail.drafts).toHaveLength(0);
         expect(ctx.SupportTicket.rows[0]).toEqual(expect.objectContaining({ action: 'human', verified: false }));
         expect(ctx.SupportTicket.rows[0].reason).not.toContain('TEN/WEB/1001');
+    });
+
+    test('a selection confirmation goes out ready to print, without the feedback links; before the offer letter it keeps them', async () => {
+        const CONFIRM = [{
+            key: 'selection-confirmation',
+            question: 'My college needs an email from TEN confirming my selection.',
+            examples: ['my college needs a selection confirmation email'],
+            answer: 'We confirm a selection by email to the registered address.',
+            personal: '{{selectionConfirmation}}'
+        }];
+        const ask = { verified: true, subject: 'selection confirmation', body: 'my college needs a selection confirmation email' };
+        let ctx = load('send', CONFIRM, {
+            selectionConfirmed: true,
+            selectionConfirmation: 'This email confirms that Asha Rao has been selected for the Artificial Intelligence virtual internship.'
+        });
+        let gmail = fakeGmail({ messages: [mail(ask)] });
+        await ctx.agent.runOnce({ gmail });
+        expect(gmail.sent).toHaveLength(1);
+        expect(gmail.sent[0].raw).toContain('This email confirms that Asha Rao has been selected');
+        expect(gmail.sent[0].raw).not.toContain('Did this answer your question?');
+        expect(gmail.sent[0].raw).not.toContain('complaint-feedback');
+
+        ctx = load('send', CONFIRM, {
+            selectionConfirmed: false,
+            selectionConfirmation: 'We can send your selection confirmation once your offer letter is issued.'
+        });
+        gmail = fakeGmail({ messages: [mail(ask)] });
+        await ctx.agent.runOnce({ gmail });
+        expect(gmail.sent[0].raw).toContain('once your offer letter is issued');
+        expect(gmail.sent[0].raw).toContain('Did this answer your question?');
     });
 
     test('an email is answered once, however many runs see it', async () => {
