@@ -367,6 +367,23 @@ module.exports = [
             'time from My Documents.'
     },
     {
+        key: 'employee-id-and-domain-group',
+        question: 'I have no Employee ID and I cannot join my domain WhatsApp group.',
+        examples: [
+            'request for employee id and tech domain group access', 'missing employee id and unable to join the tech domain group',
+            'generate my employee id and add me to the relevant tech domain group', 'employee id and domain group link not received',
+            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks'
+        ],
+        answer: 'Here is how to get both.\n\n' +
+            '1. Employee ID: you get it the moment you register. Being selected through a hiring drive or a job site does ' +
+            'not register you, so if you have not registered yet, register here with the same email address you applied ' +
+            'with: {{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
+            "2. Your domain's WhatsApp group: the links are on your dashboard, so register first. Then open Guidelines, " +
+            'then Communication & Support, and join the group for the domain you registered in. If WhatsApp says the link ' +
+            'was reset or the group is full, ask your coordinator for the new link.\n\n' +
+            'You do not need the group to start: your weekly tasks are in 🪙 Task Journey on your dashboard.'
+    },
+    {
         key: 'documents',
         question: 'How do I upload my documents?',
         examples: [
