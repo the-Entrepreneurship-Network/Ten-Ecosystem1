@@ -1,6 +1,7 @@
 # LinkedIn openings
 
-A section in every portal listing the fourteen internship openings. Each one shows its
+A section in every portal listing the internship openings: one per domain open to new
+interns, with Artificial Intelligence posted together with Data Science. Each one shows its
 poster and the post that goes with it, with a button to copy the words and a link to
 download the picture. A person takes both and posts them to LinkedIn from their own
 account.
@@ -34,7 +35,7 @@ Two things follow, and both are deliberate:
 
 | File | What it is |
 |---|---|
-| `services/v2/linkedin/openings.js` | The fourteen domains, the programme facts, the apply links, and the post text. Pure functions, no network, no database. |
+| `services/v2/linkedin/openings.js` | The openings, the programme facts, the apply link, and the post text. Pure functions, no network, no database. A test keeps the openings matching the domains open to new interns in `config/domains.js`. |
 | `routes/v2/linkedinAgent.js` | One endpoint, `GET /api/v2/linkedin/openings`, behind HR, coordinator and admin. |
 | `public/linkedin-agent.js` | The section. Exposes `window.TENLinkedInAgent.mount(host, { role, headers })`. |
 | `public/assets/linkedin-posters/*.jpg` | The plates. |
@@ -69,10 +70,16 @@ catch by looking at either one alone.
 `poster-kit/` renders the plates, and the facts on a poster change when the batch does:
 
 ```bash
-python poster-kit/build_domain_posters.py                 # the fourteen domain plates
-python poster-kit/build_domain_posters.py --variant ten   # the fourteen TEN plates
-python poster-kit/build_domain_posters.py --all           # all twenty-eight
+python poster-kit/build_domain_posters.py                 # the domain plates
+python poster-kit/build_domain_posters.py --variant ten   # the TEN plates
+python poster-kit/build_domain_posters.py --all           # both sets
 ```
+
+**The plates on disk need drawing again.** They were drawn before the domain cut, so they
+still say "Across 14 Domains", and the AI/ML & Data Science opening uses the Data Science
+plate, which says "Data Science Intern". The kit already has the new tagline and role, so
+`--all` fixes all six. Draw them on Windows: the template's fonts are Segoe UI and Segoe
+Script, which is what the current plates were drawn with.
 
 An image model draws the artwork; a headless browser draws every word from JSON. **That
 split is the whole architecture, and it is not a stylistic preference.** The TEN hero came

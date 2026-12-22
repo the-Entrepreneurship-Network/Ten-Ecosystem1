@@ -2,7 +2,7 @@
  * The LinkedIn section, as it appears in every portal — student, HR,
  * coordinator, mentor, founder, investor, contractor, admin.
  *
- * It shows the fourteen internship openings: the poster for each, and the post
+ * It shows the internship openings: the poster for each, and the post
  * that goes with it. Two buttons per opening — copy the words, download the
  * picture — and that is all it does. A person takes both and posts them from
  * their own LinkedIn account.
