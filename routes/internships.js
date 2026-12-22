@@ -68,7 +68,30 @@ async function tasksFor(domain) {
     }
 }
 
-function renderPage(d, tasks, lengths) {
+/**
+ * The live blog posts written about this domain (routes/blog.js, `domain` is
+ * the page's slug), newest first; [] without a database. Linking each domain
+ * page to its guide, as the guide already links back, joins the two pages
+ * Google shows for the same searches.
+ */
+const _guides = { at: 0, bySlug: new Map() };
+async function guidesFor(slug) {
+    if (Date.now() - _guides.at < TASKS_TTL_MS) return _guides.bySlug.get(slug) || [];
+    try {
+        if (require('mongoose').connection.readyState !== 1) return [];
+        const posts = await require('../models/BlogPost').find({ hidden: { $ne: true }, domain: { $ne: '' } })
+            .select('slug title domain').sort({ createdAt: -1 }).maxTimeMS(2000).lean();
+        const bySlug = new Map();
+        for (const p of posts) bySlug.set(p.domain, [...(bySlug.get(p.domain) || []), { slug: p.slug, title: p.title }]);
+        Object.assign(_guides, { at: Date.now(), bySlug });
+        return bySlug.get(slug) || [];
+    } catch (err) {
+        console.error('[internships] blog guides skipped:', err.message);
+        return [];
+    }
+}
+
+function renderPage(d, tasks, lengths, guides = []) {
     const name = esc(d.name);
     const url = urlOf(d);
     const apply = `/register.html?role=student&amp;domain=${encodeURIComponent(d.name)}`;
@@ -91,6 +114,11 @@ function renderPage(d, tasks, lengths) {
     <h2>Work on a real TEN product</h2>
     <p>${name} interns can also join a project on <a href="/ventures/${v.slug}">${esc(v.name)}</a>, one of TEN's own ventures: ${esc(v.summary.charAt(0).toLowerCase() + v.summary.slice(1))} It is free and runs alongside your internship.</p>
   </section>`).join('');
+    const guideList = guides.length ? `
+  <section>
+    <h2>Guides for this internship</h2>
+    <ul class="guides">${guides.map((g) => `<li><a href="/blog/${esc(g.slug)}">${esc(g.title)}</a></li>`).join('')}</ul>
+  </section>` : '';
 
     const html = `<!DOCTYPE html>
 <html lang="en">
@@ -162,6 +190,7 @@ h2{font-family:'Outfit',sans-serif;font-weight:900;font-size:clamp(24px,3.6vw,34
 .steps b{color:var(--ink);}
 .band{text-align:center;}
 .band .go{margin-top:22px;}
+.guides{padding-left:20px;margin-top:14px;}.guides li{margin:6px 0;}
 .others ul{list-style:none;display:flex;flex-wrap:wrap;gap:8px;margin-top:18px;}
 .others a{display:inline-block;border:1px solid var(--line-2);border-radius:999px;padding:8px 14px;font-size:13px;text-decoration:none;color:var(--soft);}
 .others a:hover{border-color:var(--gold);color:var(--ink);}
@@ -197,7 +226,7 @@ footer a:hover{color:var(--ink);}
     <h2>What you will work on</h2>
     <p class="sub">The 3-month internship, task by task. Each task opens in turn; you submit it in the portal and a coordinator reviews it.</p>
     ${taskList}
-  </section>${ventures}
+  </section>${ventures}${guideList}
   <section>
     <h2>How long, and what it costs</h2>
     <p class="sub">You pick the length when you register. Shorter internships cover fewer tasks; longer ones go further.</p>
@@ -247,7 +276,7 @@ router.get('/', (req, res) => res.redirect(301, '/domains'));
 router.get('/:slug', async (req, res, next) => {
     const d = offered().find((o) => slugOf(o.name) === req.params.slug);
     if (!d) return next();
-    res.set('Cache-Control', 'no-cache').type('html').send(renderPage(d, await tasksFor(d.name), tenures()));
+    res.set('Cache-Control', 'no-cache').type('html').send(renderPage(d, await tasksFor(d.name), tenures(), await guidesFor(req.params.slug)));
 });
 
 /** For /sitemap.xml: every domain page, dated by the newest of the files it is built from. */
@@ -256,6 +285,6 @@ router.pages = () => {
         .map((f) => fs.statSync(path.resolve(__dirname, f)).mtimeMs)));
     return offered().map((d) => ({ url: urlOf(d), lastmod }));
 };
-Object.assign(router, { ABOUT, TITLE, esc, slugOf, urlOf, offered, tenures, renderPage });
+Object.assign(router, { ABOUT, TITLE, esc, slugOf, urlOf, offered, tenures, renderPage, guidesFor });
 
 module.exports = router;
