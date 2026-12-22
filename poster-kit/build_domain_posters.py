@@ -2,12 +2,11 @@
 """
 Render the poster plates the LinkedIn section hands out.
 
-Twenty-eight of them: two per domain, the same poster with different artwork in
-the hero panel.
+Two per opening, the same poster with different artwork in the hero panel.
 
-    python poster-kit/build_domain_posters.py                 # the fourteen domain plates
-    python poster-kit/build_domain_posters.py --variant ten   # the fourteen TEN plates
-    python poster-kit/build_domain_posters.py --all           # all twenty-eight
+    python poster-kit/build_domain_posters.py                 # the domain plates
+    python poster-kit/build_domain_posters.py --variant ten   # the TEN plates
+    python poster-kit/build_domain_posters.py --all           # both sets
 
 Run once, commit the output, forget about it. Every word on these is a constant
 — October 2026 batch, Online, 3 Months, Unpaid, no prior skill needed — so there
@@ -48,21 +47,14 @@ OUT = REPO / "public" / "assets" / "linkedin-posters"
 # Domain display name -> (slug, role). The slug is the filename the section
 # looks for and must stay in step with DOMAINS in openings.js; the pairing is
 # asserted at the bottom of this script rather than trusted.
+#
+# Only the domains open to new interns. Artificial Intelligence is posted with
+# Data Science and keeps that domain's slug and artwork. The other eleven
+# closed to new sign-ups in December 2026; their hero plates stay in heroes/.
 DOMAINS = [
-    ("Python Development",     "python",   "Python Development Intern"),
-    ("Web Development",        "web",      "Web Development Intern"),
-    ("Business Analyst",       "business", "Business Analyst Intern"),
-    ("MERN Stack",             "mern",     "MERN Stack Intern"),
-    ("HR Management",          "hr",       "HR Management Intern"),
-    ("Data Science",           "datasci",  "Data Science Intern"),
-    ("Java Development",       "java",     "Java Development Intern"),
-    ("Space Research",         "space",    "Space Research Intern"),
+    ("AI/ML & Data Science",   "datasci",  "AI/ML & Data Science Intern"),
     ("Cyber Security",         "cyber",    "Cyber Security Intern"),
-    ("Venture Capital",        "venture",  "Venture Capital Intern"),
-    ("Flutter",                "flutter",  "Flutter Intern"),
     ("Software Engineering",   "softeng",  "Software Engineering Intern"),
-    ("DevOps with AWS",        "devops",   "DevOps (AWS) Intern"),
-    ("Vibe Coding",            "vibe",     "Vibe Coding Intern"),
 ]
 
 ORG = "The Entrepreneurship Network"
@@ -72,7 +64,7 @@ BRAND = {
     "accent": "#F5C542",
     "logo": None,
     "logo_text": "TEN",
-    "tagline": ["Virtual", "Internships", "Real Projects", "Across 14 Domains"],
+    "tagline": ["Virtual", "Internships", "Real Projects", "Across 4 Domains"],
 }
 
 ELIGIBILITY = [
@@ -87,7 +79,7 @@ ELIGIBILITY = [
 # whether two organisations are hiring.
 #
 #   domain  <slug>.jpg      the domain's own mark: the Python logo, a shield, gears
-#   ten     <slug>-ten.jpg  the TEN tower with the gold hands, shared by all fourteen
+#   ten     <slug>-ten.jpg  the TEN tower with the gold hands, shared by every domain
 VARIANTS = {
     "domain": {"suffix": "", "hero": None},
     "ten": {"suffix": "-ten", "hero": "ten-building.jpg"},

@@ -629,6 +629,21 @@ describe('the way in to Academics', () => {
     expect(academics).not.toContain('PAY &amp; UNLOCK');
     expect(academics).toContain('<a class="nh-pill" href="student-portal/">START LEARNING');
   });
+
+  /*
+   * The preview shows one section per domain, so it advertises exactly the
+   * domains a new student can sign up for, in the order config/domains.js
+   * lists them, and each section's picture is on disk.
+   */
+  it('shows a section for each domain open to new students, and only those', () => {
+    const list = academics.slice(academics.indexOf('var DOMS = ['), academics.indexOf('];', academics.indexOf('var DOMS = [')));
+    const names = [...list.matchAll(/name: '([^']+)'/g)].map((m) => m[1]);
+    expect(names).toEqual(require('../../config/domains').SELECTABLE_DOMAIN_NAMES);
+    for (const [, slug] of list.matchAll(/slug: '([^']+)'/g)) {
+      expect(fs.existsSync(path.join(__dirname, '../../public/img/domains', `${slug}.webp`))).toBe(true);
+    }
+    expect(academics).toContain('each of the four domains');
+  });
 });
 
 describe('the domain circle', () => {
