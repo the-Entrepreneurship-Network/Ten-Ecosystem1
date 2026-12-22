@@ -113,6 +113,16 @@ describe('the matcher itself', () => {
         expect(r.answers.map((a) => a.entry.key)).toContain('whatsapp-community-full');
     });
 
+    test('no Employee ID and no way into the domain group gets an answer about both', () => {
+        const r = match('Request for Employee ID and Tech Domain Group Access\n' +
+            'My name and Employee ID are not listed in the onboarding spreadsheet yet. I am unable to join the specific ' +
+            'tech domain group to view my tasks and start working. Could you please generate my Employee ID and share an ' +
+            'active invite link or add me to the relevant tech domain group?', starters);
+        const keys = r.answers.map((a) => a.entry.key);
+        expect(keys).toContain('employee-id-and-domain-group');
+        expect(keys).not.toContain('tasks-and-offer-letter');
+    });
+
     test('a misspelt greeting or "how" does not hide the question', () => {
         expect(answerFor('Hallo hiw can i get an employee id?')).toBe('employee-id');
         // The greeting alone is not a question.

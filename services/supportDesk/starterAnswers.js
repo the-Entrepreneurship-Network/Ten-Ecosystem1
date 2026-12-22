@@ -65,7 +65,8 @@ module.exports = [
             'i want to create a employee id', 'how to create employee id', 'create my employee id', 'i want to make an employee id', 'where do i create my employee id', 'want to generate employee id',
             'my domain is not in the employment id form', 'data science not available in employee id form', 'cannot select my domain in the employee id form',
             'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing',
-            'added to the onboarding whatsapp group but no employee id', 'could not find my employee id in the provided spreadsheet', 'recently joined the internship please share my employee id at the earliest', 'qualified for the internship and got a task but no employee id', 'do i need any additional steps to receive my employee id'
+            'added to the onboarding whatsapp group but no employee id', 'could not find my employee id in the provided spreadsheet', 'recently joined the internship please share my employee id at the earliest', 'qualified for the internship and got a task but no employee id', 'do i need any additional steps to receive my employee id',
+            'i didnt receive my id yet', 'did not receive my id yet', 'i have not received my id', 'still not received my id', 'my id not received yet', 'when will i get my id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
@@ -366,6 +367,23 @@ module.exports = [
             'time from My Documents.'
     },
     {
+        key: 'employee-id-and-domain-group',
+        question: 'I have no Employee ID and I cannot join my domain WhatsApp group.',
+        examples: [
+            'request for employee id and tech domain group access', 'missing employee id and unable to join the tech domain group',
+            'generate my employee id and add me to the relevant tech domain group', 'employee id and domain group link not received',
+            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks'
+        ],
+        answer: 'Here is how to get both.\n\n' +
+            '1. Employee ID: you get it the moment you register. Being selected through a hiring drive or a job site does ' +
+            'not register you, so if you have not registered yet, register here with the same email address you applied ' +
+            'with: {{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
+            "2. Your domain's WhatsApp group: the links are on your dashboard, so register first. Then open Guidelines, " +
+            'then Communication & Support, and join the group for the domain you registered in. If WhatsApp says the link ' +
+            'was reset or the group is full, ask your coordinator for the new link.\n\n' +
+            'You do not need the group to start: your weekly tasks are in 🪙 Task Journey on your dashboard.'
+    },
+    {
         key: 'documents',
         question: 'How do I upload my documents?',
         examples: [
@@ -662,7 +680,9 @@ module.exports = [
             'i have completed 6 months when will i get my stipend', 'i finished my tasks when will i get my stipend',
             'when does the stipend start', 'is the stipend performance based', 'how does the stipend work',
             'do interns get any salary', 'how do i clear the stipend interview',
-            'how do i get the industry project for the stipend'
+            'how do i get the industry project for the stipend',
+            'is this free or paid and is there any stipend', 'is it free or paid', 'is this internship free or paid any stipend',
+            'free or paid internship and stipend details', 'is it free and will i get stipend'
         ],
         answer: STIPEND,
         // Their plan, so they see straight away where they stand on the first step.
