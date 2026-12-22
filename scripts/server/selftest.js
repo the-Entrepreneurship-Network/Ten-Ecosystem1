@@ -155,6 +155,26 @@ async function main() {
         return `a PDF can be made (${Math.round(bytes / 1024)} KB); ${waiting.length} payment(s) waiting for admin approval`
             + (waiting.length ? `, oldest ${oldest}h${oldest >= 24 ? ' (PAST the 24 hours promised: approve in the admin portal, Payments)' : ''}` : '');
     });
+    /*
+     * Offer letters. Each plan's letter must print that plan. Letters already
+     * issued are compared with the student's record too, but only reported: an
+     * old wrong letter stays wrong until HR issues a corrected one, and a plan
+     * changed after the letter was made also shows here.
+     */
+    await check('offer letters print the plan', async () => {
+        const letters = require('./offerLetterCheck');
+        const plans = await letters.checkEveryPlan();
+        const Student = require(path.join(ROOT, 'models/Student'));
+        const recent = await Student.find({
+            offerLetterStatus: { $in: ['approved', 'issued'] },
+            offerLetterGeneratedAt: { $gte: new Date(Date.now() - 30 * 864e5) }
+        }).select('employeeId tenure v2DurationType offerLetterGeneratedAt').sort({ offerLetterGeneratedAt: -1 }).limit(200).lean();
+        const { read, wrong, newestRead } = await letters.compareIssued(recent);
+        const at = (d) => d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+        return `all ${plans} plans correct on a new letter; ${wrong.length} of the last ${read} letters issued (30 days) differ from the student's plan`
+            + (newestRead ? `; newest letter ${at(newestRead.issuedAt)}` : '')
+            + (wrong.length ? '\n' + wrong.map((w) => `      ${w.employeeId}  prints ${w.printed}, plan is ${w.expected}  (${at(w.issuedAt)})`).join('\n') : '');
+    });
     await mongoose.disconnect().catch(() => {});
 
     const failed = results.filter((r) => !r.ok);
