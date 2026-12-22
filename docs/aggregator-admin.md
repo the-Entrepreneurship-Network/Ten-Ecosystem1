@@ -19,6 +19,7 @@ adds internships it found on companies' own websites, also for review.
 | Import many at once | File → Import → upload a CSV or Excel file → Append to current sheet |
 | Export | File → Download → Comma-separated values |
 | Feature a listing | Featured: tick it (or write Yes) |
+| Mark a listing as trending | Trending: the day and a link to the report, like 2026-12-31 https://… |
 | Expire a listing | Give it a Deadline. It comes off the site the morning after |
 | See who changed what | File → Version history |
 | Give someone admin access | Share, as Editor |
@@ -56,6 +57,7 @@ does not know is ignored.
 | Featured | | Tick, or Yes. Featured internships come first | Not featured |
 | Apply link | | Only for an internship a company outside TEN runs itself: its posting on the company's website, starting https:// | Applied for through TEN Virtual Internships |
 | Checked | with an Apply link | The last day someone saw the posting still open, written **2026-12-31** | |
+| Trending | | The day it was seen trending, a space and a link to the report that shows it, like **2026-12-31 https://…**. A trending internship comes right after the featured ones, with a Trending badge and a link to the report, for 14 days after that day | Not trending |
 
 An internship without an Apply link is applied for through TEN Virtual
 Internships in its Domain, so its page also shows that domain's lengths, fees
@@ -114,7 +116,10 @@ Every Wednesday the sourcing agent, a Claude scheduled task, searches
 companies' own careers pages for internships in TEN's domains, in India or
 remote. Each one it keeps arrives as a **Pending review** row with an Apply
 link and today's date in Checked, and its company, if new, as an **Upcoming**
-row on Companies. It never publishes. Before setting Published:
+row on Companies. Up to three a week are internships students are talking
+about, such as a well-known company opening applications: those also have
+Trending, with a link to the news report. It never publishes. Before setting
+Published:
 
 - open the Apply link. It must be the company's own posting, open now, for an
   internship, with nothing to pay;
@@ -122,7 +127,10 @@ row on Companies. It never publishes. Before setting Published:
   stipend, deadline;
 - read the Description: it should be in plain words of its own, not the
   posting's;
-- read the company's row on Companies.
+- read the company's row on Companies;
+- if it has Trending, open that link too. It should be a recent news report,
+  or the company's own announcement, about this internship; if not, clear
+  Trending.
 
 If anything is wrong, set Rejected: the agent never adds the same posting
 again. Each week it also re-opens every Published and Pending review row with

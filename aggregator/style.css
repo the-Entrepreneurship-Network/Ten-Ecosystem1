@@ -128,6 +128,7 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
 .badge-green { background: var(--green-soft); border-color: #bbe5c8; color: var(--green-2); }
 .badge-quiet { background: #f1f4f8; border-color: var(--line); color: var(--muted); }
 .badge-feat { background: var(--navy); border-color: var(--navy); color: #fff; }
+.badge-trend { background: #fff1e6; border-color: #f7cfae; color: #9a3412; }
 .logo { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; }
 .logo.mono { display: inline-grid; place-items: center; background: var(--navy); color: var(--gold); font-family: 'Outfit', sans-serif; font-weight: 800; letter-spacing: .02em; }
 
