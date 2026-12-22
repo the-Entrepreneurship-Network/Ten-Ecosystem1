@@ -39,7 +39,7 @@
  * portal measured.
  */
 
-const { TENURE_DAYS } = require('../utils/tenure');
+const { TENURE_DAYS, TENURE_LABELS, normalizeTenure } = require('../utils/tenure');
 
 /** HR level 3 and above. Below that, issuing is allowed and editing is not. */
 const DATE_EDIT_MIN_LEVEL = 3;
@@ -63,6 +63,17 @@ function derivedStart(student) {
         || asDate(student && student.joiningDate);
 }
 
+/** The student's plan as a canonical key ("3months"), or null. */
+function durationTypeOf(student) {
+    return normalizeTenure(student && student.tenure)
+        || normalizeTenure(student && student.v2DurationType);
+}
+
+/** The plan as printed on a letter ("3 Months"). Never a guess: '' when unknown. */
+function durationTextFor(student) {
+    return TENURE_LABELS[durationTypeOf(student)] || '';
+}
+
 /** The stored end date, or the one the tenure implies. */
 function derivedEnd(student) {
     const stored = asDate(student && student.internshipEndDate);
@@ -71,8 +82,8 @@ function derivedEnd(student) {
     const start = derivedStart(student);
     if (!start) return null;
 
-    const tenure = (student && (student.tenure || student.v2DurationType)) || '';
-    const days = TENURE_DAYS[tenure];
+    // Student.tenure holds the label ("3 Months"), TENURE_DAYS is keyed "3months".
+    const days = TENURE_DAYS[durationTypeOf(student)];
     if (!days) return null;          // an unknown tenure derives nothing
 
     const end = new Date(start.getTime());
@@ -220,6 +231,7 @@ module.exports = {
     datesFor,
     derivedStart,
     derivedEnd,
+    durationTextFor,
     overrideFor,
     validateOverride,
     nameFor,

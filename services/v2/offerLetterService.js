@@ -97,7 +97,7 @@ async function generateOfferLetterPDF(data, outputPath) {
             const rowData = [
                 { label: "Intern Name", value: studentName },
                 { label: "Domain", value: data.domain || "Intern" },
-                { label: "Duration", value: data.durationText || "45 Days" },
+                { label: "Duration", value: data.durationText || "N/A" },
                 { label: "Start Date", value: data.startDate || today },
                 { label: "End Date", value: data.endDate || "N/A" },
                 { label: "Mode", value: "Remote" },

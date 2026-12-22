@@ -20,7 +20,7 @@
  * they would against the database.
  */
 
-const mockState = { students: new Map(), mails: [], history: [], fail: {} };
+const mockState = { students: new Map(), mails: [], history: [], fail: {}, printed: [] };
 const mockCron = {};
 
 function mockMatch(doc, filter) {
@@ -100,6 +100,7 @@ jest.mock('node-cron', () => ({ schedule: (expr, fn) => { mockCron[expr] = fn; r
 function mockTemplate(type) {
     return async (data, file) => {
         if (mockState.fail[type]) { mockState.fail[type] -= 1; throw new Error('template failed'); }
+        mockState.printed.push({ type, ...data });
         require('fs').writeFileSync(file, `%PDF-${type}`);
     };
 }
@@ -153,6 +154,7 @@ beforeEach(() => {
     mockState.mails = [];
     mockState.history = [];
     mockState.fail = {};
+    mockState.printed = [];
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -204,5 +206,23 @@ describe('the :40 job (offer letters)', () => {
         expect(mailed('OFFER')).toBe(1);
         expect(logged('offer')).toBe(1);
         expect(stored().offerLetterStatus).toBe('issued');
+    });
+
+    // It read fields the Student schema does not have, so every letter said "45 Days".
+    it.each([
+        ['45 Days', '15/02/2026'], ['3 Months', '01/04/2026'], ['6 Months', '30/06/2026'], ['1 Month', '31/01/2026']
+    ])('a letter for the %s plan prints that plan and its end date', async (tenure, endDate) => {
+        student({ tenure, offerLetterStatus: 'pending', documentsSubmittedAt: TWO_DAYS_AGO, locStatus: 'not_eligible', lorStatus: 'not_eligible' });
+        await offerTick();
+
+        expect(mockState.printed).toHaveLength(1);
+        expect(mockState.printed[0]).toMatchObject({ type: 'OFFER', durationText: tenure, endDate });
+    });
+
+    it('a plan nobody recorded is not printed as 45 Days', async () => {
+        student({ tenure: undefined, offerLetterStatus: 'pending', documentsSubmittedAt: TWO_DAYS_AGO, locStatus: 'not_eligible', lorStatus: 'not_eligible' });
+        await offerTick();
+
+        expect(mockState.printed[0].durationText).toBe('');
     });
 });
