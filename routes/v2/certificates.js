@@ -809,7 +809,10 @@ async function buildCertPDF(student, certType) {
     startDate: fmtDate(dates.start),
     endDate: fmtDate(dates.end),
     gender: student.gender || "Not Provided",
-    durationText: student.internshipDuration || student.duration || "45 Days",
+    // The plan on the student's record. This read internshipDuration and
+    // duration, which are not fields on the Student schema, so every offer
+    // letter issued here said "45 Days", whatever plan the student was on.
+    durationText: certDates.durationTextFor(student),
     degreeCourse: student.degreeCourse || student.course || "Course / Degree",
     universityName: student.universityName || student.collegeName || student.college || "University / Institute",
     department: student.department || student.domain || "Human Resource",
