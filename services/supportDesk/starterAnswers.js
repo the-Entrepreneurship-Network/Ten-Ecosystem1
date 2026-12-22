@@ -442,7 +442,11 @@ module.exports = [
             'do i fill the attendance form twice a day', 'daily 2 time fill the form', 'how many times a day do i fill the attendance form',
             'attendance form morning and evening', 'should i fill the form again in the evening',
             'is 75 percent attendance compulsory', 'what happens if my attendance is below 75',
-            'does sending a screenshot count as attendance', 'what is the central scrum'
+            'does sending a screenshot count as attendance', 'what is the central scrum',
+            'i submitted the google form from the whatsapp group but my attendance is not on the portal',
+            'filled the self attendance form but attendance is not reflecting on the portal',
+            'attendance form submitted but portal does not show it', 'i marked attendance through the google form only',
+            'please update my attendance i filled the form in the whatsapp group'
         ],
         answer: "Attendance is marked every day from Monday to Saturday (Sundays don't count). On your dashboard, open " +
             '🪪 Attendance:\n' +
@@ -450,6 +454,9 @@ module.exports = [
             '2. Click "Mark Today\'s Attendance".\n\n' +
             'The Google Form is filled twice a day, once in the morning and once in the evening. "Mark Today\'s ' +
             'Attendance" is clicked once a day.\n\n' +
+            'The Google Form is not connected to the portal. If you fill it in from a link in the WhatsApp group, the ' +
+            'portal does not know, so you still need to sign in and click "Mark Today\'s Attendance" that same day. That ' +
+            'button marks only today, not an earlier day.\n\n' +
             'Joining a class does not mark your attendance by itself: you need to do both steps every day. In your ' +
             'attendance history, the Self column turns Present as soon as you click "Mark Today\'s Attendance". The ' +
             'Coordinator column is marked by your coordinator, only on days you join the Central Scrum, and it can ' +
