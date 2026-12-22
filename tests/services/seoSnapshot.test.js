@@ -59,7 +59,9 @@ test('keeps the lab and real-visitor speeds from a PageSpeed answer', () => {
 test('measures every page the sitemap lists', () => {
     const urls = seo.urls();
     expect(urls).toContain('https://virtualinternships.entrepreneurshipnetwork.net/');
-    expect(urls).toContain('https://virtualinternships.entrepreneurshipnetwork.net/internships/web-development');
+    expect(urls).toContain('https://virtualinternships.entrepreneurshipnetwork.net/internships/data-science');
+    // Closed to new sign-ups: its address moves to Software Engineering, so it is not a page to measure.
+    expect(urls).not.toContain('https://virtualinternships.entrepreneurshipnetwork.net/internships/web-development');
 });
 
 test('the weekly numbers open only with the sign-up report\'s key or a Growth OS session', () => {

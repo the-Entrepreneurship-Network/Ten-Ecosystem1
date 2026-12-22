@@ -21,6 +21,7 @@ const path = require('path');
 const express = require('express');
 const mongoose = require('mongoose');
 const { VENTURES } = require('../config/ventures');
+const { SELECTABLE_DOMAIN_NAMES } = require('../config/domains');
 const VentureMember = require('../models/VentureMember');
 const VentureLeader = require('../models/VentureLeader');
 const { findSessionStudent } = require('../middleware/sessionAuth');
@@ -36,7 +37,12 @@ const urlOf = (v) => `${seo.SITE}/ventures/${v.slug}`;
 const listOf = (names) => names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}` : names[0];
 const day = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'Asia/Kolkata' });
 const weeks = (i) => `Weeks ${2 * i + 1}–${2 * i + 2}`;
-const applyHref = (v) => `/register.html?role=student&amp;domain=${encodeURIComponent(v.leadDomain)}&amp;ref=venture-${v.slug}`;
+/** The venture's domain a new intern can still sign up for (its lead domain first), or '' when all of them are closed. */
+const openDomainOf = (v) => [v.leadDomain, ...v.domains].find((d) => SELECTABLE_DOMAIN_NAMES.includes(d)) || '';
+const applyHref = (v) => {
+    const d = openDomainOf(v);
+    return `/register.html?role=student${d ? `&amp;domain=${encodeURIComponent(d)}` : ''}&amp;ref=venture-${v.slug}`;
+};
 const signInHref = (v) => `/login.html?next=${encodeURIComponent(`/ventures/${v.slug}`)}`;
 
 /** True when `domain` is one of the venture's domains, or an older spelling of one. */
@@ -149,8 +155,15 @@ function renderYou(v, ctx) {
     if (isLeader) return '<div class="you"><p>You lead this project. Your team and the work they have handed in are below.</p></div>';
     if (viewer.staff) return '<div class="you"><p>Interns join from this page once they have signed in. The team is below.</p></div>';
     if (!viewer.student) {
+        const open = openDomainOf(v);
+        // Joining needs one of the venture's domains, so a newcomer is not sent to sign up for one they cannot get.
+        if (!open) {
+            return `<div class="you"><p>This project is for interns already in ${esc(listOf(v.domains))}. ${v.domains.length > 1 ? 'Those internships are' : 'That internship is'} closed to new sign-ups, so it takes no new interns.</p>
+  <div class="ctas"><a class="go" href="/domains?ref=venture-${v.slug}">See the internships open now &rarr;</a>
+  <a class="alt" href="${signInHref(v)}">Already an intern? Sign in to join</a></div></div>`;
+        }
         return `<div class="you"><p>Not an intern yet? Apply for the internship first, then come back here to join.</p>
-  <div class="ctas"><a class="go" href="${applyHref(v)}">Apply for the ${esc(v.leadDomain)} internship &rarr;</a>
+  <div class="ctas"><a class="go" href="${applyHref(v)}">Apply for the ${esc(open)} internship &rarr;</a>
   <a class="alt" href="${signInHref(v)}">Already an intern? Sign in to join</a></div></div>`;
     }
     if (member) {

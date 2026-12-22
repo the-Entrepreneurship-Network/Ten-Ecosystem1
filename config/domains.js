@@ -19,24 +19,31 @@
  * This file is the union, so enabling validation cannot lock anybody out.
  * `selectable: false` marks a domain that existing students hold but which is
  * no longer offered to new registrations.
+ *
+ * `closed: true` marks a domain closed to new sign-ups (December 2026: only
+ * the four selectable domains take new students and coordinators). Interns
+ * already in it carry on as before: tasks, groups, coordinator, attendance,
+ * certificate and employee ID. Staff screens and Learn still list it, unlike
+ * the older spellings below. `nearest` is the open domain its old public page
+ * now sends visitors to; without one they go to /domains.
  */
 
 const DOMAINS = [
-  { name: 'DevOps with AWS',         shortCode: 'DEVOPS',  selectable: true },
-  { name: 'Python Development',      shortCode: 'PY',      selectable: true },
-  { name: 'Java Development',        shortCode: 'JAVA',    selectable: true },
-  { name: 'Web Development',         shortCode: 'WEB',     selectable: true },
-  { name: 'MERN Stack Development',  shortCode: 'MERN',    selectable: true },
+  { name: 'DevOps with AWS',         shortCode: 'DEVOPS',  selectable: false, closed: true, nearest: 'Software Engineering' },
+  { name: 'Python Development',      shortCode: 'PY',      selectable: false, closed: true, nearest: 'Software Engineering' },
+  { name: 'Java Development',        shortCode: 'JAVA',    selectable: false, closed: true, nearest: 'Software Engineering' },
+  { name: 'Web Development',         shortCode: 'WEB',     selectable: false, closed: true, nearest: 'Software Engineering' },
+  { name: 'MERN Stack Development',  shortCode: 'MERN',    selectable: false, closed: true, nearest: 'Software Engineering' },
   { name: 'Artificial Intelligence', shortCode: 'AI',      selectable: true },
   { name: 'Data Science',            shortCode: 'DS',      selectable: true },
   { name: 'Cyber Security',          shortCode: 'CYBER',   selectable: true },
   { name: 'Software Engineering',    shortCode: 'SDE',     selectable: true },
-  { name: 'Flutter Development',     shortCode: 'FLUTTER', selectable: true },
-  { name: 'Business Development',    shortCode: 'BD',      selectable: true },
-  { name: 'HR',                      shortCode: 'HR',      selectable: true },
-  { name: 'Space Intern',            shortCode: 'SPACE',   selectable: true },
-  { name: 'Venture Capital',         shortCode: 'VC',      selectable: true },
-  { name: 'Finance',                 shortCode: 'FIN',     selectable: true },
+  { name: 'Flutter Development',     shortCode: 'FLUTTER', selectable: false, closed: true, nearest: 'Software Engineering' },
+  { name: 'Business Development',    shortCode: 'BD',      selectable: false, closed: true },
+  { name: 'HR',                      shortCode: 'HR',      selectable: false, closed: true },
+  { name: 'Space Intern',            shortCode: 'SPACE',   selectable: false, closed: true },
+  { name: 'Venture Capital',         shortCode: 'VC',      selectable: false, closed: true },
+  { name: 'Finance',                 shortCode: 'FIN',     selectable: false, closed: true },
 
   // Held by existing students; not offered on the registration form.
   { name: 'HR Management',           shortCode: 'HRMGMT',  selectable: false },
@@ -48,8 +55,11 @@ const DOMAINS = [
 /** Every valid domain name — what the validator accepts. */
 const DOMAIN_NAMES = DOMAINS.map((d) => d.name);
 
-/** Only the domains a new student may choose. */
+/** Only the domains a new student or coordinator may choose. */
 const SELECTABLE_DOMAIN_NAMES = DOMAINS.filter((d) => d.selectable).map((d) => d.name);
+
+/** Every domain interns are working in: the open ones and those closed to new sign-ups. Staff screens list these. */
+const ACTIVE_DOMAIN_NAMES = DOMAINS.filter((d) => d.selectable || d.closed).map((d) => d.name);
 
 /** name → employee-ID prefix. */
 const DOMAIN_SHORT_CODES = DOMAINS.reduce((acc, d) => {
@@ -95,6 +105,7 @@ module.exports = {
   DOMAINS,
   DOMAIN_NAMES,
   SELECTABLE_DOMAIN_NAMES,
+  ACTIVE_DOMAIN_NAMES,
   DOMAIN_SHORT_CODES,
   normalizeDomain,
   isValidDomain,
