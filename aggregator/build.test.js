@@ -124,6 +124,24 @@ test('an upcoming company stays a draft until it has an internship', () => {
     expect(pages[page({ name: 'TEN Book Engine' })]).toBeUndefined();
 });
 
+test('the pages of domains closed to new sign-ups move for good to the nearest page still here', () => {
+    const rules = fs.readFileSync(path.join(out, '_redirects'), 'utf8').trim().split('\n').map((l) => l.split(' '));
+    const exists = (url) => Boolean(pages[`${url.slice(1).split('/').join(path.sep)}.html`]);
+    expect(rules).toEqual(expect.arrayContaining([
+        ['/internships/python-development-intern-ten', '/internships/software-engineering-intern-ten', '301'],
+        ['/internships/hr-intern-ten', '/internships', '301'],
+        ['/internships/project-intern-ten-news-aggregator', '/companies/ten-news-aggregator', '301'],
+        ['/internships/project-intern-ten-book-engine', '/companies', '301'],
+        ['/companies/ten-book-engine', '/companies', '301']
+    ]));
+    // One per closed domain, one per venture a newcomer cannot join, and one for the company page that went with them.
+    expect(rules).toHaveLength(11 + 3 + 1);
+    for (const [from, to] of rules) {
+        expect([from, exists(from)]).toEqual([from, false]);
+        expect([to, exists(to)]).toEqual([to, true]);
+    }
+});
+
 test('the sitemap lists exactly the pages that may be indexed', () => {
     const inSitemap = [...fs.readFileSync(path.join(out, 'sitemap.xml'), 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]);
     const indexable = Object.entries(pages).filter(([, html]) => !/<meta name="robots" content="noindex">/.test(html))
