@@ -29,6 +29,9 @@
  *     only what its row says, its Apply opens the link, and it offers a TEN
  *     internship in its domain beside it. It stays up while someone has checked
  *     it was still open within the last FRESH_DAYS days.
+ * A row whose Trending gives the day it was seen trending and the report that
+ * shows it comes right after the featured ones, with a Trending badge, for
+ * TRENDING_DAYS days after that day.
  * The companies are companies.json, the PRD's, plus or edited by the sheet's
  * Companies tab. Only companies.json's are TEN's, and the site says "TEN
  * companies" only while it lists no other. An "upcoming" one has no page until
@@ -95,6 +98,8 @@ function dateOf(iso) {
 const GRACE_DAYS = Math.max(0, Number(process.env.EXPIRY_GRACE_DAYS) || 0);
 /** Days another company's internship stays up after it was last checked open. The sourcing agent checks weekly. */
 const FRESH_DAYS = 14;
+/** Days an internship is marked Trending after the day it was seen trending. The sourcing agent renews it weekly while it still is. */
+const TRENDING_DAYS = 14;
 
 /** The rows of a CSV file. A quoted field may hold commas, line breaks and "" for a quote, as Google Sheets writes them. */
 function parseCsv(text) {
@@ -267,6 +272,13 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
         const slug = slugOf(`${r.title} ${company.slug}`);
         if (taken.has(slug)) { problems.push(`${at} is not on the site: another internship already has its address, /internships/${slug}`); continue; }
         taken.add(slug);
+        // Trending: the day it was seen trending and a link to the report that shows it.
+        const [, day = '', story = ''] = (r.trending || '').match(/^(\S+)\s+(\S+)$/) || [];
+        const seen = dateOf(day) && HTTPS.test(story) && Date.parse(`${day}T00:00:00+05:30`) <= now ? dateOf(day) : null;
+        if (r.trending && !seen) {
+            problems.push(`${at}: its trending "${r.trending}" is not the day it was seen trending and a link, written like 2026-12-31 https://..., so it shows no Trending badge`);
+        }
+        const trending = seen && Date.parse(`${day}T23:59:59.999+05:30`) + TRENDING_DAYS * 864e5 >= now ? { on: seen, story } : null;
         const about = r.description.split(/\s*\n\s*/).filter(Boolean);
         const steps = (r.responsibilities || '').split(/\s*\n\s*/).filter(Boolean);
         const skills = (r.skills || '').split(/\s*[,\n]\s*/).filter(Boolean);
@@ -280,17 +292,18 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
             eligibility: r.eligibility || (link ? '' : base.eligibility),
             location: r.location, stipend: r.stipend, deadline, openings: r.openings,
             featured: /^(yes|y|true|1)$/i.test(r.featured || ''),
+            trending,
             more: { ...base.more, href: base.more.href.replace(/ref=[^&]*/, `ref=${refOf(slug)}`) },
             // None of TEN's lengths, fees or certificate: the company sets its own.
             ...(link ? { applyLink: link, checked, lengths: null, fee: null, certificate: null } : {})
         });
     }
 
-    // Featured internships first. Otherwise the sheet's, in its order, then the portal's own.
+    // Featured internships first, then trending ones. Otherwise the sheet's, in its order, then the portal's own.
     const listings = [...fromSheet, ...domains, ...ventures]
         .filter((j) => j.company.status !== 'hidden')
         .map((j) => ({ ...j, location: j.location || 'Remote', stipend: j.stipend || (j.applyLink ? '' : 'Unpaid') }))
-        .sort((a, b) => Boolean(b.featured) - Boolean(a.featured));
+        .sort((a, b) => Boolean(b.featured) - Boolean(a.featured) || Boolean(b.trending) - Boolean(a.trending));
     for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
     // An upcoming company stays a draft until it has an internship (PRD 3.2). A hidden one never shows.
     const shown = companies.filter((c) => c.status !== 'hidden' && (c.status !== 'upcoming' || c.jobs.length));
@@ -312,7 +325,7 @@ function card(j) {
   <div class="card-top">${logo(j.company)}<div><h3><a href="/internships/${j.slug}">${esc(j.title)}</a></h3><p class="co">${esc(j.company.name)} · ${esc(j.industry)}</p></div></div>
   <p class="meta">${[j.location, j.duration.replace(/, alongside.*/, ''), j.stipend].filter(Boolean).map((m) => `<span>${esc(m)}</span>`).join('')}</p>
   ${j.skills.length ? `<ul class="skills">${j.skills.slice(0, 4).map((s) => `<li>${esc(s)}</li>`).join('')}${extra > 0 ? `<li class="more">+${extra}</li>` : ''}</ul>` : ''}
-  <p class="card-foot">${j.featured ? '<span class="badge badge-feat">Featured</span>' : `<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>`}<span class="go" aria-hidden="true">View internship →</span></p>
+  <p class="card-foot">${j.featured ? '<span class="badge badge-feat">Featured</span>' : j.trending ? '<span class="badge badge-trend">Trending</span>' : `<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>`}<span class="go" aria-hidden="true">View internship →</span></p>
 </li>`;
 }
 
@@ -548,7 +561,7 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
     <h1>${esc(j.title)}</h1>
     <p class="co"><a href="/companies/${c.slug}">${esc(c.name)}</a> · ${esc(j.industry)} · ${esc(j.location)}</p>
   </div></div>
-  <p class="badges">${j.featured ? '<span class="badge badge-feat">Featured</span>' : ''}<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>${j.stipend ? `<span class="badge badge-quiet">${esc(j.stipend)}</span>` : ''}</p>
+  <p class="badges">${j.featured ? '<span class="badge badge-feat">Featured</span>' : ''}${j.trending ? '<span class="badge badge-trend">Trending</span>' : ''}<span class="badge">${j.applyLink ? 'Apply on company site' : 'TEN programme'}</span>${j.stipend ? `<span class="badge badge-quiet">${esc(j.stipend)}</span>` : ''}</p>
 </div></section>
 <section class="sec tight"><div class="wrap detail">
   <div class="detail-main">
@@ -568,7 +581,8 @@ ${applyBand('Start your internship with TEN', `Remote internships in ${domainCou
         ${j.fee ? fact('Fee', j.fee) : ''}
         ${fact('Eligibility', j.eligibility || 'Not listed')}
         ${fact('Deadline', j.deadline || 'None listed')}${j.openings ? fact('Openings', j.openings) : ''}
-        ${j.certificate ? fact('Certificate', j.certificate) : ''}${j.checked ? fact('Checked open', j.checked) : ''}
+        ${j.certificate ? fact('Certificate', j.certificate) : ''}${j.checked ? fact('Checked open', j.checked) : ''}${j.trending
+            ? `<div><dt>Trending</dt><dd><a href="${esc(j.trending.story)}" rel="nofollow">Reported on ${esc(j.trending.on)}</a></dd></div>` : ''}
       </dl>
       ${j.applyLink ? `<a class="btn btn-go btn-block" href="${esc(j.applyLink)}" rel="nofollow">Apply on ${esc(c.name)}'s website</a>
       <p class="hint">TEN found this internship on ${esc(c.name)}'s own website. You apply there, and ${esc(c.name)} chooses its interns.</p>`

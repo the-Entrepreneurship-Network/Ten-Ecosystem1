@@ -379,6 +379,66 @@ Orbit Analytics,Upcoming,Analytics,Orbit Analytics builds forecasting tools for 
     });
 });
 
+/** A Trending cell: the day the sourcing agent saw students talking about an internship, and the report that shows it. */
+describe('an internship students are talking about', () => {
+    const internships = `Status,Company,Title,Domain,Description,Location,Featured,Apply link,Checked,Trending
+Published,Orbit Analytics,Plain Intern,Data Science,Nothing in the news.,Remote,FALSE,https://jobs.example.com/orbit/plain,2026-12-15,
+Published,Orbit Analytics,Hot Intern,Data Science,Applications opened this week.,Remote,FALSE,https://jobs.example.com/orbit/hot,2026-12-15,2026-12-14 https://news.example.com/orbit-opens-internships
+Published,Orbit Analytics,Old News Intern,Data Science,In the news a month ago.,Remote,FALSE,https://jobs.example.com/orbit/old,2026-12-15,2026-11-20 https://news.example.com/orbit-last-month
+Published,Orbit Analytics,Hearsay Intern,Data Science,Someone wrote only yes.,Remote,FALSE,https://jobs.example.com/orbit/hearsay,2026-12-15,yes
+Published,Orbit Analytics,Tomorrow Intern,Data Science,It names a day still to come.,Remote,FALSE,https://jobs.example.com/orbit/tomorrow,2026-12-15,2026-12-17 https://news.example.com/orbit-tomorrow
+Published,Orbit Analytics,Picked Intern,Data Science,Featured by the admin.,Remote,TRUE,https://jobs.example.com/orbit/picked,2026-12-15,
+`;
+    const companies = `Name,Status,Industry,Description,Website,LinkedIn
+Orbit Analytics,Upcoming,Analytics,Orbit Analytics builds forecasting tools for retailers.,https://orbit.example.com,
+`;
+    let dir;
+    let built;
+    let result;
+    beforeAll(() => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-trending-'));
+        result = build(dir, SITE, {
+            sheet: { internships: records(internships, 'Internships'), companies: records(companies, 'Companies') },
+            now: Date.parse('2026-12-16T12:00:00+05:30')
+        });
+        built = htmlIn(dir);
+    });
+    afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+    /** The page's own part, above the band and the cards of other internships. */
+    const own = (slug) => built[`internships${path.sep}${slug}-orbit-analytics.html`].split('<section class="band">')[0];
+    const titles = (html) => [...html.matchAll(/<li class="card"[\s\S]*?<h3><a href="[^"]*">([^<]*)<\/a>/g)].map((m) => m[1]);
+    const cardOf = (html, title) => html.split('<li class="card"').find((c) => c.includes(`>${title}</a>`));
+
+    test('it comes right after the featured ones, with a Trending badge', () => {
+        for (const f of ['index.html', 'internships.html']) expect(titles(built[f]).slice(0, 3)).toEqual(['Picked Intern', 'Hot Intern', 'Plain Intern']);
+        expect(cardOf(built['internships.html'], 'Hot Intern')).toContain('<span class="badge badge-trend">Trending</span>');
+        expect(cardOf(built['internships.html'], 'Plain Intern')).toContain('<span class="badge">Apply on company site</span>');
+    });
+
+    test('its page links to the report, and the badge goes 14 days after that day', () => {
+        expect(own('hot-intern')).toContain('<span class="badge badge-trend">Trending</span>');
+        expect(own('hot-intern')).toContain('<dt>Trending</dt><dd><a href="https://news.example.com/orbit-opens-internships" rel="nofollow">Reported on 14 December 2026</a></dd>');
+        expect(own('old-news-intern')).not.toContain('Trending');
+        expect(cardOf(built['internships.html'], 'Old News Intern')).toContain('<span class="badge">Apply on company site</span>');
+    });
+
+    test('a Trending the site cannot read shows no badge, keeps the internship up, and the build says which row', () => {
+        expect(result.problems).toEqual([
+            'Internships row 5: its trending "yes" is not the day it was seen trending and a link, written like 2026-12-31 https://..., so it shows no Trending badge',
+            'Internships row 6: its trending "2026-12-17 https://news.example.com/orbit-tomorrow" is not the day it was seen trending and a link, written like 2026-12-31 https://..., so it shows no Trending badge'
+        ]);
+        for (const slug of ['hearsay-intern', 'tomorrow-intern']) {
+            expect(own(slug)).toContain('Apply on Orbit Analytics\'s website');
+            expect(own(slug)).not.toContain('Trending');
+        }
+    });
+
+    test('every link still works, and every way into the portal is still tracked', () => {
+        expect(brokenLinks(dir, built)).toEqual([]);
+        expectPortalLinksTracked(built);
+    });
+});
+
 /**
  * The employer form: the Apps Script in docs/aggregator-admin.md, as an admin pastes it, run against
  * a stand-in for Google's services. It cannot prove Google's API behaves as written, only that the
@@ -388,7 +448,7 @@ describe('the employer form', () => {
     const script = fs.readFileSync(path.join(__dirname, '..', 'docs', 'aggregator-admin.md'), 'utf8').match(/```js\n([\s\S]*?)```/)[1];
     const FORM_URL = 'https://docs.google.com/forms/d/e/form-1/viewform';
     const HEADERS = ['Status', 'Company', 'Title', 'Domain', 'Description', 'Responsibilities', 'Skills', 'Industry', 'Location',
-        'Duration', 'Stipend', 'Eligibility', 'Openings', 'Deadline', 'Featured', 'Apply link', 'Checked']; // the order the admin sheet has
+        'Duration', 'Stipend', 'Eligibility', 'Openings', 'Deadline', 'Featured', 'Apply link', 'Checked', 'Trending']; // the order the admin sheet has
     const col = (h) => HEADERS.indexOf(h);
     const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
 
@@ -482,6 +542,7 @@ describe('the employer form', () => {
         // Under the last row, over the unticked boxes, and every answer kept as text, never a formula or a date.
         expect(sent.slice(0, 5)).toEqual(["'Pending review", "'Acme Robotics", "'Robotics Intern", "'Software Engineering", `'${formula}`]);
         expect([sent[col('Duration')], sent[col('Industry')], sent[col('Featured')]]).toEqual(["'3/4 of a year", "'Robotics", '']);
+        expect(sent[col('Trending')]).toBe(''); // only the sourcing agent, or an admin, says an internship is trending
         const deadline = sent[col('Deadline')];
         expect(isDate(deadline) && [deadline.getFullYear(), deadline.getMonth() + 1, deadline.getDate()]).toEqual([2026, 12, 31]);
         expect(internships.rows[2][0]).toBe('Pending review');
