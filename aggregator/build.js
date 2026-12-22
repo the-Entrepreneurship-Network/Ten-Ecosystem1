@@ -212,7 +212,9 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
         };
     });
 
-    const ventures = VENTURES.map((v) => {
+    // Listed only while a newcomer can join it: joining needs one of the venture's domains,
+    // and only the open ones take new sign-ups (config/domains.js).
+    const ventures = VENTURES.filter((v) => v.domains.some((d) => SELECTABLE_DOMAIN_NAMES.includes(d))).map((v) => {
         const company = bySlug.get(slugOf(v.name));
         if (!company) throw new Error(`aggregator: venture "${v.name}" is not in companies.json`);
         const weeks = v.milestones.length * 2; // routes/ventures.js gives each milestone two weeks

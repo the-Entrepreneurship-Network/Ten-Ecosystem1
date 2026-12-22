@@ -161,7 +161,7 @@ the same question.
   `**bold**` and `[text](link)`. Nothing else is drawn: no HTML, images,
   tables or code blocks. Do not open with a heading that repeats the title; the
   title is the page's H1. Link to pages on this site by path
-  (`/internships/python-development`): the page adds `?ref=blog-<slug>` to
+  (`/internships/data-science`): the page adds `?ref=blog-<slug>` to
   those links and to its Apply buttons by itself.
 - `title`: 10 to 100 characters, the search's words near the start; up to 54
   characters it gets " | TEN" in the browser tab. `description`: 50 to 160

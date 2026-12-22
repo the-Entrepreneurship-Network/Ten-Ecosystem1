@@ -631,7 +631,7 @@ describe('the way in to Academics', () => {
   });
 });
 
-describe('the fourteen-domain circle', () => {
+describe('the domain circle', () => {
   it('brings the hovered domain to the middle', () => {
     expect(page).toContain('class="orbit-zoom" id="orbitZoom"');
     expect(page).toContain('.orbit-zoom.on { opacity:1;');
@@ -656,7 +656,7 @@ describe('the fourteen-domain circle', () => {
   });
 });
 
-describe('the fourteen domain cards', () => {
+describe('the domain cards', () => {
   it('alternate which side they lead from', () => {
     expect(page).toContain('.drow:nth-child(2n) { grid-template-columns:1fr 190px; }');
     expect(page).toContain('.drow:nth-child(2n) .logo-box { order:2; }');
@@ -679,7 +679,7 @@ describe('the fourteen domain cards', () => {
   });
 
   it('escape the copy they render', () => {
-    const block = page.slice(page.indexOf('the fourteen domains ----'));
+    const block = page.slice(page.indexOf('the domain rows ----'));
     expect(block).toContain('esc(n)');
     expect(block).toContain('esc(f)');
   });
@@ -1332,7 +1332,7 @@ describe('opening curtain', () => {
     expect(unshake).toBeLessThan(lift);
   });
 
-  it('shows every one of the fourteen domains, not five of them', () => {
+  it('shows every one of the open domains, not some of them', () => {
     /*
      * The swap hung off the countdown tick a fixed five times, so nine
      * domains were never shown at all — and across fifty seconds the five
@@ -1349,7 +1349,7 @@ describe('opening curtain', () => {
 
     const imgs = /const DOMAIN_IMGS = \[([^\]]*)\]/.exec(page)[1].split(',').length;
     const splitMs = Number(/const SPLIT_MS = (\d+)/.exec(page)[1]);
-    expect(imgs).toBe(14);
+    expect(imgs).toBe(require('../../config/domains').SELECTABLE_DOMAIN_NAMES.length);
     /* Long enough to look at, short enough to still be a rotation. */
     /*
      * Fast enough to read as a flicker of domains rather than a slideshow,
@@ -1359,7 +1359,9 @@ describe('opening curtain', () => {
      */
     const each = Math.round((countdownMs - splitMs) / imgs);
     expect(each).toBeGreaterThanOrEqual(150);
-    expect(each).toBeLessThan(700);
+    // Fourteen logos once flickered past at a quarter second each; the four
+    // open domains get about three quarters of a second, one clear turn each.
+    expect(each).toBeLessThan(1000);
   });
 
   it('starts with the letters touching, then opens the gap', () => {
@@ -1489,7 +1491,7 @@ describe('opening curtain', () => {
     expect(unshake).toBeLessThan(lift);
   });
 
-  it('shows every one of the fourteen domains, not five of them', () => {
+  it('shows every one of the open domains, not some of them', () => {
     /*
      * The swap hung off the countdown tick a fixed five times, so nine
      * domains were never shown at all — and across fifty seconds the five
@@ -1506,7 +1508,7 @@ describe('opening curtain', () => {
 
     const imgs = /const DOMAIN_IMGS = \[([^\]]*)\]/.exec(page)[1].split(',').length;
     const splitMs = Number(/const SPLIT_MS = (\d+)/.exec(page)[1]);
-    expect(imgs).toBe(14);
+    expect(imgs).toBe(require('../../config/domains').SELECTABLE_DOMAIN_NAMES.length);
     /* Long enough to look at, short enough to still be a rotation. */
     /*
      * Fast enough to read as a flicker of domains rather than a slideshow,
@@ -1516,7 +1518,9 @@ describe('opening curtain', () => {
      */
     const each = Math.round((countdownMs - splitMs) / imgs);
     expect(each).toBeGreaterThanOrEqual(150);
-    expect(each).toBeLessThan(700);
+    // Fourteen logos once flickered past at a quarter second each; the four
+    // open domains get about three quarters of a second, one clear turn each.
+    expect(each).toBeLessThan(1000);
   });
 
   it('starts with the letters touching, then opens the gap', () => {

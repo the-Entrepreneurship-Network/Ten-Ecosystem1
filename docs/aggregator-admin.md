@@ -42,7 +42,7 @@ does not know is ignored.
 | Status | yes | Draft, Pending review, Published, Paused, Rejected or Archived. Only **Published** is on the site | |
 | Company | yes | A company's name, as on the site or the Companies tab | |
 | Title | yes | e.g. Influencer Campaign Intern | |
-| Domain | yes | A domain on the portal's registration form, e.g. Business Development. Apply opens the form with it ticked | |
+| Domain | yes | A domain on the portal's registration form, e.g. Data Science. Apply opens the form with it ticked | |
 | Description | yes | Its own words for this internship. Each line is a paragraph | |
 | Responsibilities | | One per line | The domain internship's steps |
 | Skills | | Separated by commas | The domain's skills |
@@ -204,9 +204,7 @@ function setUp() {
 }
 
 /** The domains on TEN Virtual Internships' registration form (config/domains.js). Each internship is applied for in one. */
-const DOMAINS = ['DevOps with AWS', 'Python Development', 'Java Development', 'Web Development', 'MERN Stack Development',
-  'Artificial Intelligence', 'Data Science', 'Cyber Security', 'Software Engineering', 'Flutter Development',
-  'Business Development', 'HR', 'Space Intern', 'Venture Capital', 'Finance'];
+const DOMAINS = ['Artificial Intelligence', 'Data Science', 'Cyber Security', 'Software Engineering'];
 
 /** Run once. Makes the employer form, files its answers in this sheet, and writes the form's link in the log. */
 function setUpEmployerForm() {

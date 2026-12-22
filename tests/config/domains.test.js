@@ -1,42 +1,62 @@
 'use strict';
 
+const fs = require('fs');
+const path = require('path');
 const {
+  DOMAINS,
   DOMAIN_NAMES,
   SELECTABLE_DOMAIN_NAMES,
+  ACTIVE_DOMAIN_NAMES,
   normalizeDomain,
   isValidDomain,
   getDomainShortCode
 } = require('../../config/domains');
 
-// Exactly what public/register.html offers on its domain cards.
-const REGISTER_FORM_DOMAINS = [
+// Open to new students and coordinators since December 2026.
+const OPEN_DOMAINS = ['Artificial Intelligence', 'Data Science', 'Cyber Security', 'Software Engineering'];
+
+// Closed to new sign-ups; the interns already in them carry on.
+const CLOSED_DOMAINS = [
   'DevOps with AWS', 'Python Development', 'Java Development', 'Web Development',
-  'MERN Stack Development', 'Artificial Intelligence', 'Data Science', 'Cyber Security',
-  'Software Engineering', 'Flutter Development', 'Business Development', 'HR',
+  'MERN Stack Development', 'Flutter Development', 'Business Development', 'HR',
   'Space Intern', 'Venture Capital', 'Finance'
 ];
 
 // Domains held by existing students, from the old validator list.
 const LEGACY_DOMAINS = ['HR Management', 'Vibe Coding', 'Space Research', 'Business Analyst'];
 
+/** The domain cards a public form offers, in order: the names its card handler is called with. */
+const cardsOn = (file, handler) => [...fs.readFileSync(path.join(__dirname, '..', '..', 'public', file), 'utf8')
+  .matchAll(new RegExp(handler + "\\('([^']+)'\\)", 'g'))].map((m) => m[1]);
+
 describe('config/domains', () => {
-  // The whole point of this module: enabling validation must not reject a
-  // choice the registration form actually offers.
-  it.each(REGISTER_FORM_DOMAINS)('accepts %p, which the registration form offers', (domain) => {
-    expect(isValidDomain(domain)).toBe(true);
+  it('offers new sign-ups exactly the four open domains', () => {
+    expect(SELECTABLE_DOMAIN_NAMES).toEqual(OPEN_DOMAINS);
   });
 
-  it.each(REGISTER_FORM_DOMAINS)('offers %p as selectable', (domain) => {
-    expect(SELECTABLE_DOMAIN_NAMES).toContain(domain);
+  // The forms are written by hand; the server refuses any other domain from a new sign-up.
+  it('the student form offers exactly the open domains', () => {
+    expect(cardsOn('register.html', 'selectDomainCard')).toEqual(SELECTABLE_DOMAIN_NAMES);
+  });
+
+  it('the coordinator form offers exactly the open domains', () => {
+    expect(cardsOn('coordinator-register.html', 'selectOnboardingDomain')).toEqual(SELECTABLE_DOMAIN_NAMES);
   });
 
   // Existing students must not become invalid.
-  it.each(LEGACY_DOMAINS)('still accepts the legacy domain %p', (domain) => {
+  it.each([...CLOSED_DOMAINS, ...LEGACY_DOMAINS])('still accepts %p, which existing interns hold, but offers it to nobody new', (domain) => {
     expect(isValidDomain(domain)).toBe(true);
+    expect(SELECTABLE_DOMAIN_NAMES).not.toContain(domain);
   });
 
-  it.each(LEGACY_DOMAINS)('does not offer the legacy domain %p to new students', (domain) => {
-    expect(SELECTABLE_DOMAIN_NAMES).not.toContain(domain);
+  it('staff screens list every domain interns are in: the open and the closed, not the older spellings', () => {
+    expect([...ACTIVE_DOMAIN_NAMES].sort()).toEqual([...OPEN_DOMAINS, ...CLOSED_DOMAINS].sort());
+  });
+
+  it('a closed technology domain points its old page at Software Engineering; the others at none', () => {
+    expect(DOMAINS.filter((d) => d.nearest).map((d) => d.name)).toEqual(CLOSED_DOMAINS.slice(0, 6));
+    for (const d of DOMAINS.filter((x) => x.nearest)) expect(d.nearest).toBe('Software Engineering');
+    for (const d of DOMAINS.filter((x) => x.nearest)) expect(d.closed).toBe(true);
   });
 
   describe('normalizeDomain', () => {
@@ -61,8 +81,8 @@ describe('config/domains', () => {
       expect(getDomainShortCode('Space Intern')).not.toBe(getDomainShortCode('Space Research'));
     });
 
-    it('every domain has a prefix, and no two selectable domains collide', () => {
-      const codes = SELECTABLE_DOMAIN_NAMES.map(getDomainShortCode);
+    it('every domain has a prefix, and no two domains collide', () => {
+      const codes = DOMAIN_NAMES.map(getDomainShortCode);
       expect(codes.every(Boolean)).toBe(true);
       expect(new Set(codes).size).toBe(codes.length);
     });

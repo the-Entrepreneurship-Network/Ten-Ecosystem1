@@ -793,7 +793,9 @@ function opts(list, current){
 
 var DOMAINS = [];
 function domainOptions(current){
-  return '<option value="">Any domain</option>' + DOMAINS.map(function(d){
+  // A job keeps its domain on edit even when the list no longer has it.
+  var list = current && DOMAINS.indexOf(current) === -1 ? DOMAINS.concat([current]) : DOMAINS;
+  return '<option value="">Any domain</option>' + list.map(function(d){
     return '<option' + (d === current ? ' selected' : '') + '>' + esc(d) + '</option>';
   }).join('');
 }
@@ -1518,12 +1520,13 @@ async function cancelBooking(id){
   document.getElementById('whoStartup').textContent =
     (me.startup && me.startup.startupName) || (me.profile && me.profile.startupName) || '';
 
-  // The domain list comes from the server, so a job post and a student
-  // registration can never offer two different sets of domains.
+  // The domain list comes from the server (config/domains.js): every domain
+  // interns are working in, including those closed to new sign-ups, since a
+  // founder can hire from and search all of them.
   try {
-    var r = await fetch('/api/public/domains', { credentials:'same-origin' });
+    var r = await fetch('/api/public-config', { credentials:'same-origin' });
     var dd = await r.json();
-    DOMAINS = ((dd && dd.domains) || []).map(function(d){ return d.name; });
+    DOMAINS = (dd && (dd.activeDomains || dd.domains)) || [];
   } catch (e) { DOMAINS = []; }
   document.getElementById('tDomain').innerHTML =
     '<option value="">Any domain</option>' + DOMAINS.map(function(d){

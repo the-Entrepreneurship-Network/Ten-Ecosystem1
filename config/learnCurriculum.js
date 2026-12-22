@@ -36,7 +36,8 @@ function load() {
     if (CACHE) return CACHE;
     const modules = {};
     for (const d of DOMAINS) {
-        if (d.selectable === false) continue;
+        // Every domain interns are in, closed to new sign-ups or not: its interns keep their course.
+        if (!d.selectable && !d.closed) continue;
         const slug = slugify(d.name);
         const file = path.join(DATA_DIR, slug + '.json');
         let topics = [];

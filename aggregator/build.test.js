@@ -73,9 +73,13 @@ beforeAll(() => {
 });
 afterAll(() => fs.rmSync(out, { recursive: true, force: true }));
 
-test('one internship per domain a new intern can choose, and one per venture, each with its page', () => {
+// A venture a newcomer can join: joining needs one of its domains, and only the open ones take sign-ups.
+const JOINABLE = VENTURES.filter((v) => v.domains.some((d) => SELECTABLE_DOMAIN_NAMES.includes(d)));
+
+test('one internship per domain a new intern can choose, and one per venture they can join, each with its page', () => {
     const listed = Object.keys(pages).filter((f) => f.startsWith(`internships${path.sep}`));
-    expect(listed).toHaveLength(DOMAINS.filter((d) => d.selectable).length + VENTURES.length);
+    expect(JOINABLE.map((v) => v.slug)).toEqual(['resume-engine']);
+    expect(listed).toHaveLength(DOMAINS.filter((d) => d.selectable).length + JOINABLE.length);
     expect(pages['internships.html'].match(/<li class="card"/g)).toHaveLength(listed.length);
 });
 
@@ -110,12 +114,14 @@ test('Career resources explain a paid section, then open it in the portal, which
 
 test('an upcoming company stays a draft until it has an internship', () => {
     const page = (c) => `companies${path.sep}${c.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.html`;
-    const ventures = new Set(VENTURES.map((v) => v.name));
+    const ventures = new Set(JOINABLE.map((v) => v.name));
     for (const c of COMPANIES) {
         const shown = c.status !== 'upcoming' || ventures.has(c.name);
         expect([c.name, Boolean(pages[page(c)])]).toEqual([c.name, shown]);
     }
-    expect(pages[page({ name: 'TEN Book Engine' })]).toContain('Project Intern');
+    expect(pages[page({ name: 'TEN Resume Engine' })]).toContain('Project Intern');
+    // Its venture's domains take no new sign-ups, so it has no internship to list yet.
+    expect(pages[page({ name: 'TEN Book Engine' })]).toBeUndefined();
 });
 
 test('the sitemap lists exactly the pages that may be indexed', () => {
@@ -187,16 +193,16 @@ test('a tab without the sheet\'s columns fails the build, so a sign-in page neve
 
 describe('with the admin sheet', () => {
     const internships = `Status,Company,Title,Domain,Industry,Description,Responsibilities,Skills,Location,Duration,Stipend,Eligibility,Openings,Deadline,Featured
-Published,TEN Marketing,Influencer Campaign Intern,Business Development,Marketing,"Plan influencer campaigns for TEN Marketing's clients.
+Published,TEN Marketing,Influencer Campaign Intern,Data Science,Marketing,"Plan influencer campaigns for TEN Marketing's clients.
 Report what each campaign brought in.","Shortlist creators for a brief
 Draft the outreach, with ""a clear ask""","Outreach, Research, Spreadsheets",Hybrid (Pune),3 months,"₹5,000 a month",Final-year students,4,2026-12-31,TRUE
-Draft,TEN Marketing,Draft Intern,Business Development,,Not ready yet.,,,,,,,,,
-Published,TEN Marketing,Closed Intern,Business Development,,It closed yesterday.,,,,,,,,2026-12-15,
-Published,TEN Marketing,Last Day Intern,Business Development,,Today is its last day.,,,,,,,,2026-12-16,
-Published,Nobody Co,Ghost Intern,HR,,No such company.,,,,,,,,,
+Draft,TEN Marketing,Draft Intern,Data Science,,Not ready yet.,,,,,,,,,
+Published,TEN Marketing,Closed Intern,Data Science,,It closed yesterday.,,,,,,,,2026-12-15,
+Published,TEN Marketing,Last Day Intern,Data Science,,Today is its last day.,,,,,,,,2026-12-16,
+Published,Nobody Co,Ghost Intern,Cyber Security,,No such company.,,,,,,,,,
 Published,TEN Marketing,Painter Intern,Painting,,No such domain.,,,,,,,,,
-Published,TEN Marketing,Indian Date Intern,HR,,A date the build cannot read.,,,,,,,,31/12/2026,
-Published,TEN,Python Development Intern,Python Development,,The address of the portal's own.,,,,,,,,,
+Published,TEN Marketing,Indian Date Intern,Cyber Security,,A date the build cannot read.,,,,,,,,31/12/2026,
+Published,TEN,Software Engineering Intern,Software Engineering,,The address of the portal's own.,,,,,,,,,
 Published,Acme Labs,Research Intern On A Long Project With A Very Long Title,data science,,A company the sheet adds.,,,,,,,,,
 Published,TEN Healthcare,Health Data Intern,Data Science,,Clean and chart health data.,,,,,,,,,
 `;
@@ -224,7 +230,7 @@ TEN Art,,,,,http://not-https.example.com
             'Report what each campaign brought in.', 'Shortlist creators for a brief', '&quot;a clear ask&quot;', '<li>Spreadsheets</li>', 'badge-feat']) {
             expect(html).toContain(said);
         }
-        expect(html).toContain('register.html?role=student&amp;domain=Business%20Development');
+        expect(html).toContain('register.html?role=student&amp;domain=Data%20Science');
     });
 
     test('a featured internship comes first, on the home page and in the list', () => {
@@ -244,11 +250,11 @@ TEN Art,,,,,http://not-https.example.com
             'Internships row 6 is not on the site: no company is called "Nobody Co"',
             'Internships row 7 is not on the site: "Painting" is not a domain on the registration form',
             'Internships row 8 is not on the site: its deadline "31/12/2026" is not a date written like 2026-12-31',
-            'Internships row 9 is not on the site: another internship already has its address, /internships/python-development-intern-ten',
+            'Internships row 9 is not on the site: another internship already has its address, /internships/software-engineering-intern-ten',
             'Companies row 5: its linkedin "http://not-https.example.com" does not start with https://, so it is left out'
         ]));
         expect(result.problems).toHaveLength(5);
-        expect(page('python-development-intern-ten')).not.toContain('The address of the portal');
+        expect(page('software-engineering-intern-ten')).not.toContain('The address of the portal');
     });
 
     test('the Companies tab adds a company, edits one, and hides one with its internships', () => {
@@ -404,7 +410,7 @@ describe('the employer form', () => {
     }
 
     const internships = tab([HEADERS,
-        ['Published', 'TEN Marketing', 'Influencer Campaign Intern', 'Business Development', 'Plan influencer campaigns.', '', '', '', '', '', '', '', '', '', true],
+        ['Published', 'TEN Marketing', 'Influencer Campaign Intern', 'Data Science', 'Plan influencer campaigns.', '', '', '', '', '', '', '', '', '', true],
         // The unticked boxes the sheet shows below its last row
         ...[1, 2, 3].map(() => HEADERS.map((h) => (h === 'Featured' ? false : '')))]);
     const companies = tab([['Name', 'Status', 'Industry', 'Description', 'Website', 'LinkedIn'], ...COMPANIES.map((c) => [c.name, '', '', '', '', ''])]);

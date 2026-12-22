@@ -959,7 +959,8 @@ let ADMIN_CONFIG = { domains: [], tenures: [] };
   try {
     const res = await fetch('/api/public-config');
     const cfg = await res.json();
-    if (cfg && cfg.success) ADMIN_CONFIG = { domains: cfg.domains || [], tenures: cfg.tenures || [] };
+    // Every domain interns are in, closed to new sign-ups or not: staff edit all of them.
+    if (cfg && cfg.success) ADMIN_CONFIG = { domains: cfg.activeDomains || cfg.domains || [], tenures: cfg.tenures || [] };
   } catch (e) { /* the selects fall back to the current value only */ }
 })();
 
