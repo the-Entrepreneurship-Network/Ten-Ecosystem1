@@ -1,0 +1,61 @@
+'use strict';
+/**
+ * Do offer letters print the plan the student is on? For the live self-test
+ * (scripts/server/selftest.js). Letters once said "45 Days" for every plan.
+ *
+ * Read-only: practice letters go to the temp folder and are deleted, and
+ * letters already issued are only read.
+ */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { pdfText } = require('../../services/v2/pdfText');
+const certDates = require('../../services/certificateDates');
+const certFile = require('../../services/certificateFile');
+const { TENURE_LABELS } = require('../../utils/tenure');
+
+/** The plan a letter prints ("Duration 3 Months", "for a duration of 3 Months"), or null. */
+async function printedPlan(buffer) {
+    const m = String(await pdfText(buffer)).match(/duration(?:\s+of)?\s*:?\s*(\d+\s+(?:Week|Day|Month)s?)/i);
+    return m ? m[1].replace(/\s+/g, ' ') : null;
+}
+
+/** Makes one letter for each plan and reads it back. Throws on a wrong one. */
+async function checkEveryPlan() {
+    const { generateOfferLetterPDF } = require('../../services/v2/offerLetterService');
+    const plans = Object.values(TENURE_LABELS);
+    for (const tenure of plans) {
+        const student = { name: 'Self Test', tenure, internshipStartDate: new Date('2026-01-01') };
+        const file = path.join(os.tmpdir(), `.selftest-offer-${process.pid}.pdf`);
+        try {
+            await generateOfferLetterPDF({ studentName: student.name, durationText: certDates.durationTextFor(student) }, file);
+            const printed = await printedPlan(fs.readFileSync(file));
+            if (printed !== tenure) throw new Error(`a ${tenure} letter prints "${printed}"`);
+        } finally {
+            fs.rmSync(file, { force: true });
+        }
+    }
+    return plans.length;
+}
+
+/**
+ * Reads the letters behind these student records (newest first) and compares
+ * each with the plan on the record.
+ */
+async function compareIssued(students) {
+    const out = { read: 0, wrong: [], newestRead: null };
+    for (const s of students) {
+        const expected = certDates.durationTextFor(s);
+        const pdf = expected && certFile.read(s, 'OFFER');
+        if (!pdf) continue;
+        const printed = await printedPlan(pdf).catch(() => null);
+        if (!printed) continue;
+        out.read += 1;
+        const row = { employeeId: s.employeeId, printed, expected, issuedAt: new Date(s.offerLetterGeneratedAt) };
+        if (!out.newestRead) out.newestRead = row;
+        if (printed !== expected) out.wrong.push(row);
+    }
+    return out;
+}
+
+module.exports = { printedPlan, checkEveryPlan, compareIssued };
