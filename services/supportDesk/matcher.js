@@ -18,6 +18,8 @@
 
 // Folded to one token before splitting. Specific phrases first.
 const PHRASES = [
+    // "consider me and send it" is politeness; "consider me for the internship" is not.
+    [/\bconsider (?:me|my request) and\b/g, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
     [/\bfeel free to (?:contact|reach|call|message) (?:me|us)\b/g, ' '],
     [/\b(?:employee|emp)\s*e-?mail\s*id\b/g, ' employeeid '],
@@ -54,7 +56,7 @@ const STOP = new Set((
     'i me my mine we us our you your he she him her it its they them their this that these those there here ' +
     'what when how why where which who whom whose whether any some all each every no not yes ok okay ' +
     'get got getting want wanted need needed know tell let help like please pls plz kindly ' +
-    'sir mam maam madam hello hallo hi hii hey hiw dear team regards thanks thank thankyou ' +
+    'sir mam maam ma madam hello hallo hi hii hey hiw dear team regards thanks thank thankyou ' +
     'after before still already now today yet again really actually completely successfully currently ' +
     'respected anyone able look regarding request requesting query matter concern ' +
     'come coming came give given provide provided send sent share shared sharing ' +

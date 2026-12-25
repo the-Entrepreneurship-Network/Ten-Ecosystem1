@@ -15,6 +15,10 @@ const answerFor = (text) => {
     return r.answers.length ? r.answers[0].entry.key : 'PERSON';
 };
 
+test('asking to be considered for something is not taken as filler', () => {
+    expect(answerFor('please consider me for the internship')).toBe('PERSON');
+});
+
 describe('emails get the answer they ask for', () => {
     test.each([
         ['i am new here can anyone tell me how the attendence system work here', 'attendance'],
@@ -40,6 +44,8 @@ describe('emails get the answer they ask for', () => {
         // 25 Dec 2026, reworded: the email that is missing is the one with the ID,
         // so the answer must say that registering is what creates it.
         ['I am writing to inform you that the email with my Employee ID has not reached me yet. Could you please resend the details or tell me if you need any more information from my side to process this?', 'employee-id'],
+        // Politeness must not hide the question: "consider me", and the "ma" left of "ma'am".
+        ["Hello ma'am, my employee ID was not given to me, could you consider me and send it", 'employee-id'],
         ['Please provide my employee id , feel free to contact me if any further details are required.', 'employee-id'],
         ['I am unable to join the domain group using the invitation link provided. Could you please check the issue and help me get access to the group? If necessary, kindly share a new invitation link or guide me through the joining process.', 'whatsapp-link-reset'],
         ['when i open the whatsapp group link it says the link was reset', 'whatsapp-link-reset'],
