@@ -66,7 +66,12 @@ describe('emails get the answer they ask for', () => {
         ['Can you mail me a confirmation that I am doing this internship? My university needs it.', 'selection-confirmation'],
         // ...while the offer letter, even for a college, stays the offer letter.
         ['i have to submit my offer letter to my tnp department', 'offer-letter'],
-        ['i got the selection email when will i get the offer letter', 'offer-letter']
+        ['i got the selection email when will i get the offer letter', 'offer-letter'],
+        // Every question before joining, in one email (complaints@, December 2026, reworded).
+        ['I received the onboarding guidelines and want to confirm a few details. Could you confirm my role and share an ' +
+            'offer letter with the start date, duration and weekly hours? Is there any mandatory fee at any stage? Is my ' +
+            'role unpaid or is there a guaranteed stipend? What technical project would I work on, and is daily ' +
+            'recruitment posting on my personal social media mandatory?', 'before-joining-questions']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });

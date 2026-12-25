@@ -926,4 +926,34 @@ module.exports = [
             'TEN/DS/... for Data Science). If the code in your Employee ID is not the domain you chose, reply and tell us, ' +
             'and a member of the team will look at it.'
     },
+    {
+        // Several questions in one email, asked before joining. The fees, the stipend
+        // and the letter have their own answers; this one is for all of them together.
+        key: 'before-joining-questions',
+        question: 'Before I join: what is my role, are there any fees, is there a guaranteed stipend, and is daily posting mandatory?',
+        examples: [
+            'confirm my role offer letter fees and stipend before i proceed with onboarding',
+            'offer letter with start date duration and weekly hours any mandatory fee and guaranteed stipend',
+            'is there any mandatory fee at any stage and is my role unpaid or with a guaranteed stipend',
+            'what technical project will i work on and is daily recruitment posting on my personal social media mandatory',
+            'clarification on internship offer role fee stipend project and social media posting',
+            'i received the onboarding guidelines and want to confirm role fees stipend and working hours'
+        ],
+        answer: '1. Role and offer letter: your role follows the domain you choose when you register, and you choose your ' +
+            'plan (duration) then too. Register here: {{registerUrl}}\n' +
+            'After that, upload your address proof and latest college marksheet under My Documents → Upload Documents. ' +
+            'Once HR approves them, your offer letter is emailed to you with your domain, start date and duration. It ' +
+            'does not state fixed weekly hours: working hours are flexible, and about 3 hours a day is a good guide.\n\n' +
+            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the offer letter and ' +
+            'the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
+            'optional course certificates have a price. Attendance of 75% is compulsory: below that, your certificate ' +
+            'is held and the portal can add a fine.\n\n' +
+            '3. Stipend: it is not guaranteed, so the offer letter does not state an amount. You can earn one with the ' +
+            '6 Months plan, by clearing an interview in Software Development, AI / ML, Data Science or Cybersecurity, ' +
+            'doing very good work on the real project you are then given, and keeping at least 75% attendance.\n\n' +
+            '4. Technical work: you start with weekly tasks for your domain in 🪙 Task Journey, and your coordinator may ' +
+            'add tasks under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            '5. Daily posting: the Daily Job Posting Task is mandatory in every domain, including technical ones. You ' +
+            "share TEN's hiring message on your own social media and tick the platforms you used."
+    },
 ];
