@@ -1017,4 +1017,24 @@ module.exports = [
             'You choose your plan when you register: {{registerUrl}}. If a job site listing told you something different, reply ' +
             'with a screenshot of it, and a member of the team will look at it.'
     },
+    {
+        key: 'google-form-free-but-portal-asks-fee',
+        question: 'I filled in the Google Form for free, so why is the portal asking me to pay a fee?',
+        examples: [
+            'the portal is asking for a fee but it was free when i registered through the google form',
+            'google form registration was free now the portal says pay the fee',
+            'i registered free from the google form but the portal wants payment',
+            'why is the portal asking me to pay when the google form said free',
+            'it was free in the google form and now it is showing a fee and i have no id',
+            'portal showing payment after free google form registration'
+        ],
+        answer: 'You do not have to pay to join. The portal asks for money only if a plan with a fee is chosen:\n' +
+            '• Free: 45 Days, 3 Months and 6 Months.\n' +
+            '• With a fee: 1 Week ₹2000, 15 Days ₹1500 and 1 Month ₹1000.\n\n' +
+            'The Google Form does not register you on the portal, so it does not give you an Employee ID.\n\n' +
+            'Not registered on the portal yet? Register at {{registerUrl}} and choose a plan marked "free". You get your ' +
+            'Employee ID straight away.\n\n' +
+            'Already registered and seeing a payment screen? Your account is on a plan with a fee. If you want a free plan, ' +
+            'do not pay: reply with the plan you want, and a member of the team will look at it.'
+    },
 ];

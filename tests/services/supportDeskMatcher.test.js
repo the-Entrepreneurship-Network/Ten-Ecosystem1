@@ -46,6 +46,8 @@ describe('emails get the answer they ask for', () => {
         ['I am writing to inform you that the email with my Employee ID has not reached me yet. Could you please resend the details or tell me if you need any more information from my side to process this?', 'employee-id'],
         // Politeness must not hide the question: "consider me", and the "ma" left of "ma'am".
         ["Hello ma'am, my employee ID was not given to me, could you consider me and send it", 'employee-id'],
+        // 25 Dec 2026, reworded: free in the Google Form, a fee on the portal.
+        ['Your portal is now asking me to pay a fee, but it was free when I registered from the Google form and I did not get an ID', 'google-form-free-but-portal-asks-fee'],
         ['Please provide my employee id , feel free to contact me if any further details are required.', 'employee-id'],
         ['I am unable to join the domain group using the invitation link provided. Could you please check the issue and help me get access to the group? If necessary, kindly share a new invitation link or guide me through the joining process.', 'whatsapp-link-reset'],
         ['when i open the whatsapp group link it says the link was reset', 'whatsapp-link-reset'],
