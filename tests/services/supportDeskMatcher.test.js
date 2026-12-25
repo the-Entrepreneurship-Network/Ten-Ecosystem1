@@ -98,6 +98,13 @@ describe('emails get the answer they ask for', () => {
     });
 });
 
+// Naming the domain pulled this question to the offer letter answer (25 Dec 2026, reworded).
+test('asking when the Employee ID email will come gets an answer that says when', () => {
+    const text = 'The Employee ID email for my AI/ML internship was not received. Can you check when I can expect to receive it?';
+    expect(answerFor(text)).toBe('employee-id');
+    expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/There is no waiting time/);
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');
