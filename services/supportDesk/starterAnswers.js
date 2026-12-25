@@ -66,7 +66,9 @@ module.exports = [
             'my domain is not in the employment id form', 'data science not available in employee id form', 'cannot select my domain in the employee id form',
             'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing',
             'added to the onboarding whatsapp group but no employee id', 'could not find my employee id in the provided spreadsheet', 'recently joined the internship please share my employee id at the earliest', 'qualified for the internship and got a task but no employee id', 'do i need any additional steps to receive my employee id',
-            'i didnt receive my id yet', 'did not receive my id yet', 'i have not received my id', 'still not received my id', 'my id not received yet', 'when will i get my id'
+            'i didnt receive my id yet', 'did not receive my id yet', 'i have not received my id', 'still not received my id', 'my id not received yet', 'when will i get my id',
+            'the email containing my employee id is not yet received', 'the email with my employee id has not reached me',
+            'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard.\n\n' +
