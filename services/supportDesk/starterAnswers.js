@@ -979,4 +979,40 @@ module.exports = [
             'Register at {{registerUrl}}, and you get your Employee ID straight away. Already registered on a plan with ' +
             'a fee and want a free one? Do not pay: reply with the plan you want, and a member of the team will look at it.'
     },
+    {
+        // The four domains open to new sign-ups (config/domains.js); a test checks this list against that one.
+        key: 'domains-offered',
+        question: 'Which domains can I choose for the internship?',
+        examples: [
+            'which domains are offered', 'what are the tech domains in the software internship',
+            'please share details of the tech domains offered under this internship program',
+            'what domains are available', 'list of internship domains', 'which domains are open for new interns',
+            'what domains can i choose when i register', 'details about the domains in the internship'
+        ],
+        answer: 'Four domains are open to new interns:\n' +
+            '• Software Engineering: requirements, system design, design patterns, clean code, testing, and database and API design.\n' +
+            '• Artificial Intelligence: machine-learning models in Python, from preparing data to training and evaluating them, and working with text (NLP).\n' +
+            '• Data Science: cleaning and exploring data in Python, visualisation, statistics and machine learning.\n' +
+            '• Cyber Security: networking and Linux, the OWASP Top 10, cryptography, ethical hacking, malware analysis and incident response.\n\n' +
+            'Read more about each one at {{portalUrl}}/domains.\n\n' +
+            'You choose your domain (up to two) when you register: {{registerUrl}}. Being selected on a job site does not register you.'
+    },
+    {
+        key: 'free-plan-and-stipend',
+        question: 'Does the free 45 Days plan have a stipend? The job site said I will get one.',
+        examples: [
+            'it shows free for 45 days will i get a stipend', 'is there a stipend on the free 45 days plan',
+            'unstop says i will get a stipend', 'i registered on unstop and it shows i will get stipend',
+            'the listing mentioned a stipend but the 45 days plan has no stipend', 'which free plan has a stipend',
+            'do i get a stipend if i choose the free 3 months plan'
+        ],
+        answer: '"Free" and "stipend" are two different things. Free means you pay nothing to join; a stipend is money you can earn.\n' +
+            '• 45 Days or 3 Months: free to join, no stipend.\n' +
+            '• 6 Months: free to join, and you can earn a stipend.\n' +
+            '• 1 Week, 15 Days or 1 Month: these have a fee, and no stipend.\n\n' +
+            'The stipend is not guaranteed, even on 6 Months. You need at least 75% attendance, then you clear an interview in ' +
+            'Software Development, AI / ML, Data Science or Cybersecurity, and then you do very good work on the real project you are given.\n\n' +
+            'You choose your plan when you register: {{registerUrl}}. If a job site listing told you something different, reply ' +
+            'with a screenshot of it, and a member of the team will look at it.'
+    },
 ];

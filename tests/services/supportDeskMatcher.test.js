@@ -77,10 +77,21 @@ describe('emails get the answer they ask for', () => {
             'stipend-internship-asks-to-pay'],
         ['how much is the fee for the 1 month plan', 'plans-fees'],
         ['is there any stipend for this internship', 'stipend'],
-        ['Good morning, I didn\'t get my offer letter', 'offer-letter']
+        ['Good morning, I didn\'t get my offer letter', 'offer-letter'],
+        // Asked before joining (complaints@, December 2026, reworded).
+        ['I am writing about the Software Internship program. Could you tell me which tech domains it offers?', 'domains-offered'],
+        ['I registered for the software internship on Unstop and it shows I will get a stipend?', 'free-plan-and-stipend'],
+        ['It shows free for 45 days, so is there a stipend if I select it?', 'free-plan-and-stipend']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });
+});
+
+test('the domains answer names exactly the domains open to new sign-ups', () => {
+    const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
+    const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');
+    const named = [...answer.matchAll(/^• ([^:]+):/gm)].map((m) => m[1]);
+    expect(named.sort()).toEqual([...SELECTABLE_DOMAIN_NAMES].sort());
 });
 
 describe('a person answers', () => {
