@@ -309,9 +309,13 @@ module.exports = [
             'is there any alternative to uploading documents for offer letter', 'documents compulsory for offer letter',
             'which documents are needed for the offer letter', 'offer letter without marksheet',
             'where will i find my offer letter', 'i have to submit my offer letter to my tnp department',
-            'offer letter needed for college tnp', 'where is my offer letter on the portal'
+            'offer letter needed for college tnp', 'where is my offer letter on the portal',
+            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter'
         ],
-        answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
+        answer: 'Your offer letter is not sent automatically when you join. Register first if you have not yet, at ' +
+            '{{registerUrl}} (being selected on a job site or joining a WhatsApp group does not register you), then ' +
+            'sign in at {{loginUrl}}.\n\n' +
+            'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
             'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
@@ -955,5 +959,24 @@ module.exports = [
             'add tasks under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
             '5. Daily posting: the Daily Job Posting Task is mandatory in every domain, including technical ones. You ' +
             "share TEN's hiring message on your own social media and tick the platforms you used."
+    },
+    {
+        // Not `plans-fees`: that answer lists every free plan, but only 6 Months can lead to a stipend.
+        key: 'stipend-internship-asks-to-pay',
+        question: 'I applied for an internship with a stipend, but it is asking me to pay money.',
+        examples: [
+            'applied for internship with stipend but it is asking me to pay money',
+            'i applied for a stipend internship why is it asking me to select a course and pay',
+            'internship said stipend but registration asks for payment', 'why do i have to pay for an internship with stipend',
+            'it was a paid internship with stipend but now asking me for fees',
+            'asking to choose a plan and pay money but i applied for the stipend internship'
+        ],
+        answer: 'You do not have to pay to join. Only the fast-track plans have a fee (1 Week ₹2000, 15 Days ₹1500 and ' +
+            '1 Month ₹1000). When you register, choose a free plan instead: 45 Days, 3 Months or 6 Months.\n\n' +
+            'If you want the stipend, choose 6 Months: it is free, and it is the only plan that can lead to a stipend. ' +
+            'The stipend is not automatic. You need at least 75% attendance, then you clear an interview, and then you ' +
+            'do very good work on a real project.\n\n' +
+            'Register at {{registerUrl}}, and you get your Employee ID straight away. Already registered on a plan with ' +
+            'a fee and want a free one? Do not pay: reply with the plan you want, and a member of the team will look at it.'
     },
 ];

@@ -71,7 +71,13 @@ describe('emails get the answer they ask for', () => {
         ['I received the onboarding guidelines and want to confirm a few details. Could you confirm my role and share an ' +
             'offer letter with the start date, duration and weekly hours? Is there any mandatory fee at any stage? Is my ' +
             'role unpaid or is there a guaranteed stipend? What technical project would I work on, and is daily ' +
-            'recruitment posting on my personal social media mandatory?', 'before-joining-questions']
+            'recruitment posting on my personal social media mandatory?', 'before-joining-questions'],
+        // Asked to pay for a stipend internship: say which free plan can earn the stipend.
+        ['I applied for the internship that has a stipend, but it asks me to choose a course and pay money',
+            'stipend-internship-asks-to-pay'],
+        ['how much is the fee for the 1 month plan', 'plans-fees'],
+        ['is there any stipend for this internship', 'stipend'],
+        ['Good morning, I didn\'t get my offer letter', 'offer-letter']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });
