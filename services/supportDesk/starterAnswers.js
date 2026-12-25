@@ -640,6 +640,25 @@ module.exports = [
             'My Documents. Sign in at {{loginUrl}}.'
     },
     {
+        // The portal has no shortlisting step for students, so the general
+        // emails answer left these students waiting for a mail that may not come.
+        key: 'shortlist-email-not-received',
+        question: 'I did not receive the shortlisting email for the internship',
+        examples: [
+            'i did not get the shortlisted mail', 'shortlisting email not received', 'no shortlist mail for the internship',
+            'have not got the mail about being shortlisted in the internship', 'mail id for shortlisted interns not received',
+            'when will i get the shortlisted email', 'am i shortlisted for the internship i got no mail',
+            'shortlisted mail nahi aaya'
+        ],
+        answer: 'You do not need to wait for a shortlisting email to start. You join the internship by registering on our ' +
+            'portal, and the 45 Days, 3 Months and 6 Months plans are free.\n\n' +
+            'Not registered yet? Register here: {{registerUrl}}\nChoose "Student", then pick your domain and plan. Your ' +
+            'Employee ID is created straight away and sent to you in your welcome email. Applying on a job site or ' +
+            'filling in a Google Form does not register you on the portal.\n\n' +
+            'Already registered? Then no separate shortlisting email is needed. Sign in at {{loginUrl}} with the email ' +
+            'address you registered with, and your Employee ID is at the top of your dashboard.'
+    },
+    {
         key: 'whatsapp-link-reset',
         question: "The WhatsApp group link doesn't work, or says it was reset",
         examples: [

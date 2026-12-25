@@ -120,6 +120,19 @@ test('asking for the stipend amount and the work gets both answers', () => {
     expect(starters.find((a) => a.key === 'stipend').answer).toMatch(/There is no fixed amount/);
 });
 
+// "Good morning" on its own line used to match an offer letter example.
+test('a greeting does not decide the answer', () => {
+    expect(answerFor('Good morning')).toBe('PERSON');
+    expect(answerFor("Good morning, I didn't get my offer letter")).toBe('offer-letter');
+});
+
+// The general emails answer only says to check spam (25 Dec 2026, reworded).
+test('a missing shortlisting email gets an answer about registering', () => {
+    expect(answerFor('Good morning, I have not got the mail id for being shortlisted in the internship, could you please look into this')).toBe('shortlist-email-not-received');
+    expect(answerFor('got shortlisted mail need my employee id')).toBe('employee-id');
+    expect(answerFor('i did not receive any email')).toBe('emails-not-received');
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');

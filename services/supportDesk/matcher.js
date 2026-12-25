@@ -22,6 +22,8 @@ const PHRASES = [
     [/\bwhat(?: is|s) (?:the|my) work\b/g, ' whatwork '],
     // "consider me and send it" is politeness; "consider me for the internship" is not.
     [/\bconsider (?:me|my request) and\b/g, ' '],
+    // A greeting must not match an example that happens to open with one.
+    [/\bgood (?:morning|afternoon|evening|day)\b/g, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
     [/\bfeel free to (?:contact|reach|call|message) (?:me|us)\b/g, ' '],
     [/\b(?:employee|emp)\s*e-?mail\s*id\b/g, ' employeeid '],
