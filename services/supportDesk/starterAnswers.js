@@ -71,11 +71,14 @@ module.exports = [
             'the email containing my employee id is not yet received', 'the email with my employee id has not reached me',
             'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
-            'employee id email for the ai ml internship not received', 'employee id email for my internship not received'
+            'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
+            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard. There is no waiting time: if no email with your ' +
             'Employee ID has come, either you are not registered on the portal yet or the email went to another folder.\n\n' +
+            'Employee IDs are not given out from a sheet or a list, so your name missing from one does not mean anything is ' +
+            'wrong, and there is nothing to update there.\n\n' +
             'Not registered yet? Register here: {{registerUrl}}\n\n' +
             'Selected on Unstop, Internshala or another job site? That does not register you here, so you still need to ' +
             'register at the link above with the same email address to get your Employee ID.\n\n' +

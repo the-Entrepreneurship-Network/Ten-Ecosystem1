@@ -105,6 +105,13 @@ test('asking when the Employee ID email will come gets an answer that says when'
     expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/There is no waiting time/);
 });
 
+// The matched answer never mentioned the sheet, so it was held back (25 Dec 2026, reworded).
+test('asking to be added to the Employee ID sheet gets an answer about the sheet', () => {
+    const text = 'I looked in the Employee ID sheet and my name is not there. Please update my Employee ID in the sheet.';
+    expect(answerFor(text)).toBe('employee-id');
+    expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/not given out from a sheet/);
+});
+
 // Only the stipend answer went out for this one, and it named no amount (25 Dec 2026, reworded).
 test('asking for the stipend amount and the work gets both answers', () => {
     const keys = (text) => match(text, starters).answers.map((a) => a.entry.key).sort();
