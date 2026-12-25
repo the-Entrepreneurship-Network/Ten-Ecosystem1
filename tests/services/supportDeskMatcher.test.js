@@ -66,10 +66,32 @@ describe('emails get the answer they ask for', () => {
         ['Can you mail me a confirmation that I am doing this internship? My university needs it.', 'selection-confirmation'],
         // ...while the offer letter, even for a college, stays the offer letter.
         ['i have to submit my offer letter to my tnp department', 'offer-letter'],
-        ['i got the selection email when will i get the offer letter', 'offer-letter']
+        ['i got the selection email when will i get the offer letter', 'offer-letter'],
+        // Every question before joining, in one email (complaints@, December 2026, reworded).
+        ['I received the onboarding guidelines and want to confirm a few details. Could you confirm my role and share an ' +
+            'offer letter with the start date, duration and weekly hours? Is there any mandatory fee at any stage? Is my ' +
+            'role unpaid or is there a guaranteed stipend? What technical project would I work on, and is daily ' +
+            'recruitment posting on my personal social media mandatory?', 'before-joining-questions'],
+        // Asked to pay for a stipend internship: say which free plan can earn the stipend.
+        ['I applied for the internship that has a stipend, but it asks me to choose a course and pay money',
+            'stipend-internship-asks-to-pay'],
+        ['how much is the fee for the 1 month plan', 'plans-fees'],
+        ['is there any stipend for this internship', 'stipend'],
+        ['Good morning, I didn\'t get my offer letter', 'offer-letter'],
+        // Asked before joining (complaints@, December 2026, reworded).
+        ['I am writing about the Software Internship program. Could you tell me which tech domains it offers?', 'domains-offered'],
+        ['I registered for the software internship on Unstop and it shows I will get a stipend?', 'free-plan-and-stipend'],
+        ['It shows free for 45 days, so is there a stipend if I select it?', 'free-plan-and-stipend']
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });
+});
+
+test('the domains answer names exactly the domains open to new sign-ups', () => {
+    const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
+    const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');
+    const named = [...answer.matchAll(/^• ([^:]+):/gm)].map((m) => m[1]);
+    expect(named.sort()).toEqual([...SELECTABLE_DOMAIN_NAMES].sort());
 });
 
 describe('a person answers', () => {

@@ -309,9 +309,13 @@ module.exports = [
             'is there any alternative to uploading documents for offer letter', 'documents compulsory for offer letter',
             'which documents are needed for the offer letter', 'offer letter without marksheet',
             'where will i find my offer letter', 'i have to submit my offer letter to my tnp department',
-            'offer letter needed for college tnp', 'where is my offer letter on the portal'
+            'offer letter needed for college tnp', 'where is my offer letter on the portal',
+            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter'
         ],
-        answer: 'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
+        answer: 'Your offer letter is not sent automatically when you join. Register first if you have not yet, at ' +
+            '{{registerUrl}} (being selected on a job site or joining a WhatsApp group does not register you), then ' +
+            'sign in at {{loginUrl}}.\n\n' +
+            'Your offer letter is issued after you upload your address proof and latest college marksheet under ' +
             'My Documents → Upload Documents, and HR approves them. It is then emailed to you as a PDF, and you can ' +
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
             'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
@@ -925,5 +929,90 @@ module.exports = [
             'is your domain\'s code (for example TEN/PY/... for Python Development, TEN/AI/... for Artificial Intelligence, ' +
             'TEN/DS/... for Data Science). If the code in your Employee ID is not the domain you chose, reply and tell us, ' +
             'and a member of the team will look at it.'
+    },
+    {
+        // Several questions in one email, asked before joining. The fees, the stipend
+        // and the letter have their own answers; this one is for all of them together.
+        key: 'before-joining-questions',
+        question: 'Before I join: what is my role, are there any fees, is there a guaranteed stipend, and is daily posting mandatory?',
+        examples: [
+            'confirm my role offer letter fees and stipend before i proceed with onboarding',
+            'offer letter with start date duration and weekly hours any mandatory fee and guaranteed stipend',
+            'is there any mandatory fee at any stage and is my role unpaid or with a guaranteed stipend',
+            'what technical project will i work on and is daily recruitment posting on my personal social media mandatory',
+            'clarification on internship offer role fee stipend project and social media posting',
+            'i received the onboarding guidelines and want to confirm role fees stipend and working hours'
+        ],
+        answer: '1. Role and offer letter: your role follows the domain you choose when you register, and you choose your ' +
+            'plan (duration) then too. Register here: {{registerUrl}}\n' +
+            'After that, upload your address proof and latest college marksheet under My Documents → Upload Documents. ' +
+            'Once HR approves them, your offer letter is emailed to you with your domain, start date and duration. It ' +
+            'does not state fixed weekly hours: working hours are flexible, and about 3 hours a day is a good guide.\n\n' +
+            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the offer letter and ' +
+            'the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
+            'optional course certificates have a price. Attendance of 75% is compulsory: below that, your certificate ' +
+            'is held and the portal can add a fine.\n\n' +
+            '3. Stipend: it is not guaranteed, so the offer letter does not state an amount. You can earn one with the ' +
+            '6 Months plan, by clearing an interview in Software Development, AI / ML, Data Science or Cybersecurity, ' +
+            'doing very good work on the real project you are then given, and keeping at least 75% attendance.\n\n' +
+            '4. Technical work: you start with weekly tasks for your domain in 🪙 Task Journey, and your coordinator may ' +
+            'add tasks under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            '5. Daily posting: the Daily Job Posting Task is mandatory in every domain, including technical ones. You ' +
+            "share TEN's hiring message on your own social media and tick the platforms you used."
+    },
+    {
+        // Not `plans-fees`: that answer lists every free plan, but only 6 Months can lead to a stipend.
+        key: 'stipend-internship-asks-to-pay',
+        question: 'I applied for an internship with a stipend, but it is asking me to pay money.',
+        examples: [
+            'applied for internship with stipend but it is asking me to pay money',
+            'i applied for a stipend internship why is it asking me to select a course and pay',
+            'internship said stipend but registration asks for payment', 'why do i have to pay for an internship with stipend',
+            'it was a paid internship with stipend but now asking me for fees',
+            'asking to choose a plan and pay money but i applied for the stipend internship'
+        ],
+        answer: 'You do not have to pay to join. Only the fast-track plans have a fee (1 Week ₹2000, 15 Days ₹1500 and ' +
+            '1 Month ₹1000). When you register, choose a free plan instead: 45 Days, 3 Months or 6 Months.\n\n' +
+            'If you want the stipend, choose 6 Months: it is free, and it is the only plan that can lead to a stipend. ' +
+            'The stipend is not automatic. You need at least 75% attendance, then you clear an interview, and then you ' +
+            'do very good work on a real project.\n\n' +
+            'Register at {{registerUrl}}, and you get your Employee ID straight away. Already registered on a plan with ' +
+            'a fee and want a free one? Do not pay: reply with the plan you want, and a member of the team will look at it.'
+    },
+    {
+        // The four domains open to new sign-ups (config/domains.js); a test checks this list against that one.
+        key: 'domains-offered',
+        question: 'Which domains can I choose for the internship?',
+        examples: [
+            'which domains are offered', 'what are the tech domains in the software internship',
+            'please share details of the tech domains offered under this internship program',
+            'what domains are available', 'list of internship domains', 'which domains are open for new interns',
+            'what domains can i choose when i register', 'details about the domains in the internship'
+        ],
+        answer: 'Four domains are open to new interns:\n' +
+            '• Software Engineering: requirements, system design, design patterns, clean code, testing, and database and API design.\n' +
+            '• Artificial Intelligence: machine-learning models in Python, from preparing data to training and evaluating them, and working with text (NLP).\n' +
+            '• Data Science: cleaning and exploring data in Python, visualisation, statistics and machine learning.\n' +
+            '• Cyber Security: networking and Linux, the OWASP Top 10, cryptography, ethical hacking, malware analysis and incident response.\n\n' +
+            'Read more about each one at {{portalUrl}}/domains.\n\n' +
+            'You choose your domain (up to two) when you register: {{registerUrl}}. Being selected on a job site does not register you.'
+    },
+    {
+        key: 'free-plan-and-stipend',
+        question: 'Does the free 45 Days plan have a stipend? The job site said I will get one.',
+        examples: [
+            'it shows free for 45 days will i get a stipend', 'is there a stipend on the free 45 days plan',
+            'unstop says i will get a stipend', 'i registered on unstop and it shows i will get stipend',
+            'the listing mentioned a stipend but the 45 days plan has no stipend', 'which free plan has a stipend',
+            'do i get a stipend if i choose the free 3 months plan'
+        ],
+        answer: '"Free" and "stipend" are two different things. Free means you pay nothing to join; a stipend is money you can earn.\n' +
+            '• 45 Days or 3 Months: free to join, no stipend.\n' +
+            '• 6 Months: free to join, and you can earn a stipend.\n' +
+            '• 1 Week, 15 Days or 1 Month: these have a fee, and no stipend.\n\n' +
+            'The stipend is not guaranteed, even on 6 Months. You need at least 75% attendance, then you clear an interview in ' +
+            'Software Development, AI / ML, Data Science or Cybersecurity, and then you do very good work on the real project you are given.\n\n' +
+            'You choose your plan when you register: {{registerUrl}}. If a job site listing told you something different, reply ' +
+            'with a screenshot of it, and a member of the team will look at it.'
     },
 ];
