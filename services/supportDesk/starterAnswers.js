@@ -24,7 +24,8 @@ const { CERT_PRICES } = require('../../config/payment');
 
 // The team's stipend and attendance notice (December 2026), written as a reply:
 // the way to the stipend first, then what stops it.
-const STIPEND = 'This is a free internship, and interns who do well can earn a stipend. Here is how:\n' +
+const STIPEND = 'This is a free internship, and interns who do well can earn a stipend. There is no fixed amount, and it is ' +
+    'not guaranteed. Here is how to earn it:\n' +
     '1. Have a 6-month tenure (the 6 Months plan).\n' +
     '2. Clear an interview. You need deep, standard knowledge of these domains: Software Development, AI / ML, ' +
     'Data Science and Cybersecurity. We have cut the list to just these four, so they can really be learned ' +
@@ -486,7 +487,8 @@ module.exports = [
             'what are the next steps in the internship', 'what do i have to do in the 3 months internship',
             'next steps after joining the group', 'what is the process for the whole internship',
             'is daily recruitment posting required for software interns', 'is the job posting task required for my domain',
-            'what is the joining date and reporting schedule', 'who will assign technical tasks'
+            'what is the joining date and reporting schedule', 'who will assign technical tasks',
+            'what is the work to do'
         ],
         answer: "Here's what to do as an intern:\n" +
             '1. Mark your attendance every day from Monday to Saturday: first the official Google Form, then ' +

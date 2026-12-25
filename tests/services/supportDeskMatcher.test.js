@@ -105,6 +105,14 @@ test('asking when the Employee ID email will come gets an answer that says when'
     expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/There is no waiting time/);
 });
 
+// Only the stipend answer went out for this one, and it named no amount (25 Dec 2026, reworded).
+test('asking for the stipend amount and the work gets both answers', () => {
+    const keys = (text) => match(text, starters).answers.map((a) => a.entry.key).sort();
+    expect(keys('How much is the stipend, and what is the work I need to do')).toEqual(['daily-routine', 'stipend']);
+    expect(keys('how much stipend will i get')).not.toContain('daily-routine');
+    expect(starters.find((a) => a.key === 'stipend').answer).toMatch(/There is no fixed amount/);
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');

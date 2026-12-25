@@ -18,6 +18,8 @@
 
 // Folded to one token before splitting. Specific phrases first.
 const PHRASES = [
+    // "what is the work" asks about the job; "how does the stipend work" does not.
+    [/\bwhat(?: is|s) (?:the|my) work\b/g, ' whatwork '],
     // "consider me and send it" is politeness; "consider me for the internship" is not.
     [/\bconsider (?:me|my request) and\b/g, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
