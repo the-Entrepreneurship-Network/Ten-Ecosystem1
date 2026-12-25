@@ -32,7 +32,7 @@
             { sel: "#nav-payments", nav: true, open: nav("payments"), title: "Payments",
               why: "Students pay by UPI and type the transaction ID (UTR). What they paid for stays locked until a person confirms the money arrived.",
               you: "Clear the pending list, look back over every payment, or download them all.",
-              how: ["The red number counts payments waiting, tenure fees included.", "All Payments lists every payment, 50 a page.", "Export CSV downloads every payment as a spreadsheet.", "Recalculate Attendance here reruns attendance for every student (takes a minute)."] },
+              how: ["The red number counts payments waiting, tenure fees included.", "All Payments lists every payment, 50 a page.", "Export CSV downloads every payment as a spreadsheet.", "Recalculate Attendance here reruns attendance for every student (takes a minute).", "In a Reject box, Wrong UTR fills in the reason for a UTR that matches no payment. You can edit it before you confirm."] },
             { sel: "#nav-tenure-payments", nav: true, open: nav("tenure-payments"), title: "Tenure Payments",
               why: "The course fee for a 1-week, 15-day or 1-month tenure. The student's full access stays locked until the payment is approved.",
               you: "Check each UTR against the money received, then approve or reject it.",

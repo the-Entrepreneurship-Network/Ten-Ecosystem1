@@ -808,10 +808,25 @@ function approvePayment(id, name, amount) {
   });
 }
 
+/* The reason for a UTR that matches no money in TEN's account, the commonest
+ * rejection. The student's notice puts it between "Reason: " and the portal's
+ * own closing sentence, which brings the full stop, so it ends without one. */
+const WRONG_UTR_REASON = "We could not find any payment with this UTR number in TEN's account. " +
+  'Entering a UTR without paying does not unlock anything. ' +
+  'Please pay by UPI first; the 12-digit UTR (UPI Ref No.) is in the transaction details of your payment app';
+
+// Fills a reject box with it; the admin can still edit it before confirming.
+function useWrongUtrReason(boxId) {
+  const box = document.getElementById(boxId);
+  box.value = WRONG_UTR_REASON;
+  box.focus();
+}
+
 function rejectPayment(id) {
   openModal('Reject Payment', `
     <div class="form-group"><label>Rejection Reason (required)</label>
-    <textarea id="rejectReason" rows="3" placeholder="Explain why this payment is being rejected..." style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px;resize:vertical"></textarea></div>`,
+    <textarea id="rejectReason" rows="3" placeholder="Explain why this payment is being rejected..." style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px;resize:vertical"></textarea>
+    <button type="button" class="btn btn-grey" style="margin-top:8px" onclick="useWrongUtrReason('rejectReason')">Wrong UTR</button></div>`,
     [
       { label: 'Cancel', cls: 'grey', fn: 'closeModal()' },
       { label: '✗ Confirm Reject', cls: 'red', fn: `doReject(${_arg(id)})` }
@@ -870,7 +885,8 @@ async function approveTenure(orderId) {
 }
 
 function rejectTenure(orderId) {
-  openModal('Reject Tenure Payment', `<div class="form-group"><label>Reason</label><textarea id="tenureRejectReason" rows="3" style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px"></textarea></div>`,
+  openModal('Reject Tenure Payment', `<div class="form-group"><label>Reason</label><textarea id="tenureRejectReason" rows="3" style="width:100%;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:10px;color:#f1f5f9;font-size:14px"></textarea>
+    <button type="button" class="btn btn-grey" style="margin-top:8px" onclick="useWrongUtrReason('tenureRejectReason')">Wrong UTR</button></div>`,
     [{ label: 'Cancel', cls: 'grey', fn: 'closeModal()' }, { label: 'Reject', cls: 'red', fn: `doRejectTenure(${_arg(orderId)})` }]);
 }
 
