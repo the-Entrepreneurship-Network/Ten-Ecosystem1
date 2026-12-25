@@ -133,6 +133,14 @@ test('a missing shortlisting email gets an answer about registering', () => {
     expect(answerFor('i did not receive any email')).toBe('emails-not-received');
 });
 
+// The nearest answers were about an empty repository or a wrong link (25 Dec 2026, reworded).
+test('a task rejected for a private repository gets an answer about that', () => {
+    const text = 'My task was rejected and the message says the GitHub repository is private or cannot be opened. I have made the repository public and checked it, but the rejection is the same. Please review my repository manually.';
+    expect(answerFor(text)).toBe('task-rejected-repo-private');
+    expect(answerFor('my task was rejected because the github repository is empty but my code is there')).toBe('task-rejected-repo-empty');
+    expect(answerFor('how do i submit a rejected task again')).toBe('resubmit-rejected-task');
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');

@@ -811,6 +811,26 @@ module.exports = [
             'the same reason, reply to this email and a member of the team will look at it.'
     },
     {
+        key: 'task-rejected-repo-private',
+        question: 'My task was rejected saying my GitHub repository is private, but I made it public. What do I do?',
+        examples: [
+            'task rejected github repository is private or inaccessible', 'feedback says my repo is private but it is public',
+            'i made my repository public but my task is still rejected', 'rejected because github repo is private or missing',
+            'repository is public now please review my task again', 'github repository not accessible task rejected',
+            'please manually review my github repository, it is public'
+        ],
+        answer: 'Making a repository public does not change a review that was already given. The repository is checked ' +
+            'when you submit, so after making it public you need to submit the task again.\n\n' +
+            '1. Open your repository link in a private (incognito) window, where you are not signed in to GitHub. If you ' +
+            'see a 404 page, it is still private or the link has a mistake. To make it public, open the repository on ' +
+            'GitHub, then Settings, General, Danger Zone, Change visibility.\n' +
+            '2. Copy the link from that window, so the spelling is exact.\n' +
+            '3. On your dashboard, find the rejected task, click Resubmit Task, paste the link and submit. ' +
+            'It is checked again from the start.\n\n' +
+            'If the link opens in the private window and a new submission is still rejected for the same reason, reply to ' +
+            'this email with the name of the task and a screenshot of that window, and a member of the team will look at it.'
+    },
+    {
         key: 'resubmit-rejected-task',
         question: 'My task was rejected. How do I submit it again with the correct link?',
         examples: [
