@@ -46,6 +46,8 @@ describe('emails get the answer they ask for', () => {
         ['I am writing to inform you that the email with my Employee ID has not reached me yet. Could you please resend the details or tell me if you need any more information from my side to process this?', 'employee-id'],
         // Politeness must not hide the question: "consider me", and the "ma" left of "ma'am".
         ["Hello ma'am, my employee ID was not given to me, could you consider me and send it", 'employee-id'],
+        ['I would like to enquire about the status of my Employee ID. It has not come so far, and I would appreciate it ' +
+            'if you could assist me or say if additional details are needed from my end.', 'employee-id'],
         // 25 Dec 2026, reworded: free in the Google Form, a fee on the portal.
         ['Your portal is now asking me to pay a fee, but it was free when I registered from the Google form and I did not get an ID', 'google-form-free-but-portal-asks-fee'],
         ['Please provide my employee id , feel free to contact me if any further details are required.', 'employee-id'],
@@ -223,6 +225,11 @@ describe('the matcher itself', () => {
         expect(answerFor('Hallo hiw can i get an employee id?')).toBe('employee-id');
         // The greeting alone is not a question.
         expect(match('Hallo', starters).answers).toHaveLength(0);
+    });
+
+    test('"I have not received it" alone does not bring in the offer letter answer', () => {
+        const r = match('What is the status of my Employee ID? I have not yet received it.', starters);
+        expect(r.answers.map((a) => a.entry.key)).toEqual(['employee-id']);
     });
 
     test('a stricter threshold sends the borderline email to a person', () => {

@@ -66,6 +66,7 @@ const STOP = new Set((
     'come coming came give given provide provided send sent share shared sharing ' +
     'write writing inform informing earliest convenience grateful further detail details require required ' +
     'feel forward looking response consideration assistance guidance ' +
+    'inquire inquiring enquire enquiring appreciate assist receive received receiving ' +
     "didn doesn don haven hasn isn wasn won aren weren couldn wouldn " +
     'hai hain ka ki ke ko se me mein mai main hu hoon ho raha rahi rahe kar karo karna kya ye yeh wo woh bhi aur toh ji na ab abhi ' +
     'not nahi'
