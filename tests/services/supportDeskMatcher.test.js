@@ -141,6 +141,14 @@ test('a task rejected for a private repository gets an answer about that', () =>
     expect(answerFor('how do i submit a rejected task again')).toBe('resubmit-rejected-task');
 });
 
+test('an offer letter that prints the wrong duration gets an answer, but an end date still goes to a person', () => {
+    expect(answerFor('The duration on my offer letter is 45 days, but my plan is six months. Which one is correct?'))
+        .toBe('offer-letter-duration-mismatch');
+    expect(answerFor('My offer letter says 45 days but the end date is six months away')).toBe('PERSON');
+    // Asking for the letter itself is still the offer letter question.
+    expect(answerFor('When will I get my offer letter?')).toBe('offer-letter');
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');

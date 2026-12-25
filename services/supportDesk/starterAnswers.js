@@ -1084,4 +1084,23 @@ module.exports = [
             'Already registered and seeing a payment screen? Your account is on a plan with a fee. If you want a free plan, ' +
             'do not pay: reply with the plan you want, and a member of the team will look at it.'
     },
+    {
+        // Letters issued before 22 Dec 2026 could print "45 Days" for any plan (#486).
+        // Duration only: the matcher sends every question about an end date to a person.
+        key: 'offer-letter-duration-mismatch',
+        question: 'My offer letter says 45 days, but I chose a longer plan. Which duration is correct?',
+        examples: [
+            'offer letter duration does not match my plan', 'offer letter mentions 45 days but i was told 3 months',
+            'please confirm the correct duration in my offer letter', 'wrong duration in my offer letter',
+            'my offer letter says 45 days but i chose 6 months', 'offer letter shows 45 days instead of 3 months',
+            'internship duration is wrong on the offer letter'
+        ],
+        answer: 'The plan on your account is the one that counts. Sign in at {{loginUrl}} and look at your profile card: ' +
+            'your plan is shown under your Employee ID.\n\n' +
+            'Some offer letters issued before 22 December 2026 printed "45 Days" for every plan. That was our mistake, and ' +
+            'it is fixed for new letters. If your account shows a different plan from your letter, the "45 Days" on the ' +
+            'letter is wrong.\n\n' +
+            'A letter already issued does not change by itself. If yours is wrong, reply to this email to ask for a ' +
+            'corrected one, and a member of the team will look at it.'
+    },
 ];
