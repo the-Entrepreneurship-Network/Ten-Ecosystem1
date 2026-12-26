@@ -18,6 +18,12 @@
 
 // Folded to one token before splitting. Specific phrases first.
 const PHRASES = [
+    // "what is the work" asks about the job; "how does the stipend work" does not.
+    [/\bwhat(?: is|s) (?:the|my) work\b/g, ' whatwork '],
+    // "consider me and send it" is politeness; "consider me for the internship" is not.
+    [/\bconsider (?:me|my request) and\b/g, ' '],
+    // A greeting must not match an example that happens to open with one.
+    [/\bgood (?:morning|afternoon|evening|day)\b/g, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
     [/\bfeel free to (?:contact|reach|call|message) (?:me|us)\b/g, ' '],
     [/\b(?:employee|emp)\s*e-?mail\s*id\b/g, ' employeeid '],
@@ -54,12 +60,13 @@ const STOP = new Set((
     'i me my mine we us our you your he she him her it its they them their this that these those there here ' +
     'what when how why where which who whom whose whether any some all each every no not yes ok okay ' +
     'get got getting want wanted need needed know tell let help like please pls plz kindly ' +
-    'sir mam maam madam hello hallo hi hii hey hiw dear team regards thanks thank thankyou ' +
+    'sir mam maam ma madam hello hallo hi hii hey hiw dear team regards thanks thank thankyou ' +
     'after before still already now today yet again really actually completely successfully currently ' +
     'respected anyone able look regarding request requesting query matter concern ' +
     'come coming came give given provide provided send sent share shared sharing ' +
     'write writing inform informing earliest convenience grateful further detail details require required ' +
     'feel forward looking response consideration assistance guidance ' +
+    'inquire inquiring enquire enquiring appreciate assist receive received receiving ' +
     "didn doesn don haven hasn isn wasn won aren weren couldn wouldn " +
     'hai hain ka ki ke ko se me mein mai main hu hoon ho raha rahi rahe kar karo karna kya ye yeh wo woh bhi aur toh ji na ab abhi ' +
     'not nahi'

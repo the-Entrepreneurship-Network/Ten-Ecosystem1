@@ -24,7 +24,8 @@ const { CERT_PRICES } = require('../../config/payment');
 
 // The team's stipend and attendance notice (December 2026), written as a reply:
 // the way to the stipend first, then what stops it.
-const STIPEND = 'This is a free internship, and interns who do well can earn a stipend. Here is how:\n' +
+const STIPEND = 'This is a free internship, and interns who do well can earn a stipend. There is no fixed amount, and it is ' +
+    'not guaranteed. Here is how to earn it:\n' +
     '1. Have a 6-month tenure (the 6 Months plan).\n' +
     '2. Clear an interview. You need deep, standard knowledge of these domains: Software Development, AI / ML, ' +
     'Data Science and Cybersecurity. We have cut the list to just these four, so they can really be learned ' +
@@ -66,10 +67,19 @@ module.exports = [
             'my domain is not in the employment id form', 'data science not available in employee id form', 'cannot select my domain in the employee id form',
             'no others option in employment id form domain list', 'employee id form does not have my domain how to proceed', 'alternative way to get employee id my domain is missing',
             'added to the onboarding whatsapp group but no employee id', 'could not find my employee id in the provided spreadsheet', 'recently joined the internship please share my employee id at the earliest', 'qualified for the internship and got a task but no employee id', 'do i need any additional steps to receive my employee id',
-            'i didnt receive my id yet', 'did not receive my id yet', 'i have not received my id', 'still not received my id', 'my id not received yet', 'when will i get my id'
+            'i didnt receive my id yet', 'did not receive my id yet', 'i have not received my id', 'still not received my id', 'my id not received yet', 'when will i get my id',
+            'what is the status of my employee id', 'employee id status', 'any update on my employee id status', 'checking the status of my employee id', 'do you need any additional details for my employee id',
+            'the email containing my employee id is not yet received', 'the email with my employee id has not reached me',
+            'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
+            'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
+            'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
+            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
-            'your welcome email and at the top of your dashboard.\n\n' +
+            'your welcome email and at the top of your dashboard. There is no waiting time: if no email with your ' +
+            'Employee ID has come, either you are not registered on the portal yet or the email went to another folder.\n\n' +
+            'Employee IDs are not given out from a sheet or a list, so your name missing from one does not mean anything is ' +
+            'wrong, and there is nothing to update there.\n\n' +
             'Not registered yet? Register here: {{registerUrl}}\n\n' +
             'Selected on Unstop, Internshala or another job site? That does not register you here, so you still need to ' +
             'register at the link above with the same email address to get your Employee ID.\n\n' +
@@ -301,7 +311,7 @@ module.exports = [
             'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter',
             'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter',
             'i have filled the offer letter form how much time to get the letter', 'how long does the offer letter take',
-            'filled the offer letter form when will i get it', 'how many days for offer letter after filling form',
+            'filled the offer letter form when will i get it', 'i filled the offer letter form but till now i have not received it', 'i submitted the offer letter form but have not got it', 'how many days for offer letter after filling form',
             'completed the required form but not received offer letter or joining letter', 'please share my offer letter and joining letter',
             'request for offer letter and joining letter', 'not yet received my offer letter or joining letter', 'kindly share my joining letter',
             'offer letter and joining letter not received after filling the form',
@@ -320,7 +330,11 @@ module.exports = [
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
             'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
             'other way to get the offer letter in the portal; any government ID (Aadhaar, passport or voter ID) works ' +
-            'as address proof, and each file must be a PDF of up to 25 MB.',
+            'as address proof, and each file must be a PDF of up to 25 MB.\n\n' +
+            'Already filled in a form? A form does not send the letter by itself. Open My Documents and check both ' +
+            'documents: if one is missing or rejected, upload it again; if they are under review, there is nothing more ' +
+            'to do until HR approves them. If they are approved and the letter is not in your inbox or spam folder, ' +
+            'reply with a screenshot of that page.',
         personal: '{{offerLetterStatus}}'
     },
     {
@@ -481,7 +495,8 @@ module.exports = [
             'what are the next steps in the internship', 'what do i have to do in the 3 months internship',
             'next steps after joining the group', 'what is the process for the whole internship',
             'is daily recruitment posting required for software interns', 'is the job posting task required for my domain',
-            'what is the joining date and reporting schedule', 'who will assign technical tasks'
+            'what is the joining date and reporting schedule', 'who will assign technical tasks',
+            'what is the work to do'
         ],
         answer: "Here's what to do as an intern:\n" +
             '1. Mark your attendance every day from Monday to Saturday: first the official Google Form, then ' +
@@ -628,6 +643,25 @@ module.exports = [
             'your inbox.\n\n' +
             'Everything we email is also on your dashboard: your Employee ID is at the top, and your letters are in ' +
             'My Documents. Sign in at {{loginUrl}}.'
+    },
+    {
+        // The portal has no shortlisting step for students, so the general
+        // emails answer left these students waiting for a mail that may not come.
+        key: 'shortlist-email-not-received',
+        question: 'I did not receive the shortlisting email for the internship',
+        examples: [
+            'i did not get the shortlisted mail', 'shortlisting email not received', 'no shortlist mail for the internship',
+            'have not got the mail about being shortlisted in the internship', 'mail id for shortlisted interns not received',
+            'when will i get the shortlisted email', 'am i shortlisted for the internship i got no mail',
+            'shortlisted mail nahi aaya'
+        ],
+        answer: 'You do not need to wait for a shortlisting email to start. You join the internship by registering on our ' +
+            'portal, and the 45 Days, 3 Months and 6 Months plans are free.\n\n' +
+            'Not registered yet? Register here: {{registerUrl}}\nChoose "Student", then pick your domain and plan. Your ' +
+            'Employee ID is created straight away and sent to you in your welcome email. Applying on a job site or ' +
+            'filling in a Google Form does not register you on the portal.\n\n' +
+            'Already registered? Then no separate shortlisting email is needed. Sign in at {{loginUrl}} with the email ' +
+            'address you registered with, and your Employee ID is at the top of your dashboard.'
     },
     {
         key: 'whatsapp-link-reset',
@@ -780,6 +814,26 @@ module.exports = [
             'Please open the repository on GitHub while signed out (or in a private window) and check that it is public and ' +
             'that your files are on its main branch, then submit the task again from My Tasks. If it is rejected again for ' +
             'the same reason, reply to this email and a member of the team will look at it.'
+    },
+    {
+        key: 'task-rejected-repo-private',
+        question: 'My task was rejected saying my GitHub repository is private, but I made it public. What do I do?',
+        examples: [
+            'task rejected github repository is private or inaccessible', 'feedback says my repo is private but it is public',
+            'i made my repository public but my task is still rejected', 'rejected because github repo is private or missing',
+            'repository is public now please review my task again', 'github repository not accessible task rejected',
+            'please manually review my github repository, it is public'
+        ],
+        answer: 'Making a repository public does not change a review that was already given. The repository is checked ' +
+            'when you submit, so after making it public you need to submit the task again.\n\n' +
+            '1. Open your repository link in a private (incognito) window, where you are not signed in to GitHub. If you ' +
+            'see a 404 page, it is still private or the link has a mistake. To make it public, open the repository on ' +
+            'GitHub, then Settings, General, Danger Zone, Change visibility.\n' +
+            '2. Copy the link from that window, so the spelling is exact.\n' +
+            '3. On your dashboard, find the rejected task, click Resubmit Task, paste the link and submit. ' +
+            'It is checked again from the start.\n\n' +
+            'If the link opens in the private window and a new submission is still rejected for the same reason, reply to ' +
+            'this email with the name of the task and a screenshot of that window, and a member of the team will look at it.'
     },
     {
         key: 'resubmit-rejected-task',
@@ -941,22 +995,31 @@ module.exports = [
             'is there any mandatory fee at any stage and is my role unpaid or with a guaranteed stipend',
             'what technical project will i work on and is daily recruitment posting on my personal social media mandatory',
             'clarification on internship offer role fee stipend project and social media posting',
-            'i received the onboarding guidelines and want to confirm role fees stipend and working hours'
+            'i received the onboarding guidelines and want to confirm role fees stipend and working hours',
+            'is the internship duration 3 months and does the stipend on unstop apply to this position',
+            'what will be the software development tasks and technology stack',
+            'are the employee id offer letter and certificate completely free and what is the tech stack',
+            'confirm duration stipend free certificate and technology stack before completing the onboarding'
         ],
         answer: '1. Role and offer letter: your role follows the domain you choose when you register, and you choose your ' +
-            'plan (duration) then too. Register here: {{registerUrl}}\n' +
+            'plan (duration) then too: the free ones are 45 Days, 3 Months and 6 Months. Being shortlisted on a job site ' +
+            'does not register you. Register here: {{registerUrl}}\n' +
             'After that, upload your address proof and latest college marksheet under My Documents → Upload Documents. ' +
             'Once HR approves them, your offer letter is emailed to you with your domain, start date and duration. It ' +
             'does not state fixed weekly hours: working hours are flexible, and about 3 hours a day is a good guide.\n\n' +
-            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the offer letter and ' +
-            'the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
+            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the Employee ID, the ' +
+            'offer letter and the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
             'optional course certificates have a price. Attendance of 75% is compulsory: below that, your certificate ' +
             'is held and the portal can add a fine.\n\n' +
             '3. Stipend: it is not guaranteed, so the offer letter does not state an amount. You can earn one with the ' +
             '6 Months plan, by clearing an interview in Software Development, AI / ML, Data Science or Cybersecurity, ' +
-            'doing very good work on the real project you are then given, and keeping at least 75% attendance.\n\n' +
+            'doing very good work on the real project you are then given, and keeping at least 75% attendance. If a job ' +
+            'site listing promised an amount, reply with a screenshot of it, and a member of the team will look at it.\n\n' +
             '4. Technical work: you start with weekly tasks for your domain in 🪙 Task Journey, and your coordinator may ' +
-            'add tasks under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            'add tasks under My Tasks. The industry-level project comes after the stipend interview. There is no single ' +
+            'technology stack: it depends on your domain. Software Engineering, for example, covers requirements, system ' +
+            'design, design patterns, clean code, Git, testing, databases, APIs and CI/CD, and ends with a complete ' +
+            'project. See each domain at {{portalUrl}}/domains.\n\n' +
             '5. Daily posting: the Daily Job Posting Task is mandatory in every domain, including technical ones. You ' +
             "share TEN's hiring message on your own social media and tick the platforms you used."
     },
@@ -1014,5 +1077,44 @@ module.exports = [
             'Software Development, AI / ML, Data Science or Cybersecurity, and then you do very good work on the real project you are given.\n\n' +
             'You choose your plan when you register: {{registerUrl}}. If a job site listing told you something different, reply ' +
             'with a screenshot of it, and a member of the team will look at it.'
+    },
+    {
+        key: 'google-form-free-but-portal-asks-fee',
+        question: 'I filled in the Google Form for free, so why is the portal asking me to pay a fee?',
+        examples: [
+            'the portal is asking for a fee but it was free when i registered through the google form',
+            'google form registration was free now the portal says pay the fee',
+            'i registered free from the google form but the portal wants payment',
+            'why is the portal asking me to pay when the google form said free',
+            'it was free in the google form and now it is showing a fee and i have no id',
+            'portal showing payment after free google form registration'
+        ],
+        answer: 'You do not have to pay to join. The portal asks for money only if a plan with a fee is chosen:\n' +
+            '• Free: 45 Days, 3 Months and 6 Months.\n' +
+            '• With a fee: 1 Week ₹2000, 15 Days ₹1500 and 1 Month ₹1000.\n\n' +
+            'The Google Form does not register you on the portal, so it does not give you an Employee ID.\n\n' +
+            'Not registered on the portal yet? Register at {{registerUrl}} and choose a plan marked "free". You get your ' +
+            'Employee ID straight away.\n\n' +
+            'Already registered and seeing a payment screen? Your account is on a plan with a fee. If you want a free plan, ' +
+            'do not pay: reply with the plan you want, and a member of the team will look at it.'
+    },
+    {
+        // Letters issued before 22 Dec 2026 could print "45 Days" for any plan (#486).
+        // Duration only: the matcher sends every question about an end date to a person.
+        key: 'offer-letter-duration-mismatch',
+        question: 'My offer letter says 45 days, but I chose a longer plan. Which duration is correct?',
+        examples: [
+            'offer letter duration does not match my plan', 'offer letter mentions 45 days but i was told 3 months',
+            'please confirm the correct duration in my offer letter', 'wrong duration in my offer letter',
+            'my offer letter says 45 days but i chose 6 months', 'offer letter shows 45 days instead of 3 months',
+            'internship duration is wrong on the offer letter'
+        ],
+        answer: 'The plan on your account is the one that counts. Sign in at {{loginUrl}} and look at your profile card: ' +
+            'your plan is shown under your Employee ID.\n\n' +
+            'Some offer letters issued before 22 December 2026 printed "45 Days" for every plan. That was our mistake, and ' +
+            'it is fixed for new letters. If your account shows a different plan from your letter, the "45 Days" on the ' +
+            'letter is wrong.\n\n' +
+            'A letter already issued does not change by itself. If yours is wrong, reply to this email to ask for a ' +
+            'corrected one, and a member of the team will look at it.'
     },
 ];

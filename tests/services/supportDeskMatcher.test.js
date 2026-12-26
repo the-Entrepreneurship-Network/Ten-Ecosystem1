@@ -15,6 +15,10 @@ const answerFor = (text) => {
     return r.answers.length ? r.answers[0].entry.key : 'PERSON';
 };
 
+test('asking to be considered for something is not taken as filler', () => {
+    expect(answerFor('please consider me for the internship')).toBe('PERSON');
+});
+
 describe('emails get the answer they ask for', () => {
     test.each([
         ['i am new here can anyone tell me how the attendence system work here', 'attendance'],
@@ -37,6 +41,15 @@ describe('emails get the answer they ask for', () => {
         // and odd phrasings that went to a person before.
         ['Respected Sir/Madam, I am writing to kindly request you to provide me with my Employee ID. I would be extremely grateful if you could share this information at your earliest convenience.', 'employee-id'],
         ["I didn't got employee email id", 'employee-id'],
+        // 25 Dec 2026, reworded: the email that is missing is the one with the ID,
+        // so the answer must say that registering is what creates it.
+        ['I am writing to inform you that the email with my Employee ID has not reached me yet. Could you please resend the details or tell me if you need any more information from my side to process this?', 'employee-id'],
+        // Politeness must not hide the question: "consider me", and the "ma" left of "ma'am".
+        ["Hello ma'am, my employee ID was not given to me, could you consider me and send it", 'employee-id'],
+        ['I would like to enquire about the status of my Employee ID. It has not come so far, and I would appreciate it ' +
+            'if you could assist me or say if additional details are needed from my end.', 'employee-id'],
+        // 25 Dec 2026, reworded: free in the Google Form, a fee on the portal.
+        ['Your portal is now asking me to pay a fee, but it was free when I registered from the Google form and I did not get an ID', 'google-form-free-but-portal-asks-fee'],
         ['Please provide my employee id , feel free to contact me if any further details are required.', 'employee-id'],
         ['I am unable to join the domain group using the invitation link provided. Could you please check the issue and help me get access to the group? If necessary, kindly share a new invitation link or guide me through the joining process.', 'whatsapp-link-reset'],
         ['when i open the whatsapp group link it says the link was reset', 'whatsapp-link-reset'],
@@ -85,6 +98,69 @@ describe('emails get the answer they ask for', () => {
     ])('%s', (text, key) => {
         expect(answerFor(text)).toBe(key);
     });
+});
+
+// Naming the domain pulled this question to the offer letter answer (25 Dec 2026, reworded).
+test('asking when the Employee ID email will come gets an answer that says when', () => {
+    const text = 'The Employee ID email for my AI/ML internship was not received. Can you check when I can expect to receive it?';
+    expect(answerFor(text)).toBe('employee-id');
+    expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/There is no waiting time/);
+});
+
+// The matched answer never mentioned the sheet, so it was held back (25 Dec 2026, reworded).
+test('asking to be added to the Employee ID sheet gets an answer about the sheet', () => {
+    const text = 'I looked in the Employee ID sheet and my name is not there. Please update my Employee ID in the sheet.';
+    expect(answerFor(text)).toBe('employee-id');
+    expect(starters.find((a) => a.key === 'employee-id').answer).toMatch(/not given out from a sheet/);
+});
+
+// Only the stipend answer went out for this one, and it named no amount (25 Dec 2026, reworded).
+test('asking for the stipend amount and the work gets both answers', () => {
+    const keys = (text) => match(text, starters).answers.map((a) => a.entry.key).sort();
+    expect(keys('How much is the stipend, and what is the work I need to do')).toEqual(['daily-routine', 'stipend']);
+    expect(keys('how much stipend will i get')).not.toContain('daily-routine');
+    expect(starters.find((a) => a.key === 'stipend').answer).toMatch(/There is no fixed amount/);
+});
+
+// "Good morning" on its own line used to match an offer letter example.
+test('a greeting does not decide the answer', () => {
+    expect(answerFor('Good morning')).toBe('PERSON');
+    expect(answerFor("Good morning, I didn't get my offer letter")).toBe('offer-letter');
+});
+
+// The general emails answer only says to check spam (25 Dec 2026, reworded).
+test('a missing shortlisting email gets an answer about registering', () => {
+    expect(answerFor('Good morning, I have not got the mail id for being shortlisted in the internship, could you please look into this')).toBe('shortlist-email-not-received');
+    expect(answerFor('got shortlisted mail need my employee id')).toBe('employee-id');
+    expect(answerFor('i did not receive any email')).toBe('emails-not-received');
+});
+
+// The nearest answers were about an empty repository or a wrong link (25 Dec 2026, reworded).
+test('a task rejected for a private repository gets an answer about that', () => {
+    const text = 'My task was rejected and the message says the GitHub repository is private or cannot be opened. I have made the repository public and checked it, but the rejection is the same. Please review my repository manually.';
+    expect(answerFor(text)).toBe('task-rejected-repo-private');
+    expect(answerFor('my task was rejected because the github repository is empty but my code is there')).toBe('task-rejected-repo-empty');
+    expect(answerFor('how do i submit a rejected task again')).toBe('resubmit-rejected-task');
+});
+
+test('an offer letter that prints the wrong duration gets an answer, but an end date still goes to a person', () => {
+    expect(answerFor('The duration on my offer letter is 45 days, but my plan is six months. Which one is correct?'))
+        .toBe('offer-letter-duration-mismatch');
+    expect(answerFor('My offer letter says 45 days but the end date is six months away')).toBe('PERSON');
+    // Asking for the letter itself is still the offer letter question.
+    expect(answerFor('When will I get my offer letter?')).toBe('offer-letter');
+});
+
+// Four questions in one email, one of them about the technology (26 Dec 2026, reworded).
+test('duration, stipend, free documents and tech stack in one email get the before-joining answer', () => {
+    const text = 'I was shortlisted for the software internship on Unstop. Before I finish onboarding, please confirm: ' +
+        'is the duration three months? Does the stipend of 1,000 shown on Unstop apply to this role? Are the offer ' +
+        'letter, employee ID and certificate free of cost? Which development tasks and technology stack will I work on?';
+    expect(answerFor(text)).toBe('before-joining-questions');
+    expect(answerFor('what technology stack will i use for the software development tasks')).toBe('before-joining-questions');
+    const { answer } = starters.find((a) => a.key === 'before-joining-questions');
+    expect(answer).toContain('no single technology stack');
+    expect(answerFor('unstop says i will get a stipend')).toBe('free-plan-and-stipend');
 });
 
 test('the domains answer names exactly the domains open to new sign-ups', () => {
@@ -163,6 +239,11 @@ describe('the matcher itself', () => {
         expect(match('Hallo', starters).answers).toHaveLength(0);
     });
 
+    test('"I have not received it" alone does not bring in the offer letter answer', () => {
+        const r = match('What is the status of my Employee ID? I have not yet received it.', starters);
+        expect(r.answers.map((a) => a.entry.key)).toEqual(['employee-id']);
+    });
+
     test('a stricter threshold sends the borderline email to a person', () => {
         const text = 'Sir please provide me the whatsapp group link of web development';
         expect(match(text, starters, { threshold: 0.5 }).answers).toHaveLength(1);
@@ -192,4 +273,10 @@ test('the stipend answer is the team\'s notice: the four steps, the four domains
     expect(personal).toContain('{{plan}}');
     // A question about joining gets the interview answer alone, not the stipend one beside it.
     expect(match('when is my interview', starters).answers.map((a) => a.entry.key)).toEqual(['interview']);
+});
+
+test('a student who already filled in the offer letter form is told how to check where the letter is', () => {
+    expect(answerFor('I have submitted the offer letter form last week but still not got the letter')).toBe('offer-letter');
+    const { answer } = starters.find((s) => s.key === 'offer-letter');
+    for (const words of ['Already filled in a form?', 'missing or rejected', 'under review', 'spam folder']) expect(answer).toContain(words);
 });
