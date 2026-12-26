@@ -151,6 +151,18 @@ test('an offer letter that prints the wrong duration gets an answer, but an end 
     expect(answerFor('When will I get my offer letter?')).toBe('offer-letter');
 });
 
+// Four questions in one email, one of them about the technology (26 Dec 2026, reworded).
+test('duration, stipend, free documents and tech stack in one email get the before-joining answer', () => {
+    const text = 'I was shortlisted for the software internship on Unstop. Before I finish onboarding, please confirm: ' +
+        'is the duration three months? Does the stipend of 1,000 shown on Unstop apply to this role? Are the offer ' +
+        'letter, employee ID and certificate free of cost? Which development tasks and technology stack will I work on?';
+    expect(answerFor(text)).toBe('before-joining-questions');
+    expect(answerFor('what technology stack will i use for the software development tasks')).toBe('before-joining-questions');
+    const { answer } = starters.find((a) => a.key === 'before-joining-questions');
+    expect(answer).toContain('no single technology stack');
+    expect(answerFor('unstop says i will get a stipend')).toBe('free-plan-and-stipend');
+});
+
 test('the domains answer names exactly the domains open to new sign-ups', () => {
     const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
     const { answer } = require('../../services/supportDesk/starterAnswers').find((a) => a.key === 'domains-offered');

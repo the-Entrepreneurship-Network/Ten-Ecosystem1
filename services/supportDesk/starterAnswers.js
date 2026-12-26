@@ -991,22 +991,31 @@ module.exports = [
             'is there any mandatory fee at any stage and is my role unpaid or with a guaranteed stipend',
             'what technical project will i work on and is daily recruitment posting on my personal social media mandatory',
             'clarification on internship offer role fee stipend project and social media posting',
-            'i received the onboarding guidelines and want to confirm role fees stipend and working hours'
+            'i received the onboarding guidelines and want to confirm role fees stipend and working hours',
+            'is the internship duration 3 months and does the stipend on unstop apply to this position',
+            'what will be the software development tasks and technology stack',
+            'are the employee id offer letter and certificate completely free and what is the tech stack',
+            'confirm duration stipend free certificate and technology stack before completing the onboarding'
         ],
         answer: '1. Role and offer letter: your role follows the domain you choose when you register, and you choose your ' +
-            'plan (duration) then too. Register here: {{registerUrl}}\n' +
+            'plan (duration) then too: the free ones are 45 Days, 3 Months and 6 Months. Being shortlisted on a job site ' +
+            'does not register you. Register here: {{registerUrl}}\n' +
             'After that, upload your address proof and latest college marksheet under My Documents → Upload Documents. ' +
             'Once HR approves them, your offer letter is emailed to you with your domain, start date and duration. It ' +
             'does not state fixed weekly hours: working hours are flexible, and about 3 hours a day is a good guide.\n\n' +
-            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the offer letter and ' +
-            'the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
+            '2. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the Employee ID, the ' +
+            'offer letter and the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, 1 Month ₹1000) and the ' +
             'optional course certificates have a price. Attendance of 75% is compulsory: below that, your certificate ' +
             'is held and the portal can add a fine.\n\n' +
             '3. Stipend: it is not guaranteed, so the offer letter does not state an amount. You can earn one with the ' +
             '6 Months plan, by clearing an interview in Software Development, AI / ML, Data Science or Cybersecurity, ' +
-            'doing very good work on the real project you are then given, and keeping at least 75% attendance.\n\n' +
+            'doing very good work on the real project you are then given, and keeping at least 75% attendance. If a job ' +
+            'site listing promised an amount, reply with a screenshot of it, and a member of the team will look at it.\n\n' +
             '4. Technical work: you start with weekly tasks for your domain in 🪙 Task Journey, and your coordinator may ' +
-            'add tasks under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            'add tasks under My Tasks. The industry-level project comes after the stipend interview. There is no single ' +
+            'technology stack: it depends on your domain. Software Engineering, for example, covers requirements, system ' +
+            'design, design patterns, clean code, Git, testing, databases, APIs and CI/CD, and ends with a complete ' +
+            'project. See each domain at {{portalUrl}}/domains.\n\n' +
             '5. Daily posting: the Daily Job Posting Task is mandatory in every domain, including technical ones. You ' +
             "share TEN's hiring message on your own social media and tick the platforms you used."
     },
