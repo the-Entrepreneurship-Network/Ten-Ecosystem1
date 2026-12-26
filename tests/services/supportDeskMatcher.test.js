@@ -288,3 +288,18 @@ test('a student who already filled in the offer letter form is told how to check
     const { answer } = starters.find((s) => s.key === 'offer-letter');
     for (const words of ['Already filled in a form?', 'missing or rejected', 'under review', 'spam folder']) expect(answer).toContain(words);
 });
+
+test('a name missing from the attendance sheet gets the attendance sheet answer first', () => {
+    const r = match('Missing Name and Employee ID in Updated Attendance Sheet\n' +
+        'I am an intern in the Artificial Intelligence domain. I have already completed my registration, received my ' +
+        'Employee ID via email, and joined the group.\n' +
+        'However, in the updated attendance sheet shared earlier today, neither my name nor my Employee ID is listed.\n' +
+        'Could you please add my name and Employee ID to the updated attendance sheet so that I can mark my attendance?\n' +
+        'Domain: Artificial Intelligence', starters);
+    const keys = r.answers.map((a) => a.entry.key);
+    expect(keys[0]).toBe('attendance-sheet-name-missing');
+    expect(keys).not.toContain('domains-offered');
+    // The Employee ID sheet and the attendance rules keep their own answers.
+    expect(answerFor('my name is not in the employee id spreadsheet')).toBe('employee-id');
+    expect(answerFor('my attendance is not marked')).toBe('attendance');
+});

@@ -503,6 +503,28 @@ module.exports = [
             'you need.'
     },
     {
+        key: 'attendance-sheet-name-missing',
+        question: 'My name is not in the attendance sheet. How do I mark my attendance?',
+        examples: [
+            'my name is missing from the attendance sheet', 'my name and employee id are not listed in the updated attendance sheet',
+            'please add my name and employee id to the attendance sheet', 'missing name and employee id in attendance sheet',
+            'attendance sheet does not have my name', 'add me to the attendance sheet so i can mark my attendance',
+            'my employee id is not in the attendance sheet', 'attendance spreadsheet does not show my name'
+        ],
+        answer: 'Your name does not need to be in a shared sheet for you to mark your attendance. Once you are registered, ' +
+            'attendance is marked on your own dashboard, every day from Monday to Saturday:\n' +
+            '1. Sign in at {{loginUrl}} and open 🪪 Attendance.\n' +
+            '2. Click "Open Official Google Form", fill it in and submit it, then click "✓ Confirm Form Submitted". The ' +
+            'form is filled twice a day, once in the morning and once in the evening.\n' +
+            '3. Click "Mark Today\'s Attendance". This is once a day, and it marks only that day.\n\n' +
+            'Your attendance history there shows what has been counted. The Self column turns Present as soon as you click ' +
+            'the button. The Coordinator column is marked by your coordinator, only on days you join the Central Scrum, ' +
+            'and it can take a while to show.\n\n' +
+            'If your coordinator asks for your name in the sheet as well, tell them in your group: the sheet is not part ' +
+            'of the portal.\n\n' +
+            'Not registered yet? Register at {{registerUrl}} first. You get your Employee ID straight away.'
+    },
+    {
         key: 'daily-routine',
         question: 'What do I have to do every day as an intern?',
         examples: [
