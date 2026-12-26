@@ -73,7 +73,8 @@ module.exports = [
             'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
             'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
-            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet'
+            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet',
+            'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard. There is no waiting time: if no email with your ' +
@@ -337,7 +338,10 @@ module.exports = [
             'which documents are needed for the offer letter', 'offer letter without marksheet',
             'where will i find my offer letter', 'i have to submit my offer letter to my tnp department',
             'offer letter needed for college tnp', 'where is my offer letter on the portal',
-            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter'
+            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter',
+            'request for internship offer letter', 'i have not received my internship offer letter yet',
+            'completed my registration and have my employee id but no offer letter',
+            'please issue my offer letter at your earliest convenience', 'is any action or document required from my end for the offer letter'
         ],
         answer: 'Your offer letter is not sent automatically when you join. Register first if you have not yet, at ' +
             '{{registerUrl}} (being selected on a job site or joining a WhatsApp group does not register you), then ' +
@@ -500,6 +504,28 @@ module.exports = [
             'form, or sending screenshots, does not count. Below 75% there is no certificate and no LOR, the internship ' +
             'is not valid, and there is no stipend. The attendance panel shows your percentage and how many more days ' +
             'you need.'
+    },
+    {
+        key: 'attendance-sheet-name-missing',
+        question: 'My name is not in the attendance sheet. How do I mark my attendance?',
+        examples: [
+            'my name is missing from the attendance sheet', 'my name and employee id are not listed in the updated attendance sheet',
+            'please add my name and employee id to the attendance sheet', 'missing name and employee id in attendance sheet',
+            'attendance sheet does not have my name', 'add me to the attendance sheet so i can mark my attendance',
+            'my employee id is not in the attendance sheet', 'attendance spreadsheet does not show my name'
+        ],
+        answer: 'Your name does not need to be in a shared sheet for you to mark your attendance. Once you are registered, ' +
+            'attendance is marked on your own dashboard, every day from Monday to Saturday:\n' +
+            '1. Sign in at {{loginUrl}} and open 🪪 Attendance.\n' +
+            '2. Click "Open Official Google Form", fill it in and submit it, then click "✓ Confirm Form Submitted". The ' +
+            'form is filled twice a day, once in the morning and once in the evening.\n' +
+            '3. Click "Mark Today\'s Attendance". This is once a day, and it marks only that day.\n\n' +
+            'Your attendance history there shows what has been counted. The Self column turns Present as soon as you click ' +
+            'the button. The Coordinator column is marked by your coordinator, only on days you join the Central Scrum, ' +
+            'and it can take a while to show.\n\n' +
+            'If your coordinator asks for your name in the sheet as well, tell them in your group: the sheet is not part ' +
+            'of the portal.\n\n' +
+            'Not registered yet? Register at {{registerUrl}} first. You get your Employee ID straight away.'
     },
     {
         key: 'daily-routine',
@@ -970,8 +996,8 @@ module.exports = [
         key: 'tasks-and-offer-letter',
         question: 'What tasks do I have to do in my internship, and where do I find my offer letter?',
         examples: [
-            'what tasks i have to perform in my internship and where will i find my offer letter',
-            'what are my tasks and where is my offer letter', 'what should i do in the internship and how to get offer letter',
+            'what tasks i have to perform and where will i find my offer letter',
+            'what are my tasks and where is my offer letter', 'what tasks should i do and how to get offer letter',
             'tasks and offer letter for tnp department', 'enquire what tasks to perform also where is the offer letter',
             'what work do i do and when do i get my offer letter'
         ],

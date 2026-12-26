@@ -68,6 +68,8 @@ const STOP = new Set((
     'feel forward looking response consideration assistance guidance ' +
     'inquire inquiring enquire enquiring appreciate assist receive received receiving ' +
     "didn doesn don haven hasn isn wasn won aren weren couldn wouldn " +
+    // "havent recieved": no apostrophe, and "receive" as it is often misspelt.
+    'didnt havent hasnt recieve recieved recieving ' +
     'hai hain ka ki ke ko se me mein mai main hu hoon ho raha rahi rahe kar karo karna kya ye yeh wo woh bhi aur toh ji na ab abhi ' +
     'not nahi'
 ).split(/\s+/));
@@ -99,8 +101,8 @@ const SENSITIVE = new RegExp('\\b(?:' + [
     'wrong name|name (?:is )?wrong|name correction|correct(?:ion)? (?:in |of )?my name|spelling (?:mistake|error)|misspelt|misspelled',
     'change (?:my |the )?(?:domain|plan|tenure)|switch (?:my |the )?(?:domain|plan)',
     'end date|extend (?:my )?internship|internship extension',
-    "(?:not|never|(?:didn|haven|hasn)['’]?t|yet to)\\b[^.?!\\n]{0,20}\\b(?:receiv\\w*|get|got|credit\\w*|paid)\\b[^.?!\\n]{0,25}\\bstipend" +
-        '|stipend\\b[^.?!\\n]{0,25}\\b(?:not|never|nahi|nhi|yet to)\\b[^.?!\\n]{0,15}\\b(?:receiv\\w*|credit\\w*|paid|mil[ae]|aay[ai]|arrived|came)' +
+    "(?:not|never|(?:didn|haven|hasn)['’]?t|yet to)\\b[^.?!\\n]{0,20}\\b(?:rec(?:ei|ie)v\\w*|get|got|credit\\w*|paid)\\b[^.?!\\n]{0,25}\\bstipend" +
+        '|stipend\\b[^.?!\\n]{0,25}\\b(?:not|never|nahi|nhi|yet to)\\b[^.?!\\n]{0,15}\\b(?:rec(?:ei|ie)v\\w*|credit\\w*|paid|mil[ae]|aay[ai]|arrived|came)' +
         '|stipend (?:is |has been |still |payment )*(?:pending|delayed|late|on hold)|where is my stipend'
 ].join('|') + ')\\b', 'i');
 

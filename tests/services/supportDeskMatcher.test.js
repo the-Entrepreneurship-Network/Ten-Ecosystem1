@@ -28,6 +28,12 @@ describe('emails get the answer they ask for', () => {
         ['password bhool gaya hu', 'password-reset'],
         // complaints@, December 2026, reworded.
         ['I cannot submit my internship task. An error message says I am logged in from another device. I logged out on my mobile but still cannot submit from my laptop.', 'signed-in-on-another-device'],
+        // No apostrophe, and "received" misspelt.
+        ['I havent recieved my employee id', 'employee-id'],
+        ['i havent recieved my offer letter', 'offer-letter'],
+        ['I havent recieved my stipend', 'PERSON'],
+        ['stipend not recieved', 'PERSON'],
+        ['Sir, my employee ID is missing from the Excel sheet.', 'employee-id'],
         ['offer letter kab milega sir', 'offer-letter'],
         ['I uploaded my documents but the status is still under review', 'documents'],
         ['My quiz is locked, what to do', 'tasks'],
@@ -281,4 +287,32 @@ test('a student who already filled in the offer letter form is told how to check
     expect(answerFor('I have submitted the offer letter form last week but still not got the letter')).toBe('offer-letter');
     const { answer } = starters.find((s) => s.key === 'offer-letter');
     for (const words of ['Already filled in a form?', 'missing or rejected', 'under review', 'spam folder']) expect(answer).toContain(words);
+});
+
+test('a name missing from the attendance sheet gets the attendance sheet answer first', () => {
+    const r = match('Missing Name and Employee ID in Updated Attendance Sheet\n' +
+        'I am an intern in the Artificial Intelligence domain. I have already completed my registration, received my ' +
+        'Employee ID via email, and joined the group.\n' +
+        'However, in the updated attendance sheet shared earlier today, neither my name nor my Employee ID is listed.\n' +
+        'Could you please add my name and Employee ID to the updated attendance sheet so that I can mark my attendance?\n' +
+        'Domain: Artificial Intelligence', starters);
+    const keys = r.answers.map((a) => a.entry.key);
+    expect(keys[0]).toBe('attendance-sheet-name-missing');
+    expect(keys).not.toContain('domains-offered');
+    // The Employee ID sheet and the attendance rules keep their own answers.
+    expect(answerFor('my name is not in the employee id spreadsheet')).toBe('employee-id');
+    expect(answerFor('my attendance is not marked')).toBe('attendance');
+});
+
+test('a registered intern asking for the offer letter gets that answer alone, not the tasks one', () => {
+    const r = match('Request for Internship Offer Letter\n' +
+        'I am an intern in the Artificial Intelligence domain. I have not received my internship offer letter yet. I ' +
+        'received the selection email, completed my registration, and have my Employee ID. I am also in the official ' +
+        'group and marking my attendance every day.\n' +
+        'Could you please look into this and issue my offer letter at your earliest convenience? Please let me know if ' +
+        'any additional action or document is required from my end.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toEqual(['offer-letter']);
+    // Asking about both still gets the answer that covers both.
+    expect(answerFor('what tasks do i have to do and where is my offer letter')).toBe('tasks-and-offer-letter');
 });
