@@ -167,10 +167,11 @@ domain. A week with none is fine.
 Then, within what step 3 left of the limits, search with `web_search_exa`, one
 domain at a time, starting with the domains that have the fewest rows with an
 Apply link. The domains are the sheet's
-Domain choices, spelled exactly: Artificial Intelligence, Data Science, Cyber
-Security, Software Engineering (the four domains open to new sign-ups; a web,
-mobile, Java, Python or DevOps posting goes under Software Engineering).
-Describe the page you want, for example:
+Domain choices, spelled exactly: DevOps with AWS, Python Development, Java
+Development, Web Development, MERN Stack Development, Artificial Intelligence,
+Data Science, Cyber Security, Software Engineering, Flutter Development,
+Business Development, HR, Space Intern (space research), Venture Capital,
+Finance. Describe the page you want, for example:
 
 > query: an internship posting on a company's own careers page or applicant
 > tracking system, for a Data Science intern in India or remote, open now

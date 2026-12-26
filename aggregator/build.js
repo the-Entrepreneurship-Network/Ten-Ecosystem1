@@ -217,9 +217,7 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
         };
     });
 
-    // Listed only while a newcomer can join it: joining needs one of the venture's domains,
-    // and only the open ones take new sign-ups (config/domains.js).
-    const ventures = VENTURES.filter((v) => v.domains.some((d) => SELECTABLE_DOMAIN_NAMES.includes(d))).map((v) => {
+    const ventures = VENTURES.map((v) => {
         const company = bySlug.get(slugOf(v.name));
         if (!company) throw new Error(`aggregator: venture "${v.name}" is not in companies.json`);
         const weeks = v.milestones.length * 2; // routes/ventures.js gives each milestone two weeks
@@ -749,18 +747,6 @@ ${applyBand(...r.band, portalHome(r.slug))}`
     put('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
         + indexed.map((p) => `  <url><loc>${esc(site + p.url)}</loc></url>`).join('\n') + '\n</urlset>\n');
     put('robots.txt', `User-agent: *\n${indexable ? 'Allow: /' : 'Disallow: /'}\nSitemap: ${site}/sitemap.xml\n`);
-    // Cloudflare Pages' redirects. The pages that went when their domains closed to new sign-ups (config/domains.js)
-    // move for good to the nearest page still here, so Google and every link already shared land somewhere.
-    // Written from the config, and never for a page this build made.
-    const built = (url) => fs.existsSync(path.join(out, `${url.slice(1)}.html`));
-    const listing = (name) => `/internships/${slugOf(`${name.replace(/ Intern$/, '')} Intern ten`)}`;
-    const shut = VENTURES.filter((v) => !v.domains.some((d) => SELECTABLE_DOMAIN_NAMES.includes(d))).map((v) => `/companies/${slugOf(v.name)}`);
-    const moved = [
-        ...DOMAINS.filter((d) => d.closed).map((d) => [listing(d.name), d.nearest ? listing(d.nearest) : '/internships']),
-        ...shut.map((c) => [c.replace('/companies/', '/internships/project-intern-'), built(c) ? c : '/companies']),
-        ...shut.map((c) => [c, '/companies'])
-    ].filter(([from, to]) => !built(from) && built(to));
-    put('_redirects', moved.map(([from, to]) => `${from} ${to} 301\n`).join(''));
     // llms.txt (llmstxt.org): the site in brief for AI assistants, with the same answers and the sitemap's pages.
     const list = (ps) => ps.map((p) => `- [${p.title.replace(` | ${NAME}`, '').replace(/[[\]]/g, '\\$&')}](${site}${p.url}): ${p.description.replace(/\s+/g, ' ')}`).join('\n');
     const under = (dir) => indexed.filter((p) => p.url.startsWith(`/${dir}/`));

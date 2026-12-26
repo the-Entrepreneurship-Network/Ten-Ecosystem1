@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The openings: their data, their posters and their text.
+ * The fourteen openings: their data, their posters and their text.
  *
  * Everything in this module is a pure function of constants in the same file,
  * so this suite needs no database, no network and no mocks. The one thing it
@@ -19,28 +19,12 @@ const fs = require('fs');
 const path = require('path');
 
 const openings = require('../../../../services/v2/linkedin/openings');
-const { SELECTABLE_DOMAIN_NAMES } = require('../../../../config/domains');
 
 const POSTER_DIR = path.join(__dirname, '..', '..', '..', '..', 'public', 'assets', 'linkedin-posters');
 
-describe('openings — the domains', () => {
-  /*
-   * Which of the domains open to new interns each opening advertises.
-   * Artificial Intelligence has no poster of its own and is posted with Data
-   * Science. When a domain opens or closes in config/domains.js this fails
-   * until the openings follow, because a hiring post for a domain a newcomer
-   * cannot pick sends them to a sign-up form that will not take them.
-   */
-  const ADVERTISES = {
-    datasci: ['Artificial Intelligence', 'Data Science'],
-    cyber: ['Cyber Security'],
-    softeng: ['Software Engineering'],
-  };
-
-  test('advertise exactly the domains open to new interns', () => {
-    expect(openings.DOMAINS.map((d) => d.slug)).toEqual(Object.keys(ADVERTISES));
-    expect(Object.values(ADVERTISES).flat().sort()).toEqual([...SELECTABLE_DOMAIN_NAMES].sort());
-    expect(openings.byName('datasci').name).toBe('AI/ML & Data Science');
+describe('openings — the fourteen domains', () => {
+  test('there are exactly fourteen, which is what the public site advertises', () => {
+    expect(openings.DOMAINS).toHaveLength(14);
   });
 
   test('every slug is unique, because the slug is the poster filename', () => {
@@ -71,11 +55,9 @@ describe('openings — the domains', () => {
   });
 
   test('byName finds a domain by display name or by slug, and nothing by nonsense', () => {
-    expect(openings.byName('Software Engineering').slug).toBe('softeng');
-    expect(openings.byName('softeng').slug).toBe('softeng');
-    expect(openings.byName('SOFTWARE ENGINEERING').slug).toBe('softeng');
-    /* Closed to new sign-ups, so there is no post for it to find. */
-    expect(openings.byName('Python Development')).toBeNull();
+    expect(openings.byName('Python Development').slug).toBe('python');
+    expect(openings.byName('python').slug).toBe('python');
+    expect(openings.byName('PYTHON DEVELOPMENT').slug).toBe('python');
     expect(openings.byName('Underwater Basket Weaving')).toBeNull();
     expect(openings.byName('')).toBeNull();
     expect(openings.byName(null)).toBeNull();
@@ -83,7 +65,7 @@ describe('openings — the domains', () => {
 });
 
 describe('openings — the posters on disk', () => {
-  test('every domain plate exists and is not empty', () => {
+  test('all fourteen domain plates exist and are not empty', () => {
     for (const d of openings.DOMAINS) {
       const file = path.join(POSTER_DIR, `${d.slug}.jpg`);
       expect(fs.existsSync(file)).toBe(true);
@@ -91,7 +73,7 @@ describe('openings — the posters on disk', () => {
     }
   });
 
-  test('every TEN plate exists and is not empty', () => {
+  test('all fourteen TEN plates exist and are not empty', () => {
     for (const d of openings.DOMAINS) {
       const file = path.join(POSTER_DIR, `${d.slug}-ten.jpg`);
       expect(fs.existsSync(file)).toBe(true);
@@ -129,15 +111,15 @@ describe('openings — the posters on disk', () => {
 });
 
 describe('openings — the post text', () => {
-  const softeng = openings.byName('softeng');
+  const python = openings.byName('python');
 
   test('carries the facts a reader needs to act', () => {
-    const body = openings.text(softeng);
-    expect(body).toContain('Software Engineering Intern');
+    const body = openings.text(python);
+    expect(body).toContain('Python Development Intern');
     expect(body).toContain(openings.PROGRAMME.batch);
     expect(body).toContain(openings.PROGRAMME.mode);
     expect(body).toContain(openings.PROGRAMME.duration);
-    expect(body).toContain(openings.applyUrl(softeng));
+    expect(body).toContain(openings.applyUrl(python));
     expect(body).toContain('No prior knowledge needed');
     expect(body).toContain('interview-ready and job-ready');
   });
@@ -179,11 +161,11 @@ describe('openings — the post text', () => {
       const body = openings.text(d);
       for (const b of d.builds) expect(body).toContain(b);
     }
-    /* The Redis clone belongs to Software Engineering. It would read well in
-       another engineering post too, which is exactly why this guards against
-       it drifting there: a Data Science intern does not build Redis here, and
-       saying so would be a claim the programme does not keep. */
-    expect(openings.text('datasci')).not.toContain('Redis clone');
+    /* The Redis clone belongs to Software Engineering. It reads well under
+       Python too, which is exactly why this guards against it drifting there:
+       a Python intern does not build Redis here, and saying so would be a
+       claim the programme does not keep. */
+    expect(openings.text('python')).not.toContain('Redis clone');
     expect(openings.text('softeng')).toContain('Redis clone');
   });
 
@@ -202,8 +184,8 @@ describe('openings — the post text', () => {
 
 describe('openings — alt text', () => {
   test('describes the poster, stipend included, because the poster shows it', () => {
-    const alt = openings.altText('softeng');
-    expect(alt).toContain('Software Engineering Intern');
+    const alt = openings.altText('python');
+    expect(alt).toContain('Python Development Intern');
     expect(alt).toContain(openings.PROGRAMME.batch);
     /* The one place the stipend belongs in words: a screen reader must be told
        what a sighted reader can see on the plate. */
@@ -218,8 +200,8 @@ describe('openings — alt text', () => {
 describe('openings — the payload the section receives', () => {
   const list = openings.list();
 
-  test('is one entry per opening, in the declared order', () => {
-    expect(list).toHaveLength(openings.DOMAINS.length);
+  test('is fourteen entries in the declared order', () => {
+    expect(list).toHaveLength(14);
     expect(list.map((o) => o.slug)).toEqual(openings.DOMAINS.map((d) => d.slug));
   });
 

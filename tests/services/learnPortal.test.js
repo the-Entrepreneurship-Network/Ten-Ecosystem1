@@ -20,10 +20,9 @@ const STUDIO_ROUTE = strip(read('routes/v2/studio.js'));
 describe('one module per domain', () => {
   const mods = curriculum.getModules();
 
-  it('covers every domain interns are in, closed to new sign-ups or not, from the one domain list', () => {
-    const { ACTIVE_DOMAIN_NAMES } = require('../../config/domains');
-    expect(mods.map((m) => m.name)).toEqual(ACTIVE_DOMAIN_NAMES);
-    expect(mods).toHaveLength(15);
+  it('covers every selectable domain, from the one domain list', () => {
+    const { DOMAINS } = require('../../config/domains');
+    expect(mods.length).toBe(DOMAINS.filter((d) => d.selectable !== false).length);
   });
 
   it.each(mods.map((m) => [m.slug, m]))('%s has more than 20 topics', (_slug, m) => {

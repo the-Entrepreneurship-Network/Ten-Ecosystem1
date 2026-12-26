@@ -3563,16 +3563,13 @@ const {
 // Public config the front-end needs so pages cannot drift from the server.
 app.get("/api/public-config", (req, res) => {
     const { OFFICIAL_REPO_SLUG, OFFICIAL_REPO_URL } = require("./config/github");
-    const { SELECTABLE_DOMAIN_NAMES, ACTIVE_DOMAIN_NAMES } = require("./config/domains");
+    const { SELECTABLE_DOMAIN_NAMES } = require("./config/domains");
     const { DURATION_TYPES, TENURE_LABELS } = require("./utils/tenure");
     res.json({
         success: true,
         officialRepoSlug: OFFICIAL_REPO_SLUG,
         officialRepoUrl: OFFICIAL_REPO_URL,
-        // Open to new sign-ups.
         domains: SELECTABLE_DOMAIN_NAMES,
-        // Every domain interns are working in, closed ones included: staff and founder screens.
-        activeDomains: ACTIVE_DOMAIN_NAMES,
         tenures: DURATION_TYPES.map((key) => ({ key, label: TENURE_LABELS[key] }))
     });
 });
@@ -11688,17 +11685,9 @@ app.post("/api/v2/coordinator/check-domain", async (req, res) => {
 
 app.post("/api/v2/coordinator/register", async (req, res) => {
     try {
-        const { username, email, password, name, resumePdf, experience } = req.body;
-        if (![username, email, password, name, req.body.domain].every(v => typeof v === "string" && v.trim())) {
+        const { username, email, password, name, domain, resumePdf, experience } = req.body;
+        if (![username, email, password, name, domain].every(v => typeof v === "string" && v.trim())) {
             return res.json({ success: false, message: "Missing required fields." });
-        }
-        // Only a domain open to new sign-ups (config/domains.js). This took any
-        // text at all; the form now offers the four open domains, and a closed
-        // domain's interns keep the coordinator they have.
-        const { normalizeDomain, SELECTABLE_DOMAIN_NAMES } = require("./config/domains");
-        const domain = normalizeDomain(req.body.domain);
-        if (!SELECTABLE_DOMAIN_NAMES.includes(domain)) {
-            return res.json({ success: false, message: `Please pick one of the domains on the form: ${SELECTABLE_DOMAIN_NAMES.join(", ")}.` });
         }
 
         if (!/^[A-Za-z0-9._-]{3,40}$/.test(username.trim()) || staffNameTaken(username)) {

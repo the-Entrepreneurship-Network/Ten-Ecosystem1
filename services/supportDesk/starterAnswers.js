@@ -1060,7 +1060,7 @@ module.exports = [
             'a fee and want a free one? Do not pay: reply with the plan you want, and a member of the team will look at it.'
     },
     {
-        // The four domains open to new sign-ups (config/domains.js); a test checks this list against that one.
+        // Every domain open to new sign-ups (config/domains.js); a test checks this list against that one.
         key: 'domains-offered',
         question: 'Which domains can I choose for the internship?',
         examples: [
@@ -1069,11 +1069,24 @@ module.exports = [
             'what domains are available', 'list of internship domains', 'which domains are open for new interns',
             'what domains can i choose when i register', 'details about the domains in the internship'
         ],
-        answer: 'Four domains are open to new interns:\n' +
+        answer: 'Fifteen domains are open to new interns.\n\n' +
+            'Tech:\n' +
             '• Software Engineering: requirements, system design, design patterns, clean code, testing, and database and API design.\n' +
             '• Artificial Intelligence: machine-learning models in Python, from preparing data to training and evaluating them, and working with text (NLP).\n' +
             '• Data Science: cleaning and exploring data in Python, visualisation, statistics and machine learning.\n' +
-            '• Cyber Security: networking and Linux, the OWASP Top 10, cryptography, ethical hacking, malware analysis and incident response.\n\n' +
+            '• Cyber Security: networking and Linux, the OWASP Top 10, cryptography, ethical hacking, malware analysis and incident response.\n' +
+            '• Python Development: the language from the basics to object-oriented Python, testing with pytest, APIs and working with data.\n' +
+            '• Java Development: core Java and object-oriented design, collections, streams, files and concurrency.\n' +
+            '• Web Development: HTML, CSS and JavaScript, responsive layouts, APIs and React.\n' +
+            '• MERN Stack Development: MongoDB, Express, React and Node.js, from REST APIs and sign-in to real-time apps.\n' +
+            '• Flutter Development: Dart and Flutter widgets, state management, REST APIs, Firebase and testing apps.\n' +
+            '• DevOps with AWS: Linux and shell scripting, Git, continuous integration, Docker and AWS.\n\n' +
+            'Business and other:\n' +
+            '• Business Development: markets and customers, finding leads, the sales process, negotiation and partnerships.\n' +
+            '• HR: recruitment and interviewing, onboarding, employment law basics, performance management and engagement.\n' +
+            '• Space Intern: orbital mechanics, rockets and spacecraft, satellites, space data and mission design.\n' +
+            '• Venture Capital: how funds work, finding and judging startups, valuation, term sheets and due diligence.\n' +
+            '• Finance: financial statements and ratios, risk and return, markets, valuation and corporate finance.\n\n' +
             'Read more about each one at {{portalUrl}}/domains.\n\n' +
             'You choose your domain (up to two) when you register: {{registerUrl}}. Being selected on a job site does not register you.'
     },

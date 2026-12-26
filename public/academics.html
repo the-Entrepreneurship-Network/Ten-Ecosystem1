@@ -328,7 +328,7 @@ a{color:inherit}
 
   /* ── the Nothing-clone preview ──────────────────────────────────────
      White page, one giant textured word, ink blobs that avoid the hand,
-     a work section per domain, a heart of logos, and a word that runs away. */
+     fourteen work sections, a heart of logos, and a word that runs away. */
   (function noth() {
     var root = $('noth');
     if (!root) { return; }
@@ -341,17 +341,37 @@ a{color:inherit}
     document.body.style.overflow = 'hidden';
 
     var DOMS = [
+      { slug: 'python',  name: 'Python Development',  cap: 'Django & FastAPI, marked on reasoning',
+        feat: ['Data handling, automation and backend services', 'Django and FastAPI project work', 'Written assessments marked on your reasoning'] },
+      { slug: 'java',    name: 'Java Development',    cap: 'Spring Boot you actually deploy',
+        feat: ['Core Java, OOP and collections in depth', 'Spring Boot services you actually deploy', 'The track most service firms hire against'] },
+      { slug: 'webdev',  name: 'Web Development',     cap: 'Responsive, accessible, fast',
+        feat: ['Semantic HTML, modern CSS, real JavaScript', 'Responsive and accessible by default', 'Performance budgets, not just pretty pages'] },
+      { slug: 'swe',     name: 'Software Engineering', cap: 'How software is built in a team',
+        feat: ['Design patterns, testing and code review', 'Version control and CI as habits', 'How software is built in a team'] },
+      { slug: 'flutter', name: 'Flutter Development', cap: 'One codebase, both stores',
+        feat: ['One codebase, Android and iOS', 'State management and platform channels', 'A store-ready app as the final project'] },
+      { slug: 'mern',    name: 'MERN Stack',          cap: 'The full-stack track',
+        feat: ['Mongo, Express, React and Node end to end', 'Auth, payments and deployment', 'The busiest track on the portal'] },
       { slug: 'ai',      name: 'Artificial Intelligence', cap: 'Models, honestly evaluated',
         feat: ['Neural networks from the maths up', 'Training, evaluation and honest metrics', 'Where models fail, and how you find out'] },
       { slug: 'data',    name: 'Data Science',        cap: 'Dashboards that answer questions',
         feat: ['Cleaning, exploring and modelling real data', 'Statistics you can defend in a review', 'Dashboards that answer a question'] },
       { slug: 'cyber',   name: 'Cyber Security',      cap: 'OWASP to incident response',
         feat: ['Threat modelling and secure design', 'Web, network and application security', 'Findings written the way a client reads them'] },
-      { slug: 'swe',     name: 'Software Engineering', cap: 'How software is built in a team',
-        feat: ['Design patterns, testing and code review', 'Version control and CI as habits', 'How software is built in a team'] },
+      { slug: 'aws',     name: 'DevOps with AWS',     cap: 'Ship without breaking what runs',
+        feat: ['Pipelines, containers, infrastructure as code', 'The AWS services you will be asked about', 'Shipping without breaking what runs'] },
+      { slug: 'biz',     name: 'Business Analyst',    cap: 'Numbers you can stand behind',
+        feat: ['Business models, stakeholders and market research', 'Dashboards, revenue and financial modelling', 'Strategy you can present and defend'] },
+      { slug: 'hr',      name: 'HR Management',       cap: 'People, handled properly',
+        feat: ['Hiring, onboarding and retention', 'Performance, analytics and labour law', 'Policy that survives contact with people'] },
+      { slug: 'vc',      name: 'Venture Capital',     cap: 'Read a startup like an investor',
+        feat: ['How rounds, terms and dilution work', 'Valuation, diligence and term sheets', 'Exit thinking and investment committees'] },
+      { slug: 'finance', name: 'Finance',             cap: 'Models an analyst would sign',
+        feat: ['Statements, valuation and modelling', 'Markets and instruments, plainly', 'Portfolio thinking from day one'] },
     ];
 
-    /* a section per domain, the dashboard film after the second, the finisher after all */
+    /* fourteen sections, a dashboard film after seven, the finisher after all */
     var host = $('nhSections');
     function sec(d, i) {
       var s = el('section', 'nh-sec' + (i % 2 ? ' flip' : ''));
@@ -361,13 +381,13 @@ a{color:inherit}
         + '<div class="nh-cap">' + d.cap + '</div></div>';
       host.appendChild(s);
     }
-    DOMS.slice(0, 2).forEach(sec);
+    DOMS.slice(0, 7).forEach(sec);
     host.insertAdjacentHTML('beforeend',
       '<section class="nh-sec"><div class="lbl">( The portal itself )</div>'
       + '<p>Coins, weekly tasks, video-unlocked quizzes, mandatory daily drives — the dashboard every journey runs on.</p>'
       + '<div class="tilebox"><div class="nh-tile"><video src="assets/dashboard-demo.mp4" muted loop playsinline autoplay></video></div>'
       + '<div class="nh-cap">My Task Journey — the live dashboard</div></div></section>');
-    DOMS.slice(2).forEach(function (d, k) { sec(d, k + 2); });
+    DOMS.slice(7).forEach(function (d, k) { sec(d, k + 7); });
     host.insertAdjacentHTML('beforeend',
       '<section class="nh-sec flip"><div class="lbl">( The one who finished )</div>'
       + '<p>Certificate first. Then the resume builder, the resume checker, and the job portal — job findings matched to your domain. Walk out shining.</p>'
@@ -376,7 +396,7 @@ a{color:inherit}
       + '<div class="nh-dark nh-big">Skills follow<br>momentum.</div>'
       + '<div class="nh-drop nh-dark" id="nhDrop">'
       + '<div class="lead">One portal.<br>Three doors :</div>'
-      + '<div class="col"><div class="k">TEN Career Studio</div><div>A task journey for every domain — courses, modules, assignments and quizzes dedicated to each of the four domains, coins for everything you finish, certificate on completion.</div></div>'
+      + '<div class="col"><div class="k">TEN Career Studio</div><div>A task journey for every domain — courses, modules, assignments and quizzes dedicated to each of the fourteen domains, coins for everything you finish, certificate on completion.</div></div>'
       + '<div class="col"><div class="k">Job Portal &amp; Resume Portal</div><div>Job findings matched to your domain and level. Resume builder and resume checker — friendly both ways: it builds what recruiters read, and reads what you built.</div></div>'
       + '</div>');
 
@@ -436,26 +456,24 @@ a{color:inherit}
       requestAnimationFrame(bloop);
     })(0);
 
-    /* the drop, then the heart: the logos fall in from above like
+    /* the drop, then the heart: the fourteen logos fall in from above like
        the reference credits scene - gravity, tumbling, colliding with each
        other, piling over the copy - and as the scroll goes deeper a spring
-       pulls every one of them into a heart. Each domain's logo comes three
-       times: four tiles alone pull into a diamond, not a heart. */
-    var HEART = DOMS.concat(DOMS, DOMS);
+       pulls every one of them into a heart. */
     var dropSec = $('nhDrop'), tiles = [], dropBodies = [], dropStarted = false, DR = 32;
-    HEART.forEach(function (d) {
+    DOMS.forEach(function (d) {
       var t = el('div', 'tile');
       t.innerHTML = '<img loading="lazy" src="img/domains/' + d.slug + '.webp" alt="">';
       dropSec.appendChild(t); tiles.push(t);
     });
     function heartPt(k) {
-      var t2 = (k / HEART.length) * 6.28318;
+      var t2 = (k / DOMS.length) * 6.28318;
       var hx = 16 * Math.pow(Math.sin(t2), 3);
       var hy = 13 * Math.cos(t2) - 5 * Math.cos(2 * t2) - 2 * Math.cos(3 * t2) - Math.cos(4 * t2);
       return [0.5 + hx / 42, 0.46 - hy / 40];
     }
     function dropSpawn() {
-      dropBodies = HEART.map(function (_, k) {
+      dropBodies = DOMS.map(function (_, k) {
         return { x: (0.12 + 0.76 * ((k * 0.61803) % 1)) * dropSec.clientWidth,
                  y: -90 - k * 80,
                  vx: (Math.random() - 0.5) * 2.4, vy: 0,

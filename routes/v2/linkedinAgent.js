@@ -3,7 +3,7 @@
 /**
  * The LinkedIn section's HTTP surface: /api/v2/linkedin.
  *
- * One endpoint. It answers with the internship openings — the poster
+ * One endpoint. It answers with the fourteen internship openings — the poster
  * or posters for each, and the post text that goes with them — and that is the
  * entire API.
  *
@@ -77,7 +77,7 @@ function h(fn) {
 }
 
 /**
- * The openings: poster URLs, alt text, and the post for each.
+ * The fourteen openings: poster URLs, alt text, and the post for each.
  *
  * The text is built here rather than in the browser so that the copy has one
  * source of truth. Two people posting slightly different versions of the same
