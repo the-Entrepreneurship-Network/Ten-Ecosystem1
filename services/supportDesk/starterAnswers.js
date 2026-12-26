@@ -73,7 +73,8 @@ module.exports = [
             'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
             'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
-            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet'
+            'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet',
+            'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard. There is no waiting time: if no email with your ' +

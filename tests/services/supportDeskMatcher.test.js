@@ -33,6 +33,7 @@ describe('emails get the answer they ask for', () => {
         ['i havent recieved my offer letter', 'offer-letter'],
         ['I havent recieved my stipend', 'PERSON'],
         ['stipend not recieved', 'PERSON'],
+        ['Sir, my employee ID is missing from the Excel sheet.', 'employee-id'],
         ['offer letter kab milega sir', 'offer-letter'],
         ['I uploaded my documents but the status is still under review', 'documents'],
         ['My quiz is locked, what to do', 'tasks'],
