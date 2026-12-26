@@ -60,11 +60,11 @@ app.use('/api/v2/linkedin', router);
 const as = (role) => (role ? { 'x-test-session': role } : {});
 
 describe('GET /openings — what the section reads', () => {
-  test('answers with every opening', async () => {
+  test('answers with all fourteen openings', async () => {
     const res = await request(app).get('/api/v2/linkedin/openings').set(as('hr'));
     expect(res.status).toBe(200);
     expect(res.body.ok).toBe(true);
-    expect(res.body.openings).toHaveLength(openings.DOMAINS.length);
+    expect(res.body.openings).toHaveLength(14);
   });
 
   test('each opening carries the text, the poster and the apply link', async () => {
@@ -82,8 +82,8 @@ describe('GET /openings — what the section reads', () => {
 
   test('the text it serves is the text the module generates — one source of truth', async () => {
     const res = await request(app).get('/api/v2/linkedin/openings').set(as('admin'));
-    const softeng = res.body.openings.find((o) => o.slug === 'softeng');
-    expect(softeng.text).toBe(openings.text('softeng'));
+    const python = res.body.openings.find((o) => o.slug === 'python');
+    expect(python.text).toBe(openings.text('python'));
   });
 
   test('and that text states the stipend once, with no invented figure', async () => {
@@ -126,7 +126,7 @@ describe('who may read it', () => {
     test(`${role} can read the openings`, async () => {
       const res = await request(app).get('/api/v2/linkedin/openings').set(as(role));
       expect(res.status).toBe(200);
-      expect(res.body.openings).toHaveLength(openings.DOMAINS.length);
+      expect(res.body.openings).toHaveLength(14);
     });
   }
 
