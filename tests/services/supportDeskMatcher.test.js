@@ -28,6 +28,11 @@ describe('emails get the answer they ask for', () => {
         ['password bhool gaya hu', 'password-reset'],
         // complaints@, December 2026, reworded.
         ['I cannot submit my internship task. An error message says I am logged in from another device. I logged out on my mobile but still cannot submit from my laptop.', 'signed-in-on-another-device'],
+        // No apostrophe, and "received" misspelt.
+        ['I havent recieved my employee id', 'employee-id'],
+        ['i havent recieved my offer letter', 'offer-letter'],
+        ['I havent recieved my stipend', 'PERSON'],
+        ['stipend not recieved', 'PERSON'],
         ['offer letter kab milega sir', 'offer-letter'],
         ['I uploaded my documents but the status is still under review', 'documents'],
         ['My quiz is locked, what to do', 'tasks'],
