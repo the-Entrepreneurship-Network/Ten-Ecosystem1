@@ -275,15 +275,7 @@ router.get('/', (req, res) => res.redirect(301, '/domains'));
 
 router.get('/:slug', async (req, res, next) => {
     const d = offered().find((o) => slugOf(o.name) === req.params.slug);
-    if (!d) {
-        // A domain closed to new sign-ups keeps its address working for Google and
-        // every link already shared: it moves, with the visitor's ?ref=, to the
-        // nearest open domain's page, or to the list of domains.
-        const gone = DOMAINS.find((o) => o.closed && slugOf(o.name) === req.params.slug);
-        if (!gone) return next();
-        const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-        return res.redirect(301, (gone.nearest ? `/internships/${slugOf(gone.nearest)}` : '/domains') + query);
-    }
+    if (!d) return next();
     res.set('Cache-Control', 'no-cache').type('html').send(renderPage(d, await tasksFor(d.name), tenures(), await guidesFor(req.params.slug)));
 });
 

@@ -39,7 +39,7 @@ const CTA_PATHS = Object.freeze({
     '/studio.html': 'Career Studio: resume rebuilt to pass an ATS, portfolio, ₹500 upsell',
     '/learn':       'the learning hub, lessons and tracks',
     '/academics':   'the academics and courses page',
-    '/domains':     'the internship domains overview',
+    '/domains':     'the fourteen domains overview',
     '/community':   'the student community page'
 });
 const DEFAULT_PATH = '/overview';

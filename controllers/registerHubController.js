@@ -399,7 +399,7 @@ function getRoleConfig(req, res) {
 // Helper to generate legacy Employee ID
 // Shared with server.js — see utils/employeeId.js.
 const { generateEmployeeId } = require('../utils/employeeId');
-const { normalizeDomain, SELECTABLE_DOMAIN_NAMES } = require('../config/domains');
+const { normalizeDomain } = require('../config/domains');
 const { isValidTenure, getTenureLabel } = require('../utils/tenure');
 const { findStudentByEmail } = require('../services/loginIdentity');
 const { cleanSignupRef } = require('../utils/signupRef');
@@ -504,11 +504,6 @@ async function registerUser(req, res) {
         errors.domains = 'Please select your internship domain.';
       } else if (domains.length > 2) {
         errors.domains = 'You can select at most 2 domains.';
-      } else if (domains.some((d) => !SELECTABLE_DOMAIN_NAMES.includes(d))) {
-        // A known domain that is closed to new sign-ups (config/domains.js), or an
-        // older spelling: the interns already in it keep it, nobody new joins it.
-        const closed = domains.filter((d) => !SELECTABLE_DOMAIN_NAMES.includes(d));
-        errors.domains = `${closed.join(' and ')} ${closed.length > 1 ? 'are' : 'is'} not open to new sign-ups. Please pick from ${SELECTABLE_DOMAIN_NAMES.join(', ')}.`;
       }
 
       if (!roleSpecificData.tenure) {

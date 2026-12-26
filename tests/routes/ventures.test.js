@@ -109,9 +109,8 @@ beforeEach(() => {
 
 describe('the ventures are real, and say only what may be public', () => {
     it.each(VENTURES.map((v) => [v.slug, v]))('%s: its domains are TEN internships and its texts fit their places', (_, v) => {
-        // Domains interns are in: a venture whose domains closed to new sign-ups stays open to its interns.
-        const { ACTIVE_DOMAIN_NAMES } = require('../../config/domains');
-        for (const d of v.domains) expect(ACTIVE_DOMAIN_NAMES).toContain(normalizeDomain(d));
+        const selectable = DOMAINS.filter((d) => d.selectable).map((d) => d.name);
+        for (const d of v.domains) expect(selectable).toContain(normalizeDomain(d));
         expect(v.domains).toContain(v.leadDomain);
         expect(v.slug).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
         expect(v.milestones).toHaveLength(4);
@@ -144,15 +143,7 @@ describe('the public pages', () => {
         expect(meta(res.text, 'name="description"')).toMatch(/^(?=.*TEN).{50,160}$/);
         expect(head(res.text)).toContain(`<link rel="canonical" href="${seo.SITE}/ventures/${slug}">`);
         expect(head(res.text)).toContain('<script src="/ref.js" defer></script>');
-        if (require('../../config/domains').SELECTABLE_DOMAIN_NAMES.includes(v.leadDomain)) {
-            expect(res.text).toContain(`/register.html?role=student&amp;domain=${encodeURIComponent(v.leadDomain)}&amp;ref=venture-${slug}`);
-            expect(res.text).toContain(`Apply for the ${v.leadDomain} internship`);
-        } else {
-            // Joining needs one of its domains, and none takes new sign-ups: no Apply for one, and the page says so.
-            expect(res.text).not.toMatch(/register\.html\?role=student&amp;domain=/);
-            expect(res.text).toContain('closed to new sign-ups, so it takes no new interns.');
-            expect(res.text).toContain(`/domains?ref=venture-${slug}`);
-        }
+        expect(res.text).toContain(`/register.html?role=student&amp;domain=${encodeURIComponent(v.leadDomain)}&amp;ref=venture-${slug}`);
         expect(res.text).toContain(`/login.html?next=${encodeURIComponent(`/ventures/${slug}`)}`);
         expect(res.text.match(/<li id="m\d">/g)).toHaveLength(4);
         expect(res.text).not.toMatch(/Test Python Leader|action="\/api\/ventures|class="team"/);
@@ -290,9 +281,8 @@ describe('the team list is for the leader and the staff of those domains', () =>
 test('the sitemap lists the ventures, and each domain page points at its venture', () => {
     expect(ventures.pages().map((p) => p.url)).toEqual([`${seo.SITE}/ventures`, ...VENTURES.map((v) => `${seo.SITE}/ventures/${v.slug}`)]);
     const page = (name) => internships.renderPage(internships.offered().find((d) => d.name === name), [], internships.tenures());
-    // Only the open domains have a page; the ventures of the closed ones keep theirs.
-    expect(page('Artificial Intelligence')).toContain('<a href="/ventures/resume-engine">TEN Resume Engine</a>');
-    expect(page('Data Science')).toContain('<a href="/ventures/resume-engine">TEN Resume Engine</a>');
+    expect(page('Python Development')).toContain('<a href="/ventures/news-aggregator">TEN News Aggregator</a>');
+    expect(page('Web Development')).toContain('<a href="/ventures/book-engine">TEN Book Engine</a>');
     expect(page('Cyber Security')).not.toContain('Work on a real TEN product');
     expect(page('Cyber Security')).toContain('<a href="/ventures">TEN ventures</a>');
 });

@@ -68,7 +68,7 @@ const draft = (slug, extra = {}) => ({
     title: 'How to choose an internship domain',
     description: 'A guide for students choosing between the remote internship domains TEN offers, and what each one involves.',
     body: `## Start with what you enjoy\n\n${'Real words about choosing an internship. '.repeat(45)}`,
-    domain: 'data-science',
+    domain: 'python-development',
     ...extra
 });
 const publish = (fields, key = KEY) => request(app).post('/api/blog/posts').set('Authorization', `Bearer ${key}`).send(fields);
@@ -116,8 +116,8 @@ describe('a new post goes live at once', () => {
         expect(html).toContain('<script src="/ref.js" defer></script>');
         expect(html).not.toMatch(/noindex/);
         expect(html).toContain('<h2>Start with what you enjoy</h2>');
-        expect(html).toContain('/register.html?role=student&amp;domain=Data%20Science&amp;ref=blog-choose-a-domain');
-        expect(html).toContain('/internships/data-science?ref=blog-choose-a-domain');
+        expect(html).toContain('/register.html?role=student&amp;domain=Python%20Development&amp;ref=blog-choose-a-domain');
+        expect(html).toContain('/internships/python-development?ref=blog-choose-a-domain');
         expect(ld(html)).toMatchObject({ '@type': 'BlogPosting', headline: 'How to choose an internship domain', url: `${seo.SITE}/blog/choose-a-domain` });
 
         const list = await request(app).get('/blog');
@@ -136,24 +136,6 @@ describe('a new post goes live at once', () => {
         const res = await request(app).get('/blog');
         expect(res.status).toBe(200);
         expect(res.text).toContain('<meta name="robots" content="noindex">');
-    });
-});
-
-describe('a domain closed to new sign-ups', () => {
-    it('takes no new post', async () => {
-        const res = await publish(draft('learn-python', { domain: 'python-development' }));
-        expect(res.status).toBe(400);
-        expect(res.body.message).toBe("domain must be '' or one of: artificial-intelligence, data-science, cyber-security, software-engineering.");
-        expect(BlogPost.docs).toHaveLength(0);
-    });
-
-    it('leaves a post already written about it live, applying to the open internships instead', async () => {
-        await BlogPost.create({ ...draft('learn-mern'), domain: 'mern-stack-development' });
-        const html = (await request(app).get('/blog/learn-mern')).text;
-        expect(html).toContain('/register.html?role=student&amp;ref=blog-learn-mern');
-        expect(html).toContain('/domains?ref=blog-learn-mern');
-        expect(html).not.toContain('domain=MERN');
-        expect(html).not.toContain('/internships/mern-stack-development');
     });
 });
 

@@ -2771,8 +2771,7 @@ async function loadTenOptions(){
   try{
     const r = await fetch('/api/public-config', {credentials:'same-origin'});
     const d = await r.json();
-    // Every domain interns are in, closed to new sign-ups or not: HR edits all of them.
-    tenOptions = { domains: d.activeDomains||d.domains||[], tenures: (d.tenures||[]).map(t=>t.label) };
+    tenOptions = { domains: d.domains||[], tenures: (d.tenures||[]).map(t=>t.label) };
   }catch(e){
     tenOptions = { domains: [], tenures: [] };
   }
