@@ -194,6 +194,23 @@ module.exports = [
             'incognito window) and reply to this email with a screenshot of what you see.'
     },
     {
+        key: 'signed-in-on-another-device',
+        question: 'It says my account was signed in from another device or browser',
+        examples: [
+            'your account was logged in from another device or browser', 'concurrent logins are restricted for security',
+            'error says i am logged in from another device', 'task not submitting because logged in on another device',
+            'i logged out on my phone but my laptop still says another device', 'cannot submit my task it says logged in from other device',
+            'account signed in later on another device', 'logged in on two devices error'
+        ],
+        answer: 'Your account works on one device or browser at a time: the newest sign-in is the one that stays active. If ' +
+            'you sign in on your phone, your laptop is signed out, and logging out on the phone does not bring the laptop back.\n\n' +
+            'On the device you want to use:\n' +
+            '1. If you were filling in a form, copy your links and notes somewhere safe first.\n' +
+            '2. Log out on that device, then sign in again at {{loginUrl}}.\n' +
+            '3. Submit your task again, and do not sign in on another device until it is submitted.\n\n' +
+            'If you did not sign in anywhere else, someone may know your password: change it with "Forgot password?" on the sign-in page.'
+    },
+    {
         key: 'password-reset',
         question: 'I forgot my password',
         examples: [
