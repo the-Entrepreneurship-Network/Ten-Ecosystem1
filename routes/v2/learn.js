@@ -18,7 +18,6 @@ const bcrypt = require('bcryptjs');
 const router = express.Router();
 
 const curriculum = require('../../config/learnCurriculum');
-const { SELECTABLE_DOMAIN_NAMES } = require('../../config/domains');
 const learnExam = require('../../services/learnExam');
 const studioAccess = require('../../services/studioAccess');
 // A new session id at sign-in; the session ends when the account is suspended
@@ -220,18 +219,8 @@ async function chosenDomain(who) {
     return slug && curriculum.getModule(slug) ? slug : '';
 }
 
-/**
- * A module a learner can choose: its domain is open to new sign-ups
- * (config/domains.js). A learner who already chose a closed one keeps it, with
- * its exams and certificate, but nobody new starts one.
- */
-function offered(mod) {
-    return !!mod && SELECTABLE_DOMAIN_NAMES.includes(mod.name);
-}
-
-/** The intern's own domain, if this learner is also a Student and it is still
- *  offered. Suggested on the chooser, never forced — the course they bought may
- *  not be their job. */
+/** The intern's own domain, if this learner is also a Student. Suggested on
+ *  the chooser, never forced — the course they bought may not be their job. */
 async function suggestedDomain(who) {
     try {
         const Student = require('../../models/Student');
@@ -239,7 +228,7 @@ async function suggestedDomain(who) {
             .select('domain').lean();
         if (!twin || !twin.domain) return '';
         const slug = curriculum.slugify(twin.domain);
-        return offered(curriculum.getModule(slug)) ? slug : '';
+        return curriculum.getModule(slug) ? slug : '';
     } catch (err) {
         console.error('[learn] suggested domain lookup failed:', err.message);
         return '';
@@ -265,10 +254,6 @@ router.post('/domain', requireLearner(async (req, res, who) => {
     if (!mod || !mod.ready) return res.status(400).json({ success: false, message: 'Pick a domain from the list.' });
 
     const current = await chosenDomain(who);
-    if (!offered(mod) && mod.slug !== current) {
-        return res.status(400).json({ success: false,
-            message: mod.name + ' is not open to new learners. Pick a domain from the list.' });
-    }
     if (current && current !== slug) {
         const p = await LearnProgress().findOne({ userId: who.id, domainSlug: current }).lean();
         if (settledCount(p) > 0 || (p && p.finalExam && p.finalExam.passedAt)) {
@@ -331,9 +316,8 @@ router.get('/curriculum', requireLearner(async (req, res, who) => {
         chosen: '',
         canSwitch: true,
         // What they are on now, so the chooser opens on it rather than at one end.
-        suggested: (offered(curriculum.getModule(chosen)) ? chosen : '') || await suggestedDomain(who),
-        // Only the domains open to new sign-ups. A closed one stays with whoever already chose it.
-        modules: curriculum.getModules().filter(offered).map((m) => ({
+        suggested: chosen || await suggestedDomain(who),
+        modules: curriculum.getModules().map((m) => ({
             slug: m.slug, name: m.name, shortCode: m.shortCode,
             ready: m.ready, topicCount: m.topics.length,
             settled: 0, finalPassed: false, certificateId: null
