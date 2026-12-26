@@ -311,7 +311,7 @@ module.exports = [
             'please share my official offer letter', 'by when will the offer letter come', 'i am selected for the internship please send offer letter',
             'i have not got the offer letter mail please send my offer letter', 'offer letter mail not received', 'please send me my offer letter',
             'i have filled the offer letter form how much time to get the letter', 'how long does the offer letter take',
-            'filled the offer letter form when will i get it', 'how many days for offer letter after filling form',
+            'filled the offer letter form when will i get it', 'i filled the offer letter form but till now i have not received it', 'i submitted the offer letter form but have not got it', 'how many days for offer letter after filling form',
             'completed the required form but not received offer letter or joining letter', 'please share my offer letter and joining letter',
             'request for offer letter and joining letter', 'not yet received my offer letter or joining letter', 'kindly share my joining letter',
             'offer letter and joining letter not received after filling the form',
@@ -330,7 +330,11 @@ module.exports = [
             'download it any time in My Documents, under the My Documents tab. The portal does not issue a separate ' +
             'joining letter: the offer letter is the letter it issues. Both documents are required, and there is no ' +
             'other way to get the offer letter in the portal; any government ID (Aadhaar, passport or voter ID) works ' +
-            'as address proof, and each file must be a PDF of up to 25 MB.',
+            'as address proof, and each file must be a PDF of up to 25 MB.\n\n' +
+            'Already filled in a form? A form does not send the letter by itself. Open My Documents and check both ' +
+            'documents: if one is missing or rejected, upload it again; if they are under review, there is nothing more ' +
+            'to do until HR approves them. If they are approved and the letter is not in your inbox or spam folder, ' +
+            'reply with a screenshot of that page.',
         personal: '{{offerLetterStatus}}'
     },
     {

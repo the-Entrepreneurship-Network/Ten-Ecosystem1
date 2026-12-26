@@ -274,3 +274,9 @@ test('the stipend answer is the team\'s notice: the four steps, the four domains
     // A question about joining gets the interview answer alone, not the stipend one beside it.
     expect(match('when is my interview', starters).answers.map((a) => a.entry.key)).toEqual(['interview']);
 });
+
+test('a student who already filled in the offer letter form is told how to check where the letter is', () => {
+    expect(answerFor('I have submitted the offer letter form last week but still not got the letter')).toBe('offer-letter');
+    const { answer } = starters.find((s) => s.key === 'offer-letter');
+    for (const words of ['Already filled in a form?', 'missing or rejected', 'under review', 'spam folder']) expect(answer).toContain(words);
+});
