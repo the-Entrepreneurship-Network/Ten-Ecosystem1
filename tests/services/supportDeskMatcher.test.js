@@ -303,3 +303,16 @@ test('a name missing from the attendance sheet gets the attendance sheet answer 
     expect(answerFor('my name is not in the employee id spreadsheet')).toBe('employee-id');
     expect(answerFor('my attendance is not marked')).toBe('attendance');
 });
+
+test('a registered intern asking for the offer letter gets that answer alone, not the tasks one', () => {
+    const r = match('Request for Internship Offer Letter\n' +
+        'I am an intern in the Artificial Intelligence domain. I have not received my internship offer letter yet. I ' +
+        'received the selection email, completed my registration, and have my Employee ID. I am also in the official ' +
+        'group and marking my attendance every day.\n' +
+        'Could you please look into this and issue my offer letter at your earliest convenience? Please let me know if ' +
+        'any additional action or document is required from my end.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toEqual(['offer-letter']);
+    // Asking about both still gets the answer that covers both.
+    expect(answerFor('what tasks do i have to do and where is my offer letter')).toBe('tasks-and-offer-letter');
+});

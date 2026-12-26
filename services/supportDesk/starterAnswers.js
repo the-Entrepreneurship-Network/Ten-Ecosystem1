@@ -338,7 +338,10 @@ module.exports = [
             'which documents are needed for the offer letter', 'offer letter without marksheet',
             'where will i find my offer letter', 'i have to submit my offer letter to my tnp department',
             'offer letter needed for college tnp', 'where is my offer letter on the portal',
-            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter'
+            'i didn\'t get my offer letter', 'i did not get my offer letter', 'good morning i didn\'t get my offer letter',
+            'request for internship offer letter', 'i have not received my internship offer letter yet',
+            'completed my registration and have my employee id but no offer letter',
+            'please issue my offer letter at your earliest convenience', 'is any action or document required from my end for the offer letter'
         ],
         answer: 'Your offer letter is not sent automatically when you join. Register first if you have not yet, at ' +
             '{{registerUrl}} (being selected on a job site or joining a WhatsApp group does not register you), then ' +
@@ -993,8 +996,8 @@ module.exports = [
         key: 'tasks-and-offer-letter',
         question: 'What tasks do I have to do in my internship, and where do I find my offer letter?',
         examples: [
-            'what tasks i have to perform in my internship and where will i find my offer letter',
-            'what are my tasks and where is my offer letter', 'what should i do in the internship and how to get offer letter',
+            'what tasks i have to perform and where will i find my offer letter',
+            'what are my tasks and where is my offer letter', 'what tasks should i do and how to get offer letter',
             'tasks and offer letter for tnp department', 'enquire what tasks to perform also where is the offer letter',
             'what work do i do and when do i get my offer letter'
         ],
