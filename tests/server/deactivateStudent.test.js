@@ -143,6 +143,19 @@ describe('a session that is already open', () => {
     await expect(studentSessionRefusal({ session: session() })).resolves.toBeNull();
   });
 
+  it('says how to carry on when a later sign-in replaced it', async () => {
+    // A student logged out on the phone and still could not submit on the
+    // laptop: only signing in again on the laptop brings it back.
+    const { studentSessionRefusal } = build({
+      Student: byId({ activeSessionToken: 'ten_sess_phone' }),
+      EcosystemUser: byId(null)
+    });
+    const refused = await studentSessionRefusal({ session: session() });
+    expect(refused.code).toBe('SESSION_SUPERSEDED');
+    expect(refused.message).toMatch(/log out on this page and sign in again/);
+    expect(refused.message).toMatch(/other device does not bring this one back/);
+  });
+
   it('is signed out, with the header that sends the page to sign in', () => {
     const { sendStudentRefusal } = build();
     const req = { session: session() }, res = fakeRes();

@@ -26,6 +26,8 @@ describe('emails get the answer they ask for', () => {
         ['Sir, I would like to know whether I need to pay any fee to receive the internship completion certificate after successfully completing the internship. Is the certificate completely free of charge?', 'certificate-free'],
         ['sir my emp id is not showing', 'employee-id'],
         ['password bhool gaya hu', 'password-reset'],
+        // complaints@, December 2026, reworded.
+        ['I cannot submit my internship task. An error message says I am logged in from another device. I logged out on my mobile but still cannot submit from my laptop.', 'signed-in-on-another-device'],
         ['offer letter kab milega sir', 'offer-letter'],
         ['I uploaded my documents but the status is still under review', 'documents'],
         ['My quiz is locked, what to do', 'tasks'],

@@ -4344,7 +4344,8 @@ function studentSessionRefusal(req) {
         if (sessionIsSuperseded(clientToken, [dbUser && dbUser.activeSessionToken, dbStudent && dbStudent.activeSessionToken])) {
             return {
                 code: "SESSION_SUPERSEDED",
-                message: "Your account was logged in from another device or browser. Concurrent logins are restricted for security."
+                message: "Your account was signed in later on another device or browser, which signed this one out. " +
+                    "To continue here, log out on this page and sign in again. Logging out on the other device does not bring this one back."
             };
         }
         return null;
