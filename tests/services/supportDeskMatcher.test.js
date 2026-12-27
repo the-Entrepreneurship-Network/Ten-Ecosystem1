@@ -391,3 +391,24 @@ test('a student who starts with their name still gets the answer to their questi
     expect(answerFor('my name is not in the attendance sheet')).toBe('attendance-sheet-name-missing');
     expect(match('my name is wrong and i need it corrected', starters).sensitive).toBe(true);
 });
+
+test('a full domain group is answered, with a group to join meanwhile', () => {
+    // complaints@, December 2026, reworded.
+    const r = match('I have joined, but my employee ID is not listed in the shared spreadsheet. Also, the AI/ML WhatsApp ' +
+        'group is full. Could you help me with my employee ID and tell me how to join the AI/ML team?', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('employee-id-and-domain-group');
+    for (const key of ['employee-id-and-domain-group', 'whatsapp-community-full']) {
+        expect(starters.find((e) => e.key === key).answer).toContain('SWAT');
+    }
+    expect(answerFor('my name is not in the employee id spreadsheet')).toBe('employee-id');
+});
+
+test('asking where to submit the joining screenshots gets that answer', () => {
+    const r = match('I marked my attendance and updated my LinkedIn profile, but the Web Development WhatsApp group is full. ' +
+        'Please share another group link and guide me on where to submit my attendance and LinkedIn screenshots.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('joining-screenshots');
+    expect(answerFor('does sending a screenshot count as attendance')).toBe('attendance');
+    expect(answerFor('why is a screenshot required when i submit a task')).toBe('task-screenshot');
+});

@@ -438,7 +438,10 @@ module.exports = [
         examples: [
             'request for employee id and tech domain group access', 'missing employee id and unable to join the tech domain group',
             'generate my employee id and add me to the relevant tech domain group', 'employee id and domain group link not received',
-            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks'
+            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks',
+            'my employee id is not listed in the spreadsheet and the domain whatsapp group is full',
+            'my employee id is not in the sheet also the whatsapp group is full how do i join the team',
+            'the whatsapp group is full and i have no employee id'
         ],
         answer: 'Here is how to get both.\n\n' +
             '1. Employee ID: you get it the moment you register. Being selected through a hiring drive or a job site does ' +
@@ -446,7 +449,8 @@ module.exports = [
             'with: {{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
             "2. Your domain's WhatsApp group: the links are on your dashboard, so register first. Then open Guidelines, " +
             'then Communication & Support, and join the group for the domain you registered in. If WhatsApp says the link ' +
-            'was reset or the group is full, ask your coordinator for the new link.\n\n' +
+            'was reset, ask your coordinator for the new link. If it says the group is full, scroll down that page to the ' +
+            '"WhatsApp Community Groups" box, join the SWAT tech team there for now, and ask your coordinator for the new group of your domain.\n\n' +
             'You do not need the group to start: your weekly tasks are in 🪙 Task Journey on your dashboard.'
     },
     {
@@ -754,8 +758,31 @@ module.exports = [
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
-            'Please ask your coordinator for the link to the new group for your domain, and join with that. ' +
-            'Until then you can reach your coordinator from the "My Coordinator" card, under 🏆 Extras & Badges on your dashboard.'
+            'What to do now:\n' +
+            '1. Sign in at {{loginUrl}}, open Guidelines and scroll down to the "WhatsApp Community Groups" box, which ' +
+            'shows after the joining steps. At the bottom of it, press "Join the SWAT tech team" and join that group for now. (Not registered yet? Register first: {{registerUrl}})\n' +
+            '2. Ask your coordinator for the link to the new group for your domain. You can reach them from the "My ' +
+            'Coordinator" card, under 🏆 Extras & Badges on your dashboard.\n\n' +
+            'You do not need the group to start: your weekly tasks are in 🪙 Task Journey, and you mark your attendance on ' +
+            'the dashboard.'
+    },
+    {
+        key: 'joining-screenshots',
+        question: 'Where do I submit my attendance and LinkedIn screenshots?',
+        examples: [
+            'where to submit my attendance and linkedin screenshots', 'where do i send the attendance screenshot',
+            'guide me on where to submit my attendance and linkedin screenshots', 'where should i upload the linkedin profile screenshot',
+            'i updated my linkedin profile where do i share the screenshot', 'where to share the attendance form screenshot the group is full'
+        ],
+        answer: 'You do not upload these screenshots on the portal.\n\n' +
+            '• Attendance: a screenshot does not count as attendance. After you fill in the form, sign in at {{loginUrl}}, ' +
+            'open 🪪 Attendance and click "Mark Today\'s Attendance", every day from Monday to Saturday. If your group asks ' +
+            'for the screenshot too, share it in your domain\'s WhatsApp group.\n' +
+            '• LinkedIn: the portal has no place to submit this screenshot. If your coordinator or group asked for it, share ' +
+            'it there.\n\n' +
+            'Is your domain\'s group full? Open Guidelines on your dashboard, scroll down to the "WhatsApp Community ' +
+            'Groups" box and join the SWAT tech team for now. MERN Stack interns use the Web Development group. Ask your coordinator for ' +
+            'the new link: they are on the "My Coordinator" card, under 🏆 Extras & Badges.'
     },
     {
         key: 'course-videos',
