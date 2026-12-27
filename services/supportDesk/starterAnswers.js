@@ -240,7 +240,9 @@ module.exports = [
         examples: [
             'what is the fee', 'is the internship free', 'how much does the internship cost', 'fees for 1 month internship',
             'which plans are free', 'kitna fee hai', 'is there any registration fee', 'price of the internship plans', 'fast track fee',
-            'are there any registration or training charges', 'is there any hidden charge for this internship', 'do i have to pay anything to join'
+            'are there any registration or training charges', 'is there any hidden charge for this internship', 'do i have to pay anything to join',
+            'do i have to pay for the internship', 'do i have to pay for your internship program', 'do i need to pay for this internship program',
+            'is the internship program paid or do i join for free'
         ],
         answer: 'The 45 Days, 3 Months and 6 Months plans are free.\n\n' +
             'The fast-track plans have a one-time fee: 1 Week ₹2000, 15 Days ₹1500 and 1 Month ₹1000. They come with ' +

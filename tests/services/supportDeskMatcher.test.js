@@ -342,3 +342,13 @@ test('no Employee ID and confusing WhatsApp groups gets both answers', () => {
     expect(answerFor('which whatsapp group should i join')).toBe('whatsapp-group');
     expect(answerFor('the whatsapp link is reset')).toBe('whatsapp-link-reset');
 });
+
+test('asking whether you have to pay for the internship gets the plans and fees', () => {
+    expect(answerFor('Do I have to pay for the internship program at TEN?\nSent from my phone')).toBe('plans-fees');
+    expect(answerFor('do i need to pay for this internship')).toBe('plans-fees');
+    // The stipend, certificate and domain questions keep their own answers.
+    expect(answerFor('why do i have to pay for an internship with stipend')).toBe('stipend-internship-asks-to-pay');
+    expect(answerFor('do i have to pay for the certificate')).toBe('certificate-free');
+    expect(answerFor('how do i pay the fee')).toBe('pay-fee');
+    expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
+});
