@@ -51,7 +51,7 @@ module.exports = [
             'i didn\'t get employee id till now', 'still no employee id', 'did not receive employee id yet',
             'please generate my employee id', 'assign me a new employee id', 'kindly generate employee id for my internship',
             'i filled the google form but did not get employee id', 'request for employee id', 'could you please share my employee id to complete my onboarding', 'i joined as an intern please share my employee id',
-            'i am shortlisted please provide my employee id', 'got shortlisted mail need my employee id',
+            'i am shortlisted please provide my employee id', 'got shortlisted by the entrepreneurship network but no employee id came', 'got shortlisted mail need my employee id',
             'i joined the group and filled the google form when will i get my employee id', 'when will i get my employee id',
             'employee id is not in the shared documents', 'employee id not mentioned in my documents', 'i have recently joined please provide my employee id', 'need employee id to get my offer letter and documents', 'i was selected on unstop but did not get employee id', 'selected for internship on unstop where is my employee id', 'applied on unstop got selected no employee id or offer letter', 'shortlisted on unstop what to do next', 'selected through internshala but no employee id', 'i do not know what my employee id is', 'i didn\'t get my employee i\'d', 'did not get employee i\'d', 'my employee i\'d not received',
             'i didn\'t get employe id', 'didnt get employe id', 'employe id not received', 'i dont have my employe id', 'no employe id yet', 'i didnt get any employee id so far', 'have not received any employee id so far',
@@ -72,7 +72,7 @@ module.exports = [
             'the email containing my employee id is not yet received', 'the email with my employee id has not reached me',
             'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
-            'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
+            'employee id email for the ai ml internship not received', 'employee id email for my internship not received', 'employee id not received for the python internship', 'did not get employee id for the java internship',
             'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet',
             'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet'
         ],
@@ -240,7 +240,9 @@ module.exports = [
         examples: [
             'what is the fee', 'is the internship free', 'how much does the internship cost', 'fees for 1 month internship',
             'which plans are free', 'kitna fee hai', 'is there any registration fee', 'price of the internship plans', 'fast track fee',
-            'are there any registration or training charges', 'is there any hidden charge for this internship', 'do i have to pay anything to join'
+            'are there any registration or training charges', 'is there any hidden charge for this internship', 'do i have to pay anything to join',
+            'do i have to pay for the internship', 'do i have to pay for your internship program', 'do i need to pay for this internship program',
+            'is the internship program paid or do i join for free'
         ],
         answer: 'The 45 Days, 3 Months and 6 Months plans are free.\n\n' +
             'The fast-track plans have a one-time fee: 1 Week ₹2000, 15 Days ₹1500 and 1 Month ₹1000. They come with ' +
@@ -436,7 +438,10 @@ module.exports = [
         examples: [
             'request for employee id and tech domain group access', 'missing employee id and unable to join the tech domain group',
             'generate my employee id and add me to the relevant tech domain group', 'employee id and domain group link not received',
-            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks'
+            'no employee id and not able to join my domain group', 'need my employee id and access to the domain group to start my tasks',
+            'my employee id is not listed in the spreadsheet and the domain whatsapp group is full',
+            'my employee id is not in the sheet also the whatsapp group is full how do i join the team',
+            'the whatsapp group is full and i have no employee id'
         ],
         answer: 'Here is how to get both.\n\n' +
             '1. Employee ID: you get it the moment you register. Being selected through a hiring drive or a job site does ' +
@@ -444,7 +449,8 @@ module.exports = [
             'with: {{registerUrl}}. Already registered? Sign in at {{loginUrl}} and it is at the top of your dashboard.\n\n' +
             "2. Your domain's WhatsApp group: the links are on your dashboard, so register first. Then open Guidelines, " +
             'then Communication & Support, and join the group for the domain you registered in. If WhatsApp says the link ' +
-            'was reset or the group is full, ask your coordinator for the new link.\n\n' +
+            'was reset, ask your coordinator for the new link. If it says the group is full, scroll down that page to the ' +
+            '"WhatsApp Community Groups" box, join the SWAT tech team there for now, and ask your coordinator for the new group of your domain.\n\n' +
             'You do not need the group to start: your weekly tasks are in 🪙 Task Journey on your dashboard.'
     },
     {
@@ -707,6 +713,23 @@ module.exports = [
             'address you registered with, and your Employee ID is at the top of your dashboard.'
     },
     {
+        key: 'whatsapp-groups-confusing',
+        question: 'The WhatsApp groups are confusing. Which ones do I need?',
+        examples: [
+            'i am confused about the whatsapp groups', 'the whatsapp group is confusing', 'there are too many whatsapp groups',
+            'the whatsapp groups are messy', 'whatsapp groups are clumsy and hard to follow', 'confusion about the whatsapp groups', 'which whatsapp groups are important for me',
+            'too many messages in the whatsapp group i am confused'
+        ],
+        answer: 'You do not need every WhatsApp group. The main one is the group for the domain you registered in. Sign in ' +
+            'at {{loginUrl}}, open Guidelines on your dashboard, then Communication & Support. The links there are:\n' +
+            "1. Domain Working Group: your own domain's group.\n" +
+            '2. Support Group: only if you have a problem.\n' +
+            '3. Employee ID Group: only for Employee ID problems.\n\n' +
+            'You do not have to follow every message to know what to do: your weekly tasks are in 🪙 Task Journey, and ' +
+            'you mark your attendance on the dashboard.\n\n' +
+            'No Employee ID yet? Joining a group does not create one. You get it the moment you register here: {{registerUrl}}'
+    },
+    {
         key: 'whatsapp-link-reset',
         question: "The WhatsApp group link doesn't work, or says it was reset",
         examples: [
@@ -735,8 +758,31 @@ module.exports = [
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
-            'Please ask your coordinator for the link to the new group for your domain, and join with that. ' +
-            'Until then you can reach your coordinator from the "My Coordinator" card, under 🏆 Extras & Badges on your dashboard.'
+            'What to do now:\n' +
+            '1. Sign in at {{loginUrl}}, open Guidelines and scroll down to the "WhatsApp Community Groups" box, which ' +
+            'shows after the joining steps. At the bottom of it, press "Join the SWAT tech team" and join that group for now. (Not registered yet? Register first: {{registerUrl}})\n' +
+            '2. Ask your coordinator for the link to the new group for your domain. You can reach them from the "My ' +
+            'Coordinator" card, under 🏆 Extras & Badges on your dashboard.\n\n' +
+            'You do not need the group to start: your weekly tasks are in 🪙 Task Journey, and you mark your attendance on ' +
+            'the dashboard.'
+    },
+    {
+        key: 'joining-screenshots',
+        question: 'Where do I submit my attendance and LinkedIn screenshots?',
+        examples: [
+            'where to submit my attendance and linkedin screenshots', 'where do i send the attendance screenshot',
+            'guide me on where to submit my attendance and linkedin screenshots', 'where should i upload the linkedin profile screenshot',
+            'i updated my linkedin profile where do i share the screenshot', 'where to share the attendance form screenshot the group is full'
+        ],
+        answer: 'You do not upload these screenshots on the portal.\n\n' +
+            '• Attendance: a screenshot does not count as attendance. After you fill in the form, sign in at {{loginUrl}}, ' +
+            'open 🪪 Attendance and click "Mark Today\'s Attendance", every day from Monday to Saturday. If your group asks ' +
+            'for the screenshot too, share it in your domain\'s WhatsApp group.\n' +
+            '• LinkedIn: the portal has no place to submit this screenshot. If your coordinator or group asked for it, share ' +
+            'it there.\n\n' +
+            'Is your domain\'s group full? Open Guidelines on your dashboard, scroll down to the "WhatsApp Community ' +
+            'Groups" box and join the SWAT tech team for now. MERN Stack interns use the Web Development group. Ask your coordinator for ' +
+            'the new link: they are on the "My Coordinator" card, under 🏆 Extras & Badges.'
     },
     {
         key: 'course-videos',
@@ -1028,6 +1074,54 @@ module.exports = [
             'and a member of the team will look at it.'
     },
     {
+        key: 'form-asks-for-employee-id',
+        question: 'A form asks for an Employee ID, but I do not have one. Can I enter N/A?',
+        examples: [
+            'employee id field is mandatory in the form but i do not have one', 'can i enter n/a for employee id in the form',
+            'the form asks for employee id but i am a fresher', 'what should i write in the employee id field',
+            'employee id is a required field and i cannot submit the form', 'how to fill the employee id column in the form without an id',
+            'i have not worked with you before so what do i put for employee id',
+            'i noticed the employee id field is mandatory while completing the application form', 'i do not have an employee id as i am a fresher',
+            'can i enter n/a or is there another way to complete this mandatory field'
+        ],
+        answer: 'Please do not enter N/A. A form that asks for an Employee ID is meant for interns who have already ' +
+            'registered on the portal, and you can get your own ID in a few minutes:\n' +
+            '1. Register here: {{registerUrl}}. This form does not ask for an Employee ID, and you do not need to have ' +
+            'worked with us before. The 45 Days, 3 Months and 6 Months plans are free.\n' +
+            '2. Your Employee ID is created straight away. It looks like TEN/WEB/1005, and it is in your welcome email ' +
+            'and at the top of your dashboard.\n' +
+            '3. Go back to the form and enter that Employee ID.\n\n' +
+            'Already registered? Sign in at {{loginUrl}} with your email address, and your Employee ID is at the top of ' +
+            'your dashboard.'
+    },
+    {
+        key: 'onboarding-questions',
+        question: 'How does the whole internship work: interview, start date, domain choice, projects and daily tasks?',
+        examples: [
+            'is there an interview or selection process, what is the start date and when are projects assigned',
+            'explain the complete internship procedure step by step',
+            'explain onboarding process domain selection project allocation and daily tasks',
+            'can i choose my domain or will it be assigned by the organization',
+            'when will the technical tasks or projects be assigned',
+            'please confirm the official internship start date',
+            'i am confused about the onboarding instructions what do i do next'
+        ],
+        answer: '1. Employee ID: you get it the moment you register here: {{registerUrl}}. Being selected on a job site ' +
+            'does not register you.\n' +
+            '2. Interview: there is none to join. The only interview is for the stipend, for interns on the 6 Months plan.\n' +
+            '3. Start date: normally the day you register. It is the "Joined" date on your dashboard, and your attendance ' +
+            'counts from that day.\n' +
+            '4. Domain: you choose it yourself when you register, up to two. See them at {{portalUrl}}/domains.\n' +
+            '5. Tasks and projects: your weekly tasks are in 🪙 Task Journey once you have registered, and your coordinator ' +
+            'may post more under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            'After you register, sign in at {{loginUrl}} and:\n' +
+            '• Upload your address proof and latest marksheet under My Documents. Once HR approves them, your offer letter ' +
+            'is emailed to you.\n' +
+            '• Every day from Monday to Saturday, mark your attendance and do the Daily Job Posting Task.\n' +
+            "• Every week, watch the Task Journey videos and pass the quizzes. The next week opens once this week's tasks " +
+            'are approved.'
+    },
+    {
         // Several questions in one email, asked before joining. The fees, the stipend
         // and the letter have their own answers; this one is for all of them together.
         key: 'before-joining-questions',
@@ -1115,6 +1209,26 @@ module.exports = [
             '• Finance: financial statements and ratios, risk and return, markets, valuation and corporate finance.\n\n' +
             'Read more about each one at {{portalUrl}}/domains.\n\n' +
             'You choose your domain (up to two) when you register: {{registerUrl}}. Being selected on a job site does not register you.'
+    },
+    {
+        // One registration makes one record with one Employee ID and at most two
+        // domains (controllers/registerHubController.js).
+        key: 'several-programs',
+        question: 'I applied for several internship programs. Do I get an Employee ID for each one?',
+        examples: [
+            'employee id not received for my python java and devops internship programs',
+            'employee id not received for 3 month python developer java developer and devops project based internship programs',
+            'i applied for three internship programs and got no employee id for any of them',
+            'do i get a separate employee id for each internship program', 'selected for multiple internships need employee id for all',
+            'can i do more than one internship at the same time', 'can i join three domains',
+            'can i choose two domains', 'how many domains can i choose', 'do two domains have two employee ids'
+        ],
+        answer: 'You register once and get one Employee ID, not one for each program. You can choose up to two domains when ' +
+            'you register, and the same Employee ID covers both. If you were selected for more than two, pick the two you want most.\n\n' +
+            'Not registered yet? Register at {{registerUrl}}, choose your plan and your one or two domains, and you get your ' +
+            'Employee ID straight away. Being selected on a job site does not register you here.\n\n' +
+            'Already registered? Sign in at {{loginUrl}} with the email address you registered with, and your Employee ID is at ' +
+            'the top of your dashboard.'
     },
     {
         key: 'free-plan-and-stipend',

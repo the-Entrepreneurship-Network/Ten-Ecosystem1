@@ -328,3 +328,110 @@ test('asking when attendance starts for a later joining date gets the start date
     expect(answerFor('how to mark attendance')).toBe('attendance');
     expect(answerFor('what is the joining date and reporting schedule')).toBe('daily-routine');
 });
+
+test('no Employee ID and confusing WhatsApp groups gets both answers', () => {
+    const r = match('The Entrepreneurship Network shortlisted me but no employee id has come.\n' +
+        'The whatapp groups are messy and I am confused about them.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key).sort()).toEqual(['employee-id', 'whatsapp-groups-confusing']);
+    expect(answerFor('there are too many whatsapp groups')).toBe('whatsapp-groups-confusing');
+    expect(tokens('whatapp')).toEqual(tokens('whatsapp'));
+    expect(tokens('what app do i use')).not.toContain('whatsapp');
+    // Joining a group, and a broken link, keep their own answers.
+    expect(answerFor('how to join the whatsapp group')).toBe('whatsapp-group');
+    expect(answerFor('which whatsapp group should i join')).toBe('whatsapp-group');
+    expect(answerFor('the whatsapp link is reset')).toBe('whatsapp-link-reset');
+});
+
+test('asking whether you have to pay for the internship gets the plans and fees', () => {
+    expect(answerFor('Do I have to pay for the internship program at TEN?\nSent from my phone')).toBe('plans-fees');
+    expect(answerFor('do i need to pay for this internship')).toBe('plans-fees');
+    // The stipend, certificate and domain questions keep their own answers.
+    expect(answerFor('why do i have to pay for an internship with stipend')).toBe('stipend-internship-asks-to-pay');
+    expect(answerFor('do i have to pay for the certificate')).toBe('certificate-free');
+    expect(answerFor('how do i pay the fee')).toBe('pay-fee');
+    expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
+});
+
+test('a form that needs an Employee ID from someone who has none gets the way to one', () => {
+    const r = match('I got shortlisted. The form I am filling in has a mandatory Employee ID field.\n' +
+        'I am a fresher and have no Employee ID. Can I write N/A there?', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers[0].entry.key).toBe('form-asks-for-employee-id');
+    expect(answerFor('Shortlisted for the internship. While filling the application form, the Employee ID field is ' +
+        'mandatory.\nI do not have one as I am a fresher. Is there another way to complete this mandatory field?'))
+        .toBe('form-asks-for-employee-id');
+    // Plain Employee ID and attendance form questions keep their own answers.
+    expect(answerFor('i filled the google form but did not get employee id')).toBe('employee-id');
+    expect(answerFor('how to fill the attendance form')).toBe('attendance');
+});
+
+test('several onboarding questions in one email get the answer that covers them all', () => {
+    const r = match('I got selected through a job site and have some questions.\n' +
+        '1. When do I get my employee ID?\n2. Is there an interview or selection process before I start?\n' +
+        '3. Please confirm the internship start date.\n4. When will projects or technical tasks be assigned?\n' +
+        '5. Can I choose my domain or is it assigned by the organization?\n' +
+        '6. Please explain the complete procedure step by step, with onboarding, domain selection and daily tasks.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('onboarding-questions');
+    expect(answerFor('is there any interview')).toBe('interview');
+    expect(answerFor('what should i do daily')).toBe('daily-routine');
+    expect(answerFor('what domains are available')).toBe('domains-offered');
+});
+
+test('a student who starts with their name still gets the answer to their question', () => {
+    expect(answerFor("My name is Asha Verma and i haven't recieved my employee ID yet")).toBe('employee-id');
+    expect(answerFor('Hello, my name is Asha, I have not received my employee id')).toBe('employee-id');
+    expect(tokens('my name is asha verma and i have no employee id')).toEqual(tokens('i have no employee id'));
+    // A name that is missing or wrong is the question itself.
+    for (const t of ['my name is not in the attendance sheet and i cannot mark it', 'my name is missing and i cannot mark attendance',
+        'my name is wrongly printed and i need it fixed']) {
+        expect(tokens(t)).toContain('nam');
+    }
+    expect(answerFor('my name is not in the attendance sheet')).toBe('attendance-sheet-name-missing');
+    expect(match('my name is wrong and i need it corrected', starters).sensitive).toBe(true);
+});
+
+test('a full domain group is answered, with a group to join meanwhile', () => {
+    // complaints@, December 2026, reworded.
+    const r = match('I have joined, but my employee ID is not listed in the shared spreadsheet. Also, the AI/ML WhatsApp ' +
+        'group is full. Could you help me with my employee ID and tell me how to join the AI/ML team?', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('employee-id-and-domain-group');
+    for (const key of ['employee-id-and-domain-group', 'whatsapp-community-full']) {
+        expect(starters.find((e) => e.key === key).answer).toContain('SWAT');
+    }
+    expect(answerFor('my name is not in the employee id spreadsheet')).toBe('employee-id');
+});
+
+test('asking where to submit the joining screenshots gets that answer', () => {
+    const r = match('I marked my attendance and updated my LinkedIn profile, but the Web Development WhatsApp group is full. ' +
+        'Please share another group link and guide me on where to submit my attendance and LinkedIn screenshots.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('joining-screenshots');
+    expect(answerFor('does sending a screenshot count as attendance')).toBe('attendance');
+    expect(answerFor('why is a screenshot required when i submit a task')).toBe('task-screenshot');
+});
+
+test('a subject that opens with "Message regarding" or "non-receipt of" is matched on what follows', () => {
+    // The subject was the whole email: complaints@, December 2026, reworded.
+    expect(answerFor('Message regarding not getting the employee id.\n')).toBe('employee-id');
+    expect(answerFor('Regarding non-receipt of employee ID')).toBe('employee-id');
+    expect(answerFor('Mail about non receipt of offer letter')).toBe('offer-letter');
+    // Mid-sentence, the message is what the student is asking about.
+    expect(tokens('i got no message about the interview')).toContain('messag');
+    expect(tokens('i did not get the email regarding my shortlisting')).toContain('email');
+});
+
+test('no Employee ID for several programs gets the one-ID, two-domains answer', () => {
+    // The subject was the whole email: complaints@, December 2026, reworded.
+    const r = match("I didn't recieved the employee id yet for 3-Month Python Developer Internship Program, 3-Month " +
+        'Project-Based Java Developer Internship Program and 3-Month Project-Based DevOps Internship Program. Please send it fast.\n', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('several-programs');
+    expect(answerFor('how many domains can i choose')).toBe('several-programs');
+    // One program, and the list of domains, keep their own answers.
+    expect(answerFor('i did not receive my employee id for the python internship')).toBe('employee-id');
+    expect(answerFor('what domains are available')).toBe('domains-offered');
+    expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
+});
