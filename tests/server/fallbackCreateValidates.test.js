@@ -54,6 +54,15 @@ function offline() {
 
 const person = (role) => ({ fullName: 'Sam Person', email: `sam-${role}@mail.test`, password: '$2a$10$notarealhash', role });
 
+it('a rule that covers some records only lets a missing value repeat, and nothing else', () => {
+  // eslint-disable-next-line no-new-func
+  const assertNoDuplicate = new Function(`${between('function getUniqueIndexPaths(schema) {', 'function getCollectionData(')} return assertNoDuplicate;`)();
+  const { schema: log } = require('../../models/AiCoordinatorLog');
+  const rows = [{ _id: 1, kind: 'answer' }, { _id: 2, kind: 'reminder', key: 'inactive:TEST/1:2027-01-02' }];
+  expect(() => assertNoDuplicate(log, rows, { kind: 'answer' })).not.toThrow();
+  expect(() => assertNoDuplicate(log, rows, { key: 'inactive:TEST/1:2027-01-02' })).toThrow(/E11000/);
+});
+
 describe('create() on the JSON fallback database', () => {
   it.each(['admin', 'hr', 'coordinator'])('refuses role %s, which the schema does not allow, and writes nothing', async (role) => {
     const { model, store } = offline();

@@ -80,6 +80,8 @@ it('on a real database: finds the repeats, prints no values, changes nothing', a
         await db.dropDatabase();
         await db.collection('students').createIndex({ employeeId: 1 }, { unique: true, sparse: true });
         await db.collection('blogposts').insertMany([{ slug: 'private-1' }, { slug: 'private-1' }, { slug: 'private-2' }]);
+        // Before the day this rule starts, so not in its way.
+        await db.collection('dailyjobposts').insertMany([{ studentId: 1, date: '2026-12-01' }, { studentId: 1, date: '2026-12-01' }]);
         await db.collection('studentprofiles').insertMany([{ userId: new mongoose.Types.ObjectId() }, { userId: new mongoose.Types.ObjectId() }]);
         const before = await everything();
 
@@ -87,6 +89,7 @@ it('on a real database: finds the repeats, prints no values, changes nothing', a
         expect(r.status).toBe(0);
         expect(r.stdout).toContain('BlogPost, by slug: 1 value repeated, 1 extra record (3 records)');
         expect(r.stdout).toContain('StudentProfile, by userId (2 records)');
+        expect(r.stdout).toContain('DailyJobPost, by studentId + date (0 records)');
         expect(r.stdout.split('\nON\n')[1]).toContain('Student, by employeeId');
         expect(r.stdout + r.stderr).not.toContain('private-');
         expect(r.stderr).toContain('duplicate check: done');

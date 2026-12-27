@@ -159,7 +159,11 @@ async function progressFor(employeeId, domain) {
   if (!AcademicProgress) { return null; }
   let row = await AcademicProgress.findOne({ employeeId: employeeId, domain: domain });
   if (!row) {
-    row = await AcademicProgress.create({ employeeId: employeeId, domain: domain, modules: [] });
+    row = await AcademicProgress.create({ employeeId: employeeId, domain: domain, modules: [] }).catch(function (err) {
+      if (err.code !== 11000) { throw err; }
+      // Another request saved it since the look-up.
+      return AcademicProgress.findOne({ employeeId: employeeId, domain: domain });
+    });
   }
   return row;
 }

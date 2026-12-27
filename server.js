@@ -250,7 +250,8 @@ function getUniqueIndexPaths(schema) {
         for (const [spec, options] of schema.indexes()) {
             if (!options || !options.unique) continue;
             const fields = Object.keys(spec).filter(f => f !== '_id');
-            if (fields.length) paths.push({ fields, sparse: !!options.sparse });
+            // A rule with a filter leaves some records out too, those without the value among them.
+            if (fields.length) paths.push({ fields, sparse: !!(options.sparse || options.partialFilterExpression) });
         }
     } catch (_) { /* schema shape unavailable — enforce nothing */ }
     return paths;
@@ -3138,6 +3139,8 @@ setInterval(runAutoDocumentCheck, 6 * 60 * 60 * 1000);
 mongoose.set('bufferCommands', false); // CRITICAL: fail fast, don't hang
 
 try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Database] health watch failed:', e.message); }
+
+mongoose.connection.once('open', require('./services/uniqueIndexes'));
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");

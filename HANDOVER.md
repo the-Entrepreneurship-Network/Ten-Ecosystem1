@@ -1686,8 +1686,11 @@ field, declare it in the schema first.
   fails.
 - **Indexes.** `Notification`, `AutoTask` and `AuditLog` have none. Several
   `models/new/` files declare the same index twice, which Mongoose warns about
-  at boot. `unique: true` protects nothing until that index exists in the
-  database: "Server ops" → `duplicates` emails the team which ones do.
+  at boot. Mongoose makes no index for a model loaded before the database is
+  connected, which is nearly all of them. `services/uniqueIndexes.js` makes the
+  unique ones at every start; one that stored records already break stays off
+  and is named in the log. "Server ops" → `duplicates` emails the team which
+  ones are on. The rest (speed, text search, deleting by age) are not made.
 
 ### 8.3 Sensitive data held in the database
 
@@ -2251,7 +2254,6 @@ whoever takes over. Until then:
 | Missing SMTP credentials make mail "succeed" without sending | Silent loss of every mail | `utils/mailer.js` |
 | `scripts/migrate-cert-pdfs.js` must not be re-run | Its base64 columns are gone from the schema, so its filter matches everything and its clear does nothing while reporting success | keep only for restoring an old backup, after fixing it |
 | Three certificate pipelines with different rules | LOR at 70% or 75% performance depending on the path; LOC with or without an attendance check; the end-of-tenure sender checks nothing | needs a product decision (§7.10) |
-| Hackathon team codes may not be unique in the database | Two index definitions conflict | check with `db.hackathonteams.getIndexes()` |
 
 ### 17.3 Waiting on the owner
 
@@ -2277,8 +2279,7 @@ whoever takes over. Until then:
 - Indexes:
   - whether the old attendance unique index was dropped
     (`scripts/migrate-attendance-domain-index.js`);
-  - whether the `submissions` indexes exist;
-  - whether `hackathonteams.code` is unique.
+  - whether the `submissions` indexes exist.
 - What values `students.tenure` actually holds (§17.2, segments).
 - Whether `domaintasks` has `1week` and `15days` rows (§8.2).
 

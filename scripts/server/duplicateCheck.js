@@ -33,7 +33,7 @@ function declaredRules() {
     return mongoose.modelNames().flatMap((model) => {
         const { schema, collection } = mongoose.model(model);
         return schema.indexes().filter(([, options]) => options.unique)
-            .map(([fields, options]) => ({ model, collection: collection.name, fields: Object.keys(fields), sparse: !!options.sparse }));
+            .map(([fields, options]) => ({ model, collection: collection.name, fields: Object.keys(fields), sparse: !!options.sparse, filter: options.partialFilterExpression }));
     }).concat(IN_SERVER_JS);
 }
 
@@ -48,7 +48,7 @@ async function look(db, rule) {
     const seen = new Map();
     let records = 0, blank = 0;
     const projection = Object.fromEntries([['_id', 0], ...rule.fields.map((f) => [f, 1])]);
-    for await (const doc of collection.find({}, { projection })) {
+    for await (const doc of collection.find(rule.filter || {}, { projection })) {
         records += 1;
         const values = rule.fields.map((f) => doc[f]);
         if (rule.sparse && values.every((v) => v === undefined)) continue;   // a sparse rule lets these repeat

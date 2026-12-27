@@ -32,6 +32,8 @@ const dailyJobPostSchema = new mongoose.Schema({
     submittedAt: { type: Date, default: Date.now }
 }, { timestamps: true });
 
-dailyJobPostSchema.index({ studentId: 1, date: 1 }, { unique: true });
+// From 2027: a few days before that were logged twice, and MongoDB does not
+// accept a rule that stored records break. Those entries stay as they are.
+dailyJobPostSchema.index({ studentId: 1, date: 1 }, { unique: true, partialFilterExpression: { date: { $gte: "2027-01-01" } } });
 
 module.exports = mongoose.model("DailyJobPost", dailyJobPostSchema);

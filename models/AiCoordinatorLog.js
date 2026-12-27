@@ -37,7 +37,9 @@ const aiCoordinatorLogSchema = new mongoose.Schema({
     createdAt:  { type: Date, default: Date.now }
 });
 
-aiCoordinatorLogSchema.index({ key: 1 }, { unique: true, sparse: true });
+// From 2027: reminders logged before that repeat their key, and MongoDB does
+// not accept a rule that stored records break. Those lines stay as they are.
+aiCoordinatorLogSchema.index({ key: 1 }, { unique: true, partialFilterExpression: { key: { $exists: true }, createdAt: { $gte: new Date("2027-01-01") } } });
 aiCoordinatorLogSchema.index({ kind: 1, createdAt: -1 });
 aiCoordinatorLogSchema.index({ domain: 1, kind: 1, createdAt: -1 });
 aiCoordinatorLogSchema.index({ employeeId: 1, createdAt: -1 });
