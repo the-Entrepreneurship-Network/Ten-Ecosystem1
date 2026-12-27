@@ -98,8 +98,13 @@ async function attendanceFor(students, domainOf = (s) => s.domain) {
     return out;
 }
 
-/** Write the key; false when it is already there (already sent, or being sent). */
+/**
+ * Write the key; false when it is already there (already sent, or being sent).
+ * Looked up first, because the unique index may be missing from a database: it
+ * was, and an intern who stayed away got the same reminder every morning.
+ */
 async function claim(key, student, source, kind = 'reminder') {
+    if (await AiCoordinatorLog.exists({ key })) return false;
     try {
         await AiCoordinatorLog.create({
             kind, key, source,
