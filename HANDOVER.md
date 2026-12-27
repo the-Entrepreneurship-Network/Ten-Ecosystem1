@@ -1686,7 +1686,8 @@ field, declare it in the schema first.
   fails.
 - **Indexes.** `Notification`, `AutoTask` and `AuditLog` have none. Several
   `models/new/` files declare the same index twice, which Mongoose warns about
-  at boot.
+  at boot. `unique: true` protects nothing until that index exists in the
+  database: "Server ops" → `duplicates` emails the team which ones do.
 
 ### 8.3 Sensitive data held in the database
 
