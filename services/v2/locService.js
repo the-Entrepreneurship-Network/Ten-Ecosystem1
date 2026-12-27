@@ -94,27 +94,35 @@ async function generateLOCPDF(data, outputPath) {
                 .text(`Document No.: ${docNum}`, 50, 353)
                 .text(`Date Of Issue:- ${issueDate}`, 50, 366);
 
-            // ── 5. Justified Narrative Body (Pronoun Aware) ──
+            // ── 5. Narrative Body (Pronoun Aware) ──
             const p = resolvePronouns(data.gender);
             const name = data.studentName || "Candidate Name";
-            const course = data.degreeCourse || data.collegeName || "Course / Degree";
-            const uni = data.universityName || data.collegeName || "University / Institute";
+            // Left out of the sentence when not known, never a placeholder.
+            const course = data.degreeCourse;
+            const uni = data.universityName || data.collegeName;
             const start = data.startDate || "Start Date";
             const end = data.endDate || "End Date";
             const role = data.domain || data.role || "Intern";
 
             const bodyTextY = 398;
-            const bodyOpts = { width: W - 100, align: "justify", lineGap: 5 };
+            // Not "justify": PDFKit then drops the space a continued segment
+            // starts with, which printed "Priya Sharmashowed".
+            const bodyOpts = { width: W - 100, align: "left", lineGap: 5 };
 
             doc.fillColor("#1A1A1A").font("Times-Roman").fontSize(11.5);
             
             // Multi-segment text with continued formatting to preserve exact inline bolding
             doc.text("This is to certify that ", 50, bodyTextY, { ...bodyOpts, continued: true });
             doc.font("Times-Bold").text(name, { continued: true });
-            doc.font("Times-Roman").text(" Completed ", { continued: true });
-            doc.font("Times-Bold").text(course, { continued: true });
-            doc.font("Times-Roman").text(" from ", { continued: true });
-            doc.font("Times-Bold").text(uni, { continued: true });
+            if (course) {
+                // "of", not "Completed": most interns are still studying for it.
+                doc.font("Times-Roman").text(" of ", { continued: true });
+                doc.font("Times-Bold").text(course, { continued: true });
+            }
+            if (uni) {
+                doc.font("Times-Roman").text(" from ", { continued: true });
+                doc.font("Times-Bold").text(uni, { continued: true });
+            }
             doc.font("Times-Roman").text(" has Successfully Completed ", { continued: true });
             doc.font("Times-Bold").text(`${p.possessive} `, { continued: true });
             doc.font("Times-Roman").text("internship tenure with ", { continued: true });

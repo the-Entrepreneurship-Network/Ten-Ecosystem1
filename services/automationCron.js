@@ -257,7 +257,7 @@ async function generateLOCPDF(student, stats, outputPath, documentNumber) {
             const endDate = student.internshipEndDate || new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
 
             doc.fillColor(dark).font("Helvetica").fontSize(11).text(
-                `This is to certify that ${student.name || "the student"} (Employee ID: ${student.employeeId || "N/A"}) from ${student.collegeName || student.college || "their institution"} has successfully completed the Virtual Internship Program in ${student.domain || "the assigned domain"} at The Entrepreneurship Network.`,
+                `This is to certify that ${student.name || "the student"} (Employee ID: ${student.employeeId || "N/A"})${student.degreeCourse ? ` of ${student.degreeCourse}` : ""} from ${student.collegeName || student.college || "their institution"} has successfully completed the Virtual Internship Program in ${student.domain || "the assigned domain"} at The Entrepreneurship Network.`,
                 60, 156, { width: W - 120, align: "justify", lineGap: 5 }
             );
             doc.moveDown(0.8);
@@ -730,6 +730,7 @@ async function autoGenerateCertificates(certReq) {
         if (eligibility.loc) {
             const locNumber = generateDocumentNumber("loc");
             const locPath = path.join(certificatesDir, `${student.employeeId || student._id}_loc.pdf`.replace(/\//g, "-"));
+            await require("./certificateDates").addDegrees([student]);
             await generateLOCPDF(student, stats, locPath, locNumber);
             attachments.push({ filename: "Letter_of_Completion.pdf", path: locPath });
             earnedList.push("Letter of Completion (LOC) — for maintaining 75%+ attendance");

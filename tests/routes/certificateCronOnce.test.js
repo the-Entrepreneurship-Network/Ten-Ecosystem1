@@ -77,6 +77,7 @@ jest.mock('../../models/Student', () => ({
         return { modifiedCount: d ? 1 : 0 };
     }
 }));
+jest.mock('../../models/StudentProfile', () => ({ find: () => mockQuery(() => [{ email: 'intern@test-mail.org', degree: 'BCA' }]) }));
 jest.mock('../../models/DocumentHistory', () => ({
     logSend: async (row) => { mockState.history.push(row); },
     create: async () => ({})
@@ -171,6 +172,8 @@ describe('the :20 job (checkAndIssueCerts)', () => {
             expect(logged(key)).toBe(1);
         }
         expect(stored()).toMatchObject({ locStatus: 'issued', lorStatus: 'issued', starStatus: 'issued' });
+        // The course given at sign-up, for the completion letter.
+        expect(mockState.printed.find((p) => p.type === 'LOC').degreeCourse).toBe('BCA');
     });
 
     it('a student under the bar is fined once, however many runs', async () => {
