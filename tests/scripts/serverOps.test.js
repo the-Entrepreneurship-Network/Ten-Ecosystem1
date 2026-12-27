@@ -69,5 +69,20 @@ test('the self-test report is emailed; the job log gets only the count', () => {
     expect(r.stdout + r.stderr).not.toContain('ravi.k@gmail.com');
     expect(r.stderr).toContain('self-test: 9 passed, 0 failed');
     expect(fs.readFileSync(path.join(root, '.github/workflows/server-ops.yml'), 'utf8'))
-        .toContain('options: [status, logs, restart, nginx, selftest]');
+        .toContain('options: [status, logs, restart, nginx, selftest, duplicates]');
+});
+
+// It says which records the database does not protect, so not in a public log.
+test('the duplicate check is emailed; the job log says only that it ran', () => {
+    stub('node', [
+        'if [ "$1" = "scripts/server/duplicateCheck.js" ]; then',
+        '  echo "BlogPost, by slug"',
+        '  echo "duplicate check: done" >&2',
+        'else cat > "$CAPTURED"; echo "Emailed to the team inbox."; fi'
+    ].join('\n'));
+    const r = run('duplicates');
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(captured, 'utf8')).toContain('BlogPost, by slug');
+    expect(r.stdout + r.stderr).not.toContain('BlogPost');
+    expect(r.stderr).toContain('duplicate check: done');
 });

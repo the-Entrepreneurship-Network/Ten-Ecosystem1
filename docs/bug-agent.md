@@ -182,6 +182,10 @@ then read the run's log.
   no internship record. The report reaches growth@ as "[server] live
   self-test"; the run's log shows only "self-test: N passed, M failed". Run it
   after every deploy that carries a fix, before telling anyone it is fixed.
+- `duplicates`: which "no duplicates" rules (`unique: true` in `models/`) the
+  database really has, and how many records already repeat where one is
+  missing. It only reads. The report reaches growth@ as "[server] duplicate
+  check". For a person; not part of a pass.
 
 Anything else on the server (student data, `.env`, accounts) is for a person:
 label `Bug agent/Needs person` and say what is needed.
