@@ -24,6 +24,9 @@ const PHRASES = [
     [/\bconsider (?:me|my request) and\b/g, ' '],
     // A greeting must not match an example that happens to open with one.
     [/\bgood (?:morning|afternoon|evening|day)\b/g, ' '],
+    // "My name is … and I have no Employee ID": the name must not outweigh the question.
+    // Not "my name is missing and …", which is the question.
+    [/\b(?:my name is|myself)(?: (?!(?:and|not|no|in|on|there|still|also|missing|absent|wrong\w*|incorrect\w*|mis\w+|show\w*|appear\w*|list\w*|spel\w+|print\w*|written|updat\w*|chang\w*|add\w*|remov\w*|different)\b)[\p{L}\p{M}.'’-]+){1,4}?\s*(?:,|(?=[.\n]|$)|\band\b(?= (?:i|my)\b))/gu, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
     [/\bfeel free to (?:contact|reach|call|message) (?:me|us)\b/g, ' '],
     [/\b(?:employee|emp)\s*e-?mail\s*id\b/g, ' employeeid '],

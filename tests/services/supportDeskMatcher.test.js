@@ -378,3 +378,16 @@ test('several onboarding questions in one email get the answer that covers them 
     expect(answerFor('what should i do daily')).toBe('daily-routine');
     expect(answerFor('what domains are available')).toBe('domains-offered');
 });
+
+test('a student who starts with their name still gets the answer to their question', () => {
+    expect(answerFor("My name is Asha Verma and i haven't recieved my employee ID yet")).toBe('employee-id');
+    expect(answerFor('Hello, my name is Asha, I have not received my employee id')).toBe('employee-id');
+    expect(tokens('my name is asha verma and i have no employee id')).toEqual(tokens('i have no employee id'));
+    // A name that is missing or wrong is the question itself.
+    for (const t of ['my name is not in the attendance sheet and i cannot mark it', 'my name is missing and i cannot mark attendance',
+        'my name is wrongly printed and i need it fixed']) {
+        expect(tokens(t)).toContain('nam');
+    }
+    expect(answerFor('my name is not in the attendance sheet')).toBe('attendance-sheet-name-missing');
+    expect(match('my name is wrong and i need it corrected', starters).sensitive).toBe(true);
+});
