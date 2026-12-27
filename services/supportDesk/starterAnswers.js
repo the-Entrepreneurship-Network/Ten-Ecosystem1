@@ -72,7 +72,7 @@ module.exports = [
             'the email containing my employee id is not yet received', 'the email with my employee id has not reached me',
             'please resend my employee id details', 'please resend the email with my employee id', 'do you need more information from me for my employee id',
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
-            'employee id email for the ai ml internship not received', 'employee id email for my internship not received',
+            'employee id email for the ai ml internship not received', 'employee id email for my internship not received', 'employee id not received for the python internship', 'did not get employee id for the java internship',
             'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet',
             'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet'
         ],
@@ -1209,6 +1209,26 @@ module.exports = [
             '• Finance: financial statements and ratios, risk and return, markets, valuation and corporate finance.\n\n' +
             'Read more about each one at {{portalUrl}}/domains.\n\n' +
             'You choose your domain (up to two) when you register: {{registerUrl}}. Being selected on a job site does not register you.'
+    },
+    {
+        // One registration makes one record with one Employee ID and at most two
+        // domains (controllers/registerHubController.js).
+        key: 'several-programs',
+        question: 'I applied for several internship programs. Do I get an Employee ID for each one?',
+        examples: [
+            'employee id not received for my python java and devops internship programs',
+            'employee id not received for 3 month python developer java developer and devops project based internship programs',
+            'i applied for three internship programs and got no employee id for any of them',
+            'do i get a separate employee id for each internship program', 'selected for multiple internships need employee id for all',
+            'can i do more than one internship at the same time', 'can i join three domains',
+            'can i choose two domains', 'how many domains can i choose', 'do two domains have two employee ids'
+        ],
+        answer: 'You register once and get one Employee ID, not one for each program. You can choose up to two domains when ' +
+            'you register, and the same Employee ID covers both. If you were selected for more than two, pick the two you want most.\n\n' +
+            'Not registered yet? Register at {{registerUrl}}, choose your plan and your one or two domains, and you get your ' +
+            'Employee ID straight away. Being selected on a job site does not register you here.\n\n' +
+            'Already registered? Sign in at {{loginUrl}} with the email address you registered with, and your Employee ID is at ' +
+            'the top of your dashboard.'
     },
     {
         key: 'free-plan-and-stipend',

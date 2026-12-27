@@ -422,3 +422,16 @@ test('a subject that opens with "Message regarding" or "non-receipt of" is match
     expect(tokens('i got no message about the interview')).toContain('messag');
     expect(tokens('i did not get the email regarding my shortlisting')).toContain('email');
 });
+
+test('no Employee ID for several programs gets the one-ID, two-domains answer', () => {
+    // The subject was the whole email: complaints@, December 2026, reworded.
+    const r = match("I didn't recieved the employee id yet for 3-Month Python Developer Internship Program, 3-Month " +
+        'Project-Based Java Developer Internship Program and 3-Month Project-Based DevOps Internship Program. Please send it fast.\n', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('several-programs');
+    expect(answerFor('how many domains can i choose')).toBe('several-programs');
+    // One program, and the list of domains, keep their own answers.
+    expect(answerFor('i did not receive my employee id for the python internship')).toBe('employee-id');
+    expect(answerFor('what domains are available')).toBe('domains-offered');
+    expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
+});
