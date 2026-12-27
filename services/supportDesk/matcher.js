@@ -28,6 +28,9 @@ const PHRASES = [
     // Not "my name is missing and …", which is the question.
     [/\b(?:my name is|myself)(?: (?!(?:and|not|no|in|on|there|still|also|missing|absent|wrong\w*|incorrect\w*|mis\w+|show\w*|appear\w*|list\w*|spel\w+|print\w*|written|updat\w*|chang\w*|add\w*|remov\w*|different)\b)[\p{L}\p{M}.'’-]+){1,4}?\s*(?:,|(?=[.\n]|$)|\band\b(?= (?:i|my)\b))/gu, ' '],
     // Letter-writing filler that would otherwise outweigh the one word that matters.
+    // Only where a line opens with it: "I got no message about the interview" is the question.
+    [/^\s*(?:message|e-?mail|mail) (?:regarding|about)\b/gm, ' '],
+    [/\bnon[\s-]?receipt of\b/g, ' not received '],
     [/\bfeel free to (?:contact|reach|call|message) (?:me|us)\b/g, ' '],
     [/\b(?:employee|emp)\s*e-?mail\s*id\b/g, ' employeeid '],
     [/\b(?:employee|emp|intern(?:ship)?|ten)\s*(?:id|i\.d\.?|no\.?|number|code)\b|\bemp-?id\b/g, ' employeeid '],

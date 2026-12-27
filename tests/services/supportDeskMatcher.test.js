@@ -412,3 +412,13 @@ test('asking where to submit the joining screenshots gets that answer', () => {
     expect(answerFor('does sending a screenshot count as attendance')).toBe('attendance');
     expect(answerFor('why is a screenshot required when i submit a task')).toBe('task-screenshot');
 });
+
+test('a subject that opens with "Message regarding" or "non-receipt of" is matched on what follows', () => {
+    // The subject was the whole email: complaints@, December 2026, reworded.
+    expect(answerFor('Message regarding not getting the employee id.\n')).toBe('employee-id');
+    expect(answerFor('Regarding non-receipt of employee ID')).toBe('employee-id');
+    expect(answerFor('Mail about non receipt of offer letter')).toBe('offer-letter');
+    // Mid-sentence, the message is what the student is asking about.
+    expect(tokens('i got no message about the interview')).toContain('messag');
+    expect(tokens('i did not get the email regarding my shortlisting')).toContain('email');
+});
