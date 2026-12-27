@@ -51,7 +51,7 @@ module.exports = [
             'i didn\'t get employee id till now', 'still no employee id', 'did not receive employee id yet',
             'please generate my employee id', 'assign me a new employee id', 'kindly generate employee id for my internship',
             'i filled the google form but did not get employee id', 'request for employee id', 'could you please share my employee id to complete my onboarding', 'i joined as an intern please share my employee id',
-            'i am shortlisted please provide my employee id', 'got shortlisted mail need my employee id',
+            'i am shortlisted please provide my employee id', 'got shortlisted by the entrepreneurship network but no employee id came', 'got shortlisted mail need my employee id',
             'i joined the group and filled the google form when will i get my employee id', 'when will i get my employee id',
             'employee id is not in the shared documents', 'employee id not mentioned in my documents', 'i have recently joined please provide my employee id', 'need employee id to get my offer letter and documents', 'i was selected on unstop but did not get employee id', 'selected for internship on unstop where is my employee id', 'applied on unstop got selected no employee id or offer letter', 'shortlisted on unstop what to do next', 'selected through internshala but no employee id', 'i do not know what my employee id is', 'i didn\'t get my employee i\'d', 'did not get employee i\'d', 'my employee i\'d not received',
             'i didn\'t get employe id', 'didnt get employe id', 'employe id not received', 'i dont have my employe id', 'no employe id yet', 'i didnt get any employee id so far', 'have not received any employee id so far',
@@ -705,6 +705,23 @@ module.exports = [
             'filling in a Google Form does not register you on the portal.\n\n' +
             'Already registered? Then no separate shortlisting email is needed. Sign in at {{loginUrl}} with the email ' +
             'address you registered with, and your Employee ID is at the top of your dashboard.'
+    },
+    {
+        key: 'whatsapp-groups-confusing',
+        question: 'The WhatsApp groups are confusing. Which ones do I need?',
+        examples: [
+            'i am confused about the whatsapp groups', 'the whatsapp group is confusing', 'there are too many whatsapp groups',
+            'the whatsapp groups are messy', 'whatsapp groups are clumsy and hard to follow', 'confusion about the whatsapp groups', 'which whatsapp groups are important for me',
+            'too many messages in the whatsapp group i am confused'
+        ],
+        answer: 'You do not need every WhatsApp group. The main one is the group for the domain you registered in. Sign in ' +
+            'at {{loginUrl}}, open Guidelines on your dashboard, then Communication & Support. The links there are:\n' +
+            "1. Domain Working Group: your own domain's group.\n" +
+            '2. Support Group: only if you have a problem.\n' +
+            '3. Employee ID Group: only for Employee ID problems.\n\n' +
+            'You do not have to follow every message to know what to do: your weekly tasks are in 🪙 Task Journey, and ' +
+            'you mark your attendance on the dashboard.\n\n' +
+            'No Employee ID yet? Joining a group does not create one. You get it the moment you register here: {{registerUrl}}'
     },
     {
         key: 'whatsapp-link-reset',

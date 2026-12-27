@@ -41,7 +41,7 @@ const PHRASES = [
     [/\b(?:fees?|charges?|paisa|paise|amount|cost|price|pricing)\b/g, ' fee '],
     [/\b(?:pay|paid|paying|payments?|upi|utr)\b/g, ' pay '],
     [/\b(?:attendance|attendence|attendnce|atendance|attandance)\b/g, ' attendance '],
-    [/\bwhats\s?app\b|\bwa\s+group\b/g, ' whatsapp '],
+    [/\bwhats\s?app\b|\bwhatapp\b|\bwatt?sapp\b|\bwa\s+group\b/g, ' whatsapp '],
     [/\bmark\s?sheets?\b|\bmarks?\s?cards?\b/g, ' marksheet '],
     [/\baddress\s+proofs?\b|\baadh?aa?r\b|\bid\s+proof\b/g, ' addressproof '],
     [/\bdocs?\b|\bdocuments?\b/g, ' document '],
@@ -168,19 +168,27 @@ function match(text, entries, { threshold = Number(process.env.SUPPORT_MATCH_THR
     // The whole email, and each sentence of it on its own.
     const pieces = [String(text || '')].concat(String(text || '').split(/[.?!\n]+/));
     const scores = new Array(entries.length).fill(0);
-    for (const piece of pieces) {
+    const whole = new Array(entries.length).fill(0);
+    pieces.forEach((piece, p) => {
         const toks = tokens(piece);
-        if (!toks.length) continue;
+        if (!toks.length) return;
         const q = vector(toks, idf);
-        for (const d of docs) scores[d.i] = Math.max(scores[d.i], cosine(q, d.vec));
-    }
+        for (const d of docs) {
+            const c = cosine(q, d.vec);
+            scores[d.i] = Math.max(scores[d.i], c);
+            if (p === 0) whole[d.i] = Math.max(whole[d.i], c);
+        }
+    });
 
-    const ranked = scores.map((score, i) => ({ entry: entries[i], score }))
+    const ranked = scores.map((score, i) => ({ entry: entries[i], score, whole: whole[i] }))
         .filter((r) => r.score >= threshold)
-        .sort((a, b) => b.score - a.score);
+        // Two exact matches differ only by rounding: the one that fits the whole
+        // email goes first, not whichever rounded up.
+        .sort((a, b) => (Math.abs(b.score - a.score) > 1e-9 ? b.score - a.score : b.whole - a.whole));
     // A second answer only when it is nearly as strong as the first: two
     // questions in one email, not a weak echo of the first.
-    const answers = ranked.slice(0, 2).filter((r, k) => k === 0 || r.score >= ranked[0].score - 0.25);
+    const answers = ranked.slice(0, 2).filter((r, k) => k === 0 || r.score >= ranked[0].score - 0.25)
+        .map(({ entry, score }) => ({ entry, score }));
     return { answers, sensitive, best: ranked.length ? ranked[0].score : Math.max(0, ...scores) };
 }
 

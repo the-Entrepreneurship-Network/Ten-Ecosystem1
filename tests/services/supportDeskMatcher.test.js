@@ -328,3 +328,17 @@ test('asking when attendance starts for a later joining date gets the start date
     expect(answerFor('how to mark attendance')).toBe('attendance');
     expect(answerFor('what is the joining date and reporting schedule')).toBe('daily-routine');
 });
+
+test('no Employee ID and confusing WhatsApp groups gets both answers', () => {
+    const r = match('The Entrepreneurship Network shortlisted me but no employee id has come.\n' +
+        'The whatapp groups are messy and I am confused about them.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key).sort()).toEqual(['employee-id', 'whatsapp-groups-confusing']);
+    expect(answerFor('there are too many whatsapp groups')).toBe('whatsapp-groups-confusing');
+    expect(tokens('whatapp')).toEqual(tokens('whatsapp'));
+    expect(tokens('what app do i use')).not.toContain('whatsapp');
+    // Joining a group, and a broken link, keep their own answers.
+    expect(answerFor('how to join the whatsapp group')).toBe('whatsapp-group');
+    expect(answerFor('which whatsapp group should i join')).toBe('whatsapp-group');
+    expect(answerFor('the whatsapp link is reset')).toBe('whatsapp-link-reset');
+});
