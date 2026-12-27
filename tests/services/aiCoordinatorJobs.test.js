@@ -13,7 +13,8 @@ const mockState = {};
 function mockReset() {
     Object.assign(mockState, {
         students: [], attendance: [], signIns: [], submissions: [], logs: [], keys: new Set(),
-        notes: [], mails: [], mailRows: [], progress: {}, coordinators: {}, domains: ['Web Development']
+        notes: [], mails: [], mailRows: [], progress: {}, coordinators: {}, domains: ['Web Development'],
+        refuses: true, finds: true   // the unique index is there; a key already written is found
     });
 }
 mockReset();
@@ -41,11 +42,12 @@ jest.mock('../../models/LoginEvent', () => ({ aggregate: async () => mockState.s
 jest.mock('../../models/MailHistory', () => ({ create: async (row) => { mockState.mailRows.push(row); return row; } }));
 jest.mock('../../models/AiCoordinatorLog', () => ({
     create: async (row) => {
-        if (row.key && mockState.keys.has(row.key)) throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+        if (mockState.refuses && row.key && mockState.keys.has(row.key)) throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
         if (row.key) mockState.keys.add(row.key);
         mockState.logs.push(row);
         return row;
     },
+    exists: async ({ key }) => (mockState.finds && mockState.keys.has(key) ? { _id: 'log' } : null),
     find: (f) => chain(mockState.logs.filter((l) => mockMatches(l, f) && f.kind.$in.includes(l.kind) && l.createdAt >= f.createdAt.$gte))
 }));
 jest.mock('../../models/Notification', () => function Note(doc) {
@@ -120,6 +122,15 @@ describe('the sign-in reminder', () => {
         // The next morning, the same absence is not reminded about again.
         await jobs.runReminders(new Date(FRIDAY.getTime() + 24 * 3600 * 1000));
         expect(mockState.notes.filter((n) => n.targetEmployeeId === 'TEN/WEB/1001')).toHaveLength(1);
+    });
+
+    it.each([
+        ['the database lacks the unique index', { refuses: false }],
+        ['another run wrote the key a moment ago', { finds: false }]
+    ])('goes once per absence, not every morning, when %s', async (_, db) => {
+        Object.assign(mockState, db);
+        for (let day = 0; day < 5; day += 1) await jobs.runReminders(new Date(FRIDAY.getTime() + day * 24 * 3600 * 1000));
+        expect(mockState.notes.filter((n) => n.targetEmployeeId === 'TEN/WEB/1001' && /signed in/.test(n.title))).toHaveLength(1);
     });
 
     it('asks why they stopped, in the email only, with a link signed for that intern', async () => {
