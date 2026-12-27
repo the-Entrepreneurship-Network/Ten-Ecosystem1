@@ -61,7 +61,7 @@ const hackathonTeamSchema = new mongoose.Schema({
     // No default: an unset field is absent from the document, which is what
     // lets the sparse unique index below ignore legacy teams. A default of ""
     // would make every one of them collide on the same empty string.
-    code: { type: String, uppercase: true, trim: true, maxlength: 12, index: true },
+    code: { type: String, uppercase: true, trim: true, maxlength: 12 },
 
     leadEmail: { type: String, required: true, lowercase: true, trim: true, index: true },
     // A phone number, for the public (no-login) entrants who have no account.
@@ -150,27 +150,4 @@ hackathonTeamSchema.post("save", function (err, doc, next) {
 hackathonTeamSchema.statics.normalizePaymentRef = normalizePaymentRef;
 hackathonTeamSchema.statics.isPaymentRefInUse = (err) => !!err && err.code === "PAYMENT_REF_IN_USE";
 
-const HackathonTeam = mongoose.model("HackathonTeam", hackathonTeamSchema);
-
-/*
- * Mongoose builds a model's indexes when the model is compiled, but server.js
- * turns command buffering off and compiles the models before the database is
- * connected, so that build fails quietly and a fresh database gets none of the
- * indexes above. The payment-reference rule needs its index to settle a race,
- * so that one is built here once the connection is open (a no-op if it exists).
- */
-function ensurePaymentRefIndex() {
-    try {
-        return HackathonTeam.collection
-            .createIndex({ paymentRefKey: 1 }, { unique: true, sparse: true, background: true })
-            .catch((err) => console.error("[HackathonTeam] payment reference index:", err.message));
-    } catch (err) {
-        console.error("[HackathonTeam] payment reference index:", err.message);
-        return Promise.resolve();
-    }
-}
-if (mongoose.connection.readyState === 1) ensurePaymentRefIndex();
-mongoose.connection.on("open", ensurePaymentRefIndex);
-HackathonTeam.ensurePaymentRefIndex = ensurePaymentRefIndex;
-
-module.exports = HackathonTeam;
+module.exports = mongoose.model("HackathonTeam", hackathonTeamSchema);

@@ -449,12 +449,9 @@ describe('HackathonTeam keeps the reference rule itself', () => {
         expect(old.paymentRefKey).toBe('ABC123');
     });
 
-    it('builds its own index once the database is open, since the automatic build never runs here', async () => {
-        const spy = jest.spyOn(HackathonTeam.collection, 'createIndex').mockResolvedValue('paymentRefKey_1');
-        await HackathonTeam.ensurePaymentRefIndex();
-        expect(spy).toHaveBeenCalledWith({ paymentRefKey: 1 }, expect.objectContaining({ unique: true, sparse: true }));
-        expect(mongoose.connection.listeners('open')).toContain(HackathonTeam.ensurePaymentRefIndex);
-        // The same index the schema declares, so the two never disagree.
+    it('settles a race with a unique index, which services/uniqueIndexes.js makes', () => {
+        // Declared twice, once without `unique`, a team code could get the wrong one of the two.
+        expect(HackathonTeam.schema.indexes().filter(([fields]) => 'code' in fields)).toEqual([[{ code: 1 }, expect.objectContaining({ unique: true })]]);
         expect(HackathonTeam.schema.indexes()).toContainEqual([{ paymentRefKey: 1 }, expect.objectContaining({ unique: true, sparse: true })]);
     });
 });
