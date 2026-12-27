@@ -2326,7 +2326,7 @@ function certAppealCard(a){
     + '<td>'+(_hrEsc(i.printed)||'—')+'</td>'
     + '<td>'+(i.asRegistered ? 'Same as registration' : show(i.field, i.asked))+'</td>'
     + '<td>'+show(i.field, i.registered)+'</td>'
-    + (prints ? '<td><strong>'+show(i.field, i.willPrint)+'</strong></td>' : '')
+    + (prints ? '<td><strong>'+(i.willPrint===null ? 'Not on this certificate' : show(i.field, i.willPrint))+'</strong></td>' : '')
     + '<td>'+(i.score===100 ? '✅ ' : '❌ ')+i.score+'%</td></tr>').join('');
   const table = rows
     ? '<div class="appeal-table" tabindex="0" role="region" aria-label="What the student wants corrected"><table><thead><tr><th>Detail</th><th>On their certificate</th><th>Student asks for</th><th>Registration data</th>'
@@ -2348,7 +2348,7 @@ function certAppealCard(a){
   }
   if(a.hasCopy) end += '<a class="appeal-btn2" target="_blank" rel="noopener" href="/api/v2/certificate-appeals/hr/'+encodeURIComponent(a.id)+'/certificate">📄 Their certificate</a>';
   const stuck = open && a.checked && !a.fixes && !a.correctedByHand
-    ? '<p class="appeal-soft">A new certificate would print the same details. If the student is right, correct their record first, then refresh. Otherwise reject the appeal.</p>' : '';
+    ? '<p class="appeal-soft">A new certificate would not put this right. If the student is right, correct their record first, then refresh. Otherwise reject the appeal.</p>' : '';
 
   return '<div class="appeal-card"><div class="cert-card-head"><div><div class="cert-name">'+_hrEsc(a.studentName)+' · '+_hrEsc(a.label)+'</div>'
     + '<div class="appeal-soft">'+_hrEsc(a.employeeId)+' · '+_hrEsc(a.domain)+' · Sent '+day(a.sentAt)+'</div></div>'+chip+'</div>'

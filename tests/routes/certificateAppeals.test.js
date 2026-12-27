@@ -22,7 +22,7 @@ const os = require('os');
 const path = require('path');
 const request = require('supertest');
 
-const mockState = { students: new Map(), appeals: new Map(), told: [], printed: [], pdf: '', failPrint: false, ai: null };
+const mockState = { students: new Map(), profiles: [], appeals: new Map(), told: [], printed: [], pdf: '', failPrint: false, ai: null };
 const mockUploads = fs.mkdtempSync(path.join(os.tmpdir(), 'appeals-'));
 
 const mockQuery = (run) => {
@@ -56,7 +56,7 @@ jest.mock('../../models/new/CertificateAppeal', () => ({
     findOneAndUpdate: async (filter, update) => mockUpdate(mockState.appeals, filter, update)
 }));
 jest.mock('../../models/Student', () => ({
-    find: (filter) => mockQuery(() => [...mockState.students.values()].filter((d) => mockMatches(d, filter))),
+    find: (filter) => mockQuery(() => [...mockState.students.values()].filter((d) => mockMatches(d, filter)).map((d) => ({ ...d }))),
     findById: (id) => {
         const doc = mockState.students.get(String(id));
         // A Mongoose document holds certificateDates as a Map; lean() gives a plain object.
@@ -65,6 +65,9 @@ jest.mock('../../models/Student', () => ({
         return q;
     },
     updateOne: async (filter, update) => mockUpdate(mockState.students, filter, update)
+}));
+jest.mock('../../models/StudentProfile', () => ({
+    find: (filter) => mockQuery(() => mockState.profiles.filter((d) => mockMatches(d, filter)))
 }));
 jest.mock('../../models/Notification', () => ({ notifyStudent: async (s, n) => { mockState.told.push([s.employeeId, n.message]); } }));
 jest.mock('../../services/certificateFile', () => ({
@@ -81,7 +84,7 @@ jest.mock('../../routes/v2/certificates', () => ({
         const dates = require('../../services/certificateDates');
         const day = (d) => d.toISOString().slice(0, 10);
         const { start, end } = dates.datesFor(student, type);
-        mockState.printed.push([type, dates.nameFor(student, type), day(start), day(end), by]);
+        mockState.printed.push([type, dates.nameFor(student, type), day(start), day(end), by, student.degreeCourse]);
         return { success: true, emailSent: true };
     }
 }));
@@ -119,7 +122,7 @@ const appealed = async (...items) => { mockState.ai = items; await appeal(); awa
 
 beforeEach(() => {
     mockState.students = new Map([[ID, student()]]);
-    Object.assign(mockState, { appeals: new Map(), told: [], printed: [], pdf: 'This is to certify that Pirya Sharm', failPrint: false, ai: [NAME] });
+    Object.assign(mockState, { profiles: [], appeals: new Map(), told: [], printed: [], pdf: 'This is to certify that Pirya Sharm', failPrint: false, ai: [NAME] });
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -201,7 +204,7 @@ describe('approving', () => {
 
         const both = await Promise.all([hr('post', `/${LOC}/approve`), hr('post', `/${LOC}/approve`)]);
         expect(both.map((r) => r.status).sort()).toEqual([200, 409]);
-        expect(mockState.printed).toEqual([['LOC', 'Priya Sharma', '2026-01-01', '2026-02-15', 'Test Director (Appeal)']]);
+        expect(mockState.printed).toEqual([['LOC', 'Priya Sharma', '2026-01-01', '2026-02-15', 'Test Director (Appeal)', '']]);
         expect(mockState.students.get(ID).certificateDates.LOC).toMatchObject({ name: 'Priya Sharma', corrected: true, setBy: 'Test Director', setByLevel: 7 });
         expect((await list('approved'))[0]).toMatchObject({ reviewedBy: 'Test Director', reviewedByLevel: 7, warningOverridden: false });
         expect(await mine()).toMatchObject({ canAppeal: false, appeal: { status: 'approved' } });
@@ -229,6 +232,27 @@ describe('approving', () => {
         mockState.students.get(ID).domain = 'Cyber Security';
         expect((await list())[0]).toMatchObject({ matchPercent: 100, mismatch: false, fixes: true });
         expect((await hr('post', `/${LOC}/approve`)).status).toBe(200);
+    });
+
+    it('compares a course with the degree given at sign-up, and prints it', async () => {
+        // Kept on the sign-up profile, which stores the email in small letters.
+        mockState.students.get(ID).email = ' Priya@Example.com';
+        mockState.profiles = [{ email: 'priya@example.com', degree: 'BCA (Bachelor of Computer Applications)' }];
+        mockState.pdf = 'Priya Sharma Completed Course / Degree from ABC College';
+        await appealed(reads('course', 'Course / Degree', 'BCA (Bachelor of Computer Applications)'));
+        expect((await list())[0]).toMatchObject({ matchPercent: 100, mismatch: false, fixes: true });
+        expect((await hr('post', `/${LOC}/approve`)).status).toBe(200);
+        expect(mockState.printed[0][5]).toBe('BCA (Bachelor of Computer Applications)');
+    });
+
+    it('prints what it showed HR for a detail they call wrong without a correction', async () => {
+        // The mistake is something HR typed when issuing it, not the record.
+        mockState.students.get(ID).certificateDates = { LOC: { name: 'Pirya Sharm', end: new Date('2026-03-01T00:00:00Z'), corrected: false } };
+        await appealed(reads('name', 'Pirya Sharm', ''));
+        expect((await list())[0].items[0].willPrint).toBe('Priya Sharma');
+        expect((await hr('post', `/${LOC}/approve`, { acknowledged: true })).status).toBe(200);
+        // The end date HR typed was not in the appeal, so it stays.
+        expect(mockState.printed[0].slice(1, 4)).toEqual(['Priya Sharma', '2026-01-01', '2026-03-01']);
     });
 
     it('does not use up the correction when the certificate cannot be made', async () => {

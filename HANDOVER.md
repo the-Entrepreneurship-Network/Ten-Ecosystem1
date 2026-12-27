@@ -1036,6 +1036,10 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     be corrected this way, and it uses the one correction above. For anything
     else (domain, college, tenure), correct the student's record first; the
     list compares with the record as it is now.
+  - A course is compared with the degree given at sign-up. That is stored on
+    `StudentProfile`, not on the student's record, so a completion letter
+    issued any other way still prints the words "Course / Degree". One
+    re-issued by an appeal prints the degree. No HR screen edits it.
   - If Gemini does not answer, the appeal still reaches HR as "Not checked
     yet", and **Check again** asks once more.
 

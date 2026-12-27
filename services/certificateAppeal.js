@@ -28,6 +28,17 @@ const LABELS = {
 const CORRECTABLE = ['name', 'startDate', 'endDate'];
 
 /**
+ * What each certificate prints. Making one again cannot correct a detail that
+ * is not on it. A test checks this list against the certificates themselves.
+ */
+const PRINTS = {
+    OFFER: [...CORRECTABLE, 'domain', 'tenure'],
+    LOC:   [...CORRECTABLE, 'employeeId', 'domain', 'gender', 'course', 'college', 'university'],
+    LOR:   [...CORRECTABLE, 'employeeId', 'domain', 'gender'],
+    STAR:  [...CORRECTABLE, 'employeeId']
+};
+
+/**
  * The day a certificate prints for a date, as YYYY-MM-DD. buildCertPDF prints
  * in the server's own time zone, so this reads the date the same way: a match
  * here is a date the new certificate really prints.
@@ -66,7 +77,7 @@ const REGISTERED = {
 const FIELDS = Object.keys(REGISTERED);
 
 /** Same words, whatever the capitals, spacing or punctuation. */
-const plain = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
+const plain = (v) => String(v == null ? '' : v).toLowerCase().replace(/&/g, ' and ').replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 
 /** How alike two texts are, 0–100. Only the same words are 100. */
 function likeness(a, b) {
@@ -84,10 +95,16 @@ function likeness(a, b) {
     return Math.min(99, Math.round((1 - row[b.length] / Math.max(a.length, b.length)) * 100));
 }
 
+/** "BCA" and "B.Tech" are short for the full course they registered with. */
+function courseLikeness(a, b) {
+    const words = (v) => plain(v.replace(/\./g, '')).split(' ');
+    return plain(a) && words(a).every((w) => words(b).includes(w)) ? 100 : likeness(a, b);
+}
+
 /** A name can be nearly right. A date, a plan or a domain is right or wrong. */
 const same = (a, b) => (plain(a) && plain(a) === plain(b) ? 100 : 0);
 const SCORE = {
-    name: likeness, college: likeness, course: likeness, university: likeness,
+    name: likeness, college: likeness, course: courseLikeness, university: likeness,
     tenure: (a, b) => same(TENURE_LABELS[normalizeTenure(a)] || a, b),
     domain: (a, b) => same(normalizeDomain(a) || a, normalizeDomain(b) || b)
 };
@@ -95,19 +112,31 @@ const SCORE = {
 /**
  * What a new certificate would say for one item: the correction, when it is one
  * a re-issue can make by hand; otherwise whatever the student's record says.
+ * null for a detail this certificate has no place for.
  */
-const willPrint = (item) => (CORRECTABLE.includes(item.field) && item.asked) || item.registered;
+const willPrint = (item, type) => (item.field !== 'other' && !PRINTS[type].includes(item.field) ? null
+    : (CORRECTABLE.includes(item.field) && item.asked) || item.registered);
+
+/** Would a new certificate put this item right? */
+function fixed(item, type) {
+    const next = willPrint(item, type);
+    // It would print something other than what they ask for.
+    if (!next || (item.asked && next !== item.asked && item.score < 100)) return false;
+    // To the letter: "priya sharma" to "Priya Sharma" is a correction too.
+    return next !== ((/Date$/.test(item.field) && isoDay(item.printed)) || item.printed);
+}
 
 /**
  * Compare what the student asks for with their record as it is now.
  *
  * @param {Array} items  what the AI read: { field, printed, asked, asRegistered }
+ * @param {string} type  the certificate they are about
  * @returns {{items: Array, matchPercent: number, mismatch: boolean, fixes: boolean}}
- *          fixes: a new certificate would change at least one of the items
+ *          fixes: a new certificate would put at least one of the items right
  */
-function compare(items, student) {
+function compare(items, student, type) {
     const rows = (items || []).map(({ field, printed, asked, asRegistered }) => {
-        const registered = String(REGISTERED[field](student) || '').trim();
+        const registered = String(REGISTERED[field](student) || '').replace(/\s+/g, ' ').trim();
         // "Make it the same as my registration" asks for exactly that.
         const wants = asRegistered ? registered : asked;
         return { field, printed, asked: wants, asRegistered: !!asRegistered, registered,
@@ -117,14 +146,18 @@ function compare(items, student) {
         items: rows,
         matchPercent: rows.length ? Math.round(rows.reduce((sum, r) => sum + r.score, 0) / rows.length) : 0,
         mismatch: !rows.length || rows.some((r) => r.score < 100),
-        fixes: rows.some((r) => r.asked && plain(willPrint(r)) === plain(r.asked))
+        fixes: rows.some((r) => fixed(r, type))
     };
 }
 
-/** The corrections to print by hand: { name, startDate, endDate }, '' where nothing was asked. */
+/**
+ * What to print by hand: { name, startDate, endDate }, '' where nothing is wrong.
+ * The same as willPrint: a detail they call wrong without saying what it should
+ * be prints what the record says.
+ */
 function correctionFrom(items) {
     const out = { name: '', startDate: '', endDate: '' };
-    for (const it of items || []) if (CORRECTABLE.includes(it.field)) out[it.field] = it.asked;
+    for (const it of items || []) if (CORRECTABLE.includes(it.field)) out[it.field] = it.asked || it.registered;
     return out;
 }
 
@@ -181,6 +214,7 @@ function prompt(type, certificateText, message) {
         '- "wanted": what the intern says it should be. "" if they do not say.',
         '  A name: the full name in normal capitals, like Priya Sharma, even if only part of it is wrong.',
         '  A date: YYYY-MM-DD. Dates in the message are day/month/year. If they leave out the year or month, take it from the certificate.',
+        '  A course: the full name, also when they use a short form. "BTech CSE" is B.Tech Computer Science & Engineering, "BCA" is BCA (Bachelor of Computer Applications).',
         '  gender: male or female.',
         '- "asRegistered": true only if they want it to match their registration or profile and do not say what that is.',
         'Never guess a value the intern does not give. Leave out details they do not complain about.',
@@ -222,4 +256,4 @@ async function readAppeal({ type, message, pdf }) {
     return items;
 }
 
-module.exports = { LABELS, compare, willPrint, correctionFrom, tenureOver, readAppeal };
+module.exports = { LABELS, PRINTS, compare, willPrint, correctionFrom, tenureOver, readAppeal };

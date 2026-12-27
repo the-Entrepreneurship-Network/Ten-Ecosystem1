@@ -16,15 +16,15 @@ jest.mock('../../utils/gemini', () => ({
 jest.mock('../../services/v2/pdfText', () => ({ pdfText: async (buf) => buf.toString() }));
 
 const gemini = require('../../utils/gemini');
-const { compare, correctionFrom, tenureOver, readAppeal } = require('../../services/certificateAppeal');
+const { PRINTS, compare, willPrint, correctionFrom, tenureOver, readAppeal } = require('../../services/certificateAppeal');
 
 const student = (over = {}) => ({
     name: 'Priya Sharma', domain: 'Data Science', tenure: '45 Days', collegeName: 'ABC College', gender: 'female',
     employeeId: 'TEN/DATA/1', joiningDate: new Date('2026-09-01T00:00:00Z'), ...over
 });
 const item = (field, asked, over = {}) => ({ field, asked, printed: '', asRegistered: false, ...over });
-const result = (items, s = student()) => {
-    const { matchPercent, mismatch, fixes } = compare(items, s);
+const result = (items, s = student(), type = 'LOC') => {
+    const { matchPercent, mismatch, fixes } = compare(items, s, type);
     return { matchPercent, mismatch, fixes };
 };
 
@@ -61,9 +61,11 @@ describe('compare', () => {
     });
 
     it('takes "same as my registration" from the record', () => {
-        const r = compare([item('name', '', { asRegistered: true })], student());
+        const r = compare([item('name', '', { asRegistered: true })], student(), 'LOC');
         expect(r).toMatchObject({ matchPercent: 100, mismatch: false, fixes: true });
         expect(correctionFrom(r.items)).toEqual({ name: 'Priya Sharma', startDate: '', endDate: '' });
+        // "Wrong", without saying what it should be, prints the same. The dates are checked with it.
+        expect(correctionFrom(compare([item('endDate', '')], student(), 'LOC').items).endDate).toBe('2026-10-16');
     });
 
     it('says a new certificate cannot fix a detail the record itself has wrong', () => {
@@ -71,6 +73,77 @@ describe('compare', () => {
         expect(result([item('domain', 'Cyber Security')]).fixes).toBe(false);
         expect(result([item('domain', 'Cyber Security')], student({ domain: 'Cyber Security' })))
             .toEqual({ matchPercent: 100, mismatch: false, fixes: true });
+    });
+
+    it.each([
+        ['nothing, when it already says what they ask for', 'name', 'Priya Sharma', 'Priya Sharma', {}, false],
+        ['nothing, when the date is already right', 'endDate', '16/10/2026', '2026-10-16', {}, false],
+        ['a wrong date', 'endDate', '20/10/2026', '2026-10-16', {}, true],
+        ['capital letters', 'name', 'priya sharma', 'Priya Sharma', { name: 'priya sharma' }, true],
+        ['a name they only call wrong, from the record', 'name', 'Pirya Sharm', '', {}, true],
+        ['a domain written another way', 'domain', 'Data Science', 'cyber-security', { domain: 'Cyber Security' }, true],
+        ['nothing, when the record still says male', 'gender', 'his', 'female', { gender: 'male' }, false],
+        ['the he/she wording, once the record is right', 'gender', 'his', 'female', {}, true],
+        ['the words "Course / Degree"', 'course', 'Course / Degree', 'BCA', { degreeCourse: 'BCA' }, true],
+        ['nothing, when it would print another course than they ask for', 'course', 'Course / Degree', 'MBA', { degreeCourse: 'BCA' }, false]
+    ])('a new certificate puts right: %s', (_, field, printed, asked, record, fixes) => {
+        expect(result([item(field, asked, { printed })], student(record)).fixes).toBe(fixes);
+    });
+
+    it.each([
+        ['BCA', 100], ['B.C.A.', 100], ['BTech', 0], ['Bachelor of Computer Applications', 100], ['CA', 0]
+    ])('reads "%s" beside the BCA they registered with', (asked, score) => {
+        const [row] = compare([item('course', asked)], student({ degreeCourse: 'BCA (Bachelor of Computer Applications)' }), 'LOC').items;
+        if (score === 100) expect(row.score).toBe(100); else expect(row.score).toBeLessThan(50);
+    });
+
+    it('takes "and" and "&" as the same word', () => {
+        const btech = student({ degreeCourse: 'B.Tech Computer Science & Engineering', collegeName: 'ABC College of Arts and Science' });
+        expect(result([item('course', 'BTech Computer Science and Engineering'), item('college', 'ABC College of Arts & Science')], btech).matchPercent).toBe(100);
+    });
+
+    it('does not promise a detail the certificate has no place for', () => {
+        const college = item('college', 'ABC College');
+        expect(result([college], student(), 'LOR')).toEqual({ matchPercent: 100, mismatch: false, fixes: false });
+        expect(willPrint({ ...college, registered: 'ABC College' }, 'LOR')).toBe(null);
+        expect(willPrint({ ...college, registered: 'ABC College' }, 'LOC')).toBe('ABC College');
+    });
+});
+
+/* PRINTS decides what HR is told a new certificate will say, so it is checked
+   against the certificates themselves. */
+describe('PRINTS', () => {
+    const fs = require('fs');
+    const os = require('os');
+    const path = require('path');
+    const { pdfText } = jest.requireActual('../../services/v2/pdfText');
+    const make = {
+        OFFER: require('../../services/v2/offerLetterService').generateOfferLetterPDF,
+        LOC: require('../../services/v2/locService').generateLOCPDF,
+        LOR: require('../../services/v2/lorService').generateLORPDF,
+        STAR: require('../../services/v2/certificateService').generateStarCertificate
+    };
+    const data = {
+        studentName: 'Zname', startDate: '01/02/2031', endDate: '03/04/2032', employeeId: 'TEN/ZID/7', domain: 'Zdomain',
+        durationText: 'Ztenure', degreeCourse: 'Zcourse', collegeName: 'Zcollege', universityName: 'Zcollege', gender: 'female', documentNumber: 'TEN-X-1'
+    };
+    const mark = {
+        name: 'zname', startDate: '01/02/2031', endDate: '03/04/2032', employeeId: 'ten/zid/7', domain: 'zdomain',
+        tenure: 'ztenure', course: 'zcourse', college: 'zcollege', university: 'zcollege'
+    };
+
+    it.each(Object.keys(make))('is what the %s really prints', async (type) => {
+        const file = path.join(os.tmpdir(), `prints-${process.pid}-${type}.pdf`);
+        const text = async (gender) => {
+            await make[type]({ ...data, gender }, file);
+            return (await pdfText(fs.readFileSync(file))).toLowerCase().replace(/\s/g, '');
+        };
+        try {
+            const [her, him] = [await text('female'), await text('male')];
+            const found = Object.keys(mark).filter((field) => her.includes(mark[field]));
+            if (her !== him) found.push('gender');
+            expect(found.sort()).toEqual([...PRINTS[type]].sort());
+        } finally { fs.rmSync(file, { force: true }); }
     });
 });
 

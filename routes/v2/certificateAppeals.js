@@ -14,6 +14,7 @@ const path    = require("path");
 const router  = express.Router();
 
 const Student           = require("../../models/Student");
+const StudentProfile    = require("../../models/StudentProfile");
 const CertificateAppeal = require("../../models/new/CertificateAppeal");
 const Notification      = require("../../models/Notification");
 const { requireStudent, requireHR, requireHRLevel } = require("../../middleware/sessionAuth");
@@ -43,6 +44,21 @@ function failed(res, what, err) {
 }
 
 /**
+ * Put the degree each student gave at sign-up on these copies of their record.
+ *
+ * It is stored on the sign-up profile only. The letters look for it on the
+ * Student record, where there is no such field, so a completion letter prints
+ * the words "Course / Degree". One made again from such a copy prints the degree.
+ */
+async function addDegrees(students) {
+    const key = (s) => String(s.email || "").trim().toLowerCase();
+    const profiles = await StudentProfile.find({ email: { $in: students.map(key) } }).select("email degree").lean();
+    const degrees = new Map(profiles.map((p) => [p.email, p.degree]));
+    for (const s of students) s.degreeCourse = degrees.get(key(s)) || "";
+    return students;
+}
+
+/**
  * Have the AI read one appeal, and store what it found beside the record.
  * Returns whether the AI answered. An answer already stored is never replaced
  * by a failure.
@@ -54,7 +70,8 @@ async function runCheck(id) {
     try {
         const pdf = fs.existsSync(copyPath(id)) ? fs.readFileSync(copyPath(id)) : null;
         const read = await readAppeal({ type: appeal.certificateType, message: appeal.message, pdf });
-        const { items, matchPercent } = compare(read, (await Student.findById(appeal.studentId).lean()) || {});
+        const [student] = await addDegrees([(await Student.findById(appeal.studentId).lean()) || {}]);
+        const { items, matchPercent } = compare(read, student, appeal.certificateType);
         check = { status: "done", checkedAt: new Date(), items, matchPercent };
     } catch (err) {
         console.warn("[cert-appeal] the AI could not check an appeal:", err.message);
@@ -141,7 +158,7 @@ router.post("/", requireStudent, async (req, res) => {
 // ════════════════════════════════════════════════════════════
 
 /** What compare() reads, and nothing else: the list holds up to 200 students. */
-const RECORD = "name fullName collegeName college universityName degreeCourse course domain employeeId gender "
+const RECORD = "email name fullName collegeName college universityName degreeCourse course domain employeeId gender "
     + "tenure v2DurationType joiningDate internshipStartDate internshipEndDate certificateDates";
 
 /** GET /hr?status=pending|approved|rejected */
@@ -156,7 +173,7 @@ router.get("/hr", hrOnly, async (req, res) => {
         // detail HR has just fixed on the record shows as matching at once.
         // A decided one shows what HR saw when they decided.
         const students = waiting
-            ? await Student.find({ _id: { $in: rows.map((r) => r.studentId) } }).select(RECORD).lean() : [];
+            ? await addDegrees(await Student.find({ _id: { $in: rows.map((r) => r.studentId) } }).select(RECORD).lean()) : [];
         const byId = new Map(students.map((s) => [String(s._id), s]));
 
         res.json({
@@ -165,7 +182,7 @@ router.get("/hr", hrOnly, async (req, res) => {
             appeals: rows.map((a) => {
                 const student = byId.get(String(a.studentId));
                 const checked = a.check && a.check.status === "done";
-                const now = checked && student ? compare(a.check.items, student) : null;
+                const now = checked && student ? compare(a.check.items, student, a.certificateType) : null;
                 const items = now ? now.items : (a.check && a.check.items) || [];
                 const byHand = student && certDates.correctionLocked(student, a.certificateType)
                     ? certDates.overrideFor(student, a.certificateType) : null;
@@ -177,7 +194,7 @@ router.get("/hr", hrOnly, async (req, res) => {
                     matchPercent: now ? now.matchPercent : (a.check && a.check.matchPercent) || 0,
                     mismatch: now ? now.mismatch : items.some((i) => i.score < 100),
                     fixes: !!now && now.fixes,
-                    items: items.map((i) => ({ ...i, willPrint: willPrint(i) })),
+                    items: items.map((i) => ({ ...i, willPrint: willPrint(i, a.certificateType) })),
                     correctedByHand: byHand ? { by: byHand.setBy, at: byHand.at } : null,
                     reviewedBy: a.reviewedBy, reviewedByLevel: a.reviewedByLevel, reviewedAt: a.reviewedAt,
                     reviewNote: a.reviewNote, warningOverridden: a.warningOverridden
@@ -235,6 +252,7 @@ router.post("/hr/:id/approve", hrOnly, async (req, res) => {
         if (appeal.status !== "pending") return decided(res);
         const student = await Student.findById(appeal.studentId);
         if (!student) return refuse(404, "This student no longer has an account.");
+        await addDegrees([student]);
 
         const type = appeal.certificateType;
         // Making it again would bring back a certificate an admin has revoked.
@@ -250,9 +268,9 @@ router.post("/hr/:id/approve", hrOnly, async (req, res) => {
             if (!appeal.check || appeal.check.status !== "done") {
                 return refuse(409, "The AI has not checked this appeal yet. Press Check again first.");
             }
-            seen = compare(appeal.check.items, student);
+            seen = compare(appeal.check.items, student, type);
             if (!seen.fixes) {
-                return refuse(409, "Nothing would change on the new certificate. If the student is right, correct their record first. Otherwise reject the appeal with a reason.");
+                return refuse(409, "A new certificate would not put this right. If the student is right, correct their record first. Otherwise reject the appeal with a reason.");
             }
             if (seen.mismatch && (req.body || {}).acknowledged !== true) {
                 return refuse(409, "The appeal does not match the registration data.", { requiresConfirmation: true });
@@ -312,7 +330,8 @@ router.post("/hr/:id/reject", hrOnly, async (req, res) => {
         const appeal = await CertificateAppeal.findById(id).lean();
         if (!appeal) return res.status(404).json({ success: false, message: "No such appeal." });
         const student = await Student.findById(appeal.studentId).lean();
-        const seen = student && appeal.check && appeal.check.status === "done" ? compare(appeal.check.items, student) : null;
+        if (student) await addDegrees([student]);
+        const seen = student && appeal.check && appeal.check.status === "done" ? compare(appeal.check.items, student, appeal.certificateType) : null;
         const done = await CertificateAppeal.findOneAndUpdate(free(id),
             { $set: { ...decision(req, appeal, seen), status: "rejected", reviewNote: reason } });
         if (!done) return decided(res);
