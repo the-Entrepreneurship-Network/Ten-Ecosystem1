@@ -215,9 +215,10 @@ products are React + Vite apps whose **built** output is committed to git
 | Learner (LLM portal customer) | `ecosystemusers` with role `learner` | `POST /api/v2/learn/login` / `signup` | `req.session.learner` |
 | Hackathon team | `hackathonteams` | the team's 8-character code | none |
 
-**HR levels 1–8.** The server enforces a level in only three places:
+**HR levels 1–8.** The server enforces a level in only five places:
 reviewing coordinator applications (level 2+), resetting a student's onboarding
-(level 3+), and editing certificate dates (level 3+). Everything else the HR
+(level 3+), editing certificate dates (level 3+), editing the contributors wall
+(level 5+), and deciding certificate appeals (level 7+). Everything else the HR
 portal hides by level is hidden in the browser only.
 
 **Changing a staff password** means editing `.env` and restarting:
@@ -680,8 +681,8 @@ From the sidebar of `hr-portal.html`:
   the two cannot disagree. "Notifications on" means a push subscription under
   the intern's Employee ID, which the tracker API returns for each intern.
 - Documents and certificates: generate, approve applications, review Star
-  submissions, correct certificate dates and names (level 3+; §17 on the name
-  correction).
+  submissions, correct certificate dates and names (level 3+), decide
+  certificate appeals (level 7+, §7.10).
 - **Deactivate / Reactivate an intern** (Student Details side panel): the
   intern cannot sign in and sees an "Account deactivated" popup; their work
   and documents stay. The list marks them DEACTIVATED. Routes:
@@ -1019,8 +1020,24 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
   - HR or the admin issuing directly with an override, recorded in
     `CertificateOverride`.
 - **Corrections:** HR (level 3+) can correct the dates, and since #259 the
-  printed name, once per issued document (§17: the name part is not saved
-  yet).
+  printed name, once per issued document.
+- **Appeals** (`routes/v2/certificateAppeals.js`,
+  `services/certificateAppeal.js`): once the internship has ended, a student
+  can appeal each certificate once, from My Documents.
+  - The portal attaches its own copy of the certificate, so nobody can send an
+    edited one.
+  - Gemini reads the message and lists what the student wants changed. It never
+    sees the registration data. Plain code compares each detail with the
+    student's record and works out the match percentage.
+  - HR level 7+ decides in the HR portal, under Certificate Appeals. A red
+    warning shows when a detail does not match the record. HR can still
+    approve; the appeal keeps that the warning was overridden, and by whom.
+  - Approving makes the certificate again. Only the name and the two dates can
+    be corrected this way, and it uses the one correction above. For anything
+    else (domain, college, tenure), correct the student's record first; the
+    list compares with the record as it is now.
+  - If Gemini does not answer, the appeal still reaches HR as "Not checked
+    yet", and **Check again** asks once more.
 
 ### 7.11 Agents and schools
 
@@ -1619,6 +1636,7 @@ field, declare it in the schema first.
 | `Payment` (`payments`) | one payment attempt or claim | `orderId` unique; `studentId` ObjectId; `status` pending / pending_verification / success / failed / refunded; `purpose` such as `tenure_1month`, `studio_combo`, `cert_expert`; `txnUtr` / `providerPaymentId` hold the UTR |
 | `DocumentHistory` | one document sent | the verification registry; `documentNumber` |
 | `CertificateApplication`, `CertificateOverride`, `CertificateRequest` | a student's request; an HR override (audit); the automation cron's approval cycle | |
+| `CertificateAppeal` (`models/new/`) | one appeal about one certificate (§7.10) | `_id` is `<studentId>-<type>`, which is what allows only one; `check` holds what the AI read and the match; `warningOverridden` |
 | `StudentDocument` (`models/new/`) | one student's uploads and document links | `studentId` unique |
 | `GrowthCampaign`, `GrowthQuotaGrant`, `MailHistory` | a campaign; a quota top-up; one mail sent | `MailHistory` is what the quota counts |
 | `CareerAiCall` (`careeraicalls`) | one Gemini answer for the job or resume agent; also the count for the daily AI limits | `key` (sha256 of the question) unique; `createdAt` expires after 30 days; index on `subject`, `createdAt` |
@@ -1651,8 +1669,8 @@ field, declare it in the schema first.
   `Attendance.coordinatorId` is a username.
 - **Phantom fields.** Some code writes or filters on fields the schema lacks;
   Mongoose drops them silently. Examples: `Student.certificateStatus`,
-  `Student.taskSubmissionRate`, `Student.cohort`, and the name and lock of a
-  certificate correction (§17). Check the schema before trusting a field.
+  `Student.taskSubmissionRate` and `Student.cohort`. Check the schema before
+  trusting a field.
 - **Unused models:** `HRActivityLog`, `ProgramRegistration`, `UserRole` (not a
   model), and in `models/new/` `Cohort`, `CohortMember`, `LeaderboardCache`,
   `Referral`, `StudentStreak`. `Notice` is imported but unused; the notice
@@ -1686,6 +1704,7 @@ backup tooling in the repository either — see §17.
 | Path | Holds | Served |
 |---|---|---|
 | `uploads/certificates/` | LOC, LOR, STAR, LOP as `<slug>_<type>.pdf`; paid course certificates as `<studentId>_<expert\|nano_degree\|fellowship>.pdf` | only through the download route (the folder is blocked) |
+| `uploads/certificates/appeals/` | the certificate as it was when the student appealed, as `<appeal _id>.pdf` | to HR level 7+, through the appeals route |
 | `uploads/offer-letters/` | `<slug>_offer_letter.pdf` | download route |
 | `uploads/loc/` | `<studentId>_loc.pdf`, auto-generated when every task is approved | download route (found by `certificateFile`'s fallback) |
 | `uploads/documents/` | address proofs, marksheets, coordinator-applicant resumes | to a signed-in HR or admin only, at the same URLs (`routes/privateDocuments.js`); blocked for everyone else |
@@ -2322,7 +2341,7 @@ since. Each one was spot-checked against the code for this handover.
 | Studio / Career Studio | The paid bundle of course, Resume portal and Job portal |
 | WhatsApp joiner | A student who started in a WhatsApp group before the portal existed; can get pre-portal attendance credit |
 | Joiner wizard | The first-login onboarding steps; HR level 3+ can reset it |
-| HR level | 1–8; mostly cosmetic, enforced on the server in three places (§5.1) |
+| HR level | 1–8; mostly cosmetic, enforced on the server in five places (§5.1) |
 | Roster staff | HR and coordinators defined in `server.js` + `.env`, as opposed to database accounts |
 | Growth OS | The email console at `/growth` |
 | Segment | A Growth OS audience (`dormant14`, `active7`, …) |

@@ -97,6 +97,10 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 .badge-locked{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);color:var(--muted);}
 .download-btn{padding:7px 16px;background:rgba(212,175,55,0.1);border:1px solid var(--border-strong);border-radius:10px;color:var(--gold);font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;gap:5px;transition:all 0.2s;}
 .download-btn:hover{background:rgba(212,175,55,0.2);}
+.appeal-btn{padding:8px 14px;background:none;border:1px solid rgba(240,238,232,0.3);border-radius:8px;color:var(--text);font:inherit;font-weight:700;cursor:pointer;}
+.appeal-btn:hover{background:rgba(240,238,232,0.08);}
+.swal2-textarea{font-family:inherit;font-size:15px;}
+.appeal-note{font-size:12px;line-height:1.5;margin-top:8px;max-width:320px;overflow-wrap:anywhere;}
 
 /* Documents table */
 .section-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:16px;}
@@ -306,7 +310,7 @@ async function loadMyCertificates() {
   
   try {
     // Eligibility first: renderDocumentTable draws the Apply cells from it.
-    if (!CERT_ELIGIBILITY) await loadCertEligibility();
+    await Promise.all([CERT_ELIGIBILITY ? null : loadCertEligibility(), loadAppeals()]);
     const res  = await fetch(`/api/v2/certificates/my-certs?employeeId=${encodeURIComponent(employeeId)}`, { credentials:'same-origin' });
     const data = await res.json();
     renderDocumentTable(data);
@@ -409,6 +413,67 @@ async function applyForCertificate(TYPE) {
   }
 }
 
+/* ── Certificate appeals ──────────────────────────────────────────────────
+   After the internship ends, a student who finds a mistake on a certificate
+   can appeal it, once per certificate. The rules live on the server
+   (routes/v2/certificateAppeals.js); this only draws what it answers. */
+let APPEALS = {};
+
+async function loadAppeals() {
+  try {
+    const r = await fetch('/api/v2/certificate-appeals/mine', { credentials:'same-origin' });
+    const d = r.ok ? await r.json() : null;
+    if (d && d.success) APPEALS = d.certificates;
+  } catch (e) { /* no button rather than a wrong one */ }
+}
+
+function renderAppeal(TYPE) {
+  const c = APPEALS[TYPE];
+  if (!c) return '';
+  if (c.canAppeal) {
+    return ` <button type="button" onclick="appealCertificate('${TYPE}')" class="appeal-btn">✍️ Appeal</button>`;
+  }
+  if (!c.appeal) return '';
+  const day = (d) => new Date(d).toLocaleDateString('en-IN');
+  const [color, text] = {
+    pending:  ['#f59e0b', `Appeal sent on ${day(c.appeal.sentAt)}. HR is checking it.`],
+    approved: ['#34d399', `Corrected on ${day(c.appeal.reviewedAt)} after your appeal.`],
+    rejected: ['#f87171', `Appeal not approved: ${c.appeal.reviewNote}`]
+  }[c.appeal.status];
+  return `<div class="appeal-note" style="color:${color}">${esc(text)}</div>`;
+}
+
+async function appealCertificate(TYPE) {
+  const label = APPEALS[TYPE].label;
+  const sent = await Swal.fire({
+    title: `Appeal your ${label}`,
+    html: `<p style="font-size:14px;line-height:1.6;margin:0">Write every mistake on it, and what it should say. Your certificate is attached automatically.</p>
+      <p style="font-size:14px;line-height:1.6;margin:10px 0 0;color:#f5c542">You can appeal each certificate only once.</p>`,
+    input: 'textarea',
+    inputPlaceholder: 'Example: My name is printed as Priya Sharm. It should be Priya Sharma.',
+    inputAttributes: { maxlength: 2000, 'aria-label': `What is wrong on your ${label}` },
+    showCancelButton: true, confirmButtonText: 'Send appeal', showLoaderOnConfirm: true,
+    background: '#0e1428', color: '#F0EEE8', confirmButtonColor: '#92700c',
+    // Sent from inside the dialog, so a failure keeps what the student wrote.
+    preConfirm: async (message) => {
+      try {
+        const r = await fetch('/api/v2/certificate-appeals', {
+          method: 'POST', credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ certificateType: TYPE, message })
+        });
+        const d = await r.json();
+        if (!r.ok || !d.success) throw new Error(d.message || 'Could not send it. Please try again.');
+        return d.message;
+      } catch (e) { Swal.showValidationMessage(esc(e.message)); }
+    }
+  });
+  if (!sent.isConfirmed) return;
+  loadMyCertificates();
+  Swal.fire({ icon: 'success', title: 'Appeal sent', text: sent.value,
+    background: '#0e1428', color: '#F0EEE8', confirmButtonColor: '#92700c' });
+}
+
 function updateDocRow(type, status, date, hasPdf, rejectionReason, documentNumber) {
   const empId = localStorage.getItem('employeeId') || EMP_ID;
   const statusEl = document.getElementById(`status-${type}`);
@@ -454,6 +519,7 @@ function updateDocRow(type, status, date, hasPdf, rejectionReason, documentNumbe
         style="padding:8px 14px;background:rgba(212,175,55,0.12);border:1px solid rgba(212,175,55,0.35);border-radius:8px;color:#f5c542;text-decoration:none;font-weight:700;font-size:13px;display:inline-block">
         🔍 Verify</a>`;
     }
+    actionHTML += renderAppeal(type.toUpperCase());
   } else if (CERT_ELIGIBILITY && CERT_ELIGIBILITY[({loc:'LOC',lor:'LOR',star:'STAR'})[type]]) {
     // Not issued yet — offer the Apply button, or say exactly what is missing.
     actionHTML = renderApplyCell(({loc:'LOC',lor:'LOR',star:'STAR'})[type]);

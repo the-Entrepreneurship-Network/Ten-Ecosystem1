@@ -21,7 +21,7 @@ const { generateDocumentNumber, normalizeDocumentNumber } = require("../../utils
 
 // Session-derived HR guard. The previous check was
 // `authorization.startsWith("Bearer hr_")` — any string with that prefix passed.
-const { requireHR } = require("../../middleware/sessionAuth");
+const { requireHR, requireHRLevel } = require("../../middleware/sessionAuth");
 
 function startOfToday() {
   const d = new Date();
@@ -611,21 +611,6 @@ router.delete("/contributors/:id", requireHR, requireHRLevel(CONTRIBUTORS_MIN_LE
  * dates.
  */
 const RESET_MIN_LEVEL = 3;
-
-function requireHRLevel(min) {
-  return (req, res, next) => {
-    // An admin is above the hierarchy, not inside it.
-    if (req.hrUser && req.hrUser.role === "admin") return next();
-    if (req.session && req.session.adminUser) return next();
-    const level = Number((req.hrUser && req.hrUser.level) || 0);
-    if (level >= min) return next();
-    return res.status(403).json({
-      success: false,
-      yourLevel: level || null,
-      message: `This needs HR level ${min} or above. Your account is level ${level || "unknown"}.`
-    });
-  };
-}
 
 /*
  * The employee id travels as a QUERY value, never as a path segment.

@@ -10843,6 +10843,14 @@ try {
     console.error("[V2] Failed to mount certificate application routes:", e.message);
 }
 
+// A student's appeal about a mistake on a certificate, and HR's decision on it.
+try {
+    app.use("/api/v2/certificate-appeals", require("./routes/v2/certificateAppeals"));
+    console.log("[V2] Certificate appeal routes mounted at /api/v2/certificate-appeals");
+} catch(e) {
+    console.error("[V2] Failed to mount certificate appeal routes:", e.message);
+}
+
 // NEW FEATURE: Certificate + Psychology Trigger routes
 try {
     const v2Certificates = require("./routes/v2/certificates");

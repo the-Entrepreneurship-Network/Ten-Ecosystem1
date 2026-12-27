@@ -928,7 +928,9 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   }
 
   try {
-    const studentName = (student.name || student.fullName || "").trim();
+    // The name the PDF prints. The verify page shows this one, so a corrected
+    // certificate has to verify under the corrected name.
+    const studentName = require("../../services/certificateDates").nameFor(student, certType).trim();
     const college = (student.collegeName || student.college || "Not provided").trim();
     // The same number buildCertPDF printed on the PDF. This used to derive a
     // different number from the employee ID, so the stored record and the
