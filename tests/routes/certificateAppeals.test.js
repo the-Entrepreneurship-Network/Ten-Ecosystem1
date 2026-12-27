@@ -33,6 +33,7 @@ const mockMatches = (doc, filter) => Object.entries(filter).every(([key, want]) 
     if (key === '$or') return want.some((f) => mockMatches(doc, f));
     if (want && want.$in) return want.$in.map(String).includes(String(doc[key]));
     if (want && want.$lt) return !!doc[key] && doc[key] < want.$lt;
+    if (want && want.$ne) return doc[key] !== want.$ne;
     return want === null ? doc[key] == null : String(doc[key]) === String(want);
 });
 const mockUpdate = (map, filter, { $set }) => {
@@ -78,7 +79,8 @@ jest.mock('../../utils/gemini', () => ({
     Type: {}, ask: async () => { if (!mockState.ai) throw new Error('busy'); return { items: mockState.ai }; }
 }));
 jest.mock('../../routes/v2/certificates', () => ({
-    generateAndSaveCert: async (_id, type, student, by) => {
+    generateAndSaveCert: async (_id, type, student, by, { corrected }) => {
+        if (!corrected) throw new Error('the student is told it replaces the old one');
         await new Promise((r) => setTimeout(r, 10)); // long enough for a second click to arrive
         if (mockState.failPrint) return { success: false, error: 'disk full' };
         const dates = require('../../services/certificateDates');

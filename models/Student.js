@@ -186,15 +186,16 @@ const studentsSchema = new mongoose.Schema({
     }],
 
     /*
-     * The two dates HR corrected on a generated document, per document type.
+     * What HR corrected on a generated document, per document type.
      *
      * Per type on purpose: a Letter of Completion and an Offer Letter describe
      * different spans, and one shared pair would make correcting either one
      * silently rewrite the other. Anything not overridden is derived — see
      * services/certificateDates.js, which is the only thing that reads this.
      *
-     * Only the dates. Everything else on a generated document is a fact the
-     * portal measured, and is not HR's to retype.
+     * `college` and below are details a student asked for that their record does
+     * not say. Only level 7 and above can set them (Certificate Appeals, Student
+     * Queries), and the record itself stays as it is.
      */
     certificateDates: {
         type: Map,
@@ -205,7 +206,14 @@ const studentsSchema = new mongoose.Schema({
             corrected:  { type: Boolean, default: false },
             setBy:      { type: String, default: "" },
             setByLevel: { type: Number, default: null },
-            at:         { type: Date,   default: Date.now }
+            at:         { type: Date,   default: Date.now },
+            college:    { type: String, default: '' },
+            course:     { type: String, default: '' },
+            domain:     { type: String, default: '' },
+            gender:     { type: String, default: '' },
+            employeeId: { type: String, default: '' },
+            tenure:     { type: String, default: '' },
+            mode:       { type: String, default: '' }
         }, { _id: false }),
         default: undefined
     },

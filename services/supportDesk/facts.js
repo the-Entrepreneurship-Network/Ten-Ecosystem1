@@ -19,7 +19,7 @@ const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
 const Payment = require('../../models/Payment');
 const { PORTAL_URL, COMPLAINTS_EMAIL } = require('../../utils/mailer');
 const { getFeeFor, isExempt, allPurposesFor } = require('../../config/tenurePayment');
-const { datesFor, nameFor } = require('../certificateDates');
+const { datesFor, nameFor, overrideFor } = require('../certificateDates');
 
 const STATIC = {
     portalUrl: PORTAL_URL,
@@ -136,9 +136,10 @@ function properName(name) {
 
 /**
  * A selection confirmation a college can print, said only once the offer letter is
- * issued: the offer letter is what selects a student. Name, start date and number are
- * the ones the offer letter uses (services/certificateDates.js), so the two agree. It
- * goes only to the address registered for the internship, Gmail-verified (agent.js).
+ * issued: the offer letter is what selects a student. Name, domain, work mode, duration,
+ * start date and number are the ones the offer letter uses (services/certificateDates.js),
+ * so the two agree. It goes only to the address registered for the internship,
+ * Gmail-verified (agent.js).
  * Before the offer letter, where it is. Empty when the account lacks what it states.
  */
 function selectionLine(doc, student, fee) {
@@ -149,15 +150,18 @@ function selectionLine(doc, student, fee) {
     const name = properName(nameFor(student, 'OFFER') || [student.firstName, student.lastName].filter(Boolean).join(' '));
     if (!name || !student.employeeId || !student.domain) return '';
     const { start } = datesFor(student, 'OFFER');
+    const asked = overrideFor(student, 'OFFER') || {}; // corrected by HR on the letter
+    const domain = asked.domain || student.domain;
+    const duration = asked.tenure || fee.label;
     const number = doc && doc.offerLetterDocumentNumber;
     return [
-        `This email confirms that ${name} has been selected for the ${student.domain} virtual internship at ` +
+        `This email confirms that ${name} has been selected for the ${domain} ${asked.mode ? '' : 'virtual '}internship at ` +
             'The Entrepreneurship Network (TEN).',
         [
             `Name: ${name}`,
             `Employee ID: ${student.employeeId}`,
-            `Internship: ${student.domain}, virtual (done fully online)`,
-            fee.label && `Duration: ${fee.label}`,
+            `Internship: ${domain}, ${asked.mode ? `work mode ${asked.mode}` : 'virtual (done fully online)'}`,
+            duration && `Duration: ${duration}`,
             start && `Start date: ${day(start)}`,
             `Offer letter: issued${on(doc && doc.offerLetterSentAt)}${number ? `, document number ${number}` : ''}`
         ].filter(Boolean).join('\n'),

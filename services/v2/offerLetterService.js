@@ -100,7 +100,7 @@ async function generateOfferLetterPDF(data, outputPath) {
                 { label: "Duration", value: data.durationText || "N/A" },
                 { label: "Start Date", value: data.startDate || today },
                 { label: "End Date", value: data.endDate || "N/A" },
-                { label: "Mode", value: "Remote" },
+                { label: "Mode", value: data.mode || "Remote" },
                 { label: "Cohort", value: data.cohort || "Active Cohort" }
             ];
 

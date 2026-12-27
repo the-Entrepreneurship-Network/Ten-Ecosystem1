@@ -40,12 +40,12 @@ async function checkEveryPlan() {
 
 /**
  * Reads the letters behind these student records (newest first) and compares
- * each with the plan on the record.
+ * each with the plan on the record, or the one HR had printed for the student.
  */
 async function compareIssued(students) {
     const out = { read: 0, wrong: [], newestRead: null };
     for (const s of students) {
-        const expected = certDates.durationTextFor(s);
+        const expected = (certDates.overrideFor(s, 'OFFER') || {}).tenure || certDates.durationTextFor(s);
         const pdf = expected && certFile.read(s, 'OFFER');
         if (!pdf) continue;
         const printed = await printedPlan(pdf).catch(() => null);

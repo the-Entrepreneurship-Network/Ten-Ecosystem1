@@ -711,7 +711,14 @@ const cron                = require("node-cron");
 const { createEmailTransporter, mailerReady, isSendableAddress, renderEmail, escapeHtml, PORTAL_URL, EMAIL_FROM } = require("../../utils/mailer");
 const transporter = createEmailTransporter();
 
-async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer) {
+const CERT_LABELS = { LOC:'Letter of Completion', LOR:'Letter of Recommendation', STAR:'Star Performer Certificate', OFFER:'Offer Letter', LOP:'Letter of Promotion' };
+
+/** `corrected`: it replaces one the student already has. */
+const certEmailSubject = (certType, corrected) => (corrected
+  ? `✅ Your corrected ${CERT_LABELS[certType] || certType} — TEN Internship Network`
+  : `🎓 Your ${certType} — TEN Internship Network`);
+
+async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer, corrected = false) {
   try {
     // Ask the mailer whether it can send. This used to check EMAIL_USER and
     // EMAIL_PASS directly, which is only one of the four names the mailer
@@ -731,10 +738,10 @@ async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer) {
       // interpolated to the string "undefined" and the message was refused.
       from:    EMAIL_FROM,
       to:      toEmail,
-      subject: `🎓 Your ${certType} — TEN Internship Network`,
-      html:    buildCertEmailHTML(studentName, certType),
+      subject: certEmailSubject(certType, corrected),
+      html:    buildCertEmailHTML(studentName, certType, corrected),
       attachments: [{ 
-        filename: `TEN-${certType}-${studentName.replace(/\s/g,'-')}.pdf`, 
+        filename: `TEN-${certType}-${studentName.replace(/\s/g,'-')}${corrected ? '-corrected' : ''}.pdf`,
         content: pdfBuffer, 
         contentType: 'application/pdf' 
       }],
@@ -751,9 +758,18 @@ async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer) {
   }
 }
 
-function buildCertEmailHTML(name, certType) {
-  const labels = { LOC:'Letter of Completion', LOR:'Letter of Recommendation', STAR:'Star Performer Certificate', OFFER:'Offer Letter', LOP:'Letter of Promotion' };
-  const label = labels[certType] || certType;
+function buildCertEmailHTML(name, certType, corrected = false) {
+  const label = CERT_LABELS[certType] || certType;
+  // An email already sent cannot be changed, so the new one says to use this one.
+  if (corrected) return renderEmail({
+    heading: `✅ Your corrected ${label}`,
+    name,
+    bodyHtml: `<p style="margin:0 0 14px;">Your <b style="color:#f5c542;">${escapeHtml(label)}</b> has been corrected. The new one is attached to this email as a PDF.</p>`
+            + `<p style="margin:0 0 14px;">It replaces the one we sent you before. Please use this one, and ignore or delete the earlier email.</p>`
+            + `<p style="margin:0;">You can also download it any time from <b>My Documents</b> in your portal.</p>`,
+    cta: { label: 'Open My Documents', url: PORTAL_URL + '/student-dashboard.html' },
+    note: 'Keep this document — employers can verify it against our records.'
+  });
   return renderEmail({
     heading: `🎓 Your ${label}`,
     name,
@@ -764,7 +780,8 @@ function buildCertEmailHTML(name, certType) {
   });
 }
 
-async function buildCertPDF(student, certType) {
+/** `preview`: only to look at. It prints "PREVIEW" where the document number goes. */
+async function buildCertPDF(student, certType, { preview = false } = {}) {
   const fs = require("fs");
   const path = require("path");
   const os = require("os");
@@ -797,27 +814,31 @@ async function buildCertPDF(student, certType) {
    */
   const certDates = require("../../services/certificateDates");
   const dates = certDates.datesFor(student, certType);
+  // Printed as the student asked (Certificate Appeals, Student Queries); else from the record.
+  const asked = certDates.overrideFor(student, certType) || {};
+  const college = asked.college || student.collegeName || student.college || "";
 
   const mapData = {
     // nameFor, not student.name: a certificate whose name was corrected must
     // print the correction. Reading the record directly here is what made the
     // date override necessary in the first place — see the note above.
     studentName: certDates.nameFor(student, certType) || "Student Name",
-    collegeName: student.collegeName || student.college || "",
-    employeeId: student.employeeId || "TEN/HR/00000",
-    domain: student.domain || student.role || "Intern",
+    collegeName: college,
+    employeeId: asked.employeeId || student.employeeId || "TEN/HR/00000",
+    domain: asked.domain || student.domain || student.role || "Intern",
     startDate: fmtDate(dates.start),
     endDate: fmtDate(dates.end),
-    gender: student.gender || "Not Provided",
+    gender: asked.gender || student.gender || "Not Provided",
     // The plan on the student's record. This read internshipDuration and
     // duration, which are not fields on the Student schema, so every offer
     // letter issued here said "45 Days", whatever plan the student was on.
-    durationText: certDates.durationTextFor(student),
+    durationText: asked.tenure || certDates.durationTextFor(student),
+    mode: asked.mode, // Remote, unless HR corrected it
     // Only the completion letter prints it.
-    degreeCourse: certType === "LOC" ? (await certDates.addDegrees([student]))[0].degreeCourse : "",
-    universityName: student.universityName || student.collegeName || student.college || "",
-    department: student.department || student.domain || "Human Resource",
-    cohort: student.cohort || (student.joiningDate ? (new Date(student.joiningDate).toLocaleString('en-US', { month: 'long', year: 'numeric' }) + " Cohort") : "Active Cohort"),
+    degreeCourse: certType === "LOC" ? asked.course || (await certDates.addDegrees([student]))[0].degreeCourse : "",
+    universityName: asked.college || student.universityName || college,
+    department: asked.domain || student.department || student.domain || "Human Resource",
+    cohort: student.cohort || (asked.start || student.joiningDate ? (new Date(asked.start || student.joiningDate).toLocaleString('en-US', { month: 'long', year: 'numeric' }) + " Cohort") : "Active Cohort"),
     // Letter of Promotion specific fields
     fullName: student.name || student.fullName || "Student Name",
     institute: student.collegeName || student.college || "",
@@ -834,7 +855,9 @@ async function buildCertPDF(student, certType) {
   // the number off the paper could never find it. This is the single origin.
   const numberTypeMap = { OFFER: "offer_letter", LOC: "loc", LOR: "lor", STAR: "star", LOP: "lop" };
   const { generateDocumentNumber, normalizeDocumentNumber } = require("../../utils/documentNumber");
-  const documentNumber = normalizeDocumentNumber(generateDocumentNumber(numberTypeMap[certType] || "doc"));
+  // A preview has no number of its own: one that is never stored would look
+  // like a real certificate that cannot be verified.
+  const documentNumber = preview ? "PREVIEW" : normalizeDocumentNumber(generateDocumentNumber(numberTypeMap[certType] || "doc"));
   mapData.documentNumber = documentNumber;
 
   const tempFile = path.join(os.tmpdir(), `cert_${certType}_${Date.now()}_${Math.random().toString(36).substr(2, 5)}.pdf`);
@@ -863,7 +886,8 @@ async function buildCertPDF(student, certType) {
   return { pdfBuffer, documentNumber };
 }
 
-async function generateAndSaveCert(studentId, certType, studentData = null, sentBy = "System") {
+/** `corrected`: this one replaces a certificate the student already has, and the email says so. */
+async function generateAndSaveCert(studentId, certType, studentData = null, sentBy = "System", { corrected = false } = {}) {
   const student = studentData || await Student.findById(studentId);
   if (!student) {
     console.error(`[Cert] Student not found: ${studentId}`);
@@ -901,7 +925,9 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   });
   console.log(`[Cert] ✓ ${certType} issued for student ${studentId}`);
   
-  const emailResult = await sendCertificateEmail(student.email, student.name || student.fullName || 'Student', certType, pdfBuffer);
+  const certDates = require("../../services/certificateDates");
+  const asked = certDates.overrideFor(student, certType) || {};
+  const emailResult = await sendCertificateEmail(student.email, certDates.nameFor(student, certType) || 'Student', certType, pdfBuffer, corrected);
   
   try {
     const StudentDocument = require("../../models/new/StudentDocument");
@@ -929,22 +955,14 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   }
 
   try {
-    // The name the PDF prints. The verify page shows this one, so a corrected
-    // certificate has to verify under the corrected name.
-    const studentName = require("../../services/certificateDates").nameFor(student, certType).trim();
-    const college = (student.collegeName || student.college || "Not provided").trim();
+    // What the PDF prints. The verify page shows these, so a corrected
+    // certificate has to verify under the corrected details.
+    const studentName = certDates.nameFor(student, certType).trim();
+    const college = (asked.college || student.collegeName || student.college || "Not provided").trim();
     // The same number buildCertPDF printed on the PDF. This used to derive a
     // different number from the employee ID, so the stored record and the
     // paper could never agree and verification always came back "not found".
     const docNumber = documentNumber;
-
-    const labels = { 
-      LOC: 'Letter of Completion', 
-      LOR: 'Letter of Recommendation', 
-      STAR: 'Star Performer Certificate', 
-      OFFER: 'Offer Letter',
-      LOP: 'Letter of Promotion'
-    };
 
     // Manual or automation is decided from who triggered this generate, which
     // every caller already passes down as `sentBy`. Going through logSend
@@ -956,10 +974,10 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
       studentId: student._id,
       studentName,
       studentEmail: student.email || "",
-      employeeId: student.employeeId || "",
+      employeeId: asked.employeeId || student.employeeId || "",
       college,
-      domain: student.domain || "",
-      documentType: labels[certType] || certType,
+      domain: asked.domain || student.domain || "",
+      documentType: CERT_LABELS[certType] || certType,
       documentKey: certType.toLowerCase(),
       documentNumber: docNumber,
       sentAt: new Date(),
@@ -977,7 +995,7 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
       recipientEmail: student.email || "",
       recipientName: studentName,
       studentId: student._id,
-      subject: `🎓 Your ${certType} — TEN Internship Network`,
+      subject: certEmailSubject(certType, corrected),
       mailType: certType.toLowerCase(),
       sentAt: new Date(),
       status: emailResult.sent ? "sent" : "failed",
@@ -989,17 +1007,10 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   }
 
   {
-    const notifLabels = {
-      LOC: "Letter of Completion",
-      LOR: "Letter of Recommendation",
-      STAR: "Star Performer Certificate",
-      OFFER: "Offer Letter",
-      LOP: "Letter of Promotion"
-    };
-    const docLabel = notifLabels[certType] || certType;
+    const docLabel = CERT_LABELS[certType] || certType;
     await Notification.notifyStudent(student, {
-      title: `📄 ${docLabel} Issued`,
-      message: `Dear ${student.name || student.fullName || "Student"}, your ${docLabel} has been generated${emailResult.sent ? ` and emailed to ${student.email}` : ""}. You can view it in your Student Portal under My Documents.`,
+      title: `📄 ${docLabel} ${corrected ? "Corrected" : "Issued"}`,
+      message: `Dear ${student.name || student.fullName || "Student"}, your ${docLabel} has been ${corrected ? "corrected" : "generated"}${emailResult.sent ? ` and emailed to ${student.email}` : ""}. ${corrected ? "It replaces the earlier one. " : ""}You can view it in your Student Portal under My Documents.`,
       type: "success",
       // sendCertificateEmail above already mailed the PDF itself. Two emails
       // for one event, the second of them thinner than the first, is worse
@@ -1698,6 +1709,7 @@ cron.schedule('40 * * * *', async () => {
 });
 
 router.generateAndSaveCert = generateAndSaveCert;
+router.buildCertPDF = buildCertPDF;
 router.checkAndIssueCerts = checkAndIssueCerts;
 
 module.exports = router;

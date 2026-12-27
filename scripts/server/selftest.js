@@ -185,7 +185,7 @@ async function main() {
         const recent = await Student.find({
             offerLetterStatus: { $in: ['approved', 'issued'] },
             offerLetterGeneratedAt: { $gte: new Date(Date.now() - 30 * 864e5) }
-        }).select('employeeId tenure v2DurationType offerLetterGeneratedAt').sort({ offerLetterGeneratedAt: -1 }).limit(200).lean();
+        }).select('employeeId tenure v2DurationType offerLetterGeneratedAt certificateDates').sort({ offerLetterGeneratedAt: -1 }).limit(200).lean();
         const { read, wrong, newestRead } = await letters.compareIssued(recent);
         const at = (d) => d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
         return `all ${plans} plans correct on a new letter; ${wrong.length} of the last ${read} letters issued (30 days) differ from the student's plan`

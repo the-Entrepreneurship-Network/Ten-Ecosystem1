@@ -314,6 +314,32 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .appeal-table table{background:none;min-width:720px;}
 .appeal-table th,.appeal-table td{padding:10px 14px;font-size:13px;color:var(--text)!important;letter-spacing:0;text-transform:none;}
 .appeal-btn2{display:inline-block;padding:10px 18px;background:none;border:1px solid var(--border-glow);color:var(--text);border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;}
+.appeal-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;}
+.appeal-tab{padding:10px 18px;background:none;border:1px solid var(--border-glow);color:var(--text);border-radius:99px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
+.appeal-tab[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#0a0600;}
+.appeal-flag{color:var(--gold);font-size:13px;line-height:1.55;margin:6px 0 0;}
+/* The Correct window: the form beside the certificate it makes. */
+.fix-box{width:min(1240px,calc(100vw - 20px));height:min(900px,calc(100dvh - 20px));margin:auto;background:var(--card);color:var(--text);border:1px solid var(--border-glow);border-radius:16px;overflow:hidden;}
+.fix-box[open]{display:flex;flex-direction:column;}
+.fix-box::backdrop{background:rgba(0,0,0,0.7);}
+.fix-head,.fix-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 20px;border-bottom:1px solid var(--border-glow);}
+.fix-foot{border-bottom:none;border-top:1px solid var(--border-glow);}
+.fix-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);}
+.fix-form{overflow:auto;padding:16px 20px;}
+.fix-page{padding:16px 20px;border-left:1px solid var(--border-glow);}
+.fix-page iframe{display:block;width:100%;height:100%;border:0;border-radius:8px;background:#fff;}
+.fix-field{display:block;margin-bottom:14px;font-size:13px;font-weight:600;}
+.fix-field input,.fix-field select{display:block;width:100%;margin-top:5px;padding:10px 12px;background:#101a2e;border:1px solid rgba(99,140,210,0.4);border-radius:8px;color:#e2eaf7;color-scheme:dark;font-family:'Outfit',sans-serif;font-size:14px;}
+.fix-field span{display:block;margin-top:4px;font-weight:400;}
+.fix-foot .cert-actions{flex-shrink:0;}
+.fix-foot .cert-approve-btn:disabled{opacity:.45;cursor:not-allowed;}
+@media(max-width:768px){
+  .fix-body{display:block;overflow:auto;}
+  .fix-form{overflow:visible;}
+  .fix-page{display:none;} /* phones do not show a PDF inside a page: the button beside Send opens it */
+  .fix-foot{flex-direction:column;align-items:stretch;}
+  .fix-foot .cert-actions > *{flex:1;text-align:center;}
+}
 .cert-reject-btn{padding:10px 18px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:var(--red);border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
 .doc-form-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;}
 .doc-form-card::before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:-28px -28px 28px;border-radius:20px 20px 0 0;}
@@ -1334,16 +1360,20 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
       <div class="section-header" style="margin-bottom:18px;">
         <div>
           <div class="section-title">✍️ Certificate Appeals</div>
-          <p class="appeal-soft" style="margin:4px 0 0;">Students who say a certificate has a mistake. The AI reads what they want corrected, and the portal compares it with their registration data.</p>
+          <p class="appeal-soft" id="certAppealIntro" style="margin:4px 0 0;">Students who say a certificate has a mistake. The AI reads what they want corrected, and the portal compares it with their registration data.</p>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select id="certAppealStatus" aria-label="Which appeals to show" onchange="loadCertAppeals()" style="background:#101a2e;border:1px solid rgba(99,140,210,0.25);color:#e2eaf7;border-radius:8px;padding:7px 10px;font-size:13px;">
+          <select id="certAppealStatus" aria-label="Which ones to show" onchange="loadCertAppeals()" style="background:#101a2e;border:1px solid rgba(99,140,210,0.25);color:#e2eaf7;border-radius:8px;padding:7px 10px;font-size:13px;">
             <option value="pending">Waiting for a decision</option>
             <option value="approved">Approved</option>
             <option value="rejected">Rejected</option>
           </select>
           <button class="send-btn" style="padding:8px 16px;font-size:13px;" onclick="loadCertAppeals()">🔄 Refresh</button>
         </div>
+      </div>
+      <div class="appeal-tabs">
+        <button type="button" class="appeal-tab" data-tab="appeals" aria-pressed="true" onclick="showCertTab('appeals')">✍️ Appeals</button>
+        <button type="button" class="appeal-tab" data-tab="queries" aria-pressed="false" onclick="showCertTab('queries')">📨 Student Queries <span id="certQueryCount"></span></button>
       </div>
       <div id="certAppealsBox"><div class="loading"><div class="spinner"></div></div></div>
     </div>
@@ -1624,6 +1654,30 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
   </p>
   </div>
 </div>
+
+<!-- Certificate Appeals, Student Queries: the Correct button opens this -->
+<dialog class="fix-box" id="certFixBox" aria-labelledby="certFixTitle" onclose="closedCertFix()">
+  <div class="fix-head">
+    <div><div class="section-title" id="certFixTitle">✏️ Correct the certificate</div><div class="appeal-soft" id="certFixWho"></div></div>
+    <button type="button" class="appeal-btn2" onclick="document.getElementById('certFixBox').close()">✖ Close</button>
+  </div>
+  <div class="fix-body">
+    <div class="fix-form">
+      <div id="certFixMessages"></div>
+      <label class="fix-field">Certificate<select id="certFixType" onchange="chooseCertFix(this.value)"></select></label>
+      <div id="certFixFields" oninput="typeCertFix(event)"></div>
+      <div id="certFixNotes"></div>
+    </div>
+    <div class="fix-page"><iframe id="certFixPdf" title="The corrected certificate"></iframe></div>
+  </div>
+  <div class="fix-foot">
+    <p class="appeal-soft" id="certFixSays" role="status"></p>
+    <div class="cert-actions">
+      <a class="appeal-btn2" id="certFixLink" target="_blank" rel="noopener">📄 Open the certificate</a>
+      <button type="button" class="cert-approve-btn" id="certFixSend" onclick="sendCertFix()">📨 Send corrected certificate</button>
+    </div>
+  </div>
+</dialog>
 
 <!-- TOAST -->
 <div class="hr-toast" id="hrToast"></div>
@@ -2280,38 +2334,94 @@ async function reviewCertQueue(type, action){
 
 /* ── Certificate appeals ──────────────────────────────────────────────────
    A student says a certificate has a mistake; level 7 and above decide.
+   Two tabs. Appeals: approve or reject what came from the Appeal button.
+   Student Queries: those and the emails to complaints@ together, each with a
+   Correct button that makes the certificate as the student asks.
    Everything is worked out on the server (routes/v2/certificateAppeals.js). */
 const APPEAL_FIELDS = { name:'Name', startDate:'Start date', endDate:'End date', tenure:'Duration', domain:'Domain', college:'College',
-  course:'Course', university:'University', employeeId:'Employee ID', gender:'He/she wording', other:'Something else' };
+  course:'Course', university:'University', employeeId:'Employee ID', mode:'Work mode', gender:'He/she wording', other:'Something else' };
+
+/* Words by status: waiting, approved, rejected. */
+const CERT_TABS = {
+  appeals: { url:'', card:certAppealCard, words:['Waiting for a decision','Approved','Rejected'],
+    none:['No appeals are waiting.','No approved appeals yet.','No rejected appeals yet.'],
+    intro:'Students who say a certificate has a mistake. The AI reads what they want corrected, and the portal compares it with their registration data.' },
+  queries: { url:'/queries', card:certQueryCard, words:['Waiting','Corrected','Closed'],
+    none:['No student queries are waiting.','Nothing has been corrected yet.','Nothing has been closed yet.'],
+    intro:'Everyone who says a certificate is wrong, from the Appeal button and from emails to complaints@. Correct makes the certificate the way the student asks, and shows it to you before it is sent.' }
+};
+let certTab = 'appeals';
+let certQueries = [];
+let certAppealTurn = 0;
+const CERT_GENDERS = { male:'he / his', female:'she / her', neutral:'they / their' };
+const certDay   = (d) => new Date(d).toLocaleDateString('en-IN');
+const certShow  = (field, v) => _hrEsc(/Date$/.test(field) ? String(v||'').split('-').reverse().join('/') : (field==='gender' && CERT_GENDERS[v]) || v) || '—';
+const certQuery = (id) => certQueries.find((q) => q.id===id);
+
+function showCertTab(tab){
+  certTab = tab;
+  document.querySelectorAll('.appeal-tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab===tab));
+  document.getElementById('certAppealIntro').textContent = CERT_TABS[tab].intro;
+  [...document.getElementById('certAppealStatus').options].forEach((o, i) => { o.textContent = CERT_TABS[tab].words[i]; });
+  loadCertAppeals();
+}
 
 async function loadCertAppeals(){
   const box = document.getElementById('certAppealsBox');
-  const status = document.getElementById('certAppealStatus').value;
+  const status = document.getElementById('certAppealStatus');
+  const tab = CERT_TABS[certTab];
+  const turn = ++certAppealTurn;
   box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
   try{
-    const r = await fetch('/api/v2/certificate-appeals/hr?status='+status, { credentials:'same-origin' });
+    const r = await fetch('/api/v2/certificate-appeals/hr'+tab.url+'?status='+status.value, { credentials:'same-origin' });
     if(r.status===401){ handleHRSessionExpired(); return; }
     const d = await r.json();
+    if(turn!==certAppealTurn) return; // another tab or status was chosen meanwhile
     if(!d.success) throw new Error(d.message);
-    if(status==='pending'){
-      const badge = document.getElementById('certAppealBadge');
-      badge.textContent = d.appeals.length;
-      badge.style.display = d.appeals.length ? 'inline-block' : 'none';
-    }
-    box.innerHTML = d.appeals.map(certAppealCard).join('')
-      || '<p class="appeal-soft" style="text-align:center;padding:30px 0;">'+(status==='pending' ? 'No appeals are waiting.' : 'No '+status+' appeals yet.')+'</p>';
+    const badge = document.getElementById('certAppealBadge');
+    badge.textContent = d.waiting;
+    badge.style.display = d.waiting ? 'inline-block' : 'none';
+    document.getElementById('certQueryCount').textContent = d.waiting ? '('+d.waiting+')' : '';
+    certQueries = d.queries || [];
+    box.innerHTML = (d.appeals || d.queries).map(tab.card).join('')
+      || '<p class="appeal-soft" style="text-align:center;padding:30px 0;">'+tab.none[status.selectedIndex]+'</p>';
   }catch(e){
-    box.innerHTML = '<p style="color:var(--red);text-align:center;padding:30px 0;">'+_hrEsc(e.message||'Could not load the appeals.')+'</p>';
+    if(turn===certAppealTurn) box.innerHTML = '<p style="color:var(--red);text-align:center;padding:30px 0;">'+_hrEsc(e.message||'Could not load the list.')+'</p>';
   }
 }
 
+/** POST one action on one appeal or query. Throws with the server's reason. */
+async function certAppealPost(id, action, body){
+  const r = await fetch('/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/'+action, {
+    method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body||{})
+  });
+  if(r.status===401){ handleHRSessionExpired(); throw new Error('Your HR session has expired. Please sign in again.'); }
+  const d = await r.json();
+  if(!d.success) throw new Error(d.message);
+  return d;
+}
+
+/** What the student asks for, beside their certificate and their record. `prints` adds what an approval prints. */
+function certAppealTable(items, prints){
+  if(!items.length) return '';
+  // A date on the certificate is already day/month/year, so it is shown as printed.
+  const rows = items.map((i) => '<tr><td><strong>'+(APPEAL_FIELDS[i.field]||_hrEsc(i.field))+'</strong></td>'
+    + '<td>'+(_hrEsc(i.printed)||'—')+'</td>'
+    + '<td>'+(i.asRegistered ? 'Same as registration' : certShow(i.field, i.asked))+'</td>'
+    + '<td>'+certShow(i.field, i.registered)+'</td>'
+    + (prints ? '<td><strong>'+(i.willPrint===null ? 'Not on this certificate' : certShow(i.field, i.willPrint))+'</strong></td>' : '')
+    + '<td>'+(i.score===100 ? '✅ ' : '❌ ')+i.score+'%</td></tr>').join('');
+  return '<div class="appeal-table" tabindex="0" role="region" aria-label="What the student wants corrected"><table><thead><tr><th>Detail</th><th>On their certificate</th><th>Student asks for</th><th>Registration data</th>'
+    + (prints ? '<th>Corrected certificate</th>' : '')+'<th>Match</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+}
+
+const certChip = (color, text) => '<span class="appeal-chip" style="background:'+color+'">'+text+'</span>';
+const certCopyLink = (id) => '<a class="appeal-btn2" target="_blank" rel="noopener" href="/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/certificate">📄 Their certificate</a>';
+
 function certAppealCard(a){
-  const day  = (d) => new Date(d).toLocaleDateString('en-IN');
-  const show = (field, v) => _hrEsc(/Date$/.test(field) ? String(v||'').split('-').reverse().join('/') : v) || '—';
+  const day  = certDay;
   const open = a.status==='pending';
-  const chip = a.checked
-    ? '<span class="appeal-chip" style="background:'+(a.mismatch?'#b91c1c':'#047857')+'">'+a.matchPercent+'% match</span>'
-    : '<span class="appeal-chip" style="background:#475569">Not checked yet</span>';
+  const chip = a.checked ? certChip(a.mismatch?'#b91c1c':'#047857', a.matchPercent+'% match') : certChip('#475569', 'Not checked yet');
 
   let note = '';
   if(a.correctedByHand) note = '<p class="appeal-soft">'+_hrEsc(a.correctedByHand.by)+' already corrected this certificate on '+day(a.correctedByHand.at)+'. Nothing is left to print.</p>';
@@ -2321,17 +2431,8 @@ function certAppealCard(a){
   // The last column is what an approval prints, so not for a rejected appeal or
   // one closed because somebody had corrected the certificate by hand.
   const prints = a.status!=='rejected' && !a.correctedByHand && !a.reviewNote;
-  // A date on the certificate is already day/month/year, so it is shown as printed.
-  const rows = a.items.map((i) => '<tr><td><strong>'+(APPEAL_FIELDS[i.field]||_hrEsc(i.field))+'</strong></td>'
-    + '<td>'+(_hrEsc(i.printed)||'—')+'</td>'
-    + '<td>'+(i.asRegistered ? 'Same as registration' : show(i.field, i.asked))+'</td>'
-    + '<td>'+show(i.field, i.registered)+'</td>'
-    + (prints ? '<td><strong>'+(i.willPrint===null ? 'Not on this certificate' : show(i.field, i.willPrint))+'</strong></td>' : '')
-    + '<td>'+(i.score===100 ? '✅ ' : '❌ ')+i.score+'%</td></tr>').join('');
-  const table = rows
-    ? '<div class="appeal-table" tabindex="0" role="region" aria-label="What the student wants corrected"><table><thead><tr><th>Detail</th><th>On their certificate</th><th>Student asks for</th><th>Registration data</th>'
-      + (prints ? '<th>Corrected certificate</th>' : '')+'<th>Match</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
-    : (a.checked ? '<p class="appeal-soft">The AI found nothing to correct in this message.</p>' : '');
+  const table = certAppealTable(a.items, prints)
+    || (a.checked ? '<p class="appeal-soft">The AI found nothing to correct in this message.</p>' : '');
 
   const id = _hrArg(a.id);
   let end;
@@ -2346,9 +2447,9 @@ function certAppealCard(a){
       + '<button class="cert-reject-btn" onclick="rejectCertAppeal('+id+')">❌ Reject</button>'
       + '<button class="appeal-btn2" onclick="recheckCertAppeal(this,'+id+')">🔁 Check again</button>';
   }
-  if(a.hasCopy) end += '<a class="appeal-btn2" target="_blank" rel="noopener" href="/api/v2/certificate-appeals/hr/'+encodeURIComponent(a.id)+'/certificate">📄 Their certificate</a>';
+  if(a.hasCopy) end += certCopyLink(a.id);
   const stuck = open && a.checked && !a.fixes && !a.correctedByHand
-    ? '<p class="appeal-soft">A new certificate would not put this right. If the student is right, correct their record first, then refresh. Otherwise reject the appeal.</p>' : '';
+    ? '<p class="appeal-soft">Approving would not put this right. If the student is right, open Student Queries above and press Correct. Otherwise reject the appeal.</p>' : '';
 
   return '<div class="appeal-card"><div class="cert-card-head"><div><div class="cert-name">'+_hrEsc(a.studentName)+' · '+_hrEsc(a.label)+'</div>'
     + '<div class="appeal-soft">'+_hrEsc(a.employeeId)+' · '+_hrEsc(a.domain)+' · Sent '+day(a.sentAt)+'</div></div>'+chip+'</div>'
@@ -2356,17 +2457,168 @@ function certAppealCard(a){
     + '<div class="cert-actions" style="align-items:center;">'+end+'</div></div>';
 }
 
-/** Ask, send it from inside the dialog so an error stays on screen, then reload the list. */
-async function decideCertAppeal(id, action, dialog, body){
+/** The student's own words, and who really sent them. */
+function certQueryMessage(m){
+  const email = m.source==='email';
+  const flags = !email ? '' : (m.otherAddress ? '<p class="appeal-flag">⚠️ This email came from '+_hrEsc(m.from)+', not from the address on the student’s account. It was matched by the Employee ID in it.</p>' : '')
+    + (m.confirmed ? '' : '<p class="appeal-flag">⚠️ Gmail could not confirm who sent this email.</p>');
+  return '<div class="appeal-msg"><div class="appeal-soft">'+(email ? '✉️ Email from '+_hrEsc(m.from) : '✍️ Appeal in the portal')+' · '+certDay(m.sentAt)
+    + (m.subject ? ' · '+_hrEsc(m.subject) : '')+'</div>'+_hrEsc(m.text)+flags+'</div>';
+}
+
+function certQueryCard(q){
+  const open = q.status==='pending';
+  const unread = q.messages.some((m) => !m.read);
+  const chip = q.items.length ? certChip(q.mismatch?'#b91c1c':'#047857', q.matchPercent+'% match')
+    : open ? certChip('#475569', unread ? 'Not read yet' : 'Read it yourself') : '';
+
+  let note = '';
+  if(q.correctedBefore && open) note += '<p class="appeal-soft">'+_hrEsc(q.correctedBefore.by)+' already corrected this certificate on '+certDay(q.correctedBefore.at)+'. You can correct it again.</p>';
+  if(open && unread) note += '<p class="appeal-soft">The AI has not read this message yet. Press Read again, or press Correct and type it yourself.</p>';
+  else if(open && !q.items.length) note += '<p class="appeal-soft">The AI could not tell what to change. Read the message, then press Correct and type it.</p>';
+  if(open && q.mismatch) note += '<div class="appeal-warn" role="alert">⚠️ Warning: this does not match the registration data. You can still correct it.</div>';
+  if(!q.canCorrect) note += '<p class="appeal-soft">The student no longer has this certificate, so there is nothing to correct.</p>';
+
+  let end = '';
+  if(!open){
+    end = '<p class="appeal-soft">'+(q.status==='approved'?'Corrected':'Closed')+' by '+_hrEsc(q.reviewedBy)+(q.reviewedByLevel?' (level '+q.reviewedByLevel+')':'')+' on '+certDay(q.reviewedAt)+'.'
+      + (q.warningOverridden ? ' <strong>The warning was shown and overridden.</strong>' : '')
+      + (q.reviewNote ? ' '+_hrEsc(q.reviewNote) : '')
+      + q.changes.map((c) => '<br><strong>'+(APPEAL_FIELDS[c.field]||_hrEsc(c.field))+':</strong> '+certShow(c.field, c.from)+' → '+certShow(c.field, c.to)).join('')+'</p>';
+  }
+  const id = _hrArg(q.id);
+  const copy = q.messages.find((m) => m.hasCopy);
+  return '<div class="appeal-card"><div class="cert-card-head"><div><div class="cert-name">'+_hrEsc(q.studentName)+' · '+_hrEsc(q.label)+'</div>'
+    + '<div class="appeal-soft">'+_hrEsc(q.employeeId)+' · '+_hrEsc(q.domain)+'</div></div>'+chip+'</div>'
+    + q.messages.map(certQueryMessage).join('')+note+certAppealTable(q.items)+end
+    + '<div class="cert-actions" style="align-items:center;">'
+    + (q.canCorrect ? '<button class="cert-approve-btn" onclick="openCertFix('+id+')">✏️ Correct'+(q.status==='approved'?' again':'')+'</button>' : '')
+    + (open ? '<button class="cert-reject-btn" onclick="closeCertQuery('+id+')">✖ Close</button>'
+      + '<button class="appeal-btn2" onclick="recheckCertAppeal(this,certQuery('+id+').ids)">🔁 Read again</button>' : '')
+    + (copy ? certCopyLink(copy.id) : '')+'</div></div>';
+}
+
+/** An email is closed without a word to the student. An appeal in the portal gets a reason they see. */
+function closeCertQuery(id){
+  const q = certQuery(id);
+  const appeal = q.messages.find((m) => m.source!=='email');
+  const ids = q.ids.filter((one) => !appeal || one!==appeal.id).concat(appeal ? appeal.id : []);
+  decideCertAppeal(ids, 'reject', { title:'Close without correcting?', confirmButtonText:'Close it', confirmButtonColor:'#b91c1c',
+    text: appeal ? 'The student sees your reason, and cannot appeal this certificate again.'
+      : 'The student is not told anything. If they need an answer, reply to their email from complaints@.',
+    input:'textarea', inputPlaceholder: appeal ? 'Why it is not approved' : 'A note for HR (optional)', inputAttributes:{ maxlength:500, 'aria-label': appeal ? 'Reason for the student' : 'Note for HR' } },
+    (reason) => ({ reason }));
+}
+
+/* ── The Correct window ───────────────────────────────────────────────────
+   The server fills the form in as the student asks and makes the certificate;
+   whatever HR changes makes it again. Send sends the one on the screen. */
+let certFix = null; // { q, typed: what HR changed, shown: the last answer, turn }
+
+function openCertFix(id){
+  const q = certQuery(id);
+  certFix = { q, typed:{}, shown:null, turn:0 };
+  document.getElementById('certFixWho').textContent = q.studentName+' · '+q.employeeId;
+  document.getElementById('certFixMessages').innerHTML = q.messages.map(certQueryMessage).join('');
+  for(const part of ['certFixType','certFixFields','certFixNotes']) document.getElementById(part).innerHTML = '';
+  document.getElementById('certFixBox').showModal();
+  previewCertFix(q.certificateType);
+}
+
+function closedCertFix(){
+  clearTimeout(certFix.wait);
+  certFix = null;
+  showCertFixPdf(null);
+}
+
+/** While HR types, what is on the screen is no longer what the form says: it cannot be sent until it is made again. */
+function typeCertFix(e){
+  certFix.typed[e.target.name] = e.target.value;
+  certFixReady(false, 'Making the certificate…');
+  clearTimeout(certFix.wait);
+  certFix.wait = setTimeout(previewCertFix, 500, certFix.shown.certificateType);
+}
+
+function certFixReady(ready, words){
+  document.getElementById('certFixSend').disabled = !ready;
+  document.getElementById('certFixSays').textContent = words;
+}
+
+/** Another certificate starts from what that one says. */
+function chooseCertFix(type){ certFix.typed = {}; previewCertFix(type); }
+
+async function previewCertFix(type){
+  const fix = certFix;
+  const turn = ++fix.turn;
+  clearTimeout(fix.wait);
+  certFixReady(false, 'Making the certificate…');
+  let d;
+  try{ d = await certAppealPost(fix.q.id, 'preview', { certificateType:type, values:fix.typed }); }
+  catch(e){ if(fix===certFix && turn===fix.turn) certFixReady(false, '❌ '+(e.message||'Could not make the certificate.')); return; }
+  if(fix!==certFix || turn!==fix.turn) return; // closed, or changed again meanwhile
+
+  const fields = document.getElementById('certFixFields');
+  if(!fix.shown || fix.shown.certificateType!==d.certificateType){
+    document.getElementById('certFixType').innerHTML = d.certificates.map((c) => '<option value="'+c.type+'"'+(c.type===d.certificateType?' selected':'')+'>'+_hrEsc(c.label)+'</option>').join('');
+    fields.innerHTML = d.fields.map(({ field }) => '<label class="fix-field">'+APPEAL_FIELDS[field]
+      + (field==='gender' ? '<select name="gender">'+Object.entries(CERT_GENDERS).map(([v, words]) => '<option value="'+v+'">'+words+'</option>').join('')+'</select>'
+        : '<input name="'+field+'" '+(/Date$/.test(field) ? 'type="date"' : 'maxlength="'+(field==='name'?100:150)+'" autocomplete="off"')+'>')
+      + '<span class="appeal-soft"></span></label>').join('');
+  }
+  fix.shown = d;
+  for(const f of d.fields){
+    const input = fields.querySelector('[name='+f.field+']');
+    if(!(f.field in fix.typed)) input.value = f.value;
+    const notes = [];
+    if(!input.value && f.value) notes.push('Left empty, so it prints: '+certShow(f.field, f.value));
+    if(f.was && f.was!==f.value) notes.push('On their certificate: '+certShow(f.field, f.was));
+    if(f.registered!==f.value) notes.push((d.mismatch.includes(f.field) ? '⚠️ ' : '')+'Registration: '+certShow(f.field, f.registered));
+    input.nextElementSibling.innerHTML = notes.join('<br>');
+  }
+  document.getElementById('certFixNotes').innerHTML =
+    (d.mismatch.length ? '<div class="appeal-warn" role="alert">⚠️ Warning: this does not match the registration data ('+d.mismatch.map((f) => APPEAL_FIELDS[f]).join(', ')+'). You can still send it.</div>' : '')
+    + (d.alsoAsked.length ? '<p class="appeal-flag">The student also asks for this, which this certificate has no place for: '+d.alsoAsked.map((i) => (i.field==='other' ? '' : APPEAL_FIELDS[i.field]+': ')+certShow(i.field, i.asked)).join('; ')+'.</p>' : '')
+    + (d.correctedBefore ? '<p class="appeal-soft">'+_hrEsc(d.correctedBefore.by)+' already corrected this certificate on '+certDay(d.correctedBefore.at)+'. This one replaces it.</p>' : '');
+
+  showCertFixPdf(d.pdf);
+  certFixReady(!!d.pdf, d.pdf ? 'Send puts this certificate in the student’s My Documents in place of the old one, and emails it to '+d.email+'. The email tells them to ignore the old one.' : '❌ '+d.problem);
+}
+
+function showCertFixPdf(pdf){
+  const [frame, link] = [document.getElementById('certFixPdf'), document.getElementById('certFixLink')];
+  if(link.href) URL.revokeObjectURL(link.href);
+  link.removeAttribute('href');
+  frame.removeAttribute('src');
+  link.style.display = frame.style.display = pdf ? '' : 'none';
+  if(!pdf) return;
+  link.href = URL.createObjectURL(new Blob([Uint8Array.from(atob(pdf), (c) => c.charCodeAt(0))], { type:'application/pdf' }));
+  frame.src = link.href+'#toolbar=0&view=Fit';
+}
+
+async function sendCertFix(){
+  const fix = certFix;
+  const { certificateType, fields } = fix.shown;
+  certFixReady(false, 'Sending the certificate…');
+  try{
+    const d = await certAppealPost(fix.q.id, 'correct', { certificateType, ids:fix.q.ids, values:Object.fromEntries(fields.map((f) => [f.field, f.value])) });
+    if(fix===certFix) document.getElementById('certFixBox').close();
+    loadCertAppeals();
+    Swal.fire({ icon: d.emailSent ? 'success' : 'warning', title: d.emailSent ? 'Sent' : 'The email did not go out',
+      text: d.message+(d.emailSent ? '' : ' To send it again, open Corrected and press Correct again.'), background:'#0c1220', color:'#f0eee8', confirmButtonColor:'#047857' });
+  }catch(e){
+    if(fix===certFix) certFixReady(true, '❌ '+(e.message||'It was not sent. Please try again.'));
+    else showHRToast('❌ '+(e.message||'The corrected certificate was not sent.'),'error');
+  }
+}
+
+/** Ask, send it from inside the dialog so an error stays on screen, then reload the list. `ids`: one, or all of a query. */
+async function decideCertAppeal(ids, action, dialog, body){
   const res = await Swal.fire({
     showCancelButton:true, showLoaderOnConfirm:true, background:'#0c1220', color:'#f0eee8', ...dialog,
     preConfirm: async (typed) => {
       try{
-        const r = await fetch('/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/'+action, {
-          method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body(typed))
-        });
-        const d = await r.json();
-        if(!d.success) throw new Error(d.message);
+        let d;
+        for(const id of [].concat(ids)) d = await certAppealPost(id, action, body(typed));
         return d.message;
       }catch(e){ Swal.showValidationMessage(_hrEsc(e.message||'Request failed')); }
     }
@@ -2392,15 +2644,16 @@ function rejectCertAppeal(id){
     (reason) => ({ reason }));
 }
 
-async function recheckCertAppeal(btn, id){
-  btn.disabled = true; btn.textContent = 'Checking…';
+async function recheckCertAppeal(btn, ids){
+  const label = btn.textContent;
+  btn.disabled = true; btn.textContent = 'Reading…';
   try{
-    const r = await fetch('/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/check', { method:'POST', credentials:'same-origin' });
-    const d = await r.json();
-    if(!d.success) throw new Error(d.message);
+    let d;
+    for(const id of [].concat(ids)) d = await certAppealPost(id, 'check');
+    showHRToast(d.message,'success');
     loadCertAppeals();
   }catch(e){
-    btn.disabled = false; btn.textContent = '🔁 Check again';
+    btn.disabled = false; btn.textContent = label;
     showHRToast('❌ '+(e.message||'Request failed'),'error');
   }
 }

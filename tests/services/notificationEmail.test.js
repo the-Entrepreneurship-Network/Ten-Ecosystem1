@@ -121,7 +121,7 @@ describe('the mirror is hooked where every path goes through it', () => {
 
 describe('no event both attaches a PDF and sends the thin mirror', () => {
     const PAIRS = [
-        ['routes/v2/certificates.js', '📄 ${docLabel} Issued'],
+        ['routes/v2/certificates.js', '📄 ${docLabel} ${corrected ? "Corrected" : "Issued"}'],
         ['routes/v2/documents.js', '🎓 Letter of Completion Issued'],
         ['routes/v2/documents.js', '📄 Offer Letter Sent'],
         ['services/automationCron.js', '📄 Offer Letter Ready'],
