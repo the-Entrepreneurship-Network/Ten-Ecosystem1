@@ -174,6 +174,22 @@ function requireHR(req, res, next) {
   next();
 }
 
+/** HR at this level (1–8) or above. Goes after requireHR. */
+function requireHRLevel(min) {
+  return (req, res, next) => {
+    // An admin is above the hierarchy, not inside it.
+    if (req.hrUser && req.hrUser.role === 'admin') return next();
+    if (req.session && req.session.adminUser) return next();
+    const level = Number((req.hrUser && req.hrUser.level) || 0);
+    if (level >= min) return next();
+    return res.status(403).json({
+      success: false,
+      yourLevel: level || null,
+      message: `This needs HR level ${min} or above. Your account is level ${level || 'unknown'}.`
+    });
+  };
+}
+
 function requireCoordinator(req, res, next) {
   const session = sessionOf(req);
   if (!session || !session.coordinator) {
@@ -224,6 +240,7 @@ module.exports = {
   sessionEmployeeId,
   requireStudent,
   requireHR,
+  requireHRLevel,
   requireCoordinator,
   findSessionStudent,
   sessionExpired,

@@ -304,6 +304,16 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .cert-gen-btn{padding:9px 16px;background:rgba(245,197,66,0.1);border:1px solid rgba(245,197,66,0.3);color:var(--gold);border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .2s;}
 .cert-gen-btn:hover{background:rgba(245,197,66,0.2);}
 .cert-approve-btn{padding:10px 18px;background:linear-gradient(135deg,var(--green),#059669);border:none;color:#fff;border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:700;cursor:pointer;}
+.appeal-card{border:1px solid var(--border-glow);border-radius:14px;padding:18px 20px;margin-bottom:16px;}
+.appeal-soft{font-size:13px;line-height:1.55;color:var(--text);opacity:.78;}
+.appeal-card p{margin:0 0 12px;}
+.appeal-msg{font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;border-left:3px solid var(--border-glow);padding-left:12px;margin:12px 0;}
+.appeal-warn{background:#b91c1c;color:#fff;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:700;margin:12px 0;}
+.appeal-chip{padding:5px 12px;border-radius:99px;font-size:13px;font-weight:700;color:#fff;white-space:nowrap;}
+.appeal-table{overflow-x:auto;margin:12px 0 16px;border:1px solid var(--border-glow);border-radius:10px;}
+.appeal-table table{background:none;min-width:720px;}
+.appeal-table th,.appeal-table td{padding:10px 14px;font-size:13px;color:var(--text)!important;letter-spacing:0;text-transform:none;}
+.appeal-btn2{display:inline-block;padding:10px 18px;background:none;border:1px solid var(--border-glow);color:var(--text);border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;text-decoration:none;}
 .cert-reject-btn{padding:10px 18px;background:rgba(244,63,94,0.1);border:1px solid rgba(244,63,94,0.3);color:var(--red);border-radius:10px;font-family:'Outfit',sans-serif;font-size:13px;font-weight:600;cursor:pointer;}
 .doc-form-card{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:28px;}
 .doc-form-card::before{content:"";display:block;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:-28px -28px 28px;border-radius:20px 20px 0 0;}
@@ -408,6 +418,8 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     <div class="nav-section-title">Certificates</div>
     <button class="nav-btn" onclick="showView('certificates')" data-view="certificates"><span class="icon">🎓</span> Certificate Approvals</button>
     <button class="nav-btn" onclick="showView('star-submissions')" data-view="star-submissions"><span class="icon">⭐</span> Star Submissions</button>
+    <!-- Levels 7 and 8 (hrLevelDetails); the server checks the level too. -->
+    <button class="nav-btn" onclick="showView('cert-appeals')" data-view="cert-appeals"><span class="icon">✍️</span> Certificate Appeals <span id="certAppealBadge" style="display:none;background:#f5c542;color:#0a0600;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;margin-left:6px;">0</span></button>
     <!-- Section 9 — student feedback. Every HR account sees every submission. -->
     <!-- Per-certificate application queues, so HR works one kind at a time
          and can issue a whole queue in a single action. -->
@@ -1316,6 +1328,27 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     </div>
   </div>
 
+  <!-- ══════ CERTIFICATE APPEALS ══════ -->
+  <div class="view" id="view-cert-appeals">
+    <div class="section-card">
+      <div class="section-header" style="margin-bottom:18px;">
+        <div>
+          <div class="section-title">✍️ Certificate Appeals</div>
+          <p class="appeal-soft" style="margin:4px 0 0;">Students who say a certificate has a mistake. The AI reads what they want corrected, and the portal compares it with their registration data.</p>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="certAppealStatus" aria-label="Which appeals to show" onchange="loadCertAppeals()" style="background:#101a2e;border:1px solid rgba(99,140,210,0.25);color:#e2eaf7;border-radius:8px;padding:7px 10px;font-size:13px;">
+            <option value="pending">Waiting for a decision</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button class="send-btn" style="padding:8px 16px;font-size:13px;" onclick="loadCertAppeals()">🔄 Refresh</button>
+        </div>
+      </div>
+      <div id="certAppealsBox"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
   <div class="view" id="view-feedback">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
@@ -1745,13 +1778,13 @@ const hrLevelDetails = {
     title: "Level 7: HR Director & HRBP",
     desc: "Active Focus: Executive leadership, policy engineering, brand promotions, and global ecosystem administration dashboard.",
     icon: "🏛️",
-    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
+    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
   },
   8: {
     title: "Level 8: Vice President",
     desc: "Active Focus: Supreme system orchestrations, venture coaching, startup diagnostics, and executive mentorship loops.",
     icon: "✨",
-    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
+    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
   }
 };
 
@@ -1992,6 +2025,8 @@ async function judgeCoordinatorOnboarding(id, action) {
 // Kickstart HR levels
 document.addEventListener('DOMContentLoaded', () => {
   initHRActiveLevel();
+  // Fills the number on the menu button.
+  if (hrLevelDetails[activeHRLevel].views.includes('cert-appeals')) loadCertAppeals();
 });
 
 let allStudents=[],allSubmissions=[],allTrackerStudents=[],selectedType='info';
@@ -2243,6 +2278,133 @@ async function reviewCertQueue(type, action){
   }
 }
 
+/* ── Certificate appeals ──────────────────────────────────────────────────
+   A student says a certificate has a mistake; level 7 and above decide.
+   Everything is worked out on the server (routes/v2/certificateAppeals.js). */
+const APPEAL_FIELDS = { name:'Name', startDate:'Start date', endDate:'End date', tenure:'Duration', domain:'Domain', college:'College',
+  course:'Course', university:'University', employeeId:'Employee ID', gender:'He/she wording', other:'Something else' };
+
+async function loadCertAppeals(){
+  const box = document.getElementById('certAppealsBox');
+  const status = document.getElementById('certAppealStatus').value;
+  box.innerHTML = '<div class="loading"><div class="spinner"></div></div>';
+  try{
+    const r = await fetch('/api/v2/certificate-appeals/hr?status='+status, { credentials:'same-origin' });
+    if(r.status===401){ handleHRSessionExpired(); return; }
+    const d = await r.json();
+    if(!d.success) throw new Error(d.message);
+    if(status==='pending'){
+      const badge = document.getElementById('certAppealBadge');
+      badge.textContent = d.appeals.length;
+      badge.style.display = d.appeals.length ? 'inline-block' : 'none';
+    }
+    box.innerHTML = d.appeals.map(certAppealCard).join('')
+      || '<p class="appeal-soft" style="text-align:center;padding:30px 0;">'+(status==='pending' ? 'No appeals are waiting.' : 'No '+status+' appeals yet.')+'</p>';
+  }catch(e){
+    box.innerHTML = '<p style="color:var(--red);text-align:center;padding:30px 0;">'+_hrEsc(e.message||'Could not load the appeals.')+'</p>';
+  }
+}
+
+function certAppealCard(a){
+  const day  = (d) => new Date(d).toLocaleDateString('en-IN');
+  const show = (field, v) => _hrEsc(/Date$/.test(field) ? String(v||'').split('-').reverse().join('/') : v) || '—';
+  const open = a.status==='pending';
+  const chip = a.checked
+    ? '<span class="appeal-chip" style="background:'+(a.mismatch?'#b91c1c':'#047857')+'">'+a.matchPercent+'% match</span>'
+    : '<span class="appeal-chip" style="background:#475569">Not checked yet</span>';
+
+  let note = '';
+  if(a.correctedByHand) note = '<p class="appeal-soft">'+_hrEsc(a.correctedByHand.by)+' already corrected this certificate on '+day(a.correctedByHand.at)+'. Nothing is left to print.</p>';
+  else if(!a.checked) note = '<p class="appeal-soft">The AI has not read this message yet. Press Check again.</p>';
+  else if(a.mismatch) note = '<div class="appeal-warn" role="alert">⚠️ Warning: this appeal does not match the registration data.</div>';
+
+  // The last column is what an approval prints, so not for a rejected appeal or
+  // one closed because somebody had corrected the certificate by hand.
+  const prints = a.status!=='rejected' && !a.correctedByHand && !a.reviewNote;
+  // A date on the certificate is already day/month/year, so it is shown as printed.
+  const rows = a.items.map((i) => '<tr><td><strong>'+(APPEAL_FIELDS[i.field]||_hrEsc(i.field))+'</strong></td>'
+    + '<td>'+(_hrEsc(i.printed)||'—')+'</td>'
+    + '<td>'+(i.asRegistered ? 'Same as registration' : show(i.field, i.asked))+'</td>'
+    + '<td>'+show(i.field, i.registered)+'</td>'
+    + (prints ? '<td><strong>'+(i.willPrint===null ? 'Not on this certificate' : show(i.field, i.willPrint))+'</strong></td>' : '')
+    + '<td>'+(i.score===100 ? '✅ ' : '❌ ')+i.score+'%</td></tr>').join('');
+  const table = rows
+    ? '<div class="appeal-table" tabindex="0" role="region" aria-label="What the student wants corrected"><table><thead><tr><th>Detail</th><th>On their certificate</th><th>Student asks for</th><th>Registration data</th>'
+      + (prints ? '<th>Corrected certificate</th>' : '')+'<th>Match</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+    : (a.checked ? '<p class="appeal-soft">The AI found nothing to correct in this message.</p>' : '');
+
+  const id = _hrArg(a.id);
+  let end;
+  if(!open){
+    end = '<p class="appeal-soft">'+(a.status==='approved'?'Approved':'Rejected')+' by '+_hrEsc(a.reviewedBy)+(a.reviewedByLevel?' (level '+a.reviewedByLevel+')':'')+' on '+day(a.reviewedAt)+'.'
+      + (a.warningOverridden ? ' <strong>The warning was shown and overridden.</strong>' : '')
+      + (a.reviewNote ? (a.status==='rejected' ? ' Reason: ' : ' ')+_hrEsc(a.reviewNote) : '')+'</p>';
+  } else if(a.correctedByHand){
+    end = '<button class="cert-approve-btn" onclick="approveCertAppeal('+id+',false,true)">Close this appeal</button>';
+  } else {
+    end = (a.fixes ? '<button class="cert-approve-btn" onclick="approveCertAppeal('+id+','+a.mismatch+')">✅ Approve and re-issue</button>' : '')
+      + '<button class="cert-reject-btn" onclick="rejectCertAppeal('+id+')">❌ Reject</button>'
+      + '<button class="appeal-btn2" onclick="recheckCertAppeal(this,'+id+')">🔁 Check again</button>';
+  }
+  if(a.hasCopy) end += '<a class="appeal-btn2" target="_blank" rel="noopener" href="/api/v2/certificate-appeals/hr/'+encodeURIComponent(a.id)+'/certificate">📄 Their certificate</a>';
+  const stuck = open && a.checked && !a.fixes && !a.correctedByHand
+    ? '<p class="appeal-soft">A new certificate would not put this right. If the student is right, correct their record first, then refresh. Otherwise reject the appeal.</p>' : '';
+
+  return '<div class="appeal-card"><div class="cert-card-head"><div><div class="cert-name">'+_hrEsc(a.studentName)+' · '+_hrEsc(a.label)+'</div>'
+    + '<div class="appeal-soft">'+_hrEsc(a.employeeId)+' · '+_hrEsc(a.domain)+' · Sent '+day(a.sentAt)+'</div></div>'+chip+'</div>'
+    + '<div class="appeal-msg">'+_hrEsc(a.message)+'</div>'+note+table+stuck
+    + '<div class="cert-actions" style="align-items:center;">'+end+'</div></div>';
+}
+
+/** Ask, send it from inside the dialog so an error stays on screen, then reload the list. */
+async function decideCertAppeal(id, action, dialog, body){
+  const res = await Swal.fire({
+    showCancelButton:true, showLoaderOnConfirm:true, background:'#0c1220', color:'#f0eee8', ...dialog,
+    preConfirm: async (typed) => {
+      try{
+        const r = await fetch('/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/'+action, {
+          method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body(typed))
+        });
+        const d = await r.json();
+        if(!d.success) throw new Error(d.message);
+        return d.message;
+      }catch(e){ Swal.showValidationMessage(_hrEsc(e.message||'Request failed')); }
+    }
+  });
+  if(!res.isConfirmed) return;
+  showHRToast('✅ '+res.value,'success');
+  loadCertAppeals();
+}
+
+function approveCertAppeal(id, mismatch, close){
+  decideCertAppeal(id, 'approve', close ? { title:'Close this appeal?', text:'The certificate has already been corrected.', confirmButtonText:'Close it', confirmButtonColor:'#047857' }
+    : mismatch ? { icon:'warning', title:'Approve anyway?', confirmButtonText:'Approve anyway', confirmButtonColor:'#b91c1c',
+        text:'What the student asks for does not match their registration data. The record will show that you approved it despite this warning.' }
+    : { title:'Re-issue this certificate?', confirmButtonText:'Approve and re-issue', confirmButtonColor:'#047857',
+        text:'The corrected certificate goes to the student’s My Documents and email. A certificate can be corrected only once.' },
+    () => ({ acknowledged: mismatch }));
+}
+
+function rejectCertAppeal(id){
+  decideCertAppeal(id, 'reject', { title:'Reject this appeal?', confirmButtonText:'Reject', confirmButtonColor:'#b91c1c',
+    text:'The student sees your reason, and cannot appeal this certificate again.',
+    input:'textarea', inputPlaceholder:'Why it is not approved', inputAttributes:{ maxlength:500, 'aria-label':'Reason for the student' } },
+    (reason) => ({ reason }));
+}
+
+async function recheckCertAppeal(btn, id){
+  btn.disabled = true; btn.textContent = 'Checking…';
+  try{
+    const r = await fetch('/api/v2/certificate-appeals/hr/'+encodeURIComponent(id)+'/check', { method:'POST', credentials:'same-origin' });
+    const d = await r.json();
+    if(!d.success) throw new Error(d.message);
+    loadCertAppeals();
+  }catch(e){
+    btn.disabled = false; btn.textContent = '🔁 Check again';
+    showHRToast('❌ '+(e.message||'Request failed'),'error');
+  }
+}
+
 /**
  * Put a piece of intern feedback on the public home page — or take it down.
  *
@@ -2275,9 +2437,10 @@ function showView(v){
   document.getElementById('view-'+v).classList.add('active');
   document.querySelector(`[data-view="${v}"]`)?.classList.add('active');
   const t={overview:'<span>Dashboard</span> Overview',ecosystem:'<span>TEN</span> Ecosystem Control Center',insights:'<span>Insights</span>',students:'<span>All</span> Students',tracker:'<span>Internship</span> Tracker',submissions:'<span>Task</span> Submissions',domains:'<span>Domain</span> Analytics',documents:'<span>Generate</span> Documents','send-notif':'<span>Send</span> Notification','notif-history':'<span>Notification</span> History','attendance-monitor':'<span>Attendance</span> Monitor',
-'linkedin-agent':'<span>LinkedIn</span> Agent',certificates:'<span>Certificate</span> Approvals','star-submissions':'<span>Star Performer</span> Submissions',feedback:'<span>Student</span> Feedback','cert-apps':'<span>Certificate</span> Requests',promotions:'<span>Promotions</span>',contributors:'<span>Home page</span> Contributors',leaderboard:'<span>Performance</span> Leaderboard'};
+'linkedin-agent':'<span>LinkedIn</span> Agent',certificates:'<span>Certificate</span> Approvals','star-submissions':'<span>Star Performer</span> Submissions',feedback:'<span>Student</span> Feedback','cert-appeals':'<span>Certificate</span> Appeals','cert-apps':'<span>Certificate</span> Requests',promotions:'<span>Promotions</span>',contributors:'<span>Home page</span> Contributors',leaderboard:'<span>Performance</span> Leaderboard'};
   document.getElementById('pageTitle').innerHTML=t[v]||v;
   if(v==='cert-apps') loadCertQueues();
+  if(v==='cert-appeals') loadCertAppeals();
   if(v==='ecosystem') loadEcosystem();
   if(v==='insights') initInsights();
   if(v==='students') loadStudents();
