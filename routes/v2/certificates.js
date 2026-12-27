@@ -803,7 +803,7 @@ async function buildCertPDF(student, certType) {
     // print the correction. Reading the record directly here is what made the
     // date override necessary in the first place — see the note above.
     studentName: certDates.nameFor(student, certType) || "Student Name",
-    collegeName: student.collegeName || student.college || "College Name",
+    collegeName: student.collegeName || student.college || "",
     employeeId: student.employeeId || "TEN/HR/00000",
     domain: student.domain || student.role || "Intern",
     startDate: fmtDate(dates.start),
@@ -813,8 +813,9 @@ async function buildCertPDF(student, certType) {
     // duration, which are not fields on the Student schema, so every offer
     // letter issued here said "45 Days", whatever plan the student was on.
     durationText: certDates.durationTextFor(student),
-    degreeCourse: student.degreeCourse || student.course || "Course / Degree",
-    universityName: student.universityName || student.collegeName || student.college || "University / Institute",
+    // Only the completion letter prints it.
+    degreeCourse: certType === "LOC" ? (await certDates.addDegrees([student]))[0].degreeCourse : "",
+    universityName: student.universityName || student.collegeName || student.college || "",
     department: student.department || student.domain || "Human Resource",
     cohort: student.cohort || (student.joiningDate ? (new Date(student.joiningDate).toLocaleString('en-US', { month: 'long', year: 'numeric' }) + " Cohort") : "Active Cohort"),
     // Letter of Promotion specific fields

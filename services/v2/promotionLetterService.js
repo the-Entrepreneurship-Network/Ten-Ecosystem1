@@ -114,7 +114,8 @@ async function generateLetterOfPromotionPDF(data, outputPath) {
             const newRole        = data.newRole || "Senior Intern";
             const effectiveDate  = data.effectiveDate || dateStr;
             const department     = data.department || "The Entrepreneurship Network";
-            const bodyOpts       = { width: W - 100, align: "justify", lineGap: 4 };
+            // Not "justify": it drops spaces between the segments (see locService.js).
+            const bodyOpts       = { width: W - 100, align: "left", lineGap: 4 };
 
             doc.y = 250;
             doc.font("Times-Roman").fontSize(11).fillColor("#1a1a1a");

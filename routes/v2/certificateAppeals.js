@@ -14,7 +14,6 @@ const path    = require("path");
 const router  = express.Router();
 
 const Student           = require("../../models/Student");
-const StudentProfile    = require("../../models/StudentProfile");
 const CertificateAppeal = require("../../models/new/CertificateAppeal");
 const Notification      = require("../../models/Notification");
 const { requireStudent, requireHR, requireHRLevel } = require("../../middleware/sessionAuth");
@@ -44,21 +43,6 @@ function failed(res, what, err) {
 }
 
 /**
- * Put the degree each student gave at sign-up on these copies of their record.
- *
- * It is stored on the sign-up profile only. The letters look for it on the
- * Student record, where there is no such field, so a completion letter prints
- * the words "Course / Degree". One made again from such a copy prints the degree.
- */
-async function addDegrees(students) {
-    const key = (s) => String(s.email || "").trim().toLowerCase();
-    const profiles = await StudentProfile.find({ email: { $in: students.map(key) } }).select("email degree").lean();
-    const degrees = new Map(profiles.map((p) => [p.email, p.degree]));
-    for (const s of students) s.degreeCourse = degrees.get(key(s)) || "";
-    return students;
-}
-
-/**
  * Have the AI read one appeal, and store what it found beside the record.
  * Returns whether the AI answered. An answer already stored is never replaced
  * by a failure.
@@ -70,7 +54,7 @@ async function runCheck(id) {
     try {
         const pdf = fs.existsSync(copyPath(id)) ? fs.readFileSync(copyPath(id)) : null;
         const read = await readAppeal({ type: appeal.certificateType, message: appeal.message, pdf });
-        const [student] = await addDegrees([(await Student.findById(appeal.studentId).lean()) || {}]);
+        const [student] = await certDates.addDegrees([(await Student.findById(appeal.studentId).lean()) || {}]);
         const { items, matchPercent } = compare(read, student, appeal.certificateType);
         check = { status: "done", checkedAt: new Date(), items, matchPercent };
     } catch (err) {
@@ -173,7 +157,7 @@ router.get("/hr", hrOnly, async (req, res) => {
         // detail HR has just fixed on the record shows as matching at once.
         // A decided one shows what HR saw when they decided.
         const students = waiting
-            ? await addDegrees(await Student.find({ _id: { $in: rows.map((r) => r.studentId) } }).select(RECORD).lean()) : [];
+            ? await certDates.addDegrees(await Student.find({ _id: { $in: rows.map((r) => r.studentId) } }).select(RECORD).lean()) : [];
         const byId = new Map(students.map((s) => [String(s._id), s]));
 
         res.json({
@@ -252,7 +236,7 @@ router.post("/hr/:id/approve", hrOnly, async (req, res) => {
         if (appeal.status !== "pending") return decided(res);
         const student = await Student.findById(appeal.studentId);
         if (!student) return refuse(404, "This student no longer has an account.");
-        await addDegrees([student]);
+        await certDates.addDegrees([student]);
 
         const type = appeal.certificateType;
         // Making it again would bring back a certificate an admin has revoked.
@@ -330,7 +314,7 @@ router.post("/hr/:id/reject", hrOnly, async (req, res) => {
         const appeal = await CertificateAppeal.findById(id).lean();
         if (!appeal) return res.status(404).json({ success: false, message: "No such appeal." });
         const student = await Student.findById(appeal.studentId).lean();
-        if (student) await addDegrees([student]);
+        if (student) await certDates.addDegrees([student]);
         const seen = student && appeal.check && appeal.check.status === "done" ? compare(appeal.check.items, student, appeal.certificateType) : null;
         const done = await CertificateAppeal.findOneAndUpdate(free(id),
             { $set: { ...decision(req, appeal, seen), status: "rejected", reviewNote: reason } });

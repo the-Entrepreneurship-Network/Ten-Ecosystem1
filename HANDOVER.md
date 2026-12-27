@@ -1021,6 +1021,10 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     `CertificateOverride`.
 - **Corrections:** HR (level 3+) can correct the dates, and since #259 the
   printed name, once per issued document.
+- **The course on a completion letter** is the one given at sign-up. It is kept
+  on `StudentProfile.degree`, not on the `Student` record; `addDegrees` in
+  `services/certificateDates.js` reads it, and no HR screen edits it. A course
+  or college that is not known is left out of the sentence.
 - **Appeals** (`routes/v2/certificateAppeals.js`,
   `services/certificateAppeal.js`): once the internship has ended, a student
   can appeal each certificate once, from My Documents.
@@ -1036,10 +1040,7 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     be corrected this way, and it uses the one correction above. For anything
     else (domain, college, tenure), correct the student's record first; the
     list compares with the record as it is now.
-  - A course is compared with the degree given at sign-up. That is stored on
-    `StudentProfile`, not on the student's record, so a completion letter
-    issued any other way still prints the words "Course / Degree". One
-    re-issued by an appeal prints the degree. No HR screen edits it.
+  - A course is compared with the one given at sign-up.
   - If Gemini does not answer, the appeal still reaches HR as "Not checked
     yet", and **Check again** asks once more.
 

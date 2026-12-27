@@ -72,6 +72,9 @@ jest.mock('../../models/Student', () => ({
     },
     findByIdAndUpdate: async () => null
 }));
+jest.mock('../../models/StudentProfile', () => ({
+    find: () => ({ select: () => ({ lean: async () => [{ email: 'intern@test-mail.org', degree: 'BCA' }] }) })
+}));
 jest.mock('../../models/DocumentHistory', () => ({
     logSend: async (row, method) => {
         if (mockDb.fail.logSend) { mockDb.fail.logSend -= 1; throw new Error('database unavailable'); }
@@ -95,6 +98,7 @@ jest.mock('../../utils/mailer', () => {
 });
 
 const { autoGenerateCertificates, initiateCertificateApproval } = require('../../services/automationCron');
+const { pdfText } = require('../../services/v2/pdfText');
 
 // Eligible for all three under services/certificateEligibility: internship
 // complete, attendance and performance above the bars, and a Star
@@ -137,9 +141,10 @@ beforeEach(() => {
     mockDb.notices = [];
     mockDb.mails = [];
     mockDb.fail = {};
+    mockDb.pdf = [];
     jest.spyOn(fs, 'createWriteStream').mockImplementation(() => {
         if (mockDb.fail.pdf) { mockDb.fail.pdf -= 1; throw new Error('disk full'); }
-        return new Writable({ write(chunk, enc, cb) { cb(); } });
+        return new Writable({ write(chunk, enc, cb) { mockDb.pdf.push(chunk); cb(); } });
     });
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -185,6 +190,13 @@ describe('the job issues only what HR has not declined', () => {
             .toEqual(['Letter_of_Completion.pdf', 'Letter_of_Recommendation.pdf']);
         expect(stored()).toMatchObject({ status: 'completed', hrAutoApproved: false, locEligible: true, lorEligible: true });
         expect(stored().hrApprovedAt).toEqual(HR_DECIDED_AT);
+    });
+
+    it('the completion letter prints the course given at sign-up', async () => {
+        student({ collegeName: 'ABC College' });
+        await autoGenerateCertificates(request(hrDecision({ approveLoC: true, approveLor: false, approveStarPerformance: false })));
+        const text = (await pdfText(Buffer.concat(mockDb.pdf))).replace(/\s+/g, ' ');
+        expect(text).toContain('Test Intern (Employee ID: TEN/TEST/9001) of BCA from ABC College has successfully completed');
     });
 
     it('a document the student already holds is not issued again under a new number', async () => {

@@ -14,6 +14,7 @@ const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
 const { generateLORPDF } = require("../../services/v2/lorService");
 const { generateLOCPDF } = require("../../services/v2/locService");
+const { addDegrees } = require("../../services/certificateDates");
 const DocumentHistory     = require("../../models/DocumentHistory");
 const MailHistory         = require("../../models/MailHistory");
 const Notification        = require("../../models/Notification");
@@ -144,6 +145,9 @@ async function tryAutoGenerateLOC(student) {
             studentName:       student.name,
             employeeId:        student.employeeId,
             domain:            student.domain,
+            degreeCourse:      (await addDegrees([student]))[0].degreeCourse,
+            collegeName:       student.collegeName || student.college,
+            gender:            student.gender,
             durationText:      student.tenure,
             startDate:         fmt(joining),
             endDate:           fmt(endDate),

@@ -217,6 +217,23 @@ function validateName(input) {
     return { ok: true, name };
 }
 
+/**
+ * Put the course each student gave at sign-up on these copies of their record,
+ * as `degreeCourse`; '' when there is none.
+ *
+ * It is kept on the sign-up profile. The letters looked for it on the Student
+ * record, where there is no such field, so every completion letter printed the
+ * words "Course / Degree".
+ */
+async function addDegrees(students) {
+    const key = (s) => String(s.email || '').trim().toLowerCase();
+    const profiles = await require('../models/StudentProfile')
+        .find({ email: { $in: students.map(key) } }).select('email degree').lean();
+    const degrees = new Map(profiles.map((p) => [p.email, p.degree]));
+    for (const s of students) s.degreeCourse = degrees.get(key(s)) || '';
+    return students;
+}
+
 /** Can this session edit the dates? Issuing is a lower bar than rewriting. */
 function mayEditDates(session) {
     const s = session || {};
@@ -237,5 +254,6 @@ module.exports = {
     nameFor,
     validateName,
     correctionLocked,
+    addDegrees,
     mayEditDates
 };
