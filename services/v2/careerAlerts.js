@@ -59,14 +59,17 @@ async function jobAlerts(now = new Date()) {
     for (const a of alerts) {
         const profile = { ...a.profile, skills: (a.profile && a.profile.skills) || [] };
         if (!profile.role) continue;
-        const fits = rank(await jobStore.find(profile, 300), profile)
+        const fits = rank(await jobStore.find(profile), profile)
+            .filter((j) => j.directUrl)                  // the Job Portal shows no others
             .filter((j) => j.posted && now - new Date(j.posted) <= RECENT_DAYS * DAY)
-            .filter((j) => fitness(profile, j).percent >= FIT);
+            .filter((j) => fitness(profile, j).percent >= FIT)
+            // The few it names are jobs, when there are any: most of the store is freelance projects.
+            .sort((x, y) => (x.source === 'Freelancer') - (y.source === 'Freelancer'));
         const seen = new Set(a.seen || []);
         const fresh = fits.filter((j) => !seen.has(keyOf(j)));
         if (fresh.length) {
             await notify(a.employeeId, `${fresh.length} new ${fresh.length === 1 ? 'job fits' : 'jobs fit'} your resume`,
-                `${list(fresh.slice(0, 5).map((j) => `${j.title}${j.company ? ` at ${j.company}` : ''}`))}. Open the Job Portal to see ${fresh.length === 1 ? 'it' : 'them'}.`);
+                `${list(fresh.map((j) => `${j.title}${j.company ? ` at ${j.company}` : ''}`))}. Open the Job Portal to see ${fresh.length === 1 ? 'it' : 'them'}.`);
             out.alerted += 1;
         }
         const set = { lastAlertAt: now };

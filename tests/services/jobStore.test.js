@@ -43,7 +43,9 @@ describe('find', () => {
   it('searches the role and the skills, and marks rows as checked', async () => {
     JobOpening.find.mockReturnValue(chain([{ _id: 'x', key: 'k', score: 3, seenAt: new Date(), title: 'React Developer', company: 'A' }]));
     const rows = await jobStore.find({ role: 'frontend developer', skills: ['react', 'css'] });
-    expect(JobOpening.find.mock.calls[0][0]).toEqual({ $text: { $search: 'frontend developer react css' } });
+    /* Only what the collector met in its last day of runs: anything else has left its board. */
+    expect(JobOpening.find.mock.calls[0][0]).toEqual({ $text: { $search: 'frontend developer react css' }, seenAt: { $gte: expect.any(Date) } });
+    expect(Math.round((Date.now() - JobOpening.find.mock.calls[0][0].seenAt.$gte) / 3600000)).toBe(24);
     expect(rows).toEqual([{ title: 'React Developer', company: 'A', tags: [], fromStore: true }]);
   });
 

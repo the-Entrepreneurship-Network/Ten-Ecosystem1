@@ -13,13 +13,14 @@ const mockAlerts = [];
 const mockNotes = [];
 const opening = (title, company, daysAgo, extra = {}) => ({
     source: 'Remotive', title, company, location: 'Bengaluru, India', type: 'full_time', tags: ['java', 'spring boot'],
-    url: `https://jobs.lever.co/${company.toLowerCase().replace(/\W+/g, '')}/1`, posted: new Date(NOW - daysAgo * DAY).toISOString(),
+    url: `https://jobs.lever.co/${company.toLowerCase().replace(/\W+/g, '')}/1`, directUrl: 'https://jobs.lever.co/x/1', posted: new Date(NOW - daysAgo * DAY).toISOString(),
     description: 'Java and Spring Boot services. 0-1 years. Freshers welcome.', fromStore: true, ...extra,
 });
 const mockShelf = [
     opening('Junior Backend Engineer', 'Kite Payments', 1),
     opening('Java Developer', 'Saffron Labs', 2),
     opening('Backend Developer', 'Old Co', 30),                                  // too old to be news
+    opening('Backend Developer', 'No Link Co', 1, { directUrl: undefined }),      // the Job Portal would not show it
     opening('Marketing Executive', 'Brand Co', 1, { tags: ['seo'], description: 'Campaigns and SEO.' }),   // not their work
 ];
 
@@ -76,6 +77,16 @@ describe('job alerts', () => {
         expect(mockNotes[0].message).toMatch(/^Junior Backend Engineer at Kite Payments\./);
         expect(mockNotes[0].message).not.toMatch(/Old Co|Brand Co|Saffron/);       // too old, not their work, already seen
         expect((await jobAlerts(NOW)).alerted).toBe(0);                         // now seen
+    });
+
+    it('names jobs before freelance projects, and counts every opening it does not name', async () => {
+        const gig = opening('Java Developer needed', 'Freelance client', 0, { source: 'Freelancer', tags: ['java', 'spring boot'] });
+        const more = [gig, ...Array.from({ length: 6 }, (_, i) => opening('Java Developer', `Firm ${i}`, 1))];
+        require('../../services/v2/jobStore').find.mockResolvedValueOnce(more);
+        mockAlerts.push({ _id: 1, employeeId: 'TEN/WEB/1001', alerts: true, weeklyEmail: false, profile: PROFILE, seen: [] });
+        await jobAlerts(NOW);
+        expect(mockNotes[0].title).toBe('7 new jobs fit your resume');
+        expect(mockNotes[0].message).toBe('Java Developer at Firm 0, Java Developer at Firm 1 and 5 more. Open the Job Portal to see them.');
     });
 
     it('emails the weekly digest only to a student who asked for it, once a week', async () => {

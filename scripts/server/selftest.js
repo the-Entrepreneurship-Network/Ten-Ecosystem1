@@ -105,7 +105,8 @@ async function main() {
     const mongoose = require('mongoose');
     await check('half-made student accounts', async () => {
         if (!process.env.MONGODB_URI) throw new Error('MONGODB_URI is not set');
-        await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+        // autoIndex off: a model loaded here would otherwise make its indexes, some of which delete old records.
+        await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, autoIndex: false });
         const EcosystemUser = require(path.join(ROOT, 'models/EcosystemUser'));
         const Student = require(path.join(ROOT, 'models/Student'));
         const users = await EcosystemUser.find({ role: 'student' }).select('email createdAt').lean();
@@ -115,6 +116,22 @@ async function main() {
         const list = missing.slice(0, 50).map((u) => '      ' + u.email + '  (since ' + new Date(u.createdAt).toISOString().slice(0, 10) + ')');
         return missing.length + ' of ' + users.length + ' student accounts have no internship record'
             + (list.length ? '\n' + list.join('\n') + (missing.length > 50 ? '\n      …' : '') : '');
+    });
+
+    // What the Job Portal's search and the daily job alerts read. For a month
+    // neither could, and only a line in the log said so.
+    await check('saved job openings', async () => {
+        const found = await require(path.join(ROOT, 'services/v2/jobStore')).find({ role: 'software engineer', skills: ['java', 'python', 'sql'] });
+        const linked = found.filter((j) => j.directUrl);
+        if (linked.length < 25) throw new Error(`only ${linked.length} with the employer's link for a software engineer: look for [job-collector] in the log`);
+        const by = {};
+        linked.forEach((j) => { by[j.source] = (by[j.source] || 0) + 1; });
+        const [on, sent] = await Promise.all([
+            require(path.join(ROOT, 'models/JobAlert')).countDocuments({ alerts: true, employeeId: { $nin: ['', null] } }),
+            require(path.join(ROOT, 'models/Notification')).countDocuments({ from: 'Job Portal', title: /your resume$/, createdAt: { $gte: new Date(Date.now() - 864e5) } })
+        ]);
+        return `${found.length} for a software engineer, ${linked.length} with the employer's link (${Object.entries(by).map(([k, n]) => `${k} ${n}`).join(', ')}); `
+            + `job alerts: ${sent} sent in the last day, ${on} student(s) have them on`;
     });
 
     // The 11:55 pm class auto-mark (services/automationCron
