@@ -122,6 +122,32 @@ describe('a search reads the shelf first', () => {
     expect(calls).toEqual([]);
   });
 
+  it('shows the best fits of hundreds, not the first by keyword, and leaves an earlier hunt\'s memory out', async () => {
+    const senior = Array.from({ length: 150 }, (_, i) => ({ ...shelf[0], title: `Senior Frontend Developer ${i}`, tags: ['react', 'css', 'html', 'kubernetes', 'aws'],
+      description: 'React, Kubernetes, AWS and Terraform. 8+ years of experience.' }));
+    const junior = Array.from({ length: 30 }, (_, i) => ({ ...shelf[0], title: `Junior Web Developer ${i}`, tags: ['react'], description: 'React. 0-1 years. Freshers welcome.' }));
+    require('../../services/v2/jobCache').remember([{ ...shelf[0], title: 'Frontend Developer from last month', fromStore: undefined }]);
+    jobStore.find.mockResolvedValue([...senior, ...junior]);
+    const res = await request(app()).post('/api/v2/jobs/search').field('text', RESUME);
+    const titles = res.body.jobs.map((j) => j.title);
+    expect(titles).toHaveLength(80);
+    expect(titles.filter((t) => /^Junior/.test(t))).toHaveLength(30);
+    expect(titles).not.toContain('Frontend Developer from last month');
+    expect(res.body.jobs[0].fit.percent).toBeGreaterThanOrEqual(res.body.jobs[79].fit.percent);
+  });
+
+  it('hunts live when too few on the shelf have the employer\'s link, and those without take no place', async () => {
+    const noLink = Array.from({ length: 100 }, (_, i) => ({ ...shelf[0], title: `Frontend Developer R${i}`, directUrl: undefined, directKind: undefined }));
+    jobStore.find.mockResolvedValue([...noLink, ...shelf.slice(0, 3)]);
+    const live = await request(app()).post('/api/v2/jobs/search').field('text', RESUME);
+    expect(calls.some((c) => c.host === 'api.adzuna.com')).toBe(true);
+    expect(live.body.jobs.map((j) => j.source)).toEqual(expect.arrayContaining(['Lever', 'Adzuna']));
+    jobStore.find.mockResolvedValue([...noLink, ...shelf]);
+    const saved = await request(app()).post('/api/v2/jobs/search').field('text', RESUME);
+    expect(saved.body.jobs).toHaveLength(30);
+    expect(saved.body.sources[0].name).toMatch(/Saved openings/);
+  });
+
   it('hunts live when the shelf cannot answer', async () => {
     jobStore.find.mockResolvedValue(shelf.slice(0, 3));
     const res = await request(app()).post('/api/v2/jobs/search').field('text', RESUME);

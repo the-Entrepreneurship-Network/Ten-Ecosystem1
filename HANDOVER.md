@@ -783,13 +783,14 @@ From the sidebar of `hr-portal.html`:
   title or work years, so a fresher is not ranked as senior.
 - **Openings come from a store.** A collector (every 6 hours) fetches every
   company board and each role from every source, checks the links, finds the
-  employer's own page, and saves the rows in `JobOpening` (30-day expiry). A
-  search reads them in a second or two and only hunts live when fewer than 25
-  relevant ones are stored. Sources: Adzuna's India index and Jooble's Indian
-  site (both free keys; off without them; their links go through them to the
-  advert and say "via Adzuna/Jooble"), plus the existing boards. Careerjet is
-  not used: it needs each request to carry the end user's own IP and browser,
-  which a background collector does not have.
+  employer's own page, and saves the rows in `JobOpening`. A search reads those
+  the collector met in the last day (older ones are mostly closed) and shows
+  the 80 best fits, in a second or two. It only hunts live when fewer than 25
+  relevant ones with the employer's link are stored. Sources: Adzuna's India
+  index and Jooble's Indian site (both free keys; off without them; their links
+  go through them to the advert and say "via Adzuna/Jooble"), plus the existing
+  boards. Careerjet is not used: it needs each request to carry the end user's
+  own IP and browser, which a background collector does not have.
 - The job screen filters by place (India, remote), kind (internships, jobs),
   "open to freshers" and age (7 days, 30 days by default, 6 months), and has
   a separate "Search these sites yourself" row (Naukri, LinkedIn, Internshala,
@@ -853,10 +854,10 @@ From the sidebar of `hr-portal.html`:
   tracker with its text, and the daily job reminds the student once.
 - **Job alerts** (`JobAlert`, `services/v2/careerAlerts.js`): every search saves
   what the student hunts for and what they saw. Daily, openings from the last
-  7 days that fit at 60%+ and were not seen go to the student as a portal and
-  phone notification, never by email. A weekly email digest is sent only to
-  students who switch it on in the Job Portal (the Monday mail already uses
-  most of the month's email allowance).
+  7 days that fit at 60%+, have the employer's link and were not seen go to the
+  student as one portal and phone notification, never by email. A weekly email
+  digest is sent only to students who switch it on in the Job Portal (the
+  Monday mail already uses most of the month's email allowance).
 
 **Hackathon portal** (`routes/v2/hackathons.js`)
 - A public board; teams register with UPI payment and get a team code.
@@ -1647,7 +1648,7 @@ field, declare it in the schema first.
 | `CareerAiCall` (`careeraicalls`) | one Gemini answer for the job or resume agent; also the count for the daily AI limits | `key` (sha256 of the question) unique; `createdAt` expires after 30 days; index on `subject`, `createdAt` |
 | `JobAlert` (`jobalerts`) | what a student last hunted for, for the daily job alert | `subject` unique; `alerts` (default on), `weeklyEmail` (default off); `seen` holds the last 500 opening keys |
 | `JobTrack` (`jobtracks`) | one opening in a student's application tracker | unique on `subject` + `url`; `appliedAt` starts the follow-up clock; `followUpsSent`, `nudged` |
-| `JobOpening` (`jobopenings`) | one opening the job collector stored | `key` (title\|company) unique; `seenAt` expires after 30 days; text index on title, tags, description |
+| `JobOpening` (`jobopenings`) | one opening the job collector stored | `key` (title\|company) unique; text index on title, tags, description; the 30-day expiry on `seenAt` is not switched on (see Indexes below), so it grows by about 500 rows a day |
 | `CollegeContact`, `CollegeSite` | a placement-office address; a college host in the crawl queue | `email` unique; `host` unique |
 | `Notification`, `EcosystemNotification`, `PushSubscription` | the two notification systems (§7.1); a browser push endpoint | |
 | `Message`, `ChatRead`, `ChatReport`, `UserBlock` | chat | DMs expire after 30 days (TTL) |
@@ -1688,9 +1689,10 @@ field, declare it in the schema first.
   `models/new/` files declare the same index twice, which Mongoose warns about
   at boot. Mongoose makes no index for a model loaded before the database is
   connected, which is nearly all of them. `services/uniqueIndexes.js` makes the
-  unique ones at every start; one that stored records already break stays off
-  and is named in the log. "Server ops" → `duplicates` emails the team which
-  ones are on. The rest (speed, text search, deleting by age) are not made.
+  unique ones at every start, and the text search on `JobOpening`; one that
+  stored records already break stays off and is named in the log. "Server
+  ops" → `duplicates` emails the team which unique ones are on. The rest
+  (speed, deleting by age) are not made.
 
 ### 8.3 Sensitive data held in the database
 

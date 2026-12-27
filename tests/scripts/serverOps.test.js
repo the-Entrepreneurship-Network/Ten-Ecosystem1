@@ -72,6 +72,11 @@ test('the self-test report is emailed; the job log gets only the count', () => {
         .toContain('options: [status, logs, restart, nginx, selftest, duplicates]');
 });
 
+// Loading a model on a connected database makes the model's indexes, and some of those delete old records.
+test('the self-test makes no indexes on the live database', () => {
+    expect(fs.readFileSync(path.join(root, 'scripts/server/selftest.js'), 'utf8')).toMatch(/mongoose\.connect\([^;]*autoIndex: false/);
+});
+
 // It says which records the database does not protect, so not in a public log.
 test('the duplicate check is emailed; the job log says only that it ran', () => {
     stub('node', [

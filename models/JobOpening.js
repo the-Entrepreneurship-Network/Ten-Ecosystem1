@@ -8,8 +8,9 @@ const mongoose = require('mongoose');
  * Searching the boards live made every student wait up to half a minute and
  * spent the boards' rate limits once per click. The collector fetches each
  * role every few hours with no one waiting, checks the links and finds the
- * employer's own page, and stores the rows here; a search reads them in a
- * second or two. A row nobody has re-sighted for 30 days expires by itself.
+ * employer's own page, and stores the rows here; a search reads those met in
+ * the last day in a second or two (services/v2/jobStore.js). `expires` is not
+ * switched on in the database (services/uniqueIndexes.js), so rows stay.
  */
 const schema = new mongoose.Schema({
     key: { type: String, required: true, unique: true }, // "title|company", lower case

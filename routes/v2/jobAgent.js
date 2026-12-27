@@ -1021,8 +1021,8 @@ router.post('/search', upload.single('file'), async (req, res) => {
      * links checked and employer pages found, so a search reads them in a
      * second or two. Only a role the shelf cannot answer is hunted live.
      */
-    const stored = await jobStore.find(profile).catch(() => []);
-    const fromShelf = rank(stored, profile).length >= SHELF_ENOUGH;
+    const stored = await jobStore.find(profile).catch((e) => { console.warn('[job-agent] saved openings:', e.message); return []; });
+    const fromShelf = rank(stored, profile).filter((j) => j.directUrl).length >= SHELF_ENOUGH;
     const { rows: fetched, sources } = fromShelf
       ? { rows: [], sources: [{ name: 'Saved openings, checked every 6 hours', ok: true, count: stored.length, error: null }] }
       : await fetchOpenings(profile, {
@@ -1047,9 +1047,10 @@ router.post('/search', upload.single('file'), async (req, res) => {
      * pass that this one has not refound, marked with its age. When every
      * board fails at once — an outage, blocked egress — the memory IS the
      * answer, rather than "0 openings" from an agent that has seen hundreds.
+     * Not beside the shelf, which is newer: only live hunts feed the memory.
      */
     const boardsAllDown = sources.every((s) => !s.ok);
-    const remembered = jobCache.recall(seen);
+    const remembered = fromShelf ? [] : jobCache.recall(seen);
     remembered.forEach((j) => deduped.push(j));
 
     /*
@@ -1063,16 +1064,7 @@ router.post('/search', upload.single('file'), async (req, res) => {
       const age = ageOf(j.posted);
       return age.days === null || age.days <= MAX_POSTING_DAYS;
     });
-    const scored = rank(inWindow, profile).slice(0, 80).map((job) => ({
-      ...job,
-      jobId: jobIdOf(job),
-      stale: isStale(job.posted),
-      postedAgo: ageOf(job.posted).label,
-      fit: fitness(profile, job),
-      ats: resumeText
-        ? atsMatch(resumeText, `${job.title} ${job.description || ''}`, profile.skills, job.title)
-        : null,
-    }));
+    const directOnly = !(b.directOnly === '0' || b.directOnly === false);
 
     /* Best fit first. Two postings with the same fit fall back to freshness
        and keyword strength, which is what `score` already carries. */
@@ -1086,7 +1078,26 @@ router.post('/search', upload.single('file'), async (req, res) => {
      * stopping a vague posting from buying the top slot cheaply.
      */
     const ordering = (j) => j.fit.percent * (0.6 + 0.4 * ((j.fit.confidence || 0) / 100));
-    scored.sort((a, b2) => (ordering(b2) - ordering(a)) || (b2.score - a.score));
+    /*
+     * The eighty best fits, not the first eighty by keyword: the shelf holds
+     * hundreds for a common role, and those are mostly senior posts. A stored
+     * row whose employer link the collector could not find would be withheld
+     * below, so it takes no place here.
+     */
+    const scored = rank(inWindow, profile)
+      .filter((j) => j.directUrl || !j.fromStore || !directOnly)
+      .map((job) => ({ ...job, fit: fitness(profile, job) }))
+      .sort((a, b2) => (ordering(b2) - ordering(a)) || (b2.score - a.score))
+      .slice(0, 80)
+      .map((job) => ({
+        ...job,
+        jobId: jobIdOf(job),
+        stale: isStale(job.posted),
+        postedAgo: ageOf(job.posted).label,
+        ats: resumeText
+          ? atsMatch(resumeText, `${job.title} ${job.description || ''}`, profile.skills, job.title)
+          : null,
+      }));
 
     /* Dead links removed before the student sees them. Opt out with
        verify=0 when speed matters more than accuracy. */
@@ -1138,7 +1149,6 @@ router.post('/search', upload.single('file'), async (req, res) => {
      * them by construction, resolution supplies the rest. Pass directOnly=0
      * to see the board-listed remainder too.
      */
-    const directOnly = !(b.directOnly === '0' || b.directOnly === false);
     const shown = directOnly ? live.filter((j) => j.directUrl) : live;
     const withheld = live.length - shown.length;
     live.forEach((j) => {
@@ -1149,12 +1159,14 @@ router.post('/search', upload.single('file'), async (req, res) => {
     });
 
     /* What this student hunts for, kept for the daily alert of new openings
-       that fit (services/v2/careerAlerts.js). What they see now is "seen". */
+       that fit (services/v2/careerAlerts.js). What they see now is "seen",
+       each once: the daily run keeps 500, and repeats would push out what an
+       alert has announced. */
     if (req.studioSubject) {
       const s = req.studioSubject;
       require('../../models/JobAlert').updateOne({ subject: String(s._id || s.employeeId) }, {
         $set: { employeeId: String(s.employeeId || ''), profile: { role: profile.role, seniority: profile.seniority, location: profile.location, skills: profile.skills, years: profile.years } },
-        $push: { seen: { $each: shown.slice(0, 80).map((j) => `${j.title}|${j.company}`.toLowerCase().trim()), $slice: -500 } },
+        $addToSet: { seen: { $each: shown.slice(0, 80).map((j) => `${j.title}|${j.company}`.toLowerCase().trim()) } },
       }, { upsert: true, setDefaultsOnInsert: true }).catch((err) => console.warn('[job-alerts] save:', err.message));
     }
 

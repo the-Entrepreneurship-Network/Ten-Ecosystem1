@@ -178,10 +178,11 @@ then read the run's log.
   the deploy installs them after the merge. This installs them again.
 - `selftest`: the live check. It loads the sign-in, registration, dashboard
   and course pages, checks the database, has Gemini answer and write an exam
-  paper, saves a file in the uploads folder, and counts student accounts with
-  no internship record. The report reaches growth@ as "[server] live
-  self-test"; the run's log shows only "self-test: N passed, M failed". Run it
-  after every deploy that carries a fix, before telling anyone it is fixed.
+  paper, saves a file in the uploads folder, reads the saved job openings, and
+  counts student accounts with no internship record. The report reaches
+  growth@ as "[server] live self-test"; the run's log shows only "self-test: N
+  passed, M failed". Run it after every deploy that carries a fix, before
+  telling anyone it is fixed.
 - `duplicates`: which "no duplicates" rules (`unique: true` in `models/`) the
   database really has, and how many records already repeat where one is
   missing. It only reads. The report reaches growth@ as "[server] duplicate

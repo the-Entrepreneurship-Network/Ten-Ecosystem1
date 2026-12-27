@@ -26,11 +26,16 @@ async function save(rows) {
  * Stored openings for a profile: a text search on the role and skills (any
  * word counts), best matches first. Rows carry fromStore, so a search knows
  * their links were already checked by the collector.
+ *
+ * Only what the collector met in the last day, four runs. An opening it no
+ * longer meets has left its board, and most of the store is finished
+ * freelance projects.
  */
-async function find(profile, limit = 300) {
+async function find(profile, limit = 1000) {
     const words = [profile && profile.role, ...((profile && profile.skills) || [])].filter(Boolean).join(' ');
     if (!words.trim()) return [];
-    const rows = await JobOpening.find({ $text: { $search: words } }, { score: { $meta: 'textScore' } })
+    const lastDay = { $gte: new Date(Date.now() - 86400000) };
+    const rows = await JobOpening.find({ $text: { $search: words }, seenAt: lastDay }, { score: { $meta: 'textScore' } })
         .sort({ score: { $meta: 'textScore' } })
         .limit(limit)
         .lean();
