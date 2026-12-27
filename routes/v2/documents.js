@@ -14,7 +14,7 @@ const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
 const { generateLORPDF } = require("../../services/v2/lorService");
 const { generateLOCPDF } = require("../../services/v2/locService");
-const { addDegrees } = require("../../services/certificateDates");
+const { addDegrees, overrideFor } = require("../../services/certificateDates");
 const DocumentHistory     = require("../../models/DocumentHistory");
 const MailHistory         = require("../../models/MailHistory");
 const Notification        = require("../../models/Notification");
@@ -516,14 +516,17 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
 
                 const safeEmpId = String(student.employeeId || sid).replace(/\//g, "-");
                 const pdfPath = path.join(offerDir, `${safeEmpId}_offer_letter.pdf`);
+                // Made again, a letter HR has corrected stays corrected.
+                const asked = overrideFor(student, "OFFER") || {};
                 await generateOfferLetterPDF({
-                    studentName:    student.name,
+                    studentName:    asked.name || student.name,
                     collegeName:    student.collegeName || student.college || "",
                     employeeId:     student.employeeId,
-                    domain:         student.domain,
-                    durationText:   student.tenure,
-                    startDate:      fmt(joining),
-                    endDate:        fmt(endDate),
+                    domain:         asked.domain || student.domain,
+                    durationText:   asked.tenure || student.tenure,
+                    mode:           asked.mode,
+                    startDate:      fmt(asked.start || joining),
+                    endDate:        fmt(asked.end || endDate),
                     dateIssued:     fmt(new Date()),
                     documentNumber: docNumber
                 }, pdfPath);
@@ -576,11 +579,11 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
                 // history says who did it, not just "HR Portal".
                 await DocumentHistory.logSend({
                     studentId: student._id,
-                    studentName,
+                    studentName: asked.name || studentName,
                     studentEmail: student.email || "",
                     employeeId: student.employeeId || "",
                     college,
-                    domain: student.domain || "",
+                    domain: asked.domain || student.domain || "",
                     documentType: "Offer Letter",
                     documentKey: "offer_letter",
                     documentNumber: docNumber,

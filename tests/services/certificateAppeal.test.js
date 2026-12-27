@@ -16,7 +16,7 @@ jest.mock('../../utils/gemini', () => ({
 jest.mock('../../services/v2/pdfText', () => ({ pdfText: async (buf) => buf.toString() }));
 
 const gemini = require('../../utils/gemini');
-const { PRINTS, compare, willPrint, correctionFrom, tenureOver, readAppeal } = require('../../services/certificateAppeal');
+const { PRINTS, compare, willPrint, correctionFrom, correctionForm, correctionRow, tenureOver, readAppeal } = require('../../services/certificateAppeal');
 
 const student = (over = {}) => ({
     name: 'Priya Sharma', domain: 'Data Science', tenure: '45 Days', collegeName: 'ABC College', gender: 'female',
@@ -125,11 +125,11 @@ describe('PRINTS', () => {
     };
     const data = {
         studentName: 'Zname', startDate: '01/02/2031', endDate: '03/04/2032', employeeId: 'TEN/ZID/7', domain: 'Zdomain',
-        durationText: 'Ztenure', degreeCourse: 'Zcourse', collegeName: 'Zcollege', universityName: 'Zcollege', gender: 'female', documentNumber: 'TEN-X-1'
+        durationText: 'Ztenure', mode: 'Zmode', degreeCourse: 'Zcourse', collegeName: 'Zcollege', universityName: 'Zcollege', gender: 'female', documentNumber: 'TEN-X-1'
     };
     const mark = {
         name: 'zname', startDate: '01/02/2031', endDate: '03/04/2032', employeeId: 'ten/zid/7', domain: 'zdomain',
-        tenure: 'ztenure', course: 'zcourse', college: 'zcollege', university: 'zcollege'
+        tenure: 'ztenure', mode: 'zmode', course: 'zcourse', college: 'zcollege', university: 'zcollege'
     };
 
     it.each(Object.keys(make))('is what the %s really prints', async (type) => {
@@ -145,6 +145,45 @@ describe('PRINTS', () => {
             expect(found.sort()).toEqual([...PRINTS[type]].sort());
         } finally { fs.rmSync(file, { force: true }); }
     });
+});
+
+/* The form behind the Correct button in Student Queries. */
+describe('the correction', () => {
+    const student = { name: 'Priya Sharma', domain: 'Data Science', tenure: '45 Days', joiningDate: new Date('2026-09-01T00:00:00Z'), gender: 'Female', certificateDates: {} };
+    const asks = (...wanted) => wanted.map(([field, asked]) => ({ field, asked, printed: '' }));
+    const fix = (type, items, values, over = {}) => { const s = { ...student, ...over }; return correctionRow(correctionForm(items, s, type), values, s, type); };
+
+    it.each([
+        ['stays when nothing about it is new', [], undefined, '2026-10-16'],
+        ['follows the duration they ask for', [['tenure', '3 months']], undefined, '2026-11-30'],
+        ['follows the start date they ask for', [['startDate', '2026-09-10']], undefined, '2026-10-25'],
+        ['follows the duration HR types', [], { tenure: '3 Months' }, '2026-11-30'],
+        ['follows it again when HR empties the date', [['tenure', '3 months']], { endDate: '' }, '2026-11-30'],
+        ['is the one they ask for', [['tenure', '3 months'], ['endDate', '2026-12-15']], undefined, '2026-12-15'],
+        ['is the one HR types', [['tenure', '3 months']], { endDate: '2026-12-20' }, '2026-12-20'],
+        ['stays for a duration nobody can count', [['tenure', 'one semester']], undefined, '2026-10-16']
+    ])('the last day on an offer letter %s', (_, wanted, values, day) => {
+        const { problem, values: { endDate } } = fix('OFFER', asks(...wanted), values);
+        expect([problem, endDate]).toEqual(['', day]);
+    });
+
+    it('keeps only what differs from the record, and warns only about what is new', () => {
+        const asked = fix('LOC', asks(['domain', 'web development'], ['gender', 'Female'], ['name', 'priya sharma']));
+        expect(asked.row).toMatchObject({ domain: 'Web Development', gender: '', name: 'priya sharma', start: null, end: null });
+        expect([asked.mismatch, asked.changes]).toEqual([['domain'], [{ field: 'name', from: 'Priya Sharma', to: 'priya sharma' }, { field: 'domain', from: 'Data Science', to: 'Web Development' }]]);
+        // Corrected already: the same again is not a new warning.
+        expect(fix('LOC', [], undefined, { certificateDates: { LOC: { domain: 'Web Development', corrected: true } } })).toMatchObject({ mismatch: [], changes: [], row: { domain: 'Web Development' } });
+    });
+
+    it('never refuses what the record says, however odd it is', () => {
+        const odd = { employeeId: 'TEN/HR & OPS/7', collegeName: `{${'College '.repeat(25)}}` };
+        expect(fix('LOC', [], undefined, odd)).toMatchObject({ problem: '', row: { employeeId: '', college: '' } });
+    });
+
+    it.each([
+        [{ name: 'Priya <b>' }, /name/], [{ gender: 'x' }, /wording/], [{ employeeId: 'TEN*1' }, /Employee ID/],
+        [{ startDate: '31/02/2026' }, /start date is not a date/], [{ endDate: '2026-08-01' }, /before the start/]
+    ])('refuses %p', (values, why) => expect(fix('LOC', [], values).problem).toMatch(why));
 });
 
 describe('tenureOver', () => {

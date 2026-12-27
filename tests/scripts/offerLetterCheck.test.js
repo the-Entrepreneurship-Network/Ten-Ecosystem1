@@ -33,13 +33,15 @@ test('it fails when every letter says 45 Days, the bug it is here for', async ()
 });
 
 test('issued letters are compared with the plan on the record', async () => {
-    const pdfs = { A: await letter('3 Months'), B: await letter('45 Days'), C: null };
+    const pdfs = { A: await letter('3 Months'), B: await letter('45 Days'), C: null, D: await letter('6 Months') };
     jest.spyOn(certFile, 'read').mockImplementation((s) => pdfs[s.employeeId]);
     const at = new Date('2026-12-22T10:00:00Z');
     const rows = ['A', 'B', 'C'].map((employeeId) => ({ employeeId, tenure: '3 Months', offerLetterGeneratedAt: at }));
+    // HR had another duration printed because the student asked: that letter is not wrong.
+    rows.push({ employeeId: 'D', tenure: '3 Months', offerLetterGeneratedAt: at, certificateDates: { OFFER: { tenure: '6 Months' } } });
 
     const r = await compareIssued(rows);
-    expect(r.read).toBe(2);
+    expect(r.read).toBe(3);
     expect(r.newestRead.employeeId).toBe('A');
     expect(r.wrong).toEqual([{ employeeId: 'B', printed: '45 Days', expected: '3 Months', issuedAt: at }]);
 });

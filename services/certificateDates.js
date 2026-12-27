@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The two dates printed on a generated document, and who may change them.
+ * The dates printed on a generated document, and what HR may change on it.
  *
  * Every certificate, letter and offer funnels through buildCertPDF, which read
  * the dates like this:
@@ -34,9 +34,12 @@
  * document itself. A student who joined late, paused, or finished early has a
  * real start and end that no derivation can know. So an override is stored
  * PER DOCUMENT — a Letter of Completion and an Offer Letter describe different
- * spans and must not share one pair of dates — and only the dates. Nothing else
- * on a generated document is editable, because everything else is a fact the
- * portal measured.
+ * spans and must not share one pair of dates.
+ *
+ * The name can be corrected the same way. The other details (PRINTED below) are
+ * facts the portal measured, so only level 7 and above can have them printed
+ * differently, and only for a student who asked: Certificate Appeals, Student
+ * Queries (routes/v2/certificateAppeals.js).
  */
 
 const { TENURE_DAYS, TENURE_LABELS, normalizeTenure } = require('../utils/tenure');
@@ -45,6 +48,9 @@ const { TENURE_DAYS, TENURE_LABELS, normalizeTenure } = require('../utils/tenure
 const DATE_EDIT_MIN_LEVEL = 3;
 
 const TYPES = ['LOC', 'LOR', 'STAR', 'OFFER', 'LOP'];
+
+/** Details that are printed as the student asked when the override has them, else from the record. */
+const PRINTED = ['college', 'course', 'domain', 'gender', 'employeeId', 'tenure', 'mode'];
 
 function asDate(value) {
     if (!value) return null;
@@ -107,6 +113,7 @@ function overrideFor(student, certType) {
         // one place, rather than a second store that could disagree with this
         // one about who changed what and when.
         name: typeof row.name === 'string' ? row.name : '',
+        ...Object.fromEntries(PRINTED.map((f) => [f, typeof row[f] === 'string' ? row[f] : ''])),
         corrected: !!row.corrected,
         setBy: row.setBy || '',
         setByLevel: row.setByLevel || null,
@@ -188,7 +195,8 @@ function nameFor(student, certType) {
 }
 
 /**
- * A corrected document may not be corrected again.
+ * A corrected document may not be corrected again, except in Student Queries,
+ * where level 7 and above is shown who corrected it before.
  *
  * The first issue may carry overrides — that is HR filling in what the record
  * could not derive. What this stops is the second, third and fourth rewrite of
@@ -203,17 +211,17 @@ function correctionLocked(student, certType) {
     return !!(o && o.corrected);
 }
 
-/** Validate a retyped name. Empty means "leave it", not "clear it". */
-function validateName(input) {
+/** Validate a retyped name, or another printed detail. Empty means "leave it", not "clear it". */
+function validateName(input, what = 'name', max = 100) {
     if (input === undefined || input === null || String(input).trim() === '') {
         return { ok: true, name: null };
     }
     const name = String(input).trim().replace(/\s+/g, ' ');
-    if (name.length < 2)   return { ok: false, message: 'That name is too short.' };
-    if (name.length > 100) return { ok: false, message: 'That name is too long for the certificate.' };
+    if (name.length < 2)   return { ok: false, message: `That ${what} is too short.` };
+    if (name.length > max) return { ok: false, message: `That ${what} is too long for the certificate.` };
     // The name is drawn into a PDF, not rendered as markup, so the bar is
     // "reads like a name", not HTML safety.
-    if (/[<>{}\\]/.test(name)) return { ok: false, message: 'That name contains characters a certificate cannot carry.' };
+    if (/[<>{}\\]/.test(name)) return { ok: false, message: `That ${what} contains characters a certificate cannot carry.` };
     return { ok: true, name };
 }
 
@@ -245,6 +253,7 @@ function mayEditDates(session) {
 module.exports = {
     DATE_EDIT_MIN_LEVEL,
     TYPES,
+    PRINTED,
     datesFor,
     derivedStart,
     derivedEnd,

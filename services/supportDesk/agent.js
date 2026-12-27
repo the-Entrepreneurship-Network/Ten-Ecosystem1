@@ -384,7 +384,7 @@ async function handle(gmail, me, msg, answers, stats) {
             from: mail.from.email,
             fromName: mail.from.name.slice(0, 120),
             subject: mail.subject.slice(0, 300),
-            excerpt: mail.body.slice(0, 600)
+            excerpt: mail.body.slice(0, 2000)
         }, outcome)
     });
     stats[outcome.action] = (stats[outcome.action] || 0) + 1;
@@ -566,6 +566,8 @@ async function runOnce({ gmail = require('./gmail'), wake = bugAgent.wake } = {}
         // starts an hour, and runs are 2 minutes apart.
         if (bugReport && (await bugAgent.state()).engine === 'claude') stats.agentWoken = await wake(notify);
         await bugAgent.check(notify);
+        // The ones that say a certificate is wrong are listed for HR too (HR portal, Certificate Appeals, Student Queries).
+        await require('../certificateQueries').collect();
         Object.assign(lastRun, { at: new Date(), error: '', stats });
     } catch (err) {
         Object.assign(lastRun, { at: new Date(), error: String((err && err.message) || err).slice(0, 300), stats });

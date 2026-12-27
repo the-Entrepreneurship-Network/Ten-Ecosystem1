@@ -127,7 +127,9 @@ function load(mode, starters = STARTERS, account = {}) {
         findStudent: jest.fn(async (email) => (email === 'asha@gmail.com' ? { name: 'Asha Rao', employeeId: 'TEN/WEB/1001' } : null)),
         valuesFor: jest.fn(async (st) => Object.assign({ firstName: 'Asha', employeeId: st.employeeId }, account))
     }));
-    return Object.assign({ agent: require('../../services/supportDesk/agent'), gem }, s);
+    const collect = jest.fn(async () => {});
+    jest.doMock('../../services/certificateQueries', () => ({ collect }));
+    return Object.assign({ agent: require('../../services/supportDesk/agent'), gem, collect }, s);
 }
 
 afterAll(() => { delete process.env.SUPPORT_AGENT_MODE; });
@@ -214,6 +216,17 @@ describe('answering', () => {
         await agent.runOnce({ gmail });
         await agent.runOnce({ gmail });
         expect(gmail.sent).toHaveLength(1);
+    });
+
+    test('each run lists the emails about a wrong certificate for HR, with enough of each to read the correction', async () => {
+        const { agent, collect, SupportTicket } = load('send');
+        const gmail = fakeGmail({ messages: [mail({ body: 'My offer letter is wrong. ' + 'The role should be Web Development. '.repeat(90) })] });
+        await agent.runOnce({ gmail });
+        expect(collect).toHaveBeenCalledTimes(1);
+        expect(SupportTicket.rows[0].excerpt).toHaveLength(2000);
+        // On a run with no new email too: the AI may have been busy last time.
+        await agent.runOnce({ gmail: fakeGmail({}) });
+        expect(collect).toHaveBeenCalledTimes(2);
     });
 
     test('mode off reads nothing', async () => {

@@ -86,6 +86,10 @@ describe('the selection confirmation a college prints', () => {
     test('the name the offer letter printed, when HR corrected it there', async () => {
         const corrected = Object.assign({}, intern, { certificateDates: { OFFER: { name: 'Asha K. Rao' } } });
         expect((await load({ doc: issued }).valuesFor(corrected)).selectionConfirmation).toContain('Name: Asha K. Rao');
+        corrected.certificateDates.OFFER = { domain: 'Web Development', tenure: '3 Months', mode: 'Office' };
+        const text = (await load({ doc: issued }).valuesFor(corrected)).selectionConfirmation;
+        for (const words of ['selected for the Web Development internship at', 'Internship: Web Development, work mode Office', 'Duration: 3 Months']) expect(text).toContain(words);
+        expect(text).not.toMatch(/Artificial Intelligence|\bvirtual\b|online|6 Months/);
     });
 
     test('before the offer letter, no confirmation: where the offer letter is instead', async () => {

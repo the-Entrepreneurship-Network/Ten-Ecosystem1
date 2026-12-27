@@ -1626,7 +1626,7 @@ router.post('/certificate-overrides/:id/revoke', requireAdminAPI, async (req, re
       /* The public verifier reads DocumentHistory and My Documents reads
          StudentDocument; both still said "issued" after a revoke. */
       await DocumentHistory.updateMany(
-        { employeeId: row.employeeId, documentKey: String(row.certificateType).toLowerCase(), revokedAt: null },
+        { $or: [{ studentId: row.studentId }, { employeeId: row.employeeId }], documentKey: String(row.certificateType).toLowerCase(), revokedAt: null },
         { $set: { revokedAt: new Date() } }
       ).catch((e) => console.error('[revoke] document history update failed:', e.message));
       const docFields = {

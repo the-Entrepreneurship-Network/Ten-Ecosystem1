@@ -5,7 +5,7 @@
  *
  * Written BEFORE anything is sent: `gmailId` is unique, so a second process,
  * or the next run, cannot answer the same email twice. Kept 90 days; it holds
- * a student's address, the start of their message and the reply it sent.
+ * a student's address, their message (up to 2,000 characters) and the reply it sent.
  */
 const mongoose = require('mongoose');
 
@@ -15,14 +15,16 @@ const supportTicketSchema = new mongoose.Schema({
     from:       { type: String, default: '' },
     fromName:   { type: String, default: '' },
     subject:    { type: String, default: '', maxlength: 300 },
-    excerpt:    { type: String, default: '', maxlength: 600 },
+    excerpt:    { type: String, default: '', maxlength: 2000 },
     // The reply as the help desk sent or drafted it, for HR to check on the Help Desk page.
     reply:      { type: String, default: '', maxlength: 5000 },
     action:     { type: String, enum: ['working', 'sent', 'drafted', 'held', 'human', 'agent', 'skipped', 'failed'], default: 'working' },
     reason:     { type: String, default: '' },
     answers:    { type: [{ _id: false, answerId: String, question: String, score: Number }], default: [] },
     student:    { type: Boolean, default: false },
-    verified:   { type: Boolean, default: false }
+    verified:   { type: Boolean, default: false },
+    // services/certificateQueries.js has looked: is it about a wrong certificate?
+    certificateChecked: { type: Boolean, default: false }
 }, { timestamps: true });
 
 supportTicketSchema.index({ gmailId: 1 }, { unique: true });

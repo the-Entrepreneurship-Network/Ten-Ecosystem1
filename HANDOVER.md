@@ -218,8 +218,8 @@ products are React + Vite apps whose **built** output is committed to git
 **HR levels 1–8.** The server enforces a level in only five places:
 reviewing coordinator applications (level 2+), resetting a student's onboarding
 (level 3+), editing certificate dates (level 3+), editing the contributors wall
-(level 5+), and deciding certificate appeals (level 7+). Everything else the HR
-portal hides by level is hidden in the browser only.
+(level 5+), and deciding certificate appeals and student queries (level 7+).
+Everything else the HR portal hides by level is hidden in the browser only.
 
 **Changing a staff password** means editing `.env` and restarting:
 1. Create the hashes with
@@ -682,7 +682,8 @@ From the sidebar of `hr-portal.html`:
   the intern's Employee ID, which the tracker API returns for each intern.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+), decide
-  certificate appeals (level 7+, §7.10).
+  certificate appeals and correct certificates students write about (level 7+,
+  §7.10).
 - **Deactivate / Reactivate an intern** (Student Details side panel): the
   intern cannot sign in and sees an "Account deactivated" popup; their work
   and documents stay. The list marks them DEACTIVATED. Routes:
@@ -1021,7 +1022,8 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
   - HR or the admin issuing directly with an override, recorded in
     `CertificateOverride`.
 - **Corrections:** HR (level 3+) can correct the dates, and since #259 the
-  printed name, once per issued document.
+  printed name, once per issued document. Level 7+ can correct any printed
+  detail in Student Queries (below).
 - **The course on a completion letter** is the one given at sign-up. It is kept
   on `StudentProfile.degree`, not on the `Student` record; `addDegrees` in
   `services/certificateDates.js` reads it, and no HR screen edits it. A course
@@ -1039,11 +1041,38 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     approve; the appeal keeps that the warning was overridden, and by whom.
   - Approving makes the certificate again. Only the name and the two dates can
     be corrected this way, and it uses the one correction above. For anything
-    else (domain, college, tenure), correct the student's record first; the
-    list compares with the record as it is now.
+    else (domain, college, duration), use Student Queries, or correct the
+    student's record first; the list compares with the record as it is now.
   - A course is compared with the one given at sign-up.
   - If Gemini does not answer, the appeal still reaches HR as "Not checked
     yet", and **Check again** asks once more.
+- **Student Queries** (the second tab in Certificate Appeals, level 7+;
+  `services/certificateQueries.js` and the same route file): everyone who says
+  a certificate is wrong, from the Appeal button and from emails to
+  complaints@. One card per student and certificate.
+  - After each help desk run, `collect()` goes through the help desk's own
+    records (`SupportTicket`, up to 60 days back). An email with a word for a
+    certificate and a word for a mistake is listed under the student who sent
+    it, or whose Employee ID it gives. One with no account, or about a
+    certificate they do not have, stays with the help desk only.
+  - Gemini then reads it, at most 5 a run. One it was too busy for is tried
+    again after 30 minutes. An email that is about something else, or asks for
+    what the certificate already says, goes to **Closed** with the reason.
+  - **Correct** fills in a form with what the student asks for and shows the
+    certificate beside it. HR can change any detail; each change makes it
+    again. Nothing is saved or sent yet, so where a certificate prints its
+    number this one says "PREVIEW".
+  - **Send** replaces the PDF in My Documents and sends a new email that says to
+    ignore the old one. An email already sent cannot be changed.
+  - A warning shows what the registration data does not agree with. It never
+    blocks. What does: something a certificate cannot print (a date that is not
+    one, an end before the start), or another student's Employee ID.
+  - What HR had printed is kept on `Student.certificateDates.<type>`, with who
+    and when. The student's record itself does not change, and every later copy
+    of that certificate prints the same. The verify page shows what the paper
+    says.
+  - It can be corrected again, also from **Corrected** and **Closed**. The card
+    then says who corrected it before.
 
 ### 7.11 Agents and schools
 
@@ -1173,7 +1202,8 @@ edits at `/hr-help-desk.html` (HR portal → **Help Desk**).
   - `SupportAnswer`: the answers.
   - `SupportTicket`: what was done with each email, kept 90 days. It is
     written before anything is sent, so its unique Gmail id stops one email
-    being answered twice.
+    being answered twice. The ones that say a certificate is wrong are also
+    listed for HR, under Student Queries (§7.10).
 - **Setup, once (₹0):**
   1. At console.cloud.google.com, **signed in with an @entrepreneurshipnetwork.net
      account**:
@@ -1642,7 +1672,7 @@ field, declare it in the schema first.
 | `Payment` (`payments`) | one payment attempt or claim | `orderId` unique; `studentId` ObjectId; `status` pending / pending_verification / success / failed / refunded; `purpose` such as `tenure_1month`, `studio_combo`, `cert_expert`; `txnUtr` / `providerPaymentId` hold the UTR |
 | `DocumentHistory` | one document sent | the verification registry; `documentNumber` |
 | `CertificateApplication`, `CertificateOverride`, `CertificateRequest` | a student's request; an HR override (audit); the automation cron's approval cycle | |
-| `CertificateAppeal` (`models/new/`) | one appeal about one certificate (§7.10) | `_id` is `<studentId>-<type>`, which is what allows only one; `check` holds what the AI read and the match; `warningOverridden` |
+| `CertificateAppeal` (`models/new/`) | one appeal, or one email, about one certificate (§7.10) | `source` is `portal` or `email`; `_id` is `<studentId>-<type>`, which is what allows only one appeal, and ends in the `SupportTicket` id for an email; `check` holds what the AI read and the match; `warningOverridden`; `changes` is what the Correct button changed |
 | `StudentDocument` (`models/new/`) | one student's uploads and document links | `studentId` unique |
 | `GrowthCampaign`, `GrowthQuotaGrant`, `MailHistory` | a campaign; a quota top-up; one mail sent | `MailHistory` is what the quota counts |
 | `CareerAiCall` (`careeraicalls`) | one Gemini answer for the job or resume agent; also the count for the daily AI limits | `key` (sha256 of the question) unique; `createdAt` expires after 30 days; index on `subject`, `createdAt` |
@@ -1715,7 +1745,7 @@ backup tooling in the repository either — see §17.
 | Path | Holds | Served |
 |---|---|---|
 | `uploads/certificates/` | LOC, LOR, STAR, LOP as `<slug>_<type>.pdf`; paid course certificates as `<studentId>_<expert\|nano_degree\|fellowship>.pdf` | only through the download route (the folder is blocked) |
-| `uploads/certificates/appeals/` | the certificate as it was when the student appealed, as `<appeal _id>.pdf` | to HR level 7+, through the appeals route |
+| `uploads/certificates/appeals/` | the certificate as it was when the student wrote, as `<appeal _id>.pdf` | to HR level 7+, through the appeals route |
 | `uploads/offer-letters/` | `<slug>_offer_letter.pdf` | download route |
 | `uploads/loc/` | `<studentId>_loc.pdf`, auto-generated when every task is approved | download route (found by `certificateFile`'s fallback) |
 | `uploads/documents/` | address proofs, marksheets, coordinator-applicant resumes | to a signed-in HR or admin only, at the same URLs (`routes/privateDocuments.js`); blocked for everyone else |
