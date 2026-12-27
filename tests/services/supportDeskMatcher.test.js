@@ -316,3 +316,15 @@ test('a registered intern asking for the offer letter gets that answer alone, no
     // Asking about both still gets the answer that covers both.
     expect(answerFor('what tasks do i have to do and where is my offer letter')).toBe('tasks-and-offer-letter');
 });
+
+test('asking when attendance starts for a later joining date gets the start date answer first', () => {
+    const r = match('Attendance question\n' +
+        'On the portal my internship joining date is next month, so from when should I start marking my attendance? ' +
+        'I chose the 45 days internship, so will it be counted from that date, and will I get the certificate after ' +
+        'finishing the tasks and the internship?', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers[0].entry.key).toBe('attendance-start-date');
+    // How to mark it, and what to do each day, keep their own answers.
+    expect(answerFor('how to mark attendance')).toBe('attendance');
+    expect(answerFor('what is the joining date and reporting schedule')).toBe('daily-routine');
+});

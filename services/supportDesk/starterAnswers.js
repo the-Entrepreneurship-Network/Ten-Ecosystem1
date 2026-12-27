@@ -1173,4 +1173,26 @@ module.exports = [
             'A letter already issued does not change by itself. If yours is wrong, reply to this email to ask for a ' +
             'corrected one, and a member of the team will look at it.'
     },
+    {
+        // Registration sets joiningDate to the day itself; the form asks for no start date.
+        // Moving it is a change to the account, so a person decides that.
+        key: 'attendance-start-date',
+        question: 'My internship joining date is later. When should I start marking my attendance?',
+        examples: [
+            'from which date should i start marking attendance', 'when should i start marking the attendance',
+            'my joining date is next month when do i start attendance', 'is my 45 days counted from my joining date',
+            'from which day is my internship counted', 'do i mark attendance before my joining date',
+            'when does my internship start counting', 'i set a later joining date when does my attendance start'
+        ],
+        answer: 'Sign in at {{loginUrl}} and look at the "Joined" date on your profile card, next to your plan. Your ' +
+            'internship and your attendance are counted from that date, and it is day 1 of your plan.\n\n' +
+            'The portal normally sets it to the day you registered, not to a later date you filled in on a form:\n' +
+            '• If it shows the day you registered, your internship is already running. Mark your attendance from today, ' +
+            'every day from Monday to Saturday.\n' +
+            '• If it shows a later date, start marking from that date.\n\n' +
+            'If you can only start later than the date shown, reply with your Employee ID and the date you can start, and ' +
+            'a member of the team will look at whether it can be changed.\n\n' +
+            'For the Letter of Completion (your internship certificate, free) you need all your weekly tasks in the Task ' +
+            'Journey approved and attendance of at least 75%.'
+    },
 ];
