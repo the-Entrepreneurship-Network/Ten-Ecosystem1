@@ -64,7 +64,7 @@ it('switches on what loading the models did not, and only the "no duplicates" ru
     // A rule that stored records break stays off, is named without their values, and nothing is removed.
     expect(await names(Repeating)).toEqual(['_id_']);
     expect(await Repeating.countDocuments()).toBe(2);
-    expect(log.mock.calls.flat()).toEqual(Array(2).fill('[indexes] RuleTestRepeating by slug stays off: stored records already repeat'));
+    expect(log.mock.calls.flat()).toEqual(Array(2).fill('[indexes] RuleTestRepeating by slug was not made: stored records already repeat'));
 
     // Two rules start in 2027, because records from before then repeat.
     const post = (date) => DailyJobPost.create({ studentId: student, employeeId: 'TEST/1', date });

@@ -25,7 +25,7 @@ module.exports = async function createUniqueIndexes() {
             } catch (err) {
                 // MongoDB's own message for a repeat quotes the record's values.
                 const why = err.code === 11000 ? 'stored records already repeat' : err.message;
-                console.error(`[indexes] ${model.modelName} by ${Object.keys(fields).join(' + ')} stays off: ${why}`);
+                console.error(`[indexes] ${model.modelName} by ${Object.keys(fields).join(' + ')} was not made: ${why}`);
             }
         }
     }
