@@ -352,3 +352,29 @@ test('asking whether you have to pay for the internship gets the plans and fees'
     expect(answerFor('how do i pay the fee')).toBe('pay-fee');
     expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
 });
+
+test('a form that needs an Employee ID from someone who has none gets the way to one', () => {
+    const r = match('I got shortlisted. The form I am filling in has a mandatory Employee ID field.\n' +
+        'I am a fresher and have no Employee ID. Can I write N/A there?', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers[0].entry.key).toBe('form-asks-for-employee-id');
+    expect(answerFor('Shortlisted for the internship. While filling the application form, the Employee ID field is ' +
+        'mandatory.\nI do not have one as I am a fresher. Is there another way to complete this mandatory field?'))
+        .toBe('form-asks-for-employee-id');
+    // Plain Employee ID and attendance form questions keep their own answers.
+    expect(answerFor('i filled the google form but did not get employee id')).toBe('employee-id');
+    expect(answerFor('how to fill the attendance form')).toBe('attendance');
+});
+
+test('several onboarding questions in one email get the answer that covers them all', () => {
+    const r = match('I got selected through a job site and have some questions.\n' +
+        '1. When do I get my employee ID?\n2. Is there an interview or selection process before I start?\n' +
+        '3. Please confirm the internship start date.\n4. When will projects or technical tasks be assigned?\n' +
+        '5. Can I choose my domain or is it assigned by the organization?\n' +
+        '6. Please explain the complete procedure step by step, with onboarding, domain selection and daily tasks.', starters);
+    expect(r.sensitive).toBe(false);
+    expect(r.answers.map((a) => a.entry.key)).toContain('onboarding-questions');
+    expect(answerFor('is there any interview')).toBe('interview');
+    expect(answerFor('what should i do daily')).toBe('daily-routine');
+    expect(answerFor('what domains are available')).toBe('domains-offered');
+});

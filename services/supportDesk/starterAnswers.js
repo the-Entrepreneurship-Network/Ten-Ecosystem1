@@ -1047,6 +1047,54 @@ module.exports = [
             'and a member of the team will look at it.'
     },
     {
+        key: 'form-asks-for-employee-id',
+        question: 'A form asks for an Employee ID, but I do not have one. Can I enter N/A?',
+        examples: [
+            'employee id field is mandatory in the form but i do not have one', 'can i enter n/a for employee id in the form',
+            'the form asks for employee id but i am a fresher', 'what should i write in the employee id field',
+            'employee id is a required field and i cannot submit the form', 'how to fill the employee id column in the form without an id',
+            'i have not worked with you before so what do i put for employee id',
+            'i noticed the employee id field is mandatory while completing the application form', 'i do not have an employee id as i am a fresher',
+            'can i enter n/a or is there another way to complete this mandatory field'
+        ],
+        answer: 'Please do not enter N/A. A form that asks for an Employee ID is meant for interns who have already ' +
+            'registered on the portal, and you can get your own ID in a few minutes:\n' +
+            '1. Register here: {{registerUrl}}. This form does not ask for an Employee ID, and you do not need to have ' +
+            'worked with us before. The 45 Days, 3 Months and 6 Months plans are free.\n' +
+            '2. Your Employee ID is created straight away. It looks like TEN/WEB/1005, and it is in your welcome email ' +
+            'and at the top of your dashboard.\n' +
+            '3. Go back to the form and enter that Employee ID.\n\n' +
+            'Already registered? Sign in at {{loginUrl}} with your email address, and your Employee ID is at the top of ' +
+            'your dashboard.'
+    },
+    {
+        key: 'onboarding-questions',
+        question: 'How does the whole internship work: interview, start date, domain choice, projects and daily tasks?',
+        examples: [
+            'is there an interview or selection process, what is the start date and when are projects assigned',
+            'explain the complete internship procedure step by step',
+            'explain onboarding process domain selection project allocation and daily tasks',
+            'can i choose my domain or will it be assigned by the organization',
+            'when will the technical tasks or projects be assigned',
+            'please confirm the official internship start date',
+            'i am confused about the onboarding instructions what do i do next'
+        ],
+        answer: '1. Employee ID: you get it the moment you register here: {{registerUrl}}. Being selected on a job site ' +
+            'does not register you.\n' +
+            '2. Interview: there is none to join. The only interview is for the stipend, for interns on the 6 Months plan.\n' +
+            '3. Start date: normally the day you register. It is the "Joined" date on your dashboard, and your attendance ' +
+            'counts from that day.\n' +
+            '4. Domain: you choose it yourself when you register, up to two. See them at {{portalUrl}}/domains.\n' +
+            '5. Tasks and projects: your weekly tasks are in 🪙 Task Journey once you have registered, and your coordinator ' +
+            'may post more under My Tasks. The industry-level project comes after the stipend interview.\n\n' +
+            'After you register, sign in at {{loginUrl}} and:\n' +
+            '• Upload your address proof and latest marksheet under My Documents. Once HR approves them, your offer letter ' +
+            'is emailed to you.\n' +
+            '• Every day from Monday to Saturday, mark your attendance and do the Daily Job Posting Task.\n' +
+            "• Every week, watch the Task Journey videos and pass the quizzes. The next week opens once this week's tasks " +
+            'are approved.'
+    },
+    {
         // Several questions in one email, asked before joining. The fees, the stipend
         // and the letter have their own answers; this one is for all of them together.
         key: 'before-joining-questions',
