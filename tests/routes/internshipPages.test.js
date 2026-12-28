@@ -62,6 +62,22 @@ test('the AI page title starts with the words students search ("ai internship"),
     expect(meta(html, 'property="og:title"')).toBe(title);
 });
 
+test.each(['Finance', 'Venture Capital', 'Web Development'])('the %s title says "Remote", as students search it, and og:title matches', (name) => {
+    const html = pages.renderPage(pages.offered().find((o) => o.name === name), [], TENURES);
+    const title = head(html).match(/<title>([^<]*)<\/title>/)[1];
+    expect(title).toBe(`Remote ${name} Internship with Certificate | TEN`);
+    expect(meta(html, 'property="og:title"')).toBe(title);
+});
+
+test('the page answers "is it free?" from the registration form\'s own fees', () => {
+    const html = pages.renderPage(pages.offered().find((o) => o.name === 'HR'), [], TENURES);
+    expect(html).toContain('<h2>Is the HR internship free? Lengths and fees</h2>');
+    expect(html).toContain('Free for these lengths: 45 days, 3 months and 6 months. The crash courses (1 week, 15 days and 1 month) have a fee, shown below.');
+    const allFree = pages.renderPage(pages.offered()[0], [], [{ name: '3 Months', cost: 'free' }]);
+    expect(allFree).toContain('Free for these lengths: 3 months.');
+    expect(allFree).not.toContain('have a fee');
+});
+
 test('a domain page links to its blog guides, escaped, and shows no empty section without one', () => {
     const d = pages.offered().find((o) => o.name === 'Artificial Intelligence');
     const html = pages.renderPage(d, [], TENURES, [{ slug: 'ai-internship-for-students-skills-projects', title: 'AI <Internship> & You' }]);
