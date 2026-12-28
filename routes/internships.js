@@ -25,11 +25,15 @@ const seo = require('../utils/seo');
 /**
  * A title in the words students search with, where they differ from the
  * domain's name (Search Console: "ai internship", "ai internship for
- * students"). It still contains the full name, ends in TEN and stays within
- * 60 characters; every other domain keeps the standard title.
+ * students"; "remote finance internships", "venture capital internship remote",
+ * "remote internship web development"). It still contains the full name, ends in
+ * TEN and stays within 60 characters; every other domain keeps the standard title.
  */
 const TITLE = {
-    'Artificial Intelligence': 'AI Internship Online (Artificial Intelligence) | TEN'
+    'Artificial Intelligence': 'AI Internship Online (Artificial Intelligence) | TEN',
+    'Finance': 'Remote Finance Internship with Certificate | TEN',
+    'Venture Capital': 'Remote Venture Capital Internship with Certificate | TEN',
+    'Web Development': 'Remote Web Development Internship with Certificate | TEN'
 };
 
 const slugOf = (name) => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -48,6 +52,17 @@ function tenures() {
     _tenures = [...select.matchAll(/<option value="([^"]+)">[^<—]*—\s*([^<]+)<\/option>/g)]
         .map((m) => ({ name: m[1], cost: m[2].trim() }));
     return _tenures;
+}
+
+/** "Is it free?" in one sentence, from the same lengths and fees the page lists; '' when there are none. */
+function feeAnswer(lengths) {
+    const names = (list) => list.map((l) => l.name.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' and $1');
+    const free = lengths.filter((l) => /free/i.test(l.cost));
+    const paid = lengths.filter((l) => !/free/i.test(l.cost));
+    return [
+        free.length ? `Free for these lengths: ${names(free)}.` : '',
+        paid.length ? `The crash courses (${names(paid)}) have a fee, shown below.` : ''
+    ].filter(Boolean).join(' ');
 }
 
 /** The 3-month ladder a new intern in this domain is given; [] without a database. */
@@ -228,8 +243,8 @@ footer a:hover{color:var(--ink);}
     ${taskList}
   </section>${ventures}${guideList}
   <section>
-    <h2>How long, and what it costs</h2>
-    <p class="sub">You pick the length when you register. Shorter internships cover fewer tasks; longer ones go further.</p>
+    <h2>Is the ${name} internship free? Lengths and fees</h2>
+    <p class="sub">${esc(feeAnswer(lengths))} You pick the length when you register. Shorter internships cover fewer tasks; longer ones go further.</p>
     <ul class="lengths">${lengthList}</ul>
   </section>
   <section>
