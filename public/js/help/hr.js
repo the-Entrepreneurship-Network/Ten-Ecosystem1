@@ -208,7 +208,7 @@
             { sel: "#doc-pending-docs", when: function () { return can("documents"); }, open: view("documents", function () { switchDocTab("pending-docs", tab("#view-documents .doc-tab", 4)); if (window.loadPendingDocs) loadPendingDocs(); }), title: "Pending Documents",
               why: "After registering, students upload an address proof and a marksheet. They wait here for HR.",
               you: "Open both files. Offer Letter approves them and emails the offer letter. Reject emails your reason and asks for a new upload.",
-              how: ["Tap 🔄 Refresh to load the list.", "Open Address Proof and Marksheet.", "Tick several rows to send offer letters together.", "Reject asks for a reason, which the student gets by email."] },
+              how: ["Tap 🔄 Refresh to load the list.", "Open Address Proof and Marksheet.", "Tick several rows to send offer letters together. They go one by one, so keep the page open until it says how many were sent.", "Reject asks for a reason, which the student gets by email."] },
             { sel: "#view-send-notif .notif-composer", when: function () { return can("send-notif"); }, open: view("send-notif"), title: "Send Notification",
               why: "Writes a notice that appears in students' or coordinators' portals.",
               you: "Choose who gets it. A notice to a Specific Student is also emailed; group notices stay in the portal.",

@@ -441,8 +441,10 @@ async function autoGenerateOfferLetter(doc) {
         const student = await Student.findById(doc.studentId);
         if (!student) return;
 
-        // Idempotency: skip if already has offer letter
+        // Idempotency: skip if already has offer letter, or if HR sent it (or is sending it) since the list was read
         if (doc.offerLetterUrl) return;
+        doc = await StudentDocument.claimOfferLetter(doc.studentId);
+        if (!doc) return;
 
         const joining = student.joiningDate ? new Date(student.joiningDate) : new Date();
         const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : 180;

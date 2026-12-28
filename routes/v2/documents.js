@@ -502,10 +502,20 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
         try { fs.mkdirSync(offerDir, { recursive: true }); } catch (_) {}
 
         for (const sid of studentIds) {
+            let docRec = null;
             try {
                 const student = await Student.findById(sid);
-                const docRec  = await StudentDocument.findOne({ studentId: sid });
-                if (!student || !docRec) { results.push({ studentId: sid, success: false, error: "Not found" }); continue; }
+                docRec = student && await StudentDocument.claimOfferLetter(sid);
+                if (!docRec) {
+                    const { uploadStatus } = (student && await StudentDocument.findOne({ studentId: sid }).lean()) || {};
+                    results.push({
+                        studentId: sid, success: false, skipped: uploadStatus === "approved",
+                        error: uploadStatus === "approved" ? "They already have their letter."
+                            : uploadStatus === "pending" ? "Their letter is being made right now. Refresh the list in a minute."
+                            : "Their documents are not waiting for review."
+                    });
+                    continue;
+                }
 
                 const docNumber = normalizeDocumentNumber(generateDocumentNumber("offer_letter"));
 
@@ -552,8 +562,7 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
                 let mailStatus = "sent";
                 let mailError = "";
                 try {
-                    const transporter = createTransporter();
-                    await transporter.sendMail({
+                    const mail = {
                         from:    EMAIL_FROM,
                         to:      student.email,
                         subject: `Your Internship Offer Letter — The Entrepreneurship Network`,
@@ -565,7 +574,9 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
                             cta: { label: "Open my portal", url: PORTAL_URL + "/student-dashboard.html" }
                         }),
                         attachments: [{ filename: "TEN_Offer_Letter.pdf", path: pdfPath }]
-                    });
+                    };
+                    // Sending the batch again no longer reaches this student, so a dropped connection is tried again here.
+                    await createTransporter().sendMail(mail).catch(() => createTransporter().sendMail(mail));
                 } catch (mailErr) {
                     console.log("[DOCS] email simulated/fallback handling for", student.email);
                     mailStatus = "failed";
@@ -621,7 +632,10 @@ router.post("/admin/documents/generate-offer-letters", requireHR, async (req, re
                     emailStatus: mailStatus
                 });
             } catch (err) {
-                results.push({ studentId: sid, success: false, error: err.message });
+                console.error("[DOCS] offer letter not made for", String(sid), "-", err.message);
+                // Free to try again straight away.
+                if (docRec) await StudentDocument.updateOne({ _id: docRec._id }, { offerLetterStartedAt: null }).catch(() => {});
+                results.push({ studentId: sid, success: false, error: "The letter could not be made. Please try again." });
             }
         }
 
