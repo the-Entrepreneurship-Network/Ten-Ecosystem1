@@ -618,7 +618,7 @@ const TOPIC_RULES = [
     answer: () => [
       'Certificates go through 2-step approval: your coordinator approves first, then HR.',
       '',
-      '• LOC at 100% completion',
+      '• LOC after your internship ends, with every task approved and attendance above 75%',
       '• LOR at 50% or more',
       '• Star Performance for top scorers',
       '',
@@ -1315,7 +1315,7 @@ function notFinishing() {
   return [
     'Finishing matters more than finishing fast.',
     '',
-    '• The Certificate of Completion (LOC) needs 100% completion.',
+    '• The Certificate of Completion (LOC) comes after your internship ends. It needs every task approved and attendance above 75%.',
     '• A recommendation (LOR) needs 50% or more, so partial work is not wasted.',
     '• The final task alone is worth several normal weeks, so stopping near the end costs far more than the weeks it saves.',
     '',

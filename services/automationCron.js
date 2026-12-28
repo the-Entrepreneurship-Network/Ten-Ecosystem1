@@ -81,72 +81,6 @@ function getStarGrade(stats) {
 }
 
 // ════════════════════════════════════════════════════
-// LOC PDF GENERATOR
-// ════════════════════════════════════════════════════
-async function generateLOCPDF(student, stats, outputPath, documentNumber) {
-    return new Promise((resolve, reject) => {
-        try {
-            const doc    = new PDFDocument({ size: "A4", margin: 0 });
-            const stream = fs.createWriteStream(outputPath);
-            doc.pipe(stream);
-
-            const W = 595.28;
-            const gold  = "#C9A84C";
-            const navy  = "#0A1628";
-            const white = "#FFFFFF";
-            const dark  = "#1A1A2E";
-
-            doc.rect(0, 0, W, 90).fill(navy);
-            doc.rect(0, 90, W, 4).fill(gold);
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(18).text("THE ENTREPRENEURSHIP NETWORK", 50, 28, { width: W - 100, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(9).text("hr@entrepreneurshipnetwork.net  |  www.entrepreneurshipnetwork.net", 50, 68, { width: W - 100, align: "center" });
-
-            doc.fillColor(dark).font("Helvetica-Bold").fontSize(16).text("LETTER OF COMPLETION", 0, 115, { width: W, align: "center" });
-            doc.moveTo(80, 138).lineTo(W - 80, 138).lineWidth(1).strokeColor(gold).stroke();
-
-            const fmt = d => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-            const joining = student.joiningDate ? new Date(student.joiningDate) : new Date();
-            const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : 180;
-            const endDate = student.internshipEndDate || new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
-
-            doc.fillColor(dark).font("Helvetica").fontSize(11).text(
-                `This is to certify that ${student.name || "the student"} (Employee ID: ${student.employeeId || "N/A"})${student.degreeCourse ? ` of ${student.degreeCourse}` : ""} from ${student.collegeName || student.college || "their institution"} has successfully completed the Virtual Internship Program in ${student.domain || "the assigned domain"} at The Entrepreneurship Network.`,
-                60, 156, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(0.8);
-            if (documentNumber) {
-                doc.text(`Document No.: ${documentNumber}`, 60, doc.y, { width: W - 120 });
-                doc.moveDown(0.4);
-            }
-            doc.text(`Duration: ${student.tenure || "As per enrollment"} (${fmt(joining)} to ${fmt(endDate)})`, 60, doc.y, { width: W - 120 });
-            doc.moveDown(0.6);
-            doc.text(`Attendance: ${stats.attendance}%`, 60, doc.y, { width: W - 120 });
-            doc.moveDown(0.6);
-            doc.text(`Domain: ${student.domain || "N/A"}`, 60, doc.y, { width: W - 120 });
-            doc.moveDown(1);
-            doc.text(
-                "The intern has fulfilled all the requirements of the internship program and has demonstrated commitment and dedication throughout the engagement period.",
-                60, doc.y, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(1.5);
-
-            const sigY = doc.y + 10;
-            doc.moveTo(60, sigY).lineTo(200, sigY).lineWidth(0.8).strokeColor("#333").stroke();
-            doc.fillColor(dark).font("Helvetica-Bold").fontSize(9.5).text("Kamlesh Gupta", 60, sigY + 5);
-            doc.font("Helvetica").fontSize(8.5).fillColor("#555").text("Director, TEN", 60, sigY + 18);
-
-            doc.rect(0, 790, W, 52).fill(navy);
-            doc.fillColor(gold).font("Helvetica").fontSize(8).text("The Entrepreneurship Network  ·  Certificate of Completion", 0, 808, { width: W, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(7).text("This document is digitally generated and is valid without a physical signature.", 0, 822, { width: W, align: "center" });
-
-            doc.end();
-            stream.on("finish", () => resolve(outputPath));
-            stream.on("error",  reject);
-        } catch (err) { reject(err); }
-    });
-}
-
-// ════════════════════════════════════════════════════
 // LOR PDF GENERATOR
 // ════════════════════════════════════════════════════
 async function generateLORPDF(student, stats, outputPath, documentNumber) {
@@ -475,7 +409,6 @@ async function autoGenerateCertificates(certReq) {
             star: student.starStatus === "issued"
         };
         const eligibility = {
-            loc:             policy.LOC.eligible && !declined.loc && !held.loc,
             lor:             policy.LOR.eligible && !declined.lor && !held.lor,
             starPerformance: policy.STAR.eligible && !declined.star && !held.star
         };
@@ -494,16 +427,13 @@ async function autoGenerateCertificates(certReq) {
         // DocumentHistory row never matched and none of these certificates
         // could be verified.
 
-        // Generate LOC
-        if (eligibility.loc) {
-            const locNumber = generateDocumentNumber("loc");
-            const locPath = path.join(certificatesDir, `${student.employeeId || student._id}_loc.pdf`.replace(/\//g, "-"));
-            await require("./certificateDates").addDegrees([student]);
-            await generateLOCPDF(student, stats, locPath, locNumber);
-            attachments.push({ filename: "Letter_of_Completion.pdf", path: locPath });
-            earnedList.push("Letter of Completion (LOC) — for maintaining 75%+ attendance");
-            sentDocuments.push({ documentType: "Letter of Completion", documentKey: "loc", documentNumber: locNumber });
-        } else if (!held.loc) {
+        // The completion letter is the one HR sends, in its own email. This job
+        // had a design, dates and number of its own for it and did not mark the
+        // student, so opening My Documents then sent a second one.
+        const locSent = !declined.loc && await require("../routes/v2/certificates").sendCompletionLetter(student);
+        if (locSent) {
+            earnedList.push("Letter of Completion (LOC) — sent to you in its own email");
+        } else if (!held.loc && (declined.loc || !policy.LOC.eligible)) {
             missedList.push(`Letter of Completion — ${notEarned("loc", policy.LOC)}`);
         }
 
@@ -600,7 +530,7 @@ async function autoGenerateCertificates(certReq) {
             hrAutoApproved:       !hrDecided,
             status:               "completed",
             processed:            true,
-            locEligible:          eligibility.loc,
+            locEligible:          locSent,
             lorEligible:          eligibility.lor,
             starPerformanceGrade: starInfo.grade,
             starPerformanceLabel: starInfo.label
@@ -942,7 +872,6 @@ module.exports = {
     initAutomation,
     getDomainContent,
     getStarGrade,
-    generateLOCPDF,
     generateLORPDF,
     generateStarPDF,
     checkOverdueOfferLetters,

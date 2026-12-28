@@ -109,16 +109,13 @@ describe('one number flows from PDF to verification record', () => {
     expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("loc"\)/);
     expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("lor"\)/);
     expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("star"\)/);
-    expect(cronSource).toMatch(/documentNumber: locNumber/);
     expect(cronSource).toMatch(/documentNumber: lorNumber/);
     expect(cronSource).toMatch(/documentNumber: starNumber/);
   });
 
   it('the cron hands each pre-minted number to its PDF generator', () => {
-    expect(cronSource).toMatch(/generateLOCPDF\(student, stats, locPath, locNumber\)/);
     expect(cronSource).toMatch(/generateLORPDF\(student, stats, lorPath, lorNumber\)/);
-    // And the generators actually print it.
-    expect(cronSource).toMatch(/async function generateLOCPDF\(student, stats, outputPath, documentNumber\)/);
+    // And the generator actually prints it.
     expect(cronSource).toMatch(/async function generateLORPDF\(student, stats, outputPath, documentNumber\)/);
   });
 });

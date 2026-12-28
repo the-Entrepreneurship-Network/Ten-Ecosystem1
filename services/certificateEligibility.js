@@ -5,7 +5,7 @@
  *
  * The rules, as specified:
  *
- *   LOC  — the internship is complete AND attendance is above 75%
+ *   LOC  — the internship is over and complete AND attendance is above 75%
  *   LOR  — performance is above 70%
  *   STAR — HR has accepted the student's contribution (starStatus 'approved')
  *
@@ -22,14 +22,17 @@
  * explanation.
  */
 
+const Attendance          = require("../models/Attendance");
 const StudentTaskProgress = require("../models/new/StudentTaskProgress");
+const { getAttendanceSummary } = require("../utils/attendanceUtils");
+const { datesFor }        = require("./certificateDates");
 
 const THRESHOLDS = {
     LOC_MIN_ATTENDANCE:  75,
     LOR_MIN_PERFORMANCE: 70
 };
 
-/** Attendance/performance are stored as 0–100 numbers; be defensive anyway. */
+/** Performance is stored as a 0–100 number; be defensive anyway. */
 function pct(value) {
     const n = Number(value);
     if (!Number.isFinite(n) || n < 0) return 0;
@@ -80,7 +83,11 @@ async function evaluate(student) {
     }
 
     const taskPercent  = await taskCompletionPercent(student._id);
-    const attendance   = pct(student.attendancePercentage);
+    // Counted now, not the number stored on the student. That one is refreshed
+    // when they open the dashboard, so someone who came on the first day and
+    // never again still had 100%.
+    const days         = await Attendance.find({ employeeId: student.employeeId }).lean();
+    const attendance   = getAttendanceSummary(days, student).percentage;
     const performance  = pct(student.performanceScore);
     const completed    = isCompleted(student, taskPercent);
     const starStatus   = student.starStatus || "not_submitted";
@@ -93,9 +100,19 @@ async function evaluate(student) {
         starStatus
     };
 
-    // ── LOC: completed internship AND attendance above 75% ──
+    // ── LOC: internship over and completed AND attendance above 75% ──
+    // Over: the end date the letter prints is behind us, that day included. Every
+    // task can be approved on the first day, so a finished task journey alone
+    // does not say so.
+    const { end } = datesFor(student, "LOC");
+    if (end) end.setHours(23, 59, 59, 999);
     let loc;
-    if (!completed && attendance <= THRESHOLDS.LOC_MIN_ATTENDANCE) {
+    if (!end) {
+        loc = { eligible: false, reason: "The end date of the internship is not on record. HR can add it." };
+    } else if (Date.now() <= end.getTime()) {
+        const lastDay = end.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" });
+        loc = { eligible: false, reason: `Available after your internship ends on ${lastDay}, with attendance above ${THRESHOLDS.LOC_MIN_ATTENDANCE}% (currently ${attendance}%).` };
+    } else if (!completed && attendance <= THRESHOLDS.LOC_MIN_ATTENDANCE) {
         loc = { eligible: false, reason: `Finish your internship and reach above ${THRESHOLDS.LOC_MIN_ATTENDANCE}% attendance (currently ${attendance}%).` };
     } else if (!completed) {
         loc = { eligible: false, reason: `Available once your internship is complete (task journey ${taskPercent}% approved).` };

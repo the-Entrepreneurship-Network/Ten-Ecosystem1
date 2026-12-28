@@ -383,7 +383,7 @@ function renderApplyCell(TYPE) {
 
   const note = c.applicationStatus === 'rejected' && c.reviewNote
     ? ` (${esc(c.reviewNote)})` : '';
-  return `<span style="color:#8aa4c8;font-size:12px;line-height:1.5;display:inline-block;max-width:280px;">🔒 ${esc(c.reason)}${note}</span>`;
+  return `<span style="color:#8aa4c8;font-size:12px;line-height:1.5;display:inline-block;width:max-content;max-width:280px;white-space:normal;">🔒 ${esc(c.reason)}${note}</span>`;
 }
 
 async function applyForCertificate(TYPE) {

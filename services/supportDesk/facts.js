@@ -175,8 +175,8 @@ function completionLine(doc, student, approved, total) {
         return `Your Letter of Completion has been issued${on(doc && doc.locSentAt)}. You can download it any time in My Documents.`;
     }
     if (!total) return '';
-    return `You have ${approved} of ${total} weekly tasks approved. Your Letter of Completion is issued once all of ` +
-        'them are approved and your attendance is above 75%.';
+    return `You have ${approved} of ${total} weekly tasks approved. Your Letter of Completion is issued after your ` +
+        'internship ends, once all of them are approved and your attendance is above 75%.';
 }
 
 async function valuesFor(student) {

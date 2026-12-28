@@ -20,6 +20,7 @@ const Notification           = require("../../models/Notification");
 const { broadcastNotification } = require("../../utils/sseHub");
 const { requireStudent, requireHR } = require("../../middleware/sessionAuth");
 const eligibility = require("../../services/certificateEligibility");
+const certFile    = require("../../services/certificateFile");
 
 const TYPES = ["LOC", "LOR", "STAR"];
 const LABELS = {
@@ -115,6 +116,15 @@ router.post("/apply", requireStudent, async (req, res) => {
                     ? `Your ${LABELS[type]} has already been issued.`
                     : `You have already applied for the ${LABELS[type]}. It is ${existing.status}.`,
                 status: existing.status
+            });
+        }
+
+        // Issued without an application: by HR, or by the portal itself.
+        if (certFile.isIssued(req.student, type)) {
+            return res.status(409).json({
+                success: false,
+                message: `Your ${LABELS[type]} has already been issued. Refresh My Documents to download it.`,
+                status: "issued"
             });
         }
 
@@ -220,7 +230,7 @@ router.post("/hr/review", requireHR, async (req, res) => {
         const reviewer = (req.hrUser && (req.hrUser.name || req.hrUser.username)) || "HR";
         // certificates.js exports the router with the helper attached, not a
         // plain object — destructuring it works only because of that.
-        const generateAndSaveCert = require("./certificates").generateAndSaveCert;
+        const issueOnce = require("./certificates").issueOnce;
 
         const results = [];
         for (const id of applicationIds.slice(0, 200)) {
@@ -257,17 +267,20 @@ router.post("/hr/review", requireHR, async (req, res) => {
                     continue;
                 }
 
-                const cert = await generateAndSaveCert(
-                    String(app.studentId), app.certificateType, student, reviewer
-                );
+                // The portal may have issued it since they applied, and Approve
+                // can be pressed twice: only one press makes a certificate.
+                const issued = await issueOnce(app.studentId, app.certificateType, null, student, reviewer);
 
                 app.status = "issued";
                 app.reviewedAt = new Date();
                 app.reviewedBy = reviewer;
                 app.reviewNote = note || "";
                 app.issuedAt = new Date();
-                if (cert && cert.documentNumber) app.documentNumber = cert.documentNumber;
                 await app.save();
+                if (!issued) {
+                    results.push({ id, ok: false, employeeId: app.employeeId, message: `Their ${LABELS[app.certificateType]} has already been issued, so no second one was made.` });
+                    continue;
+                }
 
                 await notifyStudent(student,
                     `${LABELS[app.certificateType]} issued`,

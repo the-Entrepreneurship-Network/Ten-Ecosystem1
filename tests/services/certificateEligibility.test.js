@@ -3,7 +3,7 @@
 /**
  * The rules a student must meet to apply for a certificate:
  *
- *   LOC  — internship complete AND attendance above 75%
+ *   LOC  — internship over and complete AND attendance above 75%
  *   LOR  — performance above 70%
  *   STAR — HR has accepted the student's contribution
  *
@@ -15,6 +15,14 @@
 
 jest.mock('../../models/new/StudentTaskProgress', () => ({
   countDocuments: jest.fn()
+}));
+// What the attendance register adds up to today. The counting itself runs on a
+// real database in tests/routes/completionLetterRule.test.js.
+let mockCounted = 0;
+jest.mock('../../models/Attendance', () => ({ find: () => ({ lean: async () => [] }) }));
+jest.mock('../../utils/attendanceUtils', () => ({
+  ...jest.requireActual('../../utils/attendanceUtils'),
+  getAttendanceSummary: () => ({ percentage: mockCounted })
 }));
 
 const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
@@ -31,9 +39,34 @@ beforeEach(() => {
   withTasks(0, 0);
 });
 
-const student = (over = {}) => ({ _id: 'stu1', employeeId: 'TEN/WEB/1', ...over });
+/**
+ * A student whose internship ended on 31 January 2026. `attendancePercentage` is
+ * what the register adds up to; the number stored on the student is an old 100.
+ */
+function student({ attendancePercentage = 0, ...over } = {}) {
+  mockCounted = attendancePercentage;
+  return { _id: 'stu1', employeeId: 'TEN/WEB/1', joiningDate: '2026-01-01', tenure: '1 Month', attendancePercentage: 100, ...over };
+}
 
-describe('LOC — completed internship AND attendance above 75%', () => {
+describe('LOC — internship over and completed AND attendance above 75%', () => {
+  it('waits for the last day the letter prints to be over, and names it', async () => {
+    const s = student({ internshipCompleted: true, attendancePercentage: 90 });
+    const now = jest.spyOn(Date, 'now');
+    now.mockReturnValue(new Date(2026, 0, 31, 20).getTime());
+    expect((await evaluate(s)).LOC).toEqual({
+      eligible: false,
+      reason: 'Available after your internship ends on 31 January 2026, with attendance above 75% (currently 90%).'
+    });
+    now.mockReturnValue(new Date(2026, 1, 1, 1).getTime());
+    expect((await evaluate(s)).LOC.eligible).toBe(true);
+    now.mockRestore();
+  });
+
+  it('waits when no end date is on record: the letter has none to print', async () => {
+    const r = await evaluate(student({ internshipCompleted: true, attendancePercentage: 90, tenure: undefined, joiningDate: undefined }));
+    expect(r.LOC).toMatchObject({ eligible: false, reason: expect.stringMatching(/end date .* not on record/) });
+  });
+
   it('is granted at 76% with the internship complete', async () => {
     const r = await evaluate(student({ internshipCompleted: true, attendancePercentage: 76 }));
     expect(r.LOC.eligible).toBe(true);
@@ -120,9 +153,8 @@ describe('measured values', () => {
   });
 
   it('clamps nonsense percentages instead of trusting them', async () => {
-    const r = await evaluate(student({ attendancePercentage: 9999, performanceScore: -5 }));
-    expect(r.measured.attendancePercentage).toBe(100);
-    expect(r.measured.performanceScore).toBe(0);
+    expect((await evaluate(student({ performanceScore: 9999 }))).measured.performanceScore).toBe(100);
+    expect((await evaluate(student({ performanceScore: -5 }))).measured.performanceScore).toBe(0);
   });
 });
 

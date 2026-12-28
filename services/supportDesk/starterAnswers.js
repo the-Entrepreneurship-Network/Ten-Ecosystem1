@@ -314,10 +314,11 @@ module.exports = [
             'how to download my certificate', 'when will my certificate come',
             'i have completed all my tasks but not received my certificate'
         ],
-        answer: 'Your Letter of Completion is issued once all your weekly tasks in the Task Journey are approved and your ' +
-            'attendance is above 75%. It is emailed to you as a PDF and also appears in My Documents, under the My ' +
-            'Documents tab, where you can download it any time.\n\n' +
-            'If you have finished everything, open My Documents and use "Apply Now" next to the Letter of Completion.',
+        answer: 'Your Letter of Completion is issued after your internship ends, once all your weekly tasks in the Task ' +
+            'Journey are approved and your attendance is above 75%. It is emailed to you as a PDF and also appears in ' +
+            'My Documents, under the My Documents tab, where you can download it any time.\n\n' +
+            'If your internship has ended and you have finished everything, open My Documents and use "Apply Now" next ' +
+            'to the Letter of Completion.',
         personal: '{{completionStatus}}\n\n' +
             'The letter is emailed to you as a PDF and also appears in My Documents, under the My Documents tab.'
     },
@@ -1306,7 +1307,7 @@ module.exports = [
             '• If it shows a later date, start marking from that date.\n\n' +
             'If you can only start later than the date shown, reply with your Employee ID and the date you can start, and ' +
             'a member of the team will look at whether it can be changed.\n\n' +
-            'For the Letter of Completion (your internship certificate, free) you need all your weekly tasks in the Task ' +
-            'Journey approved and attendance of at least 75%.'
+            'The Letter of Completion (your internship certificate, free) comes after your internship ends. For it you ' +
+            'need all your weekly tasks in the Task Journey approved and attendance above 75%.'
     },
 ];

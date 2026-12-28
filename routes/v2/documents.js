@@ -13,8 +13,7 @@ const StudentDocument     = require("../../models/new/StudentDocument");
 const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
 const { generateLORPDF } = require("../../services/v2/lorService");
-const { generateLOCPDF } = require("../../services/v2/locService");
-const { addDegrees, overrideFor, datesFor, nameFor, durationTextFor } = require("../../services/certificateDates");
+const { overrideFor, datesFor, nameFor, durationTextFor } = require("../../services/certificateDates");
 const DocumentHistory     = require("../../models/DocumentHistory");
 const MailHistory         = require("../../models/MailHistory");
 const Notification        = require("../../models/Notification");
@@ -120,107 +119,20 @@ function createTransporter() {
 // STUDENT ROUTES
 // ════════════════════════════════
 
+/**
+ * The Letter of Completion for a student who has finished every task, sent when
+ * they next open the portal. The rest of the rule, the letter and "one per
+ * student" are in routes/v2/certificates.js.
+ *
+ * This looked only at the tasks, which can all be approved on the first day,
+ * and made a letter of its own beside the one from the certificate job.
+ */
 async function tryAutoGenerateLOC(student) {
     try {
-        const [totalCount, approvedCount] = await Promise.all([
-            StudentTaskProgress.countDocuments({ studentId: student._id }),
-            StudentTaskProgress.countDocuments({ studentId: student._id, status: "approved" })
-        ]);
-        if (!totalCount || approvedCount < totalCount) return;
-
-        let doc = await StudentDocument.findOne({ studentId: student._id });
-        if (doc && doc.locUrl) return;
-
-        const locDir = path.join(__dirname, "../../uploads/loc");
-        try { fs.mkdirSync(locDir, { recursive: true }); } catch (_) {}
-
-        const docNumber = normalizeDocumentNumber(generateDocumentNumber("loc"));
-        const joining   = student.joiningDate ? new Date(student.joiningDate) : new Date();
-        const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : student.tenure === "6 Months" ? 180 : 45;
-        const endDate   = new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
-        const fmt = d => d.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-
-        const outPath = path.join(locDir, `${student._id}_loc.pdf`);
-        await generateLOCPDF({
-            studentName:       student.name,
-            employeeId:        student.employeeId,
-            domain:            student.domain,
-            degreeCourse:      (await addDegrees([student]))[0].degreeCourse,
-            collegeName:       student.collegeName || student.college,
-            gender:            student.gender,
-            durationText:      student.tenure,
-            startDate:         fmt(joining),
-            endDate:           fmt(endDate),
-            dateIssued:        fmt(new Date()),
-            documentNumber:    docNumber,
-            completionPercent: 100
-        }, outPath);
-
-        const locUrl = `/uploads/loc/${path.basename(outPath)}`;
-
-        if (!doc) doc = new StudentDocument({ studentId: student._id });
-        doc.locUrl           = locUrl;
-        doc.locSentAt        = new Date();
-        doc.locDocumentNumber = docNumber;
-        await doc.save();
-
-        try {
-            await Student.findByIdAndUpdate(student._id, {
-                locStatus: 'issued',
-                locIssuedAt: new Date()
-            });
-            console.log(`[Sync] ✓ Synced LOC (issued) to Student ${student._id}`);
-        } catch (syncErr) {
-            console.error(`[Sync] ✗ Failed to sync LOC to Student:`, syncErr.message);
-        }
-
-        const studentName = (student.name || student.email || "").trim();
-        // This runs off the back of the last task approval, with nobody at a
-        // keyboard — automation, and now it says so. It used to log
-        // `sentBy: "System"` and no method at all, which the history then
-        // classified by matching the word "system".
-        await DocumentHistory.logSend({
-            studentId:      student._id,
-            studentName,
-            studentEmail:   student.email || "",
-            employeeId:     student.employeeId || "",
-            college:        student.collegeName || student.college || "Not provided",
-            domain:         student.domain || "",
-            documentType:   "Letter of Completion",
-            documentKey:    "loc",
-            documentNumber: docNumber,
-            sentAt:         new Date(),
-            sentBy:         "Auto System",
-            sentToEmail:    student.email || ""
-        }, "automation");
-
-        try {
-            const transporter = createTransporter();
-            await transporter.sendMail({
-                from:        EMAIL_FROM,
-                to:          student.email,
-                subject:     "Congratulations! Your Letter of Completion — The Entrepreneurship Network",
-                html:        renderEmail({
-                    heading: "🎓 Your Letter of Completion",
-                    name: student.name,
-                    bodyHtml: `<p style="margin:0 0 14px;">Congratulations on completing <b style="color:#f5c542;">100%</b> of your internship programme.</p>
-                               <p style="margin:0;">Your Letter of Completion is attached to this email, and it is always available in your Student Portal under <b>My Documents</b>.</p>`,
-                    cta: { label: "Open My Documents", url: PORTAL_URL + "/student-dashboard.html" },
-                    note: "Keep this document — employers can verify it against our records."
-                }),
-                attachments: [{ filename: "TEN_Letter_of_Completion.pdf", path: outPath }]
-            });
-        } catch (_) {}
-        await Notification.notifyStudent(student, {
-            // The mail above IS this message, with the PDF attached. The
-            // notification is its in-app mirror, not a second send.
-            email: false,
-            title: "🎓 Letter of Completion Issued",
-            message: `Congratulations ${student.name}! You completed 100% of your internship programme. Your Letter of Completion (${docNumber}) is available under My Documents and has been emailed to you.`,
-            type: "success"
-        });
-
-        console.log(`[DOCS] LOC auto-generated for student: ${student.name} (${student.employeeId})`);
+        const tasks = { studentId: student._id };
+        if (!(await StudentTaskProgress.exists(tasks))) return;
+        if (await StudentTaskProgress.exists({ ...tasks, status: { $ne: "approved" } })) return;
+        await require("./certificates").sendCompletionLetter(student);
     } catch (err) {
         console.error("[DOCS] LOC auto-generation error:", err.message);
     }
