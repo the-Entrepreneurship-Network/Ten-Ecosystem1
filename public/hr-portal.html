@@ -5662,6 +5662,11 @@ let pendingDocSelections = new Set();
 let pendingDocData = [];
 
 async function loadPendingDocs() {
+  const instead = (icon, text) => {
+    const box = document.getElementById('pendingDocEmpty');
+    box.innerHTML = `<div style="font-size:40px;margin-bottom:12px;">${icon}</div><div>${text}</div>`;
+    box.style.display = 'block';
+  };
   document.getElementById('pendingDocLoading').style.display = 'block';
   document.getElementById('pendingDocEmpty').style.display   = 'none';
   document.getElementById('pendingDocTable').style.display   = 'none';
@@ -5672,25 +5677,27 @@ async function loadPendingDocs() {
     const r = await fetch('/api/v2/admin/documents/pending', {
       headers: { Authorization: hrToken }
     });
+    if (r.status === 401) return handleHRSessionExpired();
     const d = await r.json();
+    if (!d.success) throw new Error(d.message);
     document.getElementById('pendingDocLoading').style.display = 'none';
 
-    if (!d.success || !d.documents || d.documents.length === 0) {
-      document.getElementById('pendingDocEmpty').style.display = 'block';
+    pendingDocData = d.documents;
+    if (!pendingDocData.length) {
+      instead('✅', 'No pending documents. All submissions have been reviewed!');
       document.getElementById('pendingDocCount').textContent = '0 submissions';
       updatePendingBadge(0);
       return;
     }
 
-    pendingDocData = d.documents;
     document.getElementById('pendingDocCount').textContent = `${d.count} submission${d.count !== 1 ? 's' : ''} pending review`;
     updatePendingBadge(d.count);
     renderPendingDocTable(d.documents);
     document.getElementById('pendingDocTable').style.display = 'block';
   } catch(e) {
     document.getElementById('pendingDocLoading').style.display = 'none';
-    document.getElementById('pendingDocEmpty').style.display = 'block';
-    document.getElementById('pendingDocEmpty').innerHTML = '<div style="font-size:36px;margin-bottom:10px;">⚠️</div><div>Failed to load. Check console.</div>';
+    document.getElementById('pendingDocCount').textContent = '';
+    instead('⚠️', 'The list could not be loaded. Tap Refresh to try again.');
     console.error('[PendingDocs]', e);
   }
 }
@@ -5787,29 +5794,57 @@ async function bulkGenerateOfferLetters() {
   await generateOfferLettersForIds(ids);
 }
 
+/**
+ * One student per request, with a count, like Generate All PDFs. All of them in
+ * one request took over a minute for 17, and the web server stops waiting before
+ * that: HR read "Network error" while every letter still went out, so they sent
+ * them all again.
+ */
 async function generateOfferLettersForIds(studentIds) {
-  const btn = document.querySelector('#bulkOfferBar button');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Generating...'; }
-  try {
-    const r = await fetch('/api/v2/admin/documents/generate-offer-letters', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: hrToken },
-      body: JSON.stringify({ studentIds })
-    });
-    const d = await r.json();
-    if (d.success) {
-      const succeeded = d.results.filter(x => x.success).length;
-      showHRToast(`✅ Generated ${succeeded} of ${studentIds.length} offer letter(s) and sent via email`, 'success');
-      clearPendingDocSelections();
-      setTimeout(loadPendingDocs, 1500);
-    } else {
-      showHRToast('❌ Failed: ' + d.message, 'error');
-    }
-  } catch(e) {
-    showHRToast('❌ Network error', 'error');
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '📥 Generate & Email Offer Letters'; }
+  const total = studentIds.length;
+  const names = new Map(pendingDocData.map(d => [d.studentId, d.studentName || d.employeeId || 'No name']));
+  const noEmail = 'The letter is in their portal, but the email may not have gone. You can email it from the Offer Letter tab.';
+  const problems = {};   // what happened -> who it happened to
+  const problem = (id, what) => (problems[what] = problems[what] || []).push(names.get(id));
+  const noAnswer = [];
+  let sent = 0, already = 0;
+
+  Swal.fire({
+    title: 'Sending offer letters', allowOutsideClick: false, allowEscapeKey: false, showConfirmButton: false,
+    html: `<b id="offerProgress">0 of ${total} done</b><br>Keep this page open until it finishes.`,
+    background: '#0c1220', color: '#f0eee8', didOpen: () => Swal.showLoading()
+  });
+  for (const [i, id] of studentIds.entries()) {
+    try {
+      const r = await fetch('/api/v2/admin/documents/generate-offer-letters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: hrToken },
+        body: JSON.stringify({ studentIds: [id] })
+      });
+      if (r.status === 401) { Swal.close(); return handleHRSessionExpired(); }
+      const d = await r.json();
+      const one = (d.results || [])[0] || { error: d.message };
+      if (one.skipped) already++;
+      else if (!one.success) problem(id, one.error);
+      else if (one.emailStatus === 'failed') problem(id, noEmail);
+      else sent++;
+    } catch (e) { noAnswer.push(id); }
+    const count = document.getElementById('offerProgress');   // gone if another pop-up took its place
+    if (count) count.textContent = `${i + 1} of ${total} done`;
   }
+
+  clearPendingDocSelections();
+  await loadPendingDocs();
+  // No answer does not mean not sent: the server finishes what it started. The new list knows.
+  for (const id of noAnswer) problem(id, pendingDocData.some(d => d.studentId === id) ? 'No answer from the server. Please try again.' : noEmail);
+
+  const lines = Object.entries(problems).map(([what, who]) => `<b>${_hrEsc(who.join(', '))}</b>: ${_hrEsc(what)}`);
+  if (already) lines.unshift(`${already} already had their letter, so it was not sent again.`);
+  Swal.fire({
+    title: `${sent} of ${total} offer letter${total === 1 ? '' : 's'} sent`,
+    html: lines.join('<br><br>') || 'Each student has the letter by email and in their portal.',
+    icon: Object.keys(problems).length ? 'warning' : 'success', background: '#0c1220', color: '#f0eee8'
+  });
 }
 
 async function rejectPendingDoc(studentId) {

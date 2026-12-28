@@ -356,6 +356,7 @@ describe('correcting', () => {
     onDb('stays corrected when HR makes the offer letters again', async () => {
         const card = await query('Wrong offer letter', wants('domain', 'Web Development'), wants('tenure', '3 months'), wants('mode', 'Office'), wants('name', 'Priya S Sharma'));
         await hr('post', `/${card.id}/correct`, {});
+        await StudentDocument.updateOne({ studentId: priya._id }, { uploadStatus: 'pending' });   // they uploaded their documents again
         const res = await request(app).post('/docs/admin/documents/generate-offer-letters').set('x-session', JSON.stringify(LEVEL7)).send({ studentIds: [priya._id] });
         expect(res.body.message).toBe('Generated 1 of 1 offer letters');
         const again = await text(fs.readFileSync(path.join(mockUploads, 'TEN-DATA-1001_offer_letter.pdf')));
