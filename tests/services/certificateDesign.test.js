@@ -107,12 +107,20 @@ describe('the offer letter', () => {
         expect(text).toContain('a minimum attendance of 75%');
         expect(text).not.toContain('80%');
     });
+
+    // "Ref: TEN/OL/2026//1001" was on every letter, and the verify page could not find it.
+    it('prints the number that can be verified', async () => {
+        const out = path.join(os.tmpdir(), `offer-ref-${process.pid}.pdf`);
+        await require('../../services/v2/offerLetterService').generateOfferLetterPDF(
+            { studentName: 'Riya Sharma', employeeId: 'TEN/WEB/1001', documentNumber: 'TEN-OL-2026-AB12CD' }, out);
+        const text = await require('../../services/v2/pdfText').pdfText(fs.readFileSync(out));
+        fs.unlinkSync(out);
+        expect(text).toContain('Ref: TEN-OL-2026-AB12CD');
+    });
 });
 
-describe('the offer letter band is a colour pdfkit can read', () => {
-    it('a soft tint, not an 8-digit hex (which came out bright green)', () => {
-        const { tint } = require('../../services/automationCron');
-        expect(tint('#A78BFA', 0x22 / 255)).toBe('#f3f0fe');
+describe('the automatic certificates use colours pdfkit can read', () => {
+    it('no 8-digit hex (which came out bright green)', () => {
         const src = fs.readFileSync(path.join(__dirname, '../../services/automationCron.js'), 'utf8');
         expect(src).not.toMatch(/[cC]olor \+ "[0-9A-Fa-f]{2}"/);
     });

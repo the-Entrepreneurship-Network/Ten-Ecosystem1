@@ -53,7 +53,7 @@ async function generateOfferLetterPDF(data, outputPath) {
             const dateStr = data.dateIssued || today;
             const yearStr = new Date().getFullYear();
             const studentIdShort = data.employeeId ? data.employeeId.slice(-5) : "STUDENT";
-            const refStr = `Ref: TEN/OL/${yearStr}/${studentIdShort}`;
+            const refStr = `Ref: ${data.documentNumber || `TEN/OL/${yearStr}/${studentIdShort}`}`;   // the number the verify page finds
 
             doc.fillColor("#666666").font("Helvetica").fontSize(9)
                 .text(`Date: ${dateStr}`, W - 200, 52, { width: 150, align: "right" })

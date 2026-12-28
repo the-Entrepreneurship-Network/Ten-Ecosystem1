@@ -21,9 +21,7 @@ const { studentDomains, domainKey }          = require("../utils/attendanceDomai
 const { getInternshipEndDate }               = require("../utils/tenure");
 
 // ── Ensure output directories exist ──
-const offerLetterDir  = path.join(__dirname, "../uploads/offer-letters");
 const certificatesDir = path.join(__dirname, "../uploads/certificates");
-try { fs.mkdirSync(offerLetterDir,  { recursive: true }); } catch (_) {}
 try { fs.mkdirSync(certificatesDir, { recursive: true }); } catch (_) {}
 
 // ── Mail helper ──
@@ -67,151 +65,6 @@ function getDomainContent(domain) {
         roleDescription: "You will be working on domain-specific tasks, professional projects, and developing skills relevant to your chosen field.",
         responsibilities: ["Complete assigned tasks", "Attend regular sessions", "Submit work on time", "Participate in team activities"]
     };
-}
-
-/**
- * A colour softened towards white, as an opaque colour.
- *
- * pdfkit cannot read "#RRGGBBAA": "#A78BFA22" came out as a bright green band
- * across every domain offer letter. Blending onto the white page gives the
- * pale band that was meant.
- */
-function tint(hex, alpha) {
-    const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
-    if (!m) return hex;
-    return "#" + [0, 2, 4].map((i) => Math.round(255 - (255 - parseInt(m[1].slice(i, i + 2), 16)) * alpha)
-        .toString(16).padStart(2, "0")).join("");
-}
-
-// ════════════════════════════════════════════════════
-// DOMAIN-SPECIFIC OFFER LETTER PDF GENERATOR
-// ════════════════════════════════════════════════════
-async function generateDomainOfferLetterPDF(studentData, outputPath) {
-    return new Promise((resolve, reject) => {
-        try {
-            const doc    = new PDFDocument({ size: "A4", margin: 0, info: { Title: "Internship Offer Letter — TEN" } });
-            const stream = fs.createWriteStream(outputPath);
-            doc.pipe(stream);
-
-            const W = 595.28;
-            const domainContent = getDomainContent(studentData.domain || "");
-            const accentColor   = domainContent.accentColor || "#C9A84C";
-            const navy   = "#0A1628";
-            const white  = "#FFFFFF";
-            const cream  = "#F8F5ED";
-            const textDark = "#1A1A2E";
-            const gold   = "#C9A84C";
-
-            // Header band
-            doc.rect(0, 0, W, 90).fill(navy);
-            doc.rect(0, 90, W, 4).fill(accentColor);
-
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(18)
-                .text("THE ENTREPRENEURSHIP NETWORK", 50, 28, { width: W - 100, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(10)
-                .text("TEN — Shaping Tomorrow's Entrepreneurs", 50, 52, { width: W - 100, align: "center" });
-            doc.fillColor(gold).font("Helvetica").fontSize(9)
-                .text("hr@entrepreneurshipnetwork.net  |  www.entrepreneurshipnetwork.net", 50, 70, { width: W - 100, align: "center" });
-
-            // Domain banner
-            doc.rect(0, 94, W, 28).fill(tint(accentColor, 0x22 / 255));
-            doc.fillColor(accentColor).font("Helvetica-Bold").fontSize(10)
-                .text((studentData.domain || "Internship").toUpperCase() + " INTERNSHIP OFFER LETTER", 0, 102, { width: W, align: "center" });
-
-            // Title
-            doc.fillColor(textDark).font("Helvetica-Bold").fontSize(14)
-                .text("INTERNSHIP OFFER LETTER", 50, 138, { width: W - 100, align: "center" });
-            doc.moveTo(100, 158).lineTo(W - 100, 158).lineWidth(0.8).strokeColor(accentColor).stroke();
-
-            const today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-            doc.fillColor("#555").font("Helvetica").fontSize(9)
-                .text(`Date: ${studentData.dateIssued || today}`, 50, 168);
-            doc.text(`Ref: ${studentData.documentNumber || "TEN/OL/" + Date.now().toString().slice(-6)}`, 50, 182);
-
-            // Addressee
-            doc.rect(50, 200, W - 100, 72).fillAndStroke(cream, accentColor);
-            doc.fillColor(textDark).font("Helvetica-Bold").fontSize(11).text("To,", 66, 210);
-            doc.font("Helvetica").fontSize(11)
-                .text(studentData.name || "Student Name", 66, 224)
-                .text(studentData.collegeName || studentData.college || "College Name", 66, 239)
-                .text(`Employee ID: ${studentData.employeeId || "N/A"}`, 66, 254);
-
-            doc.fillColor(textDark).font("Helvetica-Bold").fontSize(10)
-                .text(`Subject: ${domainContent.title} — Virtual Internship Offer`, 50, 286);
-            doc.moveTo(50, 300).lineTo(W - 50, 300).lineWidth(0.5).strokeColor("#ccc").stroke();
-
-            const name   = studentData.name || "Candidate";
-            const domain = studentData.domain || "the assigned domain";
-            const dur    = studentData.duration || studentData.tenure || "the internship period";
-            const start  = studentData.startDate || "the joining date";
-            const end    = studentData.endDate || "the completion date";
-
-            const bodyOpts = { width: W - 100, align: "justify", lineGap: 4 };
-            doc.fillColor(textDark).font("Helvetica").fontSize(10.5)
-                .text(`Dear ${name},`, 50, 312);
-            doc.moveDown(0.5);
-            doc.text(
-                `We are pleased to offer you an internship position at The Entrepreneurship Network (TEN) as a ${domainContent.title}. After reviewing your application, we believe you will be a valuable addition to our program.`,
-                50, doc.y, bodyOpts
-            );
-            doc.moveDown(0.5);
-            doc.text(domainContent.roleDescription, 50, doc.y, bodyOpts);
-            doc.moveDown(0.5);
-            doc.text(
-                `This internship is for a duration of ${dur}, commencing from ${start} to ${end}. You will work under the mentorship of our domain experts and coordinators.`,
-                50, doc.y, bodyOpts
-            );
-            doc.moveDown(0.5);
-
-            // Responsibilities box
-            const respY = doc.y + 6;
-            if (respY < 600) {
-                doc.rect(50, respY, W - 100, 16 + (domainContent.responsibilities.length * 14)).fillAndStroke(tint(accentColor, 0x11 / 255), tint(accentColor, 0x44 / 255));
-                doc.fillColor(accentColor).font("Helvetica-Bold").fontSize(8.5).text("KEY RESPONSIBILITIES", 62, respY + 6);
-                let ry = respY + 19;
-                domainContent.responsibilities.forEach(r => {
-                    doc.fillColor(textDark).font("Helvetica").fontSize(8.5).text(`• ${r}`, 66, ry, { width: W - 120 });
-                    ry += 13;
-                });
-                doc.y = ry + 4;
-            }
-
-            doc.moveDown(0.5);
-            doc.fillColor(textDark).font("Helvetica").fontSize(10.5).text(
-                `Please report to the TEN Student Portal on the first day. Your Employee ID is ${studentData.employeeId || "as shared separately"}.`,
-                50, doc.y, bodyOpts
-            );
-            doc.moveDown(0.4);
-            doc.text("We wish you a rewarding and enriching internship experience.", 50, doc.y, bodyOpts);
-
-            // Signature
-            const sigY = Math.min(doc.y + 20, 720);
-            doc.moveTo(50, sigY).lineTo(200, sigY).lineWidth(0.8).strokeColor("#333").stroke();
-            doc.fillColor(textDark).font("Helvetica-Bold").fontSize(9.5).text("Kamlesh Gupta", 50, sigY + 5);
-            doc.font("Helvetica").fontSize(8.5).fillColor("#555")
-                .text("Director", 50, sigY + 18)
-                .text("The Entrepreneurship Network", 50, sigY + 30);
-
-            doc.moveTo(W - 200, sigY).lineTo(W - 50, sigY).lineWidth(0.8).strokeColor("#333").stroke();
-            doc.fillColor(textDark).font("Helvetica-Bold").fontSize(9.5).text("HR Department", W - 200, sigY + 5);
-            doc.font("Helvetica").fontSize(8.5).fillColor("#555")
-                .text("Human Resources", W - 200, sigY + 18)
-                .text("The Entrepreneurship Network", W - 200, sigY + 30);
-
-            // Footer
-            doc.rect(0, 800, W, 42).fill(navy);
-            doc.fillColor(gold).font("Helvetica").fontSize(8)
-                .text("The Entrepreneurship Network  ·  hr@entrepreneurshipnetwork.net  ·  www.entrepreneurshipnetwork.net", 0, 816, { width: W, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(7)
-                .text("This is a digitally generated offer letter. For verification contact hr@entrepreneurshipnetwork.net", 0, 828, { width: W, align: "center" });
-
-            doc.end();
-            stream.on("finish", () => resolve(outputPath));
-            stream.on("error",  reject);
-        } catch (err) {
-            reject(err);
-        }
-    });
 }
 
 // ════════════════════════════════════════════════════
@@ -436,117 +289,30 @@ async function generateStarPDF(student, stats, starInfo, outputPath) {
 // ════════════════════════════════════════════════════
 // PHASE 1 — OFFER LETTER AUTO-SEND (24-HOUR FALLBACK)
 // ════════════════════════════════════════════════════
-async function autoGenerateOfferLetter(doc) {
-    try {
-        const student = await Student.findById(doc.studentId);
-        if (!student) return;
-
-        // Idempotency: skip if already has offer letter, or if HR sent it (or is sending it) since the list was read
-        if (doc.offerLetterUrl) return;
-        doc = await StudentDocument.claimOfferLetter(doc.studentId);
-        if (!doc) return;
-
-        const joining = student.joiningDate ? new Date(student.joiningDate) : new Date();
-        const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : 180;
-        const endDate = new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
-        const fmt = d => new Date(d).toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-
-        let docNum = student.documentNumber;
-        if (!docNum) {
-            // "OL" is not a key in the prefix map, so this minted TEN-DOC-…
-            // numbers for offer letters instead of TEN-OL-….
-            docNum = generateDocumentNumber("offer_letter");
-            await Student.findByIdAndUpdate(student._id, { documentNumber: docNum });
-        }
-
-        const safeEmpId  = String(student.employeeId || student._id).replace(/\//g, "-");
-        const filename   = `${safeEmpId}_offer_letter.pdf`;
-        const outputPath = path.join(offerLetterDir, filename);
-
-        await generateDomainOfferLetterPDF({
-            name:           student.name || `${student.firstName || ""} ${student.lastName || ""}`.trim(),
-            collegeName:    student.collegeName || student.college || "",
-            employeeId:     student.employeeId || "",
-            domain:         student.domain || "",
-            duration:       student.tenure || "",
-            tenure:         student.tenure || "",
-            startDate:      fmt(joining),
-            endDate:        fmt(endDate),
-            documentNumber: docNum,
-            dateIssued:     fmt(new Date())
-        }, outputPath);
-
-        const fileUrl = `/uploads/offer-letters/${filename}`;
-        doc.uploadStatus    = "approved";
-        doc.offerLetterUrl  = fileUrl;
-        doc.offerLetterSentAt = new Date();
-        doc.autoGenerated   = true;
-        await doc.save();
-
-        // Send email
-        let offerMailStatus = "sent";
-        try {
-            const transporter = createTransporter();
-            await transporter.sendMail({
-                from:    EMAIL_FROM,
-                to:      student.email,
-                subject: "Your Internship Offer Letter is Ready — TEN",
-                html:    renderEmail({
-                    heading: "📄 Your Internship Offer Letter",
-                    name: student.name || "Intern",
-                    bodyHtml: `<p style="margin:0;">Congratulations — your offer letter for the
-                               <b style="color:#f5c542;">${escapeHtml(student.domain || "")}</b> internship is ready and attached to this email.</p>`,
-                    panel: {
-                        label: "YOUR DETAILS",
-                        html: `<b>Employee ID:</b> <span style="color:#f5c542;">${escapeHtml(student.employeeId || "N/A")}</span><br>`
-                            + `<b>Domain:</b> ${escapeHtml(student.domain || "—")}`
-                    },
-                    cta: { label: "Open my portal", url: PORTAL_URL + "/student-dashboard.html" }
-                }),
-                attachments: [{ filename: "Offer_Letter_TEN.pdf", path: outputPath }]
-            });
-        } catch (mailErr) {
-            offerMailStatus = "failed";
-            console.log("[AUTO-CRON] Offer letter email simulated.");
-        }
-
-        await DocumentHistory.logSend({
-            studentId:      student._id,
-            studentName:    student.name || "",
-            studentEmail:   student.email || "",
-            employeeId:     student.employeeId || "",
-            college:        student.collegeName || student.college || "",
-            domain:         student.domain || "",
-            documentType:   "Offer Letter",
-            documentKey:    "offer_letter",
-            documentNumber: docNum,
-            sentToEmail:    student.email || "",
-            emailStatus:    offerMailStatus
-        }, "automation");
-
-        await Notification.notifyStudent(student, {
-            email: false,   // the offer letter was just emailed, attached
-            title: "📄 Offer Letter Ready",
-            message: `Congratulations ${student.name || "Intern"}! Your internship offer letter (${docNum}) is ready and has been emailed to ${student.email || "your registered email"}. You can also download it from the Student Portal.`,
-            type: "success"
-        });
-
-        console.log(`[AUTO-CRON] Offer letter auto-generated for ${student.employeeId}`);
-    } catch (err) {
-        console.error("[AUTO-CRON] autoGenerateOfferLetter error:", err.message);
-    }
-}
-
+/**
+ * Everyone on HR's Pending Documents list for 24 hours gets the letter HR's
+ * Send button makes, from the same code.
+ *
+ * This job had a one-page design of its own and did not mark the student, so
+ * the hourly job in routes/v2/certificates.js then sent them HR's design as
+ * well: two letters with two numbers. That job is gone; this is the only one.
+ */
 async function checkOverdueOfferLetters() {
     try {
-        const deadline = new Date(Date.now() - 24 * 60 * 60 * 1000);
-        const overdue  = await StudentDocument.find({
-            uploadStatus:   "pending",
-            uploadedAt:     { $lte: deadline },
-            offerLetterUrl: { $in: [null, undefined, ""] }
-        });
-        for (const doc of overdue) {
-            await autoGenerateOfferLetter(doc);
+        const { sendOfferLetter } = require("../routes/v2/documents");
+        const waiting = await StudentDocument.find({
+            uploadStatus:    "pending",
+            addressProofUrl: { $ne: null },
+            marksheetUrl:    { $ne: null },
+            uploadedAt:      { $lte: new Date(Date.now() - 24 * 60 * 60 * 1000) }
+        }).select("studentId").lean();
+        for (const { studentId } of waiting) {
+            try {
+                const student = await Student.findById(studentId);
+                if (student && await sendOfferLetter(student)) console.log(`[AUTO-CRON] Offer letter auto-generated for ${student.employeeId}`);
+            } catch (err) {   // one that fails must not stop the ones behind it
+                console.error("[AUTO-CRON] offer letter not made for", String(studentId), "-", err.message);
+            }
         }
     } catch (err) {
         console.error("[AUTO-CRON] checkOverdueOfferLetters error:", err.message);
@@ -1173,15 +939,13 @@ function initAutomation() {
 }
 
 module.exports = {
-    tint,
     initAutomation,
     getDomainContent,
     getStarGrade,
-    generateDomainOfferLetterPDF,
     generateLOCPDF,
     generateLORPDF,
     generateStarPDF,
-    autoGenerateOfferLetter,
+    checkOverdueOfferLetters,
     autoGenerateCertificates,
     initiateCertificateApproval,
     checkMailHealth,

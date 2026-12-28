@@ -1037,8 +1037,7 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
 const ISSUE_FIELDS = {
   LOC:   { status: 'locStatus',         date: 'locIssuedAt' },
   LOR:   { status: 'lorStatus',         date: 'lorIssuedAt' },
-  STAR:  { status: 'starStatus',        date: 'starIssuedAt' },
-  OFFER: { status: 'offerLetterStatus', date: 'offerLetterGeneratedAt' }
+  STAR:  { status: 'starStatus',        date: 'starIssuedAt' }
 };
 
 async function claimIssue(studentId, certType, waiting) {
@@ -1683,30 +1682,7 @@ cron.schedule('20 * * * *', async () => {
   }
 });
   
-cron.schedule('40 * * * *', async () => {
-  try {
-    const cutoff = new Date(Date.now() - 24*60*60*1000);
-    const list = await Student.find({
-      offerLetterStatus: { $in: ['pending', 'under_review'] },
-      documentsSubmittedAt: { $lt: cutoff },
-    });
-    for (const s of list) {               // per student, see CertCron-2 above
-      let claim = null;
-      try {
-        // Taken first, as in checkAndIssueCerts: two runs made two offer letters.
-        claim = await claimIssue(s._id, 'OFFER', ['pending', 'under_review']);
-        if (!claim) continue;
-        console.log(`[CertCron-3] Auto-generating Offer Letter for ${s.employeeId}`);
-        await generateAndSaveCert(s._id.toString(), 'OFFER', s, "System Automation");
-      } catch (one) {
-        if (claim) await releaseIssue(claim);
-        console.error(`[CertCron-3] ${s.employeeId} failed:`, one.message);
-      }
-    }
-  } catch (e) {
-    console.error('[CertCron-3] Error:', e.message);
-  }
-});
+// Offer letters HR has not sent within 24 hours: services/automationCron.js.
 
 router.generateAndSaveCert = generateAndSaveCert;
 router.buildCertPDF = buildCertPDF;
