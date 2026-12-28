@@ -127,9 +127,8 @@ jest.mock('../../utils/mailer', () => ({
     createEmailTransporter: () => ({ sendMail: async (m) => { mockState.mails.push(m); return { messageId: 'test' }; } })
 }));
 
-require('../../routes/v2/certificates');
+const { generateAndSaveCert } = require('../../routes/v2/certificates');
 const issueTick = mockCron['20 * * * *'];
-const offerTick = mockCron['40 * * * *'];
 
 const TWO_DAYS_AGO = new Date(Date.now() - 2 * 24 * 3600 * 1000);
 
@@ -201,30 +200,19 @@ describe('the :20 job (checkAndIssueCerts)', () => {
     });
 });
 
-describe('the :40 job (offer letters)', () => {
-    it('two runs at once make one offer letter', async () => {
-        student({ offerLetterStatus: 'pending', documentsSubmittedAt: TWO_DAYS_AGO, locStatus: 'not_eligible', lorStatus: 'not_eligible' });
-        await Promise.all([offerTick(), offerTick()]);
-
-        expect(mailed('OFFER')).toBe(1);
-        expect(logged('offer')).toBe(1);
-        expect(stored().offerLetterStatus).toBe('issued');
-    });
-
+describe('an offer letter issued or corrected from the certificate screens', () => {
     // It read fields the Student schema does not have, so every letter said "45 Days".
     it.each([
         ['45 Days', '15/02/2026'], ['3 Months', '01/04/2026'], ['6 Months', '30/06/2026'], ['1 Month', '31/01/2026']
-    ])('a letter for the %s plan prints that plan and its end date', async (tenure, endDate) => {
-        student({ tenure, offerLetterStatus: 'pending', documentsSubmittedAt: TWO_DAYS_AGO, locStatus: 'not_eligible', lorStatus: 'not_eligible' });
-        await offerTick();
+    ])('for the %s plan prints that plan and its end date', async (tenure, endDate) => {
+        await generateAndSaveCert('stu1', 'OFFER', student({ tenure }), 'HR Portal');
 
         expect(mockState.printed).toHaveLength(1);
         expect(mockState.printed[0]).toMatchObject({ type: 'OFFER', durationText: tenure, endDate });
     });
 
-    it('a plan nobody recorded is not printed as 45 Days', async () => {
-        student({ tenure: undefined, offerLetterStatus: 'pending', documentsSubmittedAt: TWO_DAYS_AGO, locStatus: 'not_eligible', lorStatus: 'not_eligible' });
-        await offerTick();
+    it('does not print a plan nobody recorded as 45 Days', async () => {
+        await generateAndSaveCert('stu1', 'OFFER', student({ tenure: undefined }), 'HR Portal');
 
         expect(mockState.printed[0].durationText).toBe('');
     });

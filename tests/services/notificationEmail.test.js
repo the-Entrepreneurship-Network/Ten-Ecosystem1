@@ -124,7 +124,6 @@ describe('no event both attaches a PDF and sends the thin mirror', () => {
         ['routes/v2/certificates.js', '📄 ${docLabel} ${corrected ? "Corrected" : "Issued"}'],
         ['routes/v2/documents.js', '🎓 Letter of Completion Issued'],
         ['routes/v2/documents.js', '📄 Offer Letter Sent'],
-        ['services/automationCron.js', '📄 Offer Letter Ready'],
         ['services/automationCron.js', '🏅 Your Internship Certificates Are Ready!'],
         ['server.js', 'spec.notifTitle']
     ];

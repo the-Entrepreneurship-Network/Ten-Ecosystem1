@@ -66,8 +66,7 @@ describe('one bad record does not stop the queue behind it', () => {
      * somebody noticed.
      */
     it.each([
-        ['CertCron-2', 'checkAndIssueCerts(s._id.toString())'],
-        ['CertCron-3', "generateAndSaveCert(s._id.toString(), 'OFFER', s, \"System Automation\")"]
+        ['CertCron-2', 'checkAndIssueCerts(s._id.toString())']
     ])('%s catches per student', (tag, call) => {
         const at = CERTS.indexOf(call);
         expect(at).toBeGreaterThan(-1);

@@ -11,6 +11,10 @@
  * pressed and whoever presses it, the half-hourly job included; nobody else on
  * the list is touched; and HR reads what really happened, for each student.
  *
+ * The job sends the letter HR has not sent within 24 hours. It used to draw its
+ * own, and a second job then sent HR's as well. There is one job now, and what
+ * it sends is what the button sends.
+ *
  * The routes run on a real database: CI has one, a computer without one skips
  * them. HR's PDF and the mail server are stand-ins.
  */
@@ -23,18 +27,23 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 
 const mockMails = [];
+const mockLetters = [];
+const mockJobs = [];
 /** What goes wrong, and how many more times. */
 const mockFail = { mail: 0, pdf: 0 };
-const mockPdf = async () => { if (mockFail.pdf > 0) { mockFail.pdf -= 1; throw new Error('disk full'); } };
+const mockPdf = async (data) => {
+    if (mockFail.pdf > 0) { mockFail.pdf -= 1; throw new Error('disk full'); }
+    mockLetters.push(data);
+};
 
-jest.mock('node-cron', () => ({ schedule: () => ({ stop() {}, start() {} }) }));
-jest.mock('../../services/v2/offerLetterService', () => ({ generateOfferLetterPDF: () => mockPdf() }));
+jest.mock('node-cron', () => ({ schedule: (when, run) => { mockJobs.push({ when, run }); return { stop() {}, start() {} }; } }));
+jest.mock('../../services/v2/offerLetterService', () => ({ generateOfferLetterPDF: (data) => mockPdf(data) }));
 jest.mock('../../utils/mailer', () => ({
     ...jest.requireActual('../../utils/mailer'),
     createEmailTransporter: () => ({
         sendMail: async (mail) => {
             if (mockFail.mail > 0) { mockFail.mail -= 1; throw new Error('421 try again later'); }
-            mockMails.push(mail.to);
+            mockMails.push(mail);
         }
     })
 }));
@@ -43,7 +52,8 @@ mongoose.set('bufferCommands', false);   // before the models load, as in server
 
 const Student = require('../../models/Student');
 const StudentDocument = require('../../models/new/StudentDocument');
-const { autoGenerateOfferLetter } = require('../../services/automationCron');
+const DocumentHistory = require('../../models/DocumentHistory');
+const { checkOverdueOfferLetters, initAutomation } = require('../../services/automationCron');
 
 const app = express();
 app.use(express.json());
@@ -53,12 +63,16 @@ app.use(require('../../routes/v2/documents'));
 const send = async (...students) => (await request(app).post('/admin/documents/generate-offer-letters').send({ studentIds: students.map((s) => String(s._id)) })).body.results;
 const list = async () => (await request(app).get('/admin/documents/pending')).body.documents.map((d) => d.studentName);
 const record = (s) => StudentDocument.findOne({ studentId: s._id }).lean();
+const mailed = () => mockMails.map((m) => m.to.split('@')[0]);
+const hoursAgo = (n) => new Date(Date.now() - n * 36e5);
 
 let up = false;
 let priya;
 let rohan;
 
 beforeAll(async () => {
+    initAutomation();
+    require('../../routes/v2/certificates');   // has jobs of its own
     up = await mongoose.connect('mongodb://127.0.0.1:27017/ten_offer_letter_batch_test', { serverSelectionTimeoutMS: process.env.CI ? 15000 : 500 })
         .then(() => true, () => false);
     if (!up && process.env.CI) throw new Error('no database on 127.0.0.1:27017');
@@ -67,18 +81,17 @@ beforeAll(async () => {
 afterAll(async () => {
     if (up) await mongoose.connection.db.dropDatabase();
     await mongoose.disconnect();
-    fs.rmSync(path.join(__dirname, '../../uploads/offer-letters/TEN-TEST-9002_offer_letter.pdf'), { force: true });   // the job draws its own
 });
 
 beforeEach(async () => {
     for (const method of ['log', 'warn', 'error']) jest.spyOn(console, method).mockImplementation(() => {});
     if (!up) return;
     await mongoose.connection.db.dropDatabase();
-    mockMails.length = 0;
+    for (const list of [mockMails, mockLetters]) list.length = 0;
     Object.assign(mockFail, { mail: 0, pdf: 0 });
     const waiting = async (name, n) => {
-        const student = await Student.create({ name, email: `${name.toLowerCase()}@test-mail.org`, password: 'x', employeeId: `TEN/TEST/900${n}`, domain: 'Web Development', tenure: '45 Days', joiningDate: '2026-12-28' });
-        await StudentDocument.create({ studentId: student._id, addressProofUrl: '/a.pdf', marksheetUrl: '/m.pdf', uploadStatus: 'pending', uploadedAt: new Date(Date.now() - n * 864e5) });
+        const student = await Student.create({ name, email: `${name.toLowerCase()}@test-mail.org`, password: 'x', employeeId: `TEN/TEST/900${n}`, domain: 'Web Development', tenure: '45 Days', joiningDate: '2026-12-28', offerLetterStatus: 'pending', documentsSubmittedAt: hoursAgo(n * 24) });
+        await StudentDocument.create({ studentId: student._id, addressProofUrl: '/a.pdf', marksheetUrl: '/m.pdf', uploadStatus: 'pending', uploadedAt: hoursAgo(n * 24) });
         return student;
     };
     priya = await waiting('Priya', 1);
@@ -93,7 +106,7 @@ describe('on the server', () => {
     onDb('one letter each, however many times it is asked for', async () => {
         const both = (await Promise.all([send(priya, rohan), send(priya, rohan)])).flat();
         expect(both.filter((r) => r.success)).toHaveLength(2);
-        expect(mockMails.sort()).toEqual(['priya@test-mail.org', 'rohan@test-mail.org']);
+        expect(mailed().sort()).toEqual(['priya', 'rohan']);
 
         expect(await send(priya)).toEqual([expect.objectContaining({ success: false, skipped: true, error: 'They already have their letter.' })]);
         expect(mockMails).toHaveLength(2);
@@ -102,7 +115,7 @@ describe('on the server', () => {
 
     onDb('only for the students who were ticked', async () => {
         await send(priya);
-        expect(mockMails).toEqual(['priya@test-mail.org']);
+        expect(mailed()).toEqual(['priya']);
         expect(await list()).toEqual(['Rohan']);
     });
 
@@ -118,7 +131,7 @@ describe('on the server', () => {
         expect(await send(priya)).toEqual([expect.objectContaining({ success: false, error: 'The letter could not be made. Please try again.' })]);
         expect(await list()).toContain('Priya');
         expect((await send(priya))[0].success).toBe(true);
-        expect(mockMails).toEqual(['priya@test-mail.org']);
+        expect(mailed()).toEqual(['priya']);
     });
 
     onDb('one being made is left alone, unless a restart cut it short', async () => {
@@ -134,16 +147,81 @@ describe('on the server', () => {
         expect((await send(priya))[0]).toMatchObject({ success: true, emailStatus: 'sent' });
         mockFail.mail = 2;
         expect((await send(rohan))[0]).toMatchObject({ success: true, emailStatus: 'failed' });
-        expect(mockMails).toEqual(['priya@test-mail.org']);
+        expect(mailed()).toEqual(['priya']);
         expect((await record(rohan)).offerLetterUrl).toBeTruthy();
     });
 
-    onDb('the half-hourly job skips who HR has sent since it read its list, and still sends the others', async () => {
-        const read = await StudentDocument.find().sort({ uploadedAt: -1 });
+    onDb("prints the internship's own dates: a short course, and one that began before sign-up", async () => {
+        await Student.updateOne({ _id: priya._id }, { tenure: '15 Days' });
+        await Student.updateOne({ _id: rohan._id }, { tenure: '3 Months', internshipStartDate: new Date('2026-12-01') });
+        await send(priya, rohan);
+        expect(mockLetters).toEqual([
+            expect.objectContaining({ durationText: '15 Days', startDate: '28 December 2026', endDate: '12 January 2027' }),
+            expect.objectContaining({ durationText: '3 Months', startDate: '01 December 2026', endDate: '01 March 2027' })
+        ]);
+    });
+});
+
+describe('the job, for who HR has not reached in 24 hours', () => {
+    onDb("sends the letter and the email HR's button sends, and records them the same", async () => {
         await send(priya);
-        for (const doc of read) await autoGenerateOfferLetter(doc);
-        expect(mockMails).toEqual(['priya@test-mail.org', 'rohan@test-mail.org']);
-        expect(await record(rohan)).toMatchObject({ uploadStatus: 'approved', autoGenerated: true });
+        const asSent = async () => ({
+            student: await Student.findById(priya._id).select('offerLetterStatus documentRejectionReason -_id').lean(),
+            document: await StudentDocument.findOne({ studentId: priya._id }).select('uploadStatus offerLetterUrl -_id').lean()
+        });
+        const byHand = await asSent();
+        expect(byHand).toMatchObject({ student: { offerLetterStatus: 'approved' }, document: { uploadStatus: 'approved' } });
+        await Student.updateOne({ _id: priya._id }, { offerLetterStatus: 'pending' });
+        await StudentDocument.updateOne({ studentId: priya._id }, { uploadStatus: 'pending', offerLetterUrl: null, offerLetterDocumentNumber: null, offerLetterStartedAt: null });
+        await StudentDocument.deleteOne({ studentId: rohan._id });
+        await checkOverdueOfferLetters();
+
+        const [hers, its] = mockLetters;
+        expect(its).toEqual({ ...hers, documentNumber: expect.stringMatching(/^TEN-OL-\d{4}-[0-9A-F]{6}$/) });
+        expect(mockMails[1]).toEqual(mockMails[0]);
+        expect(await asSent()).toEqual(byHand);
+        // The number on the letter is the one on record, so it can be verified.
+        expect((await record(priya)).offerLetterDocumentNumber).toBe(its.documentNumber);
+        const history = await DocumentHistory.find().sort({ createdAt: 1 }).lean();
+        expect(history.map((h) => [h.documentNumber, h.sentBy, h.method, h.emailStatus])).toEqual([
+            [hers.documentNumber, 'HR Portal (Test Director)', 'manual', 'sent'], [its.documentNumber, 'Auto System', 'automation', 'sent']
+        ]);
+    });
+
+    onDb('one letter, whatever else the clock runs', async () => {
+        for (let hour = 0; hour < 2; hour += 1) for (const { when, run } of mockJobs) if (/^\S+ \* \* \* \*$/.test(when)) await run();
+        expect(mailed().sort()).toEqual(['priya', 'rohan']);
+        expect(await DocumentHistory.countDocuments()).toBe(2);
+    });
+
+    onDb('one letter when HR presses Send at the same moment', async () => {
+        await Promise.all([checkOverdueOfferLetters(), send(priya, rohan), checkOverdueOfferLetters()]);
+        expect(mailed().sort()).toEqual(['priya', 'rohan']);
+    });
+
+    onDb("leaves HR's first 24 hours alone, and who has not sent both documents", async () => {
+        await StudentDocument.updateOne({ studentId: priya._id }, { uploadedAt: hoursAgo(23) });
+        await StudentDocument.updateOne({ studentId: rohan._id }, { marksheetUrl: null });
+        await checkOverdueOfferLetters();
+        expect(mockMails).toEqual([]);
+        await StudentDocument.updateOne({ studentId: priya._id }, { uploadedAt: hoursAgo(24.1) });
+        await checkOverdueOfferLetters();
+        expect(mailed()).toEqual(['priya']);
+    });
+
+    onDb('goes on after one that cannot be made, and makes that one next time', async () => {
+        mockFail.pdf = 1;
+        await checkOverdueOfferLetters();
+        expect(mockMails).toHaveLength(1);
+        await checkOverdueOfferLetters();
+        expect(mailed().sort()).toEqual(['priya', 'rohan']);
+    });
+
+    onDb('sends a new one to a student who had a letter, was sent back and uploaded again', async () => {
+        await send(priya);
+        await StudentDocument.updateOne({ studentId: priya._id }, { uploadStatus: 'pending', uploadedAt: hoursAgo(25), offerLetterStartedAt: hoursAgo(50) });
+        await checkOverdueOfferLetters();
+        expect(mailed().filter((who) => who === 'priya')).toHaveLength(2);
     });
 });
 

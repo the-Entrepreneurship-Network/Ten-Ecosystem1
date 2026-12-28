@@ -53,7 +53,7 @@ Every service that produces a document calls `DocumentHistory.logSend()`
 | `services/v2/lorService.js` | LOR |
 | `services/v2/certificateService.js` | Expert / Nano / Fellowship |
 | `services/v2/promotionLetterService.js` | Letter of Promotion |
-| `services/automationCron.js` | Auto-generated offer letters and certificates |
+| `services/automationCron.js` | Auto-generated certificates |
 
 `DocumentHistory` is the verification index. A document that was generated but
 never logged cannot be verified — if a new document type is added, logging it is
