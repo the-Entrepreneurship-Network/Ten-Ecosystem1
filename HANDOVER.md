@@ -218,8 +218,9 @@ products are React + Vite apps whose **built** output is committed to git
 **HR levels 1–8.** The server enforces a level in only five places:
 reviewing coordinator applications (level 2+), resetting a student's onboarding
 (level 3+), editing certificate dates (level 3+), editing the contributors wall
-(level 5+), and deciding certificate appeals and student queries (level 7+).
-Everything else the HR portal hides by level is hidden in the browser only.
+(level 5+), and deciding certificate appeals, student queries and Letters to
+Check (level 7+). Everything else the HR portal hides by level is hidden in the
+browser only.
 
 **Changing a staff password** means editing `.env` and restarting:
 1. Create the hashes with
@@ -682,8 +683,8 @@ From the sidebar of `hr-portal.html`:
   the intern's Employee ID, which the tracker API returns for each intern.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+), decide
-  certificate appeals and correct certificates students write about (level 7+,
-  §7.10).
+  certificate appeals, correct certificates students write about, and keep or
+  withdraw letters the portal gave out by mistake (level 7+, §7.10).
 - **Deactivate / Reactivate an intern** (Student Details side panel): the
   intern cannot sign in and sees an "Account deactivated" popup; their work
   and documents stay. The list marks them DEACTIVATED. Routes:
@@ -1087,6 +1088,28 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     says.
   - It can be corrected again, also from **Corrected** and **Closed**. The card
     then says who corrected it before.
+- **Letters to Check** (its own entry in the HR menu, level 7+;
+  `services/letterReview.js` and the same route file): completion and
+  recommendation letters the portal gave out by itself that the rules above say
+  are not earned. Until 21 August 2026 a job sent both to everyone whose dates
+  had passed, and an old copy of the portal marked them as issued until 29
+  December (§13.2). Some of those interns worked on WhatsApp and did earn them,
+  so HR decides, and nothing changes until they do.
+  - Not on the list: a letter HR issued, approved or sent, and one whose fine
+    was paid.
+  - **Keep** makes the letter again, with a number that verifies, emails it and
+    records it as a direct issue (`CertificateOverride`). **Earned, never
+    emailed** holds letters that are earned but were only ever marked by the old
+    copy; **Send** does the same for them.
+  - **Withdraw** deletes the PDF, makes the verify page answer "revoked", and
+    takes the letter out of My Documents. The student reads HR's reason in the
+    portal and gets no email. Who, why and what the numbers were is kept in the
+    audit log (`letter_withdrawn`), which is also what the **Withdrawn** tab
+    shows. **Give back** makes the letter again.
+  - The list is worked out each time it is opened, everybody in steps of a few
+    seconds, so there is no second record to keep up to date.
+  - The admin's Revoke takes a document back with the same function,
+    `takeBack`.
 
 ### 7.11 Agents and schools
 
@@ -1989,7 +2012,8 @@ December 2026: when an internship ended it marked the student's letters as
 issued without the certificate rules (§7.10). Two entries in the Server ops
 menu are for this:
 - `stop-staging` takes it off pm2's list, so a reboot does not bring it back;
-- `old-letters` emails the team a list of the letters it marked.
+- `old-letters` emails the team a list of the letters it marked. HR keeps or
+  withdraws them in Letters to Check (§7.10).
 
 The staging deploy refuses to start while its `.env` names the live database.
 To revive staging, give it a database of its own first.
@@ -2300,7 +2324,6 @@ whoever takes over. Until then:
 | A Growth campaign interrupted by a deploy or restart stays `sending` for ever | The rest of its audience is never mailed, and its revenue shows ₹0 | `services/growthSender.js`: no resume or stop exists |
 | The `freeTenure` / `paidTenure` segments probably select the wrong students | `Student.tenure` holds labels ("1 Month"); the segments compare against keys ("1month") | `services/growthSegments.js`. **Check the stored values first** |
 | The coordinator notice board resets on every deploy | `notice.json` is live data tracked in git | move it into the database (`models/Notice.js` exists, unused) |
-| A revoked certificate comes back after the next deploy | The deploy restores missing files from its uploads backup | `deploy-production.yml` + admin revoke |
 | The `/student-portal/` page still shows six testimonials that were removed from its source on 2 September | The bundle was never rebuilt | rebuild `student-portal-app` and commit (§15.5) |
 | Admin console: certificate Approve/Reject buttons return 404 | `routes/adminPortal.js` lists pending requests but has no approve or reject route, and `CertificateRequest` has no rejected status to record a rejection in | `ten-admin.html`; HR's approve route is `routes/v2/hr.js`. Reject needs a product decision first |
 | The mentor dashboard's home tab lists two startups that do not exist (AgroVedic Systems, PayBlock Finance), its Assigned Students tab shows a template card ("Intern name"), and every mentor's rating (4.9/5) and logged hours (32 hrs) are the same fixed numbers | All fixed placeholder markup; nothing loads real assignments and there is no route for them. The Mentoring Calendar tab is real | `public/mentor-dashboard.html` (`#startupList`). Needs a decision: an honest empty state, or real assignments |

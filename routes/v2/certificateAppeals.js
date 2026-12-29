@@ -11,6 +11,9 @@
  *   (services/certificateQueries.js). Correct makes the certificate exactly as
  *   the student asks. It is shown first, warnings do not stop it, and sending
  *   it replaces the old one.
+ *
+ * And "Letters to Check": letters the portal gave out by itself that are not
+ * earned (services/letterReview.js). HR keeps or withdraws them.
  */
 
 const express = require("express");
@@ -25,6 +28,7 @@ const certFile  = require("../../services/certificateFile");
 const certDates = require("../../services/certificateDates");
 const { LABELS, compare, willPrint, correctionFrom, correctionForm, correctionRow, tenureOver } = require("../../services/certificateAppeal");
 const { copyPath, keepCopy, runCheck, markAnswered } = require("../../services/certificateQueries");
+const letters = require("../../services/letterReview");
 
 const hrOnly = [requireHR, requireHRLevel(7)];
 const TYPES  = Object.keys(LABELS);
@@ -477,5 +481,56 @@ router.post("/hr/:id/correct", hrOnly, async (req, res) => {
         failed(res, "correcting a certificate", err);
     }
 });
+
+// ── Letters to Check ────────────────────────────────────────
+
+/** GET /hr/letters?after=<the last answer's `next`> — the list, a step at a time: checking everybody in one request would time out. */
+router.get("/hr/letters", hrOnly, async (req, res) => {
+    const after = String(req.query.after || "");
+    if (after && !/^[a-f0-9]{24}$/.test(after)) return res.status(400).json({ success: false, message: "Start the list again." });
+    try { res.json({ success: true, ...await letters.list(after) }); }
+    catch (err) { failed(res, "loading the letters", err); }
+});
+
+/** GET /hr/letters/withdrawn */
+router.get("/hr/letters/withdrawn", hrOnly, async (req, res) => {
+    try { res.json({ success: true, students: await letters.withdrawn() }); }
+    catch (err) { failed(res, "loading the withdrawn letters", err); }
+});
+
+/**
+ * POST /hr/letters/keep and /hr/letters/withdraw  { items: [{ id, types }], reason }
+ *
+ * Every letter gets its own result, so one that fails does not stop or hide
+ * the rest. The screen sends a few students at a time.
+ */
+for (const action of ["keep", "withdraw"]) {
+    router.post(`/hr/letters/${action}`, hrOnly, async (req, res) => {
+        const reason = String((req.body && req.body.reason) || "").trim().slice(0, 500);
+        const items = (Array.isArray(req.body && req.body.items) ? req.body.items : [])
+            .filter((i) => i && /^[a-f0-9]{24}$/.test(i.id) && Array.isArray(i.types)).slice(0, 50);
+        if (!items.length) return res.status(400).json({ success: false, message: "Choose at least one letter." });
+        if (action === "withdraw" && reason.length < 5) return res.status(400).json({ success: false, message: "Write a reason. The student will see it." });
+
+        const hr = { id: req.hrUser.username || "", name: req.hrUser.name || req.hrUser.username || "HR" };
+        const results = [];
+        for (const { id, types } of items) {
+            const done = [];
+            for (const type of Object.keys(letters.LETTERS).filter((t) => types.includes(t))) {
+                try {
+                    results.push({ id, type, ok: true, message: await letters[action](id, type, hr, reason) });
+                    done.push(type);
+                } catch (err) {
+                    console.error(`[letters] ${action} ${type} for ${id}:`, err.message);
+                    results.push({ id, type, ok: false, message: err.message });
+                }
+            }
+            if (done.length && action === "withdraw" && !await letters.tellWithdrawn(id, done, reason).catch(() => null)) {
+                results.find((r) => r.id === id && r.ok).message = "The student was not told.";
+            }
+        }
+        res.json({ success: true, results });
+    });
+}
 
 module.exports = router;

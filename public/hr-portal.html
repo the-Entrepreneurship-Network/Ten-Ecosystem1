@@ -318,6 +318,17 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .appeal-tab{padding:10px 18px;background:none;border:1px solid var(--border-glow);color:var(--text);border-radius:99px;font-family:'Outfit',sans-serif;font-size:14px;font-weight:600;cursor:pointer;}
 .appeal-tab[aria-pressed="true"]{background:var(--gold);border-color:var(--gold);color:#0a0600;}
 .appeal-flag{color:var(--gold);font-size:13px;line-height:1.55;margin:6px 0 0;}
+/* Letters to Check: the list scrolls in its own box, so the buttons above it stay in sight. */
+.letter-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px;}
+.letter-row select{background:#101a2e;border:1px solid rgba(99,140,210,0.25);color:#e2eaf7;border-radius:8px;padding:10px;font-family:'Outfit',sans-serif;font-size:13px;}
+.letter-row button:disabled{opacity:.45;cursor:not-allowed;}
+.letter-pick{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:14px;font-weight:600;padding:4px 0;}
+.letter-pick input{width:18px;height:18px;accent-color:var(--gold);flex-shrink:0;}
+.letter-names{max-height:120px;overflow-y:auto;margin-top:12px;padding:10px 12px;border:1px solid rgba(245,197,66,0.25);border-radius:10px;font-size:13px;}
+.letter-line{display:flex;gap:0 12px;align-items:center;flex-wrap:wrap;}
+#lettersBox .appeal-table{max-height:70vh;overflow:auto;}
+#lettersBox th{position:sticky;top:0;z-index:1;background:var(--surface);}
+#lettersBox td{vertical-align:top;}
 /* The Correct window: the form beside the certificate it makes. */
 .fix-box{width:min(1240px,calc(100vw - 20px));height:min(900px,calc(100dvh - 20px));margin:auto;background:var(--card);color:var(--text);border:1px solid var(--border-glow);border-radius:16px;overflow:hidden;}
 .fix-box[open]{display:flex;flex-direction:column;}
@@ -444,8 +455,9 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     <div class="nav-section-title">Certificates</div>
     <button class="nav-btn" onclick="showView('certificates')" data-view="certificates"><span class="icon">🎓</span> Certificate Approvals</button>
     <button class="nav-btn" onclick="showView('star-submissions')" data-view="star-submissions"><span class="icon">⭐</span> Star Submissions</button>
-    <!-- Levels 7 and 8 (hrLevelDetails); the server checks the level too. -->
+    <!-- These two are for levels 7 and 8 (hrLevelDetails); the server checks the level too. -->
     <button class="nav-btn" onclick="showView('cert-appeals')" data-view="cert-appeals"><span class="icon">✍️</span> Certificate Appeals <span id="certAppealBadge" style="display:none;background:#f5c542;color:#0a0600;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;margin-left:6px;">0</span></button>
+    <button class="nav-btn" onclick="showView('letters-check')" data-view="letters-check"><span class="icon">🔎</span> Letters to Check</button>
     <!-- Section 9 — student feedback. Every HR account sees every submission. -->
     <!-- Per-certificate application queues, so HR works one kind at a time
          and can issue a whole queue in a single action. -->
@@ -1379,6 +1391,40 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
     </div>
   </div>
 
+  <!-- ══════ LETTERS TO CHECK ══════ -->
+  <div class="view" id="view-letters-check">
+    <div class="section-card">
+      <div class="section-header" style="margin-bottom:18px;">
+        <div>
+          <div class="section-title">🔎 Letters to Check</div>
+          <p class="appeal-soft" style="margin:4px 0 0;">Completion and recommendation letters the portal gave out by itself. Letters that HR issued or approved are not here. Nothing changes until you press a button.</p>
+        </div>
+        <button class="send-btn" style="padding:8px 16px;font-size:13px;" onclick="loadLetters()">🔄 Refresh</button>
+      </div>
+      <div id="letterTools" hidden>
+        <div class="appeal-tabs" id="letterTabs"></div>
+        <p class="appeal-soft" id="letterIntro" style="margin-bottom:12px;"></p>
+        <div class="letter-row">
+          <input class="search-input" id="letterSearch" placeholder="Search name, ID or domain" aria-label="Search name, ID or domain" oninput="renderLetters()">
+          <select id="letterBelow" aria-label="Attendance" onchange="renderLetters()">
+            <option value="">Any attendance</option><option value="1">0% attendance</option><option value="10">Below 10%</option>
+            <option value="25">Below 25%</option><option value="50">Below 50%</option><option value="75">Below 75%</option>
+          </select>
+          <select id="letterEnded" aria-label="When the internship ended" onchange="renderLetters()"></select>
+          <select id="letterType" aria-label="Which letter" onchange="renderLetters()">
+            <option value="">Both letters</option><option value="LOC">Completion</option><option value="LOR">Recommendation</option>
+          </select>
+        </div>
+        <div class="letter-row">
+          <label class="letter-pick"><input type="checkbox" id="letterAll" onchange="pickLetters(this.checked, document.getElementById('lettersBox'))"> <span id="letterAllText"></span></label>
+          <span class="appeal-soft" id="letterPicked" role="status" style="margin-right:auto;"></span>
+          <span id="letterButtons" class="cert-actions"></span>
+        </div>
+      </div>
+      <div id="lettersBox"></div>
+    </div>
+  </div>
+
   <div class="view" id="view-feedback">
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:14px;">
@@ -1832,13 +1878,13 @@ const hrLevelDetails = {
     title: "Level 7: HR Director & HRBP",
     desc: "Active Focus: Executive leadership, policy engineering, brand promotions, and global ecosystem administration dashboard.",
     icon: "🏛️",
-    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
+    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'letters-check', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
   },
   8: {
     title: "Level 8: Vice President",
     desc: "Active Focus: Supreme system orchestrations, venture coaching, startup diagnostics, and executive mentorship loops.",
     icon: "✨",
-    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
+    views: ['overview', 'students', 'tracker', 'attendance-monitor', 'leaderboard', 'ecosystem', 'submissions', 'insights', 'domains', 'certificates', 'star-submissions', 'cert-appeals', 'letters-check', 'promotions', 'documents', 'send-notif', 'notif-history', 'contributors']
   }
 };
 
@@ -2360,7 +2406,7 @@ const certQuery = (id) => certQueries.find((q) => q.id===id);
 
 function showCertTab(tab){
   certTab = tab;
-  document.querySelectorAll('.appeal-tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab===tab));
+  document.querySelectorAll('#view-cert-appeals .appeal-tab').forEach((b) => b.setAttribute('aria-pressed', b.dataset.tab===tab));
   document.getElementById('certAppealIntro').textContent = CERT_TABS[tab].intro;
   [...document.getElementById('certAppealStatus').options].forEach((o, i) => { o.textContent = CERT_TABS[tab].words[i]; });
   loadCertAppeals();
@@ -2658,6 +2704,199 @@ async function recheckCertAppeal(btn, ids){
   }
 }
 
+/* ── Letters to Check ─────────────────────────────────────────────────────
+   Completion and recommendation letters the portal gave out by itself, where
+   the rule says they are not earned. Level 7 and above keep or withdraw them,
+   one or many at once. Found and decided on the server (services/letterReview.js). */
+const LETTER_TABS = {
+  unearned: { name:'Not earned', acts:['keep','withdraw'], none:'No letters are waiting to be checked.',
+    intro:'By the rule these are not earned. Some of these interns did their internship on WhatsApp, so check before you withdraw. Lowest attendance first.' },
+  unsent: { name:'Earned, never emailed', acts:['send'], none:'No one is waiting for an email.',
+    intro:'These students earned the letter, but the email never reached them.' },
+  withdrawn: { name:'Withdrawn', acts:['give'], none:'Nothing has been withdrawn here yet.',
+    intro:'Letters withdrawn on this screen, the newest first.' }
+};
+const LETTER_ACTS = {
+  keep: { button:'✅ Keep', ask:'Keep', done:'kept', post:'keep', color:'#047857',
+    about:'Each student gets a new copy by email, with a number an employer can check. It is listed in the admin portal under your name.',
+    label:'Why? Only HR and the admin see this. You can leave it empty.', placeholder:'For example: did the internship on WhatsApp' },
+  withdraw: { button:'❌ Withdraw', ask:'Withdraw', done:'withdrawn', post:'withdraw', color:'#b91c1c',
+    about:'The letters disappear from the student’s My Documents, and an employer who checks one is told it is revoked. The student sees your reason in the portal and gets no email. You can give a letter back later.',
+    label:'Reason. The student will see it.', reason:'The portal issued this letter by mistake. Your internship record does not meet the requirement for it.' }
+};
+LETTER_ACTS.send = { ...LETTER_ACTS.keep, button:'📧 Send', ask:'Send', done:'sent' };
+LETTER_ACTS.give = { ...LETTER_ACTS.keep, button:'↩️ Give back', ask:'Give back', done:'given back' };
+
+let letterTab = 'unearned';
+let letterList = null;         // null until it has been asked for
+let letterTurn = 0;
+const letterPicks = new Set(); // "<student id>|LOC". It keeps the ones a filter hides, so HR can search for one name after another.
+const letterKey   = (s, l) => s.id+'|'+l.type;
+const letterDay   = new Intl.DateTimeFormat('en-IN', { day:'numeric', month:'short', year:'numeric' });
+const letterMonth = new Intl.DateTimeFormat('en-IN', { month:'short', year:'numeric' });
+const letterOn    = (d) => d ? letterDay.format(new Date(d)) : 'not recorded';
+const letterEnd   = (s) => s.end ? letterMonth.format(new Date(s.end)) : 'No end date';
+const letterCount = (n, word) => n+' '+word+(n===1 ? '' : 's');
+
+async function letterGet(path){
+  const r = await fetch('/api/v2/certificate-appeals/hr/letters'+path, { credentials:'same-origin' });
+  if(r.status===401) handleHRSessionExpired();
+  const d = await r.json();
+  if(!d.success) throw new Error(d.message);
+  return d;
+}
+
+/** Every student is checked on the server, a few seconds at a time. */
+async function loadLetters(){
+  const box = document.getElementById('lettersBox');
+  const turn = ++letterTurn;
+  const found = [];
+  letterList = [];
+  letterPicks.clear();
+  document.getElementById('letterTools').hidden = true;
+  try{
+    let next = '';
+    do{
+      box.innerHTML = '<div class="loading"><div class="spinner"></div></div><p class="appeal-soft" role="status" style="text-align:center;">Checking everybody’s letters. This takes up to a minute. '
+        + letterCount(found.length,'student')+' found so far.</p>';
+      const d = await letterGet('?after='+next);
+      if(turn!==letterTurn) return; // Refresh was pressed meanwhile
+      found.push(...d.students);
+      next = d.next;
+    }while(next);
+    found.sort((a, b) => (a.attendance||0)-(b.attendance||0));
+    const gone = (await letterGet('/withdrawn')).students;
+    if(turn!==letterTurn) return;
+    letterList = found.concat(gone);
+    showLetterTab(letterTab);
+  }catch(e){
+    if(turn!==letterTurn) return;
+    letterList = null;
+    box.innerHTML = '<p style="color:var(--red);text-align:center;padding:30px 0;">'+_hrEsc(e.message||'Could not load the letters.')+'</p>';
+  }
+}
+
+function showLetterTab(tab){
+  letterTab = tab;
+  letterPicks.clear();
+  document.getElementById('letterTools').hidden = false;
+  document.getElementById('letterIntro').textContent = LETTER_TABS[tab].intro;
+  document.getElementById('letterButtons').innerHTML = LETTER_TABS[tab].acts.map((act) =>
+    '<button class="'+(act==='withdraw' ? 'cert-reject-btn' : 'cert-approve-btn')+'" onclick="decideLetters(\''+act+'\')">'+LETTER_ACTS[act].button+'</button>').join('');
+  const ended = document.getElementById('letterEnded');
+  const months = new Set(lettersHere().sort((a, b) => new Date(a.end||0)-new Date(b.end||0)).map(letterEnd));
+  ended.innerHTML = '<option value="">Ended any time</option>'+[...months].map((m) => '<option value="'+m+'">'+(m==='No end date' ? m : 'Ended '+m)+'</option>').join('');
+  renderLetters();
+}
+
+/** The students on this tab, each with only the letters that belong to it. */
+const lettersHere = (type) => letterList.map((s) => ({ ...s, letters: s.letters.filter((l) => l.group===letterTab && (!type || l.type===type)) })).filter((s) => s.letters.length);
+
+/** Those the filters leave. */
+function lettersShown(){
+  const value = (id) => document.getElementById(id).value;
+  const words = value('letterSearch').trim().toLowerCase();
+  const below = value('letterBelow');
+  const ended = value('letterEnded');
+  return lettersHere(value('letterType')).filter((s) => (s.name+' '+s.employeeId+' '+s.domain).toLowerCase().includes(words)
+    && (!below || (s.attendance||0) < +below) && (!ended || letterEnd(s)===ended));
+}
+
+function letterLine(s, l){
+  const about = l.group==='withdrawn' ? 'Withdrawn '+letterOn(l.at)+' by '+_hrEsc(l.by)+'. Reason: '+_hrEsc(l.reason)
+    : 'Given '+letterOn(l.givenAt)+(l.shown ? '' : ', by email only');
+  return '<div class="letter-line"><label class="letter-pick"><input type="checkbox" data-letter="'+_hrEsc(letterKey(s, l))+'" onchange="pickLetters(this.checked, this.parentNode)"> '+_hrEsc(l.label)+'</label>'
+    + '<span class="appeal-soft">'+about+'</span>'
+    + (l.hasFile ? '<a target="_blank" rel="noopener" style="color:var(--gold);" href="/api/v2/certificates/download/'+l.type+'?employeeId='+encodeURIComponent(s.employeeId)+'">📄 PDF</a>' : '')+'</div>';
+}
+
+function renderLetters(){
+  const shown = lettersShown();
+  const percent = (n) => '<td>'+(n===undefined ? '—' : _hrEsc(n)+'%')+'</td>';
+  document.getElementById('letterTabs').innerHTML = Object.entries(LETTER_TABS).map(([key, t]) => '<button type="button" class="appeal-tab" aria-pressed="'+(key===letterTab)+'" onclick="showLetterTab(\''+key+'\')">'
+    + t.name+' ('+letterList.filter((s) => s.letters.some((l) => l.group===key)).length+')</button>').join('');
+  document.getElementById('lettersBox').innerHTML = shown.length
+    ? '<div class="appeal-table" tabindex="0" role="region" aria-label="Letters"><table><thead><tr><th>Student</th><th>Internship</th><th>Attendance</th><th>Tasks</th><th>Performance</th><th>Letters</th></tr></thead><tbody>'
+      + shown.map((s) => '<tr><td><label class="letter-pick"><input type="checkbox" onchange="pickLetters(this.checked, this.closest(\'tr\'))"> '+_hrEsc(s.name||'No name')+'</label>'
+        + '<div class="appeal-soft">'+_hrEsc(s.employeeId)+' · '+_hrEsc(s.domain)+'</div></td>'
+        + '<td style="white-space:nowrap;">'+letterOn(s.start)+' to '+letterOn(s.end)+'</td>'+percent(s.attendance)+percent(s.tasks)+percent(s.performance)
+        + '<td>'+s.letters.map((l) => letterLine(s, l)).join('')
+        // A recommendation letter's reason starts with the completion letter's.
+        + (letterTab==='unearned' ? '<div class="appeal-soft">'+_hrEsc(s.letters[s.letters.length-1].reason)+'</div>' : '')+'</td></tr>').join('')
+      + '</tbody></table></div>'
+    : '<p class="appeal-soft" style="text-align:center;padding:30px 0;">'+(lettersHere().length ? 'No student matches these filters.' : LETTER_TABS[letterTab].none)+'</p>';
+  showLetterPicks();
+}
+
+/** Pick, or let go of, every letter inside `within`: one letter, one student or the whole list. */
+function pickLetters(on, within){
+  within.querySelectorAll('[data-letter]').forEach((box) => letterPicks[on ? 'add' : 'delete'](box.dataset.letter));
+  showLetterPicks();
+}
+
+function showLetterPicks(){
+  // A box that stands for several letters is half ticked when only some are picked.
+  const tick = (all, within) => {
+    const boxes = [...within.querySelectorAll('[data-letter]')];
+    const picked = boxes.filter((box) => box.checked = letterPicks.has(box.dataset.letter)).length;
+    all.checked = picked>0 && picked===boxes.length;
+    all.indeterminate = picked>0 && !all.checked;
+    return [boxes.length, letterPicks.size-picked];
+  };
+  document.querySelectorAll('#lettersBox tbody tr').forEach((tr) => tick(tr.querySelector('input'), tr));
+  const [count, hidden] = tick(document.getElementById('letterAll'), document.getElementById('lettersBox'));
+  document.getElementById('letterAllText').textContent = 'Select all shown ('+letterCount(count,'letter')+')';
+  document.getElementById('letterPicked').textContent = letterPicks.size ? letterCount(letterPicks.size,'letter')+' selected'+(hidden ? ', '+hidden+' of them not shown now' : '') : '';
+  document.querySelectorAll('#letterButtons button').forEach((b) => { b.disabled = !letterPicks.size; });
+}
+
+/** Take the letters that were decided off the list, and read again which ones are withdrawn. */
+async function dropLetters(done){
+  letterList = letterList.map((s) => ({ ...s, letters: s.letters.filter((l) => l.group!=='withdrawn' && !done.has(letterKey(s, l))) }));
+  try{ letterList.push(...(await letterGet('/withdrawn')).students); }catch(e){ return loadLetters(); }
+  letterPicks.clear();
+  renderLetters();
+}
+
+/** Ask, then send a few students at a time: the web server stops waiting after a minute, and a kept letter is a new PDF and an email. */
+async function decideLetters(name){
+  const act = LETTER_ACTS[name];
+  const students = lettersHere().map((s) => ({ ...s, types: s.letters.filter((l) => letterPicks.has(letterKey(s, l))).map((l) => l.type) })).filter((s) => s.types.length);
+  const total = letterPicks.size;
+  const look = { background:'#0c1220', color:'#f0eee8' };
+  const who = (s) => s.name || s.employeeId || 'No name';
+  const ok = await Swal.fire({ ...look, title: act.ask+' '+letterCount(total,'letter')+'?',
+    html: '<div style="text-align:left;font-size:14px;line-height:1.6;">'+act.about+'<div class="letter-names"><b>'+letterCount(students.length,'student')+':</b> '+_hrEsc(students.map(who).join(', '))+'</div></div>',
+    input:'textarea', inputLabel:act.label, inputValue:act.reason||'', inputPlaceholder:act.placeholder||'', inputAttributes:{ maxlength:500 },
+    inputValidator: (v) => (name==='withdraw' && v.trim().length<5 ? 'Write a reason. The student will see it.' : undefined),
+    showCancelButton:true, confirmButtonText:act.button, confirmButtonColor:act.color });
+  if(!ok.isConfirmed) return;
+
+  const notes = {};   // what happened -> who it happened to
+  const done = new Set();
+  let tried = 0, stopped = '';
+  Swal.fire({ ...look, title:'Working on it', allowOutsideClick:false, allowEscapeKey:false, showConfirmButton:false,
+    html:'<b id="letterProgress">0 of '+students.length+' students</b><br>Keep this page open until it finishes.', didOpen:() => Swal.showLoading() });
+  while(tried<students.length && !stopped){
+    const part = students.slice(tried, tried+(act.post==='keep' ? 2 : 25));
+    try{
+      const { results } = await certAppealPost('letters', act.post, { reason:ok.value, items:part.map((s) => ({ id:s.id, types:s.types })) });
+      for(const r of results){
+        if(r.ok) done.add(letterKey(r, r));
+        if(r.message) (notes[r.message] = notes[r.message] || new Map()).set(r.id, who(part.find((s) => s.id===r.id)));
+      }
+      tried += part.length;
+      const count = document.getElementById('letterProgress');
+      if(count) count.textContent = tried+' of '+students.length+' students';
+    }catch(e){ stopped = e.constructor===Error ? e.message : 'The server did not answer.'; }
+  }
+  // Checking everybody again takes a while, so only when something went wrong: the server may have finished what it did not answer.
+  if(done.size<total) loadLetters(); else await dropLetters(done);
+  Swal.fire({ ...look, icon: stopped || Object.keys(notes).length ? 'warning' : 'success', title: done.size+' of '+letterCount(total,'letter')+' '+act.done,
+    html: Object.entries(notes).map(([what, names]) => '<b>'+_hrEsc([...names.values()].join(', '))+'</b>: '+_hrEsc(what))
+      .concat(stopped ? 'It stopped before the end: '+_hrEsc(stopped)+' Check the list, then try the rest again.' : []).join('<br><br>') });
+}
+
 /**
  * Put a piece of intern feedback on the public home page — or take it down.
  *
@@ -2690,10 +2929,11 @@ function showView(v){
   document.getElementById('view-'+v).classList.add('active');
   document.querySelector(`[data-view="${v}"]`)?.classList.add('active');
   const t={overview:'<span>Dashboard</span> Overview',ecosystem:'<span>TEN</span> Ecosystem Control Center',insights:'<span>Insights</span>',students:'<span>All</span> Students',tracker:'<span>Internship</span> Tracker',submissions:'<span>Task</span> Submissions',domains:'<span>Domain</span> Analytics',documents:'<span>Generate</span> Documents','send-notif':'<span>Send</span> Notification','notif-history':'<span>Notification</span> History','attendance-monitor':'<span>Attendance</span> Monitor',
-'linkedin-agent':'<span>LinkedIn</span> Agent',certificates:'<span>Certificate</span> Approvals','star-submissions':'<span>Star Performer</span> Submissions',feedback:'<span>Student</span> Feedback','cert-appeals':'<span>Certificate</span> Appeals','cert-apps':'<span>Certificate</span> Requests',promotions:'<span>Promotions</span>',contributors:'<span>Home page</span> Contributors',leaderboard:'<span>Performance</span> Leaderboard'};
+'linkedin-agent':'<span>LinkedIn</span> Agent',certificates:'<span>Certificate</span> Approvals','star-submissions':'<span>Star Performer</span> Submissions',feedback:'<span>Student</span> Feedback','cert-appeals':'<span>Certificate</span> Appeals','letters-check':'<span>Letters</span> to Check','cert-apps':'<span>Certificate</span> Requests',promotions:'<span>Promotions</span>',contributors:'<span>Home page</span> Contributors',leaderboard:'<span>Performance</span> Leaderboard'};
   document.getElementById('pageTitle').innerHTML=t[v]||v;
   if(v==='cert-apps') loadCertQueues();
   if(v==='cert-appeals') loadCertAppeals();
+  if(v==='letters-check' && !letterList) loadLetters();
   if(v==='ecosystem') loadEcosystem();
   if(v==='insights') initInsights();
   if(v==='students') loadStudents();

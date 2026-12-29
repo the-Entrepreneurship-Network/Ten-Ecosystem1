@@ -61,6 +61,8 @@ documentHistorySchema.pre('save', function (next) {
 documentHistorySchema.index({ sentAt: -1 });
 documentHistorySchema.index({ employeeId: 1 });
 documentHistorySchema.index({ documentNumber: 1 });
+// "Has this student had this letter?": the automatic letters and services/letterReview.js ask it.
+documentHistorySchema.index({ studentId: 1, documentKey: 1 });
 
 /**
  * Central helper to log a document send (manual or automation).

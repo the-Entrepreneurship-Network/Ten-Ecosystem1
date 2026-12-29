@@ -1263,6 +1263,41 @@ async function describeShortfall(student, certType) {
     return { failed, snapshot, metRequirements: failed.length === 0 };
 }
 
+/**
+ * Make, email and record a certificate a person in HR decided on. "Letters to
+ * Check" (services/letterReview.js) keeps a letter through here as well.
+ * `how` goes beside their name in the document history.
+ */
+async function issueByHand(student, type, issuer, { how = "Direct issue", reason = "", shortfall } = {}) {
+    const { failed, snapshot, metRequirements } = shortfall || await describeShortfall(student, type);
+
+    // Generate. generateAndSaveCert writes the PDF, sets the status to
+    // 'issued', writes the file, emails it and updates StudentDocument —
+    // which is what puts it in the student's My Documents.
+    const result = await generateAndSaveCert(student._id, type, student, `${issuer.name} (${how})`);
+    if (!result || result.success === false) throw new Error((result && result.error) || "Certificate generation failed.");
+
+    await Student.findByIdAndUpdate(student._id, { [OVERRIDE_FIELDS[type].flag]: true });
+
+    const record = await CertificateOverride.create({
+        studentId:   student._id,
+        employeeId:  student.employeeId,
+        studentName: student.name || student.fullName || "",
+        domain:      student.domain || "",
+        certificateType: type,
+        issuedBy:     issuer.name,
+        issuedByRole: issuer.role,
+        metRequirements,
+        failedChecks: failed,
+        snapshot,
+        reason: String(reason).slice(0, 1000)
+    });
+
+    console.log(`[HR-Issue] ${type} issued to ${student.employeeId} by ${issuer.name} ` +
+        `(met requirements: ${metRequirements})`);
+    return { record, emailSent: result.emailSent };
+}
+
 // GET /api/v2/certificates/hr-issue/precheck?employeeId=…&certType=LOC
 //
 // The one warning. HR calls this before issuing; if `metRequirements` is false
@@ -1451,35 +1486,12 @@ router.post("/hr-issue", requireHR, async (req, res) => {
             }
         }
 
-        // Generate. generateAndSaveCert writes the PDF, sets the status to
-        // 'issued', writes the file, emails it and updates StudentDocument —
-        // which is what puts it in the student's My Documents.
-        const result = await generateAndSaveCert(student._id, type, student, `${issuer.name} (Direct issue)`);
-        if (result && result.success === false) {
-            return res.status(500).json({ success: false, message: result.error || "Certificate generation failed." });
-        }
-
-        await Student.findByIdAndUpdate(student._id, { [OVERRIDE_FIELDS[type].flag]: true });
-
-        const record = await CertificateOverride.create({
-            studentId:   student._id,
-            employeeId:  student.employeeId,
-            studentName: student.name || student.fullName || "",
-            domain:      student.domain || "",
-            certificateType: type,
-            issuedBy:     issuer.name,
-            issuedByRole: issuer.role,
-            metRequirements,
-            failedChecks: failed,
-            snapshot,
-            // The date change belongs in the audit trail beside the reason: a
-            // document whose dates were retyped is exactly the one somebody
-            // will later want to ask about.
-            reason: (String(reason || "") + dateNote).slice(0, 1000)
+        // The date change belongs in the audit trail beside the reason: a
+        // document whose dates were retyped is exactly the one somebody
+        // will later want to ask about.
+        const { record } = await issueByHand(student, type, issuer, {
+            reason: String(reason || "") + dateNote, shortfall: { failed, snapshot, metRequirements }
         });
-
-        console.log(`[HR-Issue] ${type} issued to ${student.employeeId} by ${issuer.name} ` +
-            `(met requirements: ${metRequirements})`);
 
         res.json({
             success: true,
@@ -1730,6 +1742,7 @@ router.generateAndSaveCert = generateAndSaveCert;
 router.buildCertPDF = buildCertPDF;
 router.checkAndIssueCerts = checkAndIssueCerts;
 router.issueOnce = issueOnce;
+router.issueByHand = issueByHand;
 router.sendCompletionLetter = sendCompletionLetter;
 router.sendRecommendationLetter = sendRecommendationLetter;
 

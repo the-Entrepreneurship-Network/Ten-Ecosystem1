@@ -12,7 +12,6 @@ const path = require('path');
 const root = path.join(__dirname, '../..');
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
 const server = read('server.js');
-const admin = read('routes/adminPortal.js');
 const certs = read('routes/v2/certificates.js');
 
 test('the document record can carry a revocation', () => {
@@ -20,11 +19,11 @@ test('the document record can carry a revocation', () => {
     expect(DocumentHistory.schema.paths.revokedAt).toBeDefined();
 });
 
+// On a real database in tests/services/letterReview.test.js.
 test('revoking marks the verifier record and clears My Documents', () => {
-    const at = admin.indexOf("router.post('/certificate-overrides/:id/revoke'");
-    const route = admin.slice(at, admin.indexOf('\nrouter.', at + 10));
-    expect(route).toMatch(/DocumentHistory\.updateMany\([\s\S]{0,200}\$set: \{ revokedAt: new Date\(\) \}/);
-    expect(route).toMatch(/LOC:\s+\{ locUrl: null, locSentAt: null, locDocumentNumber: null \}/);
+    const review = read('services/letterReview.js');
+    expect(review).toMatch(/DocumentHistory\.updateMany\([\s\S]{0,200}\$set: \{ revokedAt: new Date\(\) \}/);
+    expect(review).toMatch(/LOC:.*locUrl: null, locSentAt: null, locDocumentNumber: null/);
 });
 
 test('both public verifiers answer "revoked", not "verified"', () => {

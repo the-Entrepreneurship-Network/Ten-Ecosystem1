@@ -299,9 +299,11 @@ describe('rejecting', () => {
     });
 });
 
-it('shows the HR section at levels 7 and 8 only', () => {
+it.each(['cert-appeals', 'letters-check'])('shows the HR section %s at levels 7 and 8 only', (section) => {
     const page = fs.readFileSync(path.join(__dirname, '../../public/hr-portal.html'), 'utf8');
     const levels = [...page.matchAll(/title: "Level (\d):[\s\S]*?views: \[([^\]]*)\]/g)];
     expect(levels).toHaveLength(8);
-    expect(levels.filter((m) => m[2].includes("'cert-appeals'")).map((m) => m[1])).toEqual(['7', '8']);
+    expect(levels.filter((m) => m[2].includes(`'${section}'`)).map((m) => m[1])).toEqual(['7', '8']);
+    // Without its button in the menu, applyHRLevelPrivileges has nothing to hide or show.
+    expect(page).toContain(`onclick="showView('${section}')" data-view="${section}"`);
 });

@@ -120,7 +120,7 @@ async function signalsFor(students, now = new Date()) {
         StudentDocument.find({ studentId: { $in: ids } }).select('studentId uploadStatus offerLetterSentAt rejectionReason').lean(),
         // Offer letters are filed as "offer_letter" by HR and "offer" by the
         // automation; HR's dashboard counts both the same way.
-        DocumentHistory.find({ $and: [whose, { $or: [{ documentKey: { $in: ['offer_letter', 'offer', 'loc'] } }, { documentType: /offer/i }] }] })
+        DocumentHistory.find({ revokedAt: null, $and: [whose, { $or: [{ documentKey: { $in: ['offer_letter', 'offer', 'loc'] } }, { documentType: /offer/i }] }] })
             .select('studentId employeeId documentKey').lean(),
         Attendance.aggregate([
             { $match: { employeeId: { $in: empIds }, status: 'Present' } },
