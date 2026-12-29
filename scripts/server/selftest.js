@@ -9,7 +9,8 @@
  *
  * Read-only, apart from one temporary file written to the uploads folder and
  * deleted again. It costs two small Gemini calls, and one small Claude call,
- * under ₹1, for each of the two jobs the admin portal has given to Claude.
+ * under ₹1, for each of the two jobs the admin portal has given to Claude, and
+ * one free question to YouTube for each lesson video.
  *
  * The report can name students (the half-made accounts), so it is only ever
  * emailed. stderr gets the pass/fail count alone, for the workflow's public log.
@@ -137,6 +138,14 @@ async function main() {
             lines.push(`${job}: ${s.claudeModel} ${answer}, ${s.claudeThisMonth} of ${s.claudeMonthlyCap} used this month`);
         }
         return lines.join('; ');
+    });
+
+    // Videos leave YouTube without a word. Reports and never fails: the lesson page offers another video or a search.
+    await check('lesson videos', async () => {
+        const v = await require(path.join(ROOT, 'services/v2/lessonVideos')).checkLessonVideos();
+        return `${v.lessons - v.broken.length - v.unsure} of ${v.lessons} lessons have a video that plays (${v.videos} different videos)`
+            + (v.unsure ? `; YouTube did not answer about ${v.unsure}` : '')
+            + v.broken.slice(0, 40).map((b) => `\n      does not play (${b.status}): ${b.lesson}`).join('') + (v.broken.length > 40 ? '\n      …' : '');
     });
 
     // What the Job Portal's search and the daily job alerts read. For a month

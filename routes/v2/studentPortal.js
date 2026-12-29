@@ -125,9 +125,9 @@ const FALLBACK_VIDEOS = {
     },
     "Web Development": {
         1: "https://www.youtube.com/watch?v=mU6anWqZJcc",
-        2: "https://www.youtube.com/watch?v=G3e-cpL7ofc",
+        2: "https://www.youtube.com/watch?v=ieTHC78giGQ",
         3: "https://www.youtube.com/watch?v=Oe421EPjeBE",
-        4: "https://www.youtube.com/watch?v=EerdGm-ehJQ"
+        4: "https://www.youtube.com/watch?v=W6NZfCO5SIk"
     },
     "MERN Stack Development": {
         1: "https://www.youtube.com/watch?v=7CqJlxBYj-M",
@@ -142,10 +142,10 @@ const FALLBACK_VIDEOS = {
         4: "https://www.youtube.com/watch?v=UmnCZ7-9yDY"
     },
     "DevOps with AWS": {
-        1: "https://www.youtube.com/watch?v=9psmcSEWGGU",
+        1: "https://www.youtube.com/watch?v=tK9Oc6AEnR4",
         2: "https://www.youtube.com/watch?v=k1RI5locZE4",
-        3: "https://www.youtube.com/watch?v=RLTfFyVe6u4",
-        4: "https://www.youtube.com/watch?v=XrX5GFt468s"
+        3: "https://www.youtube.com/watch?v=mAFoROnOfHs",
+        4: "https://www.youtube.com/watch?v=cCPhXbvdW5c"
     },
     "Artificial Intelligence": {
         1: "https://www.youtube.com/watch?v=a0_lo_GDcFw",
@@ -167,7 +167,7 @@ const FALLBACK_VIDEOS = {
     },
     "Software Engineering": {
         1: "https://www.youtube.com/watch?v=O753uuutqH8",
-        2: "https://www.youtube.com/watch?v=FkHjG759ab8",
+        2: "https://www.youtube.com/watch?v=nTkgjl5AR-Y",
         3: "https://www.youtube.com/watch?v=I6jB0nM9SKU",
         4: "https://www.youtube.com/watch?v=WpkDN78P884"
     },
@@ -175,43 +175,43 @@ const FALLBACK_VIDEOS = {
         1: "https://www.youtube.com/watch?v=1ukSR1GRtMU",
         2: "https://www.youtube.com/watch?v=C-fKAzdTrLU",
         3: "https://www.youtube.com/watch?v=x0uinJvhNxI",
-        4: "https://www.youtube.com/watch?v=IfUjHNODRoM"
+        4: "https://www.youtube.com/watch?v=pwflXIA-6YQ"
     },
     "HR Management": {
-        1: "https://www.youtube.com/watch?v=XcFABjHIxtI",
-        2: "https://www.youtube.com/watch?v=9wMDVSzMqoU",
-        3: "https://www.youtube.com/watch?v=TDH0zHKtHOU",
-        4: "https://www.youtube.com/watch?v=kN7g0cjyNFE"
+        1: "https://www.youtube.com/watch?v=-mfF52XR57c",
+        2: "https://www.youtube.com/watch?v=t8-1h09nlw4",
+        3: "https://www.youtube.com/watch?v=05mZYJsz2RU",
+        4: "https://www.youtube.com/watch?v=INzlbDi7e3U"
     },
     "Venture Capital": {
-        1: "https://www.youtube.com/watch?v=TpTt6LMSACs",
-        2: "https://www.youtube.com/watch?v=GvZ03MEzH5Q",
-        3: "https://www.youtube.com/watch?v=i94LMpDkjO4",
-        4: "https://www.youtube.com/watch?v=xF_UiVFq2dU"
+        1: "https://www.youtube.com/watch?v=VIOhMFw5DXY",
+        2: "https://www.youtube.com/watch?v=78Zxx3o55PM",
+        3: "https://www.youtube.com/watch?v=oWZbWzAyHAE",
+        4: "https://www.youtube.com/watch?v=nCYOMU7rKCs"
     },
     "Vibe Coding": {
-        1: "https://www.youtube.com/watch?v=gd1lqiPNxWI",
+        1: "https://www.youtube.com/watch?v=wlpBCazAY9Q",
         2: "https://www.youtube.com/watch?v=Oe421EPjeBE",
-        3: "https://www.youtube.com/watch?v=G3e-cpL7ofc",
-        4: "https://www.youtube.com/watch?v=EerdGm-ehJQ"
+        3: "https://www.youtube.com/watch?v=c9Wg6Cb_YlU",
+        4: "https://www.youtube.com/watch?v=flW75yaNTnM"
     },
     "Space Research": {
-        1: "https://www.youtube.com/watch?v=lizvFTYXX3E",
-        2: "https://www.youtube.com/watch?v=vkgZHMSbIAs",
-        3: "https://www.youtube.com/watch?v=StwE0jj3bD4",
-        4: "https://www.youtube.com/watch?v=N_c9pD1BdLU"
+        1: "https://www.youtube.com/watch?v=CCKaCGyyOFs",
+        2: "https://www.youtube.com/watch?v=TKM0P3XlMNA",
+        3: "https://www.youtube.com/watch?v=KNHd__ed40M",
+        4: "https://www.youtube.com/watch?v=5voQfQOTem8"
     },
     "Business Analyst": {
-        1: "https://www.youtube.com/watch?v=yalIhONmXaY",
-        2: "https://www.youtube.com/watch?v=s3euyoMZP1E",
-        3: "https://www.youtube.com/watch?v=obhBuH3XCUQ",
-        4: "https://www.youtube.com/watch?v=ZC3xT8W7Rbk"
+        1: "https://www.youtube.com/watch?v=IP0cUBWTgpY",
+        2: "https://www.youtube.com/watch?v=nlQvI9sbw28",
+        3: "https://www.youtube.com/watch?v=Hj8rrhaElzY",
+        4: "https://www.youtube.com/watch?v=mYF2_FBCvXw"
     },
     "HR": {
-        1: "https://www.youtube.com/watch?v=XcFABjHIxtI",
-        2: "https://www.youtube.com/watch?v=9wMDVSzMqoU",
-        3: "https://www.youtube.com/watch?v=TDH0zHKtHOU",
-        4: "https://www.youtube.com/watch?v=kN7g0cjyNFE"
+        1: "https://www.youtube.com/watch?v=-mfF52XR57c",
+        2: "https://www.youtube.com/watch?v=t8-1h09nlw4",
+        3: "https://www.youtube.com/watch?v=05mZYJsz2RU",
+        4: "https://www.youtube.com/watch?v=INzlbDi7e3U"
     }
 };
 

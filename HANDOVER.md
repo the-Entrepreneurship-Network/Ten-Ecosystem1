@@ -529,6 +529,16 @@ loads.
      `services/v2/taskEngine.js`. A week unlocks when the previous week's
      tasks are all approved, and approval awards coins. Seeded by
      `npm run seed`; grown with `scripts/expand-task-tracks.js`.
+     Each lesson has one YouTube video, `videoUrl`. To change it, change
+     `seeds/domainTasks.seed.js`: every server start gives the lessons in the
+     database the videos that file names (`services/v2/lessonVideos.js`), and
+     changes nothing else in them, so a video set by hand in the database is
+     replaced. Videos leave YouTube without notice: on 29 December 2026, 318
+     of the 896 lessons had one that no longer played. "Server ops" →
+     `selftest` asks YouTube about every one and names the lessons that need
+     another. A student whose video fails gets `FALLBACK_VIDEOS`
+     (`routes/v2/studentPortal.js`) in weeks 1 to 4, then
+     `DOMAIN_BACKUP_VIDEOS` (`public/v2-tasks.html`), then a YouTube search.
      Each week a student opens is harder than the one they finished
      (`services/v2/adaptiveTasks.js`): the coordinator's task when it is a
      higher level, otherwise a Gemini rewrite one level up, stored on that

@@ -12,7 +12,7 @@
 #   nginx    install the settings in deploy/nginx/ (apply-nginx.sh)
 #   selftest the live check (scripts/server/selftest.js): pages, database,
 #            Gemini, Claude where it is picked, an exam paper, uploads,
-#            half-made student accounts.
+#            half-made student accounts, lesson videos.
 #            Emailed, like the logs; only the pass/fail count is printed.
 #   duplicates which "no duplicates" rules the database has and which it lacks
 #            (scripts/server/duplicateCheck.js). Read-only. Emailed, like the
