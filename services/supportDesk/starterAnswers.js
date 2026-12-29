@@ -1359,6 +1359,31 @@ module.exports = [
             'tasks in the Task Journey are approved and your attendance is above 75%.\n\n' +
             '10. Offer letter: upload your address proof and latest college marksheet under My Documents → Upload ' +
             'Documents. Once HR approves both, the letter is emailed to you and appears in My Documents. No other form ' +
-            'is needed.'
+            'is needed.\n\n' +
+            "11. Meeting links and groups: the daily scrum runs through your domain's WhatsApp group, so its meeting " +
+            'links and timings are shared there, not by email. Join it from your dashboard: open Guidelines, then ' +
+            'Communication & Support.'
+    },
+    {
+        // A new intern asking where the sessions are. The times are not in the portal:
+        // the groups announce them, so the answer points there and promises no time.
+        key: 'session-links-and-timings',
+        question: 'Where do I find the meeting links and timings for the daily sessions?',
+        examples: [
+            'where can i find the meeting links for the sessions', 'what is the daily schedule morning and evening sessions',
+            'will the meeting links be shared through email whatsapp or the student portal',
+            'are both the morning and evening sessions mandatory', 'where is the link for the daily scrum meeting',
+            'what time is the central scrum', 'how do i join the daily meeting', 'i did not get the meeting link',
+            'is there an official whatsapp or telegram group for internship updates',
+            'do i need to attend both sessions to maintain my attendance'
+        ],
+        answer: "The daily scrum meeting runs through your domain's WhatsApp group, so its meeting links and timings " +
+            'are shared there, not by email. To join the group, sign in to your dashboard and open Guidelines, then ' +
+            'Communication & Support; the "WhatsApp Community Groups" box on the dashboard lists every group too. ' +
+            'If you do not see a link for a session, ask your coordinator: the "My Coordinator" card, under ' +
+            '🏆 Extras & Badges on your dashboard, shows their name and WhatsApp number.\n\n' +
+            'Please join the scrum every day from Monday to Saturday. The official attendance Google Form is filled ' +
+            'in twice a day, once in the morning and once in the evening, and your coordinator marks your attendance ' +
+            'only on days you join the Central Scrum. A day counts only when both are marked.'
     },
 ];
