@@ -18,7 +18,7 @@ Five document types are verifiable:
 | Type | Prefix | Issued when |
 |---|---|---|
 | Offer Letter | `TEN-OL` | On joining, after document verification |
-| Letter of Completion (LOC) | `TEN-LOC` | Internship complete, attendance ≥ 75% |
+| Letter of Completion (LOC) | `TEN-LOC` | Internship over and complete, attendance above 75% |
 | Letter of Recommendation (LOR) | `TEN-LOR` | Completion + performance ≥ 70 |
 | Expert / Nano Degree / Fellowship certificates | `TEN-EXP` / `TEN-ND` / `TEN-FEL` | On claim, after payment where applicable |
 | Star Performer award | `TEN-DOC` | HR approves a Star contribution |

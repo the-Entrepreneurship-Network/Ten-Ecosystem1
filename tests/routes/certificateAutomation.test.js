@@ -22,6 +22,11 @@ describe('certificate cron (services/automationCron.js)', () => {
     expect(fn).not.toMatch(/stats\.attendance >= 75/);
   });
 
+  test('leaves the completion letter to the one sender, unless HR declined it', () => {
+    expect(fn).toMatch(/!declined\.loc && await require\("\.\.\/routes\/v2\/certificates"\)\.sendCompletionLetter\(student\)/);
+    expect(src).not.toMatch(/generateLOCPDF/);   // it had a letter of its own
+  });
+
   test('generates STAR only when eligible, and mails only when something is attached', () => {
     const gate = fn.indexOf('if (eligibility.starPerformance) {');
     expect(gate).toBeGreaterThan(-1);
@@ -37,7 +42,8 @@ describe('end-of-tenure sender (server.js)', () => {
   test('sends the offer letter, and LOC/LOR only under the rules', () => {
     expect(loop).not.toMatch(/sendAutoDocumentsToStudent\(student, 'all'/);
     expect(loop).toMatch(/require\("\.\/services\/certificateEligibility"\)\.evaluate\(student\)/);
-    expect(loop).toMatch(/if \(policy\.LOC\.eligible\) await sendAutoDocumentsToStudent\(student, 'loc'/);
+    expect(loop).toMatch(/await require\("\.\/routes\/v2\/certificates"\)\.sendCompletionLetter\(student\);/);
+    expect(loop).not.toMatch(/sendAutoDocumentsToStudent\(student, 'loc'/);
     expect(loop).toMatch(/if \(policy\.LOR\.eligible\) await sendAutoDocumentsToStudent\(student, 'lor'/);
   });
 
@@ -65,7 +71,7 @@ describe('end-of-tenure sender (server.js)', () => {
     // LOC and LOR only once the offer letter was made; if it could not be,
     // nothing went out and the next pass may try again.
     expect(code).toMatch(/offered = await sendAutoDocumentsToStudent\(student, 'offer'/);
-    expect(code).toMatch(/if \(offered\) \{\s*if \(policy\.LOC\.eligible\)/);
+    expect(code).toMatch(/if \(offered\) \{\s*await require\("\.\/routes\/v2\/certificates"\)\.sendCompletionLetter/);
     expect(code).toMatch(/if \(!offered\) \{ await releaseAutoDocuments\(student\._id\); continue; \}/);
     expect(code).not.toMatch(/markAutoDocumentsSent\(student\._id\);\s*count\+\+/);
   });

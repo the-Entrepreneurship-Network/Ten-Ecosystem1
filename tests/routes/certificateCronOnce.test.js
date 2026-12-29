@@ -80,7 +80,15 @@ jest.mock('../../models/Student', () => ({
 jest.mock('../../models/StudentProfile', () => ({ find: () => mockQuery(() => [{ email: 'intern@test-mail.org', degree: 'BCA' }]) }));
 jest.mock('../../models/DocumentHistory', () => ({
     logSend: async (row) => { mockState.history.push(row); },
+    exists: async ({ documentKey }) => mockState.history.some((h) => h.documentKey === documentKey),
     create: async () => ({})
+}));
+jest.mock('../../models/CertificateRequest', () => ({ exists: async () => null }));
+// The register adds up to the number each student is given below.
+jest.mock('../../models/Attendance', () => ({ find: () => mockQuery(() => []) }));
+jest.mock('../../utils/attendanceUtils', () => ({
+    ...jest.requireActual('../../utils/attendanceUtils'),
+    getAttendanceSummary: (days, student) => ({ percentage: student.attendancePercentage })
 }));
 jest.mock('../../models/MailHistory', () => ({ create: async () => ({}) }));
 jest.mock('../../models/Notification', () => ({ notifyStudent: async () => null, create: async () => ({}) }));
@@ -90,6 +98,7 @@ jest.mock('../../models/new/PsychologyTrigger', () => ({ find: () => mockQuery((
 jest.mock('../../models/new/StudentDocument', () => {
     function StudentDocument(fields) { Object.assign(this, fields); }
     StudentDocument.findOne = async () => null;
+    StudentDocument.exists = async () => null;
     StudentDocument.prototype.save = async function save() { return this; };
     return StudentDocument;
 });
@@ -136,7 +145,7 @@ function student(over = {}) {
     const s = {
         _id: 'stu1', employeeId: 'TEN/TEST/9101', name: 'Test Intern', email: 'intern@test-mail.org',
         domain: 'Web Development', tenure: '1 Month', joiningDate: '2026-01-01',
-        attendancePercentage: 80, performanceScore: 80,
+        attendancePercentage: 80, performanceScore: 80, internshipCompleted: true,
         locStatus: 'pending_hr', lorStatus: 'pending_hr', starStatus: 'approved', offerLetterStatus: 'issued',
         coordinatorApprovedAt: TWO_DAYS_AGO, pendingFines: [],
         locIssuedAt: null, lorIssuedAt: null, starIssuedAt: null, offerLetterGeneratedAt: null,

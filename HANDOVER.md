@@ -1021,6 +1021,11 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     boot and then every 6 hours;
   - HR or the admin issuing directly with an override, recorded in
     `CertificateOverride`.
+- **The completion letter the portal sends by itself** has one sender,
+  `sendCompletionLetter` in `routes/v2/certificates.js`: My Documents and all
+  the jobs above call it. One per student, only after the end date the letter
+  prints, with the internship complete and attendance above 75%, counted from
+  the register at that moment. HR can issue one by hand at any time.
 - **Corrections:** HR (level 3+) can correct the dates, and since #259 the
   printed name, once per issued document. Level 7+ can correct any printed
   detail in Student Queries (below).
@@ -1747,7 +1752,7 @@ backup tooling in the repository either — see §17.
 | `uploads/certificates/` | LOC, LOR, STAR, LOP as `<slug>_<type>.pdf`; paid course certificates as `<studentId>_<expert\|nano_degree\|fellowship>.pdf` | only through the download route (the folder is blocked) |
 | `uploads/certificates/appeals/` | the certificate as it was when the student wrote, as `<appeal _id>.pdf` | to HR level 7+, through the appeals route |
 | `uploads/offer-letters/` | `<slug>_offer_letter.pdf` | download route |
-| `uploads/loc/` | `<studentId>_loc.pdf`, auto-generated when every task is approved | download route (found by `certificateFile`'s fallback) |
+| `uploads/loc/` | `<studentId>_loc.pdf`: a few letters from an older sender. Nothing writes here now | download route (found by `certificateFile`'s fallback) |
 | `uploads/documents/` | address proofs, marksheets, coordinator-applicant resumes | to a signed-in HR or admin only, at the same URLs (`routes/privateDocuments.js`); blocked for everyone else |
 | `uploads/chat/` | chat images | public; never deleted, even after a DM expires |
 | `uploads/contributors/` | home-page contributor photos | public |
@@ -1788,7 +1793,7 @@ server's clock, and **whether the EC2 box is on UTC is UNSURE**:
 |---|---|---|---|
 | Monday 09:00 (server time) | Weekly activity mail to every student who has not opted out: a thank-you to the active, a nudge to those inactive 14+ days, both pitching the ₹500 Studio combo. Counts against the Growth quota | `server.js` (`cron.schedule('0 9 * * 1'…)`) | **none**, every process |
 | Every 2 minutes | The complaints@ help desk reads new mail, then answers it or labels it for the team (§7.12) | `services/supportDesk/agent.js` | `SUPPORT_AGENT_MODE=off` (the default); worker 0 only |
-| 30 s after boot, then every 6 h | End-of-tenure sender: generates and emails OFFER + LOC + LOR to students past their end date who have no `DocumentHistory` row. **No eligibility check** | `server.js` | **none**, every process |
+| 30 s after boot, then every 6 h | End-of-tenure sender: emails the offer letter to students past their end date who have no `DocumentHistory` row, and LOC and LOR when the certificate rules allow (§7.10) | `server.js` | **none**, every process |
 | Hourly at :00, :20 | Certificate pipeline: escalate to HR after 24 h; issue LOC/LOR when the rules are met (or add a fine) | `routes/v2/certificates.js` | **none**, every process |
 | Every 30 min, and daily 09:00, 23:55, 08:00 IST | Automation crons: the offer letter HR has not sent within 24 h (`sendOfferLetter` in `routes/v2/documents.js`, the same code as HR's button); daily certificate requests; auto-approval after 24 h; auto-issue after the HR deadline; mark active students present at 23:55 (not Sundays); email-health alert at 08:00 | `services/automationCron.js` | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true` |
 | Every 30 min (IST) | Refer & Earn settle: coins for both students, shares, reversals (§7.13) | `services/referrals.js` (`startSweep`) | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true`; worker 0 only |
@@ -2285,7 +2290,7 @@ whoever takes over. Until then:
 | Studio UTR claims have no approve button | The admin's pending queue lists only `mode: 'manual'`; Studio rows are `mode: 'upi'` | `routes/adminPortal.js`, `ten-admin.html` |
 | Missing SMTP credentials make mail "succeed" without sending | Silent loss of every mail | `utils/mailer.js` |
 | `scripts/migrate-cert-pdfs.js` must not be re-run | Its base64 columns are gone from the schema, so its filter matches everything and its clear does nothing while reporting success | keep only for restoring an old backup, after fixing it |
-| Three certificate pipelines with different rules | LOR at 70% or 75% performance depending on the path; LOC with or without an attendance check; the end-of-tenure sender checks nothing | needs a product decision (§7.10) |
+| The recommendation letter has different rules on different paths | 70% or 75% performance, and the certificate job does not mark the student, so a second one can go out | needs a product decision (§7.10); the completion letter shows the way: one sender, `sendCompletionLetter` |
 
 ### 17.3 Waiting on the owner
 

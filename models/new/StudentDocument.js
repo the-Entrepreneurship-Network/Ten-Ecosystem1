@@ -20,7 +20,7 @@ const studentDocumentSchema = new mongoose.Schema({
     lorUrl:           { type: String, default: null },
     lorSentAt:        { type: Date, default: null },
     lorDocumentNumber:{ type: String, default: null },
-    // LOC — Letter of Completion (auto-generated at 100% task completion)
+    // LOC — Letter of Completion (sendCompletionLetter in routes/v2/certificates.js, or HR)
     locUrl:           { type: String, default: null },
     locSentAt:        { type: Date, default: null },
     locDocumentNumber:{ type: String, default: null }

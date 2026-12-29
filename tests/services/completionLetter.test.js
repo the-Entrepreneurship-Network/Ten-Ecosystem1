@@ -60,12 +60,6 @@ it.each(['Intern', 'Data Science Intern', 'Human Resources Intern', 'Artificial 
     expect(text).toContain(`you have been promoted from ${oldRole} to Senior ${oldRole} in the organization, effective from 16/10/2026. Data Science congratulates you, for this achievement of yours.`);
 });
 
-it('the letter the portal makes by itself is given the same details', () => {
-    const route = fs.readFileSync(path.join(__dirname, '../../routes/v2/documents.js'), 'utf8');
-    const given = route.slice(route.indexOf('await generateLOCPDF({'), route.indexOf('}, outPath);'));
-    for (const detail of ['degreeCourse:', 'collegeName:', 'gender:']) expect(given).toContain(detail);
-});
-
 it('takes the course from the sign-up form', async () => {
     // The sign-up profile stores the email in small letters. The record may not.
     mockProfiles = [{ email: 'priya@example.com', degree: 'BCA' }];

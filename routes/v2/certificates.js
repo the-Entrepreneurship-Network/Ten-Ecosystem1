@@ -19,6 +19,7 @@ const PsychologyTrigger   = require("../../models/new/PsychologyTrigger");
 const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const paymentConfig       = require("../../config/payment");
 const certFile            = require("../../services/certificateFile");
+const { hasEndedOnRecord } = require("../../utils/internshipStatus");
 const { generateCertificateId, generateExpertCertificate, generateNanoCertificate, generateFellowshipCertificate } = require("../../services/v2/certificateService");
 
 /*
@@ -1040,10 +1041,11 @@ const ISSUE_FIELDS = {
   STAR:  { status: 'starStatus',        date: 'starIssuedAt' }
 };
 
+/** `waiting`: the statuses it may be issued from; null for any but 'issued'. */
 async function claimIssue(studentId, certType, waiting) {
   const f = ISSUE_FIELDS[certType];
   const before = await Student.findOneAndUpdate(
-    { _id: studentId, [f.status]: { $in: waiting } },
+    { _id: studentId, [f.status]: waiting ? { $in: waiting } : { $ne: 'issued' } },
     { $set: { [f.status]: 'issued' } }
   ).select(`${f.status} ${f.date}`).lean();
   return before ? { studentId, f, status: before[f.status], date: before[f.date] || null } : null;
@@ -1055,10 +1057,11 @@ async function claimIssue(studentId, certType, waiting) {
 async function releaseIssue(claim) {
   await Student.updateOne(
     { _id: claim.studentId, [claim.f.status]: 'issued', [claim.f.date]: claim.date },
-    { $set: { [claim.f.status]: claim.status } }
+    claim.status === undefined ? { $unset: { [claim.f.status]: 1 } } : { $set: { [claim.f.status]: claim.status } }
   ).catch((e) => console.error('[Cert] could not hand back a claimed document:', e.message));
 }
 
+/** False, and nothing made, when the student already has one. */
 async function issueOnce(studentId, certType, waiting, student, sentBy) {
   const claim = await claimIssue(studentId, certType, waiting);
   if (!claim) return false;
@@ -1069,6 +1072,29 @@ async function issueOnce(studentId, certType, waiting, student, sentBy) {
     throw err;
   }
   return true;
+}
+
+/**
+ * The Letter of Completion the portal sends by itself. My Documents, both
+ * certificate jobs and the end-of-tenure sender all come here, so whichever is
+ * first sends it and the others find it done.
+ *
+ * It goes out when the rule allows it (services/certificateEligibility.js), the
+ * internship has ended by dates the student cannot set, HR has not declined it,
+ * and the student has never had one. The history is asked too: the job used to
+ * send letters without marking the student. HR issuing by hand does not come
+ * here.
+ *
+ * @returns {Promise<boolean>} true when one went out now
+ */
+async function sendCompletionLetter(student, sentBy = 'System Automation') {
+  const studentId = student._id;
+  if (certFile.isIssued(student, 'LOC') || !hasEndedOnRecord(student)) return false;
+  if (!(await certEligibility.evaluate(student)).LOC.eligible) return false;
+  if (await DocumentHistory.exists({ studentId, documentKey: 'loc' })) return false;
+  if (await require("../../models/new/StudentDocument").exists({ studentId, locUrl: { $ne: null } })) return false;
+  if (await require("../../models/CertificateRequest").exists({ studentId, approveLoC: false })) return false;
+  return issueOnce(studentId, 'LOC', null, student, sentBy);
 }
 
 async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
@@ -1084,10 +1110,10 @@ async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
   // them as their condition, so a run acting on a stale read changes nothing.
   const WAITING = ['pending_hr', 'approved', 'fine_pending'];
 
-  if (WAITING.includes(student.locStatus)) {
-    if (att >= 75 || locFinePaid) {
+  if (WAITING.includes(student.locStatus) && hasEndedOnRecord(student)) {
+    if (locFinePaid) {
       await issueOnce(studentId, 'LOC', WAITING, student, sentBy);
-    } else {
+    } else if (!(await sendCompletionLetter(student, sentBy)) && att < 75) {
       // One fine, however many runs: it is added only while there is none.
       await Student.updateOne(
         { _id: studentId, locStatus: { $in: WAITING }, 'pendingFines.fineType': { $ne: 'loc_attendance' } },
@@ -1687,6 +1713,8 @@ cron.schedule('20 * * * *', async () => {
 router.generateAndSaveCert = generateAndSaveCert;
 router.buildCertPDF = buildCertPDF;
 router.checkAndIssueCerts = checkAndIssueCerts;
+router.issueOnce = issueOnce;
+router.sendCompletionLetter = sendCompletionLetter;
 
 module.exports = router;
 // The certificate rules, for the payment routes: a certificate fee can be

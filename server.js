@@ -3112,7 +3112,7 @@ async function runAutoDocumentCheck() {
                 const policy = await require("./services/certificateEligibility").evaluate(student);
                 offered = await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
                 if (offered) {
-                    if (policy.LOC.eligible) await sendAutoDocumentsToStudent(student, 'loc', "System Automation");
+                    await require("./routes/v2/certificates").sendCompletionLetter(student);
                     if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
                 }
             } catch (err) {
