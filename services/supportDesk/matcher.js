@@ -193,7 +193,10 @@ function match(text, entries, { threshold = Number(process.env.SUPPORT_MATCH_THR
         .sort((a, b) => (Math.abs(b.score - a.score) > 1e-9 ? b.score - a.score : b.whole - a.whole));
     // A second answer only when it is nearly as strong as the first: two
     // questions in one email, not a weak echo of the first.
-    const answers = ranked.slice(0, 2).filter((r, k) => k === 0 || r.score >= ranked[0].score - 0.25)
+    // The whole email is one saved phrasing, word for word: a second answer would only share
+    // some of its words ("filled the form" is also in the offer letter's phrasings).
+    const exact = ranked.length > 0 && ranked[0].whole > 1 - 1e-9;
+    const answers = ranked.slice(0, exact ? 1 : 2).filter((r, k) => k === 0 || r.score >= ranked[0].score - 0.25)
         .map(({ entry, score }) => ({ entry, score }));
     return { answers, sensitive, best: ranked.length ? ranked[0].score : Math.max(0, ...scores) };
 }
