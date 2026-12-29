@@ -1546,6 +1546,7 @@ router.post('/documents/generate', requireAdminAPI, async (req, res) => {
    meet the requirements — with a filter for the rest.
    ═══════════════════════════════════════════════════════════════════════ */
 const CertificateOverride = require('../models/CertificateOverride');
+const { takeBack } = require('../services/letterReview');
 
 router.get('/certificate-overrides', requireAdminAPI, async (req, res) => {
   try {
@@ -1603,42 +1604,8 @@ router.post('/certificate-overrides/:id/revoke', requireAdminAPI, async (req, re
     if (!row) return res.status(404).json({ success: false, error: 'Override not found' });
     if (row.revokedAt) return res.status(400).json({ success: false, error: 'Already revoked' });
 
-    const fieldMap = {
-      LOC:   { pdf: 'locPdfBase64',   status: 'locStatus',   date: 'locIssuedAt',   flag: 'locIssuedByOverride',   reset: 'not_eligible' },
-      LOR:   { pdf: 'lorPdfBase64',   status: 'lorStatus',   date: 'lorIssuedAt',   flag: 'lorIssuedByOverride',   reset: 'not_eligible' },
-      STAR:  { pdf: 'starPdfBase64',  status: 'starStatus',  date: 'starIssuedAt',  flag: 'starIssuedByOverride',  reset: 'not_submitted' },
-      OFFER: { pdf: 'offerPdfBase64', status: 'offerLetterStatus', date: 'offerLetterGeneratedAt', flag: 'offerIssuedByOverride', reset: 'not_uploaded' },
-      LOP:   { pdf: 'lopPdfBase64',   status: 'lopStatus',   date: 'lopIssuedAt',   flag: 'lopIssuedByOverride',   reset: 'not_eligible' }
-    };
-    const f = fieldMap[row.certificateType];
-    if (f && row.studentId) {
-      await Student.findByIdAndUpdate(row.studentId, {
-        [f.pdf]: null, [f.status]: f.reset, [f.date]: null, [f.flag]: false
-      }).catch((e) => console.error('[revoke] student update failed:', e.message));
-      /*
-       * And the PDF itself. Clearing the column used to be enough because the
-       * column was what downloads read; the file on disk is now the only copy,
-       * so leaving it would keep serving a document that has been revoked.
-       */
-      const gone = certFile.remove({ employeeId: row.employeeId, _id: row.studentId }, row.certificateType);
-      console.log(`[revoke] removed ${gone} ${row.certificateType} file(s) for ${row.employeeId}`);
-
-      /* The public verifier reads DocumentHistory and My Documents reads
-         StudentDocument; both still said "issued" after a revoke. */
-      await DocumentHistory.updateMany(
-        { $or: [{ studentId: row.studentId }, { employeeId: row.employeeId }], documentKey: String(row.certificateType).toLowerCase(), revokedAt: null },
-        { $set: { revokedAt: new Date() } }
-      ).catch((e) => console.error('[revoke] document history update failed:', e.message));
-      const docFields = {
-        LOC:   { locUrl: null, locSentAt: null, locDocumentNumber: null },
-        LOR:   { lorUrl: null, lorSentAt: null, lorDocumentNumber: null },
-        OFFER: { offerLetterUrl: null, offerLetterSentAt: null, offerLetterDocumentNumber: null }
-      }[row.certificateType];
-      if (docFields) {
-        await require('../models/new/StudentDocument').updateOne({ studentId: row.studentId }, { $set: docFields })
-          .catch((e) => console.error('[revoke] student document update failed:', e.message));
-      }
-    }
+    // What a revoked document loses, and where it stops showing: services/letterReview.js.
+    if (row.studentId) await takeBack({ studentId: row.studentId, employeeId: row.employeeId }, row.certificateType);
 
     row.revokedAt = new Date();
     row.revokedBy = who;

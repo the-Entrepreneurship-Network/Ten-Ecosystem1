@@ -39,6 +39,11 @@ function hrIssueRoute() {
   const next = certRoutes.indexOf('\nrouter.', at + 1);
   return certRoutes.slice(at, next === -1 ? undefined : next);
 }
+/** The part of it that makes and records the certificate, which "Letters to Check" uses too. */
+function issueByHand() {
+  const at = certRoutes.indexOf('async function issueByHand(');
+  return certRoutes.slice(at, certRoutes.indexOf('\n}\n', at));
+}
 const adminRoutes = fs.readFileSync(path.join(root, 'routes/adminPortal.js'), 'utf8');
 const hrPage = fs.readFileSync(path.join(root, 'public/hr-portal.html'), 'utf8');
 const adminPage = fs.readFileSync(path.join(root, 'public/ten-admin.html'), 'utf8');
@@ -128,7 +133,7 @@ describe('the HR endpoints', () => {
     // The whole point. describeShortfall() runs to DESCRIBE, and its answer
     // gates nothing except the confirmation.
     const block = hrIssueRoute();
-    const gen = block.indexOf('generateAndSaveCert');
+    const gen = block.indexOf('issueByHand(');
     const confirm = block.indexOf('requiresConfirmation');
     expect(gen).toBeGreaterThan(confirm);
     // No attendance/performance threshold stands between the two.
@@ -136,8 +141,9 @@ describe('the HR endpoints', () => {
     expect(block.slice(confirm, gen)).not.toMatch(/>=\s*75/);
   });
 
+  // tests/services/letterReview.test.js checks both rows on a real database.
   it('write an override row for every issue, met or not', () => {
-    const block = hrIssueRoute();
+    const block = issueByHand();
     expect(block).toContain('CertificateOverride.create');
     // Not inside an `if (!metRequirements)` — an issue that met the bar is
     // still an issue that bypassed the application queue.
@@ -147,7 +153,7 @@ describe('the HR endpoints', () => {
   });
 
   it('set the student flag so the portal can say who issued it', () => {
-    const block = hrIssueRoute();
+    const block = issueByHand();
     expect(block).toContain('OVERRIDE_FIELDS[type].flag');
   });
 });
@@ -197,12 +203,13 @@ describe('the admin section', () => {
   });
 
   it('revoking actually removes the certificate, not just the row', () => {
-    // A revocation that leaves the PDF downloadable is theatre.
+    // A revocation that leaves the PDF downloadable is theatre. What takeBack
+    // removes is checked on a real database: tests/services/letterReview.test.js.
     const at = adminRoutes.indexOf("router.post('/certificate-overrides/:id/revoke'");
-    const block = adminRoutes.slice(at, at + 2600);
-    expect(block).toContain('[f.pdf]: null');
-    expect(block).toContain('[f.status]: f.reset');
-    expect(block).toContain('[f.flag]: false');
+    const block = adminRoutes.slice(at, adminRoutes.indexOf('\nrouter.', at + 10));
+    const take = block.indexOf('await takeBack(');
+    expect(take).toBeGreaterThan(-1);
+    expect(block.indexOf('row.revokedAt = new Date()')).toBeGreaterThan(take);   // not recorded as revoked when it could not be taken back
   });
 
   it('writes an audit log entry with both sides', () => {

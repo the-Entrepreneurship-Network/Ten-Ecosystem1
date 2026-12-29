@@ -186,7 +186,7 @@ describe('the one funnel every document goes through reads it', () => {
     // A document printing one pair of dates while the record holds another is
     // unverifiable, which is the whole point of storing the document.
     const at = certs.indexOf('certificateDates.${type}');
-    const gen = certs.indexOf('generateAndSaveCert(student._id, type, student');
+    const gen = certs.indexOf('await issueByHand(student, type, issuer');
     expect(at).toBeGreaterThan(-1);
     expect(gen).toBeGreaterThan(at);
   });

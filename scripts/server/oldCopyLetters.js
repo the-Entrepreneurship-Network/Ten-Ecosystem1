@@ -10,6 +10,7 @@
  *
  * Its rows are known by their number, TEN-LOC-<employee ID>: the live portal
  * has numbered letters differently since the deploy of 15 August.
+ * services/letterReview.js, HR's "Letters to Check", tells them apart the same way.
  *
  * Run on the production server by "Server ops" → old-letters
  * (scripts/server/ops.sh). The report names students, so it is emailed to the

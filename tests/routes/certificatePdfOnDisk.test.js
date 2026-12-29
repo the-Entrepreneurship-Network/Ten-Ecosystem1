@@ -21,6 +21,7 @@ const CERTS = read('routes/v2/certificates.js');
 const DOCS  = read('routes/v2/documents.js');
 const MIGRATE = read('scripts/migrate-cert-pdfs.js');
 const ADMIN = read('routes/adminPortal.js');
+const REVIEW = read('services/letterReview.js');
 
 /** A named function's body, bounded by the next top-level declaration. */
 function fnBody(src, signature) {
@@ -91,12 +92,11 @@ describe('the auto-generated letters stopped duplicating themselves too', () => 
 describe('revoking takes the document away', () => {
     it('deletes the file, not just the column', () => {
         // Clearing the column was the whole revoke while the column was what
-        // downloads read. It is not any more.
-        const at = ADMIN.indexOf("if (f && row.studentId) {");
-        expect(at).toBeGreaterThan(-1);
-        const block = ADMIN.slice(at, ADMIN.indexOf('row.revokedAt =', at));
-        expect(block).toMatch(/certFile\.remove\(/);
-        expect(block).toMatch(/row\.certificateType/);
+        // downloads read.
+        // It is not any more, and an old PDF still in the column counts too:
+        // tests/services/letterReview.test.js revokes one on a real database.
+        expect(ADMIN).toMatch(/takeBack\(\{ studentId: row\.studentId, employeeId: row\.employeeId \}, row\.certificateType\)/);
+        expect(REVIEW).toMatch(/certFile\.remove\(\{ employeeId, _id: studentId \}, type\)/);
     });
 });
 
