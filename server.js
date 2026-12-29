@@ -3141,6 +3141,7 @@ mongoose.set('bufferCommands', false); // CRITICAL: fail fast, don't hang
 try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Database] health watch failed:', e.message); }
 
 mongoose.connection.once('open', require('./services/uniqueIndexes'));
+mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonVideos);
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");
