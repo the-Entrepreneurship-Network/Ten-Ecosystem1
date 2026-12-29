@@ -63,12 +63,12 @@ input{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px
 </head>
 <body>
 <div class="topbar">
-  <a class="back-btn" href="/my-certificates.html">← My Certificates</a>
+  <a class="back-btn" id="back" href="/my-certificates.html">← My Certificates</a>
 </div>
 
 <main>
   <!-- Filled in by the script, one panel at a time. -->
-  <section class="card" id="panelLoading"><p class="lead">Loading your certificate…</p></section>
+  <section class="card" id="panelLoading"><p class="lead">Loading…</p></section>
 
   <!-- Step 1: what the certificate is worth -->
   <section class="card" id="panelBenefits" hidden>
@@ -131,8 +131,15 @@ input{width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px
  * gives back the 12-digit reference and an admin approves it (admin portal,
  * Payments) within 24 hours; the student is emailed,
  * after which My Certificates offers the download.
+ *
+ * ?fine=<id> pays a fine on a letter, from My Documents, the same way: there is
+ * nothing to present, so it opens at the payment, and approving it sends the
+ * letter (services/letterFines.js).
  */
-const TYPE = new URLSearchParams(location.search).get('type');
+const ASKED = new URLSearchParams(location.search);
+const TYPE = ASKED.get('type');
+const FINE = ASKED.get('fine');
+const HOME = FINE ? { label: 'My Documents', href: '/my-documents.html' } : { label: 'My Certificates', href: '/my-certificates.html' };
 const COPY = {
   expert: {
     tier: 'Tier 1 · Expert Certificate',
@@ -180,12 +187,18 @@ function done(icon, title, text, btn) {
   $('dIcon').textContent = icon;
   $('dTitle').textContent = title;
   $('dText').textContent = text;
-  $('dBtn').textContent = (btn && btn.label) || 'Back to My Certificates';
-  $('dBtn').href = (btn && btn.href) || '/my-certificates.html';
+  $('dBtn').textContent = (btn && btn.label) || 'Back to ' + HOME.label;
+  $('dBtn').href = (btn && btn.href) || HOME.href;
   show('panelDone');
 }
 
 async function load() {
+  if (FINE) {
+    document.title = 'Pay Your Fine — TEN Portal';
+    $('back').textContent = '← ' + HOME.label;
+    $('back').href = HOME.href;
+    return startPayment();
+  }
   if (!COPY[TYPE]) { location.replace('/my-certificates.html'); return; }
   let d;
   try {
@@ -242,7 +255,7 @@ async function startPayment() {
     const r = await fetch('/api/v2/payment/initiate', {
       method: 'POST', credentials: 'same-origin',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ purpose: 'cert_' + TYPE })
+      body: JSON.stringify(FINE ? { purpose: 'fine_low_attendance', fineId: FINE } : { purpose: 'cert_' + TYPE })
     });
     const d = await r.json();
     if (!d.success) {
@@ -251,7 +264,7 @@ async function startPayment() {
       throw new Error(d.message || 'Could not start the payment.');
     }
     order = d;
-    $('pTier').textContent = COPY[TYPE].tier;
+    $('pTier').textContent = FINE ? d.label : COPY[TYPE].tier;
     $('pAmount').textContent = rupees(d.amount);
     $('pAmount2').textContent = rupees(d.amount);
     $('pPayee').textContent = d.payeeName;
@@ -264,6 +277,7 @@ async function startPayment() {
       + '&am=' + encodeURIComponent(String(d.amount)) + '&cu=INR&tn=' + encodeURIComponent(d.note);
     show('panelPay');
   } catch (e) {
+    if (FINE) return done('⚠️', 'Could not start the payment', e.message);
     $('bMsg').textContent = e.message;
   } finally {
     btn.disabled = false;
@@ -293,7 +307,7 @@ $('submitBtn').onclick = async () => {
     const d = await r.json();
     if (!d.success) throw new Error(d.message || 'Could not submit the reference number.');
     done('✅', 'Payment submitted',
-      `Thank you. We have your UPI reference ${utr}. We verify it within 24 hours and email you when it is approved; the download then opens on My Certificates.`);
+      `Thank you. We have your UPI reference ${utr}. We verify it within 24 hours and email you ${FINE ? 'your letter when it is approved.' : 'when it is approved; the download then opens on My Certificates.'}`);
   } catch (e) {
     $('pMsg').textContent = e.message;
   } finally {

@@ -27,6 +27,7 @@ const adminLoginLimiter = rateLimit({
 // Load models
 const Student = require('../models/Student');
 const certFile = require('../services/certificateFile');
+const letterFines = require('../services/letterFines');
 const HR = require('../models/HR');
 const Coordinator = require('../models/Coordinator');
 const Payment = require('../models/Payment');
@@ -216,7 +217,7 @@ const PURPOSE_LABELS = {
     const price = { cert_expert: CERT_PRICES.expert, cert_nano_degree: CERT_PRICES.nano_degree, cert_fellowship: CERT_PRICES.fellowship };
     return Object.fromEntries(Object.entries(CERT_LABELS).map(([k, label]) => [k, `${label} (₹${price[k].toLocaleString('en-IN')})`]));
   })(),
-  fine_low_attendance: 'Attendance Fine (₹400)',
+  fine_low_attendance: 'Attendance fine',
   donation: 'Program Donation',
   // Tenure course fees — canonical keys (normalised, no spaces)
   tenure_1week:   '1 Week Course Fee — ₹2,000',
@@ -240,6 +241,8 @@ const PURPOSE_LABELS = {
       [studio.purposeFor(p.key), `${p.name} — ₹${p.price.toLocaleString('en-IN')}`]));
   })()
 };
+/** A student can have a fine on each letter: its payment says which. */
+const paidFor = (p) => (p.purpose === letterFines.PURPOSE && p.description) || PURPOSE_LABELS[p.purpose] || p.purpose;
 
 router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => {
   try {
@@ -267,19 +270,7 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
       payment.status = 'success';
       await payment.save();
 
-      try {
-        if (student && payment.purpose === 'fine_low_attendance') {
-          const fine = student.pendingFines && student.pendingFines.find(f => f.fineType === 'low_attendance' && !f.paid);
-          if (fine) {
-            fine.paid = true;
-            if (student.locStatus === 'fine_pending') student.locStatus = 'pending_hr';
-            if (student.lorStatus === 'fine_pending') student.lorStatus = 'pending_hr';
-            await student.save();
-          }
-        }
-      } catch (certErr) {
-        console.error('Cert generation error after payment approval:', certErr);
-      }
+      await letterFines.release(payment);   // a fine: its letter goes out now
 
       /*
        * A course certificate needs no grant either: services/certificateEntitlement
@@ -415,7 +406,7 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
         email: false   // the certificate mail above is the email
       } : {
         title: 'Payment Approved ✓',
-        message: `Your payment for ${PURPOSE_LABELS[payment.purpose] || payment.purpose} has been approved and processed.`,
+        message: `Your payment for ${paidFor(payment)} has been approved and processed.`,
         type: 'success'
       });
 
@@ -454,7 +445,7 @@ router.post('/payments/verify/:paymentId', requireAdminAPI, async (req, res) => 
 
       await Notification.notifyStudent(student, {
         title: 'Payment Rejected',
-        message: `Your payment for ${PURPOSE_LABELS[payment.purpose] || payment.purpose} was rejected. Reason: ${rejectionReason}. You may submit a new payment.`,
+        message: `Your payment for ${paidFor(payment)} was rejected. Reason: ${rejectionReason}. You may submit a new payment.`,
         type: 'warning'
       });
 
@@ -587,7 +578,7 @@ router.get('/payments/export', requireAdminAPI, async (req, res) => {
       rows.push([
         p.orderId || p._id,
         student ? student.employeeId : 'Unknown',
-        PURPOSE_LABELS[p.purpose] || p.purpose,
+        paidFor(p),
         p.amount,
         p.status,
         p.providerPaymentId || '',

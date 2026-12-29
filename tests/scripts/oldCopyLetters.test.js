@@ -35,7 +35,7 @@ describe('the report', () => {
         const text = report({ ...counts, letters: [] });
         expect(text).toMatch(/^The old copy has marked no letter as issued since 16 August 2026\.\n/);
         expect(text).toContain('7 older letters cannot be told apart');
-        expect(text).toContain('4 unpaid, 1 paid');
+        expect(text).toContain('Students asked for a fine on a letter: 4 have not paid, 1 paid.');
     });
 
     it('does not call a mail that may have arrived "not sent"', () => {
@@ -136,7 +136,7 @@ it('on a real database: each letter in its place, nobody named in the job log, n
         expect(r.stdout).toMatch(/The latest: 14 Sept? 2026, 5:30 pm, Indian time\./);
         expect(r.stdout).toContain('Marked 16 times in all. Its emails: 15 failed, 0 refused but recorded as sent, 1 recorded as sent before 20 October (these may have arrived), 0 not recorded.');
         expect(r.stdout).toContain('1 older letter cannot be told apart');
-        expect(r.stdout).toContain('1 unpaid, 1 paid');
+        expect(r.stdout).toContain('Students asked for a fine on a letter: 2 have not paid, 1 paid.');
         const part = (title) => (r.stdout.split(`\n\n${title}\n`)[1] || '').split('\n\n')[0].trim().split('\n').slice(1).map((l) => l.trim()).sort();
         const line = (id, name, letters, why = '') => expect.stringMatching(new RegExp(`^14 Sept? 2026 \\| TEN/DATA/${id} \\| ${name} \\| ${letters}${why}$`));
         expect(part('EARNED, BUT NOT EMAILED')).toEqual([line(1002, 'Rohan Mehta', 'Completion, Recommendation'), line(1004, 'Kabir Singh', 'Completion')]);

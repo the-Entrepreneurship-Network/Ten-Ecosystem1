@@ -48,8 +48,7 @@ async function collect() {
     const { isIssued, LEGACY_B64 } = require('../../services/certificateFile');
     // The old copy kept each PDF on the student's record, about a megabyte: fetch only whether it is there.
     const pdfs = Object.fromEntries(Object.values(LEGACY_B64).map((field) => [field, { $gt: ['$' + field, ''] }]));
-    // Both copies fined students on a performance that nobody had counted, so it read 0% for everyone.
-    const fined = (paid) => Student.countDocuments({ pendingFines: { $elemMatch: { paid, reason: /Performance 0%/ } } });
+    const fined = (paid) => Student.countDocuments({ pendingFines: { $elemMatch: { paid } } });
 
     // One pass over the history: it has no index on studentId.
     const history = new Map();
@@ -106,7 +105,7 @@ function report({ letters, older, unpaid, paid }) {
         + (list.length ? ` (${count(list, (l) => NAMES[l.kind])})` : '');
     const besides = [
         `Before 16 August both copies numbered letters this way, so ${n(older, 'older letter')} cannot be told apart.`,
-        `Fines that say "Performance 0%", a number nobody had counted (either copy wrote them): ${unpaid} unpaid, ${paid} paid.`
+        `Students asked for a fine on a letter: ${unpaid} have not paid, ${paid} paid.`
     ];
     if (!letters.length) return ['The old copy has marked no letter as issued since 16 August 2026.', ...besides, ''].join('\n');
 

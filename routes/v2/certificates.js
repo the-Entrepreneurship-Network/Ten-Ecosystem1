@@ -19,6 +19,7 @@ const PsychologyTrigger   = require("../../models/new/PsychologyTrigger");
 const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
 const paymentConfig       = require("../../config/payment");
 const certFile            = require("../../services/certificateFile");
+const letterFines         = require("../../services/letterFines");
 const { hasEndedOnRecord } = require("../../utils/internshipStatus");
 const { generateCertificateId, generateExpertCertificate, generateNanoCertificate, generateFellowshipCertificate } = require("../../services/v2/certificateService");
 
@@ -406,7 +407,7 @@ async function handleMyCerts(req, res) {
     payload.documentRejectionReason = doc.documentRejectionReason;
     payload.attendancePercentage = doc.attendancePercentage;
     payload.performanceScore  = doc.performanceScore;
-    payload.pendingFines      = doc.pendingFines || [];
+    payload.pendingFines      = await letterFines.openFines(doc);
 
     // The PDFs themselves never leave the server here — only whether one
     // exists, which is all the page needs to draw a Download button.
@@ -1068,6 +1069,11 @@ async function issueOnce(studentId, certType, waiting, student, sentBy) {
   if (certType !== 'STAR' && await DocumentHistory.exists({
     studentId, documentKey: certType.toLowerCase(), sentBy: 'Auto System', revokedAt: null
   })) return false;
+  return issue(studentId, certType, waiting, student, sentBy);
+}
+
+/** False, and nothing made, when the student is marked as having one. */
+async function issue(studentId, certType, waiting, student, sentBy) {
   const claim = await claimIssue(studentId, certType, waiting);
   if (!claim) return false;
   try {
@@ -1126,7 +1132,7 @@ async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
 
   if (WAITING.includes(student.locStatus) && hasEndedOnRecord(student)) {
     if (locFinePaid) {
-      await issueOnce(studentId, 'LOC', WAITING, student, sentBy);
+      await issue(studentId, 'LOC', WAITING, student, sentBy);
     } else if (!(await sendCompletionLetter(student, sentBy)) && att < 75) {
       // One fine, however many runs: it is added only while there is none.
       await Student.updateOne(
@@ -1145,7 +1151,7 @@ async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
   
   if (WAITING.includes(student.lorStatus) && hasEndedOnRecord(student)) {
     if (lorFinePaid) {
-      await issueOnce(studentId, 'LOR', WAITING, student, sentBy);
+      await issue(studentId, 'LOR', WAITING, student, sentBy);
     } else if (!(await sendRecommendationLetter(student, sentBy))) {
       const perf = (await certEligibility.evaluate(student)).measured.performanceScore;
       const need = certEligibility.THRESHOLDS.LOR_MIN_PERFORMANCE;

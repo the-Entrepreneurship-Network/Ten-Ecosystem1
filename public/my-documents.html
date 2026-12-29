@@ -534,25 +534,15 @@ function updateDocRow(type, status, date, hasPdf, rejectionReason, documentNumbe
   actionEl.innerHTML = actionHTML;
 }
 
+/* The server lists only what is still to pay (services/letterFines.js). */
 function renderFineNotices(fines) {
-  const unpaid = fines.filter(f => !f.paid);
-  if (!unpaid.length) {
-    const container = document.getElementById('fine-notices-container');
-    if (container) container.innerHTML = '';
-    return;
-  }
-  const container = document.getElementById('fine-notices-container');
-  if (!container) return;
-  container.innerHTML = unpaid.map(f => `
+  document.getElementById('fine-notices-container').innerHTML = fines.map(f => `
     <div style="padding:14px 16px;background:rgba(239,68,68,.08);border:1px solid rgba(239,68,68,.2);border-radius:10px;margin-bottom:10px">
-      <p style="color:#f87171;font-weight:700;margin:0 0 6px">⚠️ Outstanding Fine — ₹${f.amount}</p>
-      <p style="color:#94a3b8;font-size:13px;margin:0 0 10px">${f.reason}</p>
-      <p style="color:#64748b;font-size:12px;margin:0 0 10px">
-        To pay: transfer ₹${f.amount} to our UPI ID <strong style="color:#f1f5f9">tenportal@upi</strong> 
-        and email the screenshot to <strong style="color:#f1f5f9">hr@entrepreneurshipnetwork.net</strong> 
-        with subject: "Fine Payment - ${f.fineType} - ${localStorage.getItem('employeeId') || EMP_ID}".
-        HR will unlock your certificate within 24 hours of payment confirmation.
-      </p>
+      <p style="color:#f87171;font-weight:700;margin:0 0 6px">⚠️ ${esc(f.label)} — ₹${esc(f.amount)}</p>
+      <p style="color:#94a3b8;font-size:13px;margin:0 0 10px">${esc(f.reason)}</p>
+      ${f.checking
+        ? '<p style="color:#f59e0b;font-size:13px;font-weight:600;margin:0">⏳ We have your payment and check it within 24 hours. Your letter then comes by email.</p>'
+        : `<a href="/certificate-checkout.html?fine=${encodeURIComponent(f.id)}" style="padding:8px 18px;background:linear-gradient(135deg,#D4AF37,#b8952e);border-radius:8px;color:#0a0700;text-decoration:none;font-weight:700;font-size:13px;display:inline-block">Pay ₹${esc(f.amount)}</a>`}
     </div>`).join('');
 }
 
