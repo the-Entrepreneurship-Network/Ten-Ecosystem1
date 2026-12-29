@@ -6,7 +6,7 @@
  * The rules, as specified:
  *
  *   LOC  — the internship is over and complete AND attendance is above 75%
- *   LOR  — performance is above 70%
+ *   LOR  — everything the LOC needs AND performance is above 70%
  *   STAR — HR has accepted the student's contribution (starStatus 'approved')
  *
  * Every consumer asks this module rather than re-implementing a threshold:
@@ -25,19 +25,13 @@
 const Attendance          = require("../models/Attendance");
 const StudentTaskProgress = require("../models/new/StudentTaskProgress");
 const { getAttendanceSummary } = require("../utils/attendanceUtils");
+const { measurePerformance }   = require("./performance");
 const { datesFor }        = require("./certificateDates");
 
 const THRESHOLDS = {
     LOC_MIN_ATTENDANCE:  75,
     LOR_MIN_PERFORMANCE: 70
 };
-
-/** Performance is stored as a 0–100 number; be defensive anyway. */
-function pct(value) {
-    const n = Number(value);
-    if (!Number.isFinite(n) || n < 0) return 0;
-    return n > 100 ? 100 : n;
-}
 
 /**
  * How much of the assigned task journey is approved, as a percentage.
@@ -87,8 +81,9 @@ async function evaluate(student) {
     // when they open the dashboard, so someone who came on the first day and
     // never again still had 100%.
     const days         = await Attendance.find({ employeeId: student.employeeId }).lean();
-    const attendance   = getAttendanceSummary(days, student).percentage;
-    const performance  = pct(student.performanceScore);
+    const summary      = getAttendanceSummary(days, student);
+    const attendance   = summary.percentage;
+    const performance  = (await measurePerformance(student, summary, days)).score;
     const completed    = isCompleted(student, taskPercent);
     const starStatus   = student.starStatus || "not_submitted";
 
@@ -122,10 +117,17 @@ async function evaluate(student) {
         loc = { eligible: true, reason: `Internship complete with ${attendance}% attendance.` };
     }
 
-    // ── LOR: performance above 70% ──
-    const lor = performance > THRESHOLDS.LOR_MIN_PERFORMANCE
-        ? { eligible: true, reason: `Performance ${performance}%.` }
-        : { eligible: false, reason: `Requires above ${THRESHOLDS.LOR_MIN_PERFORMANCE}% performance — yours is ${performance}%.` };
+    // ── LOR: everything the LOC needs, and performance above 70% ──
+    // Performance alone would open it in the first week, when one approved task
+    // is all of them.
+    let lor;
+    if (!loc.eligible) {
+        lor = { eligible: false, reason: `${loc.reason} It also needs performance above ${THRESHOLDS.LOR_MIN_PERFORMANCE}% (currently ${performance}%).` };
+    } else if (performance <= THRESHOLDS.LOR_MIN_PERFORMANCE) {
+        lor = { eligible: false, reason: `Requires above ${THRESHOLDS.LOR_MIN_PERFORMANCE}% performance — yours is ${performance}%.` };
+    } else {
+        lor = { eligible: true, reason: `Internship complete with ${attendance}% attendance and ${performance}% performance.` };
+    }
 
     // ── STAR: HR has accepted the contribution ──
     let star;

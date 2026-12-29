@@ -1,28 +1,19 @@
 "use strict";
 
 const cron        = require("node-cron");
-const path        = require("path");
-const fs          = require("fs");
 const nodemailer  = require("nodemailer");
-const PDFDocument = require("pdfkit");
 
 const Student            = require("../models/Student");
 const StudentDocument    = require("../models/new/StudentDocument");
 const CertificateRequest = require("../models/CertificateRequest");
-const DocumentHistory    = require("../models/DocumentHistory");
 const MailHistory        = require("../models/MailHistory");
 const Notification       = require("../models/Notification");
-const { generateDocumentNumber } = require("../utils/documentNumber");
 const Attendance          = require("../models/Attendance");
 const StudentTaskProgress = require("../models/new/StudentTaskProgress");
 const { istDateKey, istDayStart, istDayEnd } = require("../utils/dateKey");
 const { isSunday, getEffectiveStartDate }    = require("../utils/attendanceUtils");
 const { studentDomains, domainKey }          = require("../utils/attendanceDomain");
 const { getInternshipEndDate }               = require("../utils/tenure");
-
-// ── Ensure output directories exist ──
-const certificatesDir = path.join(__dirname, "../uploads/certificates");
-try { fs.mkdirSync(certificatesDir, { recursive: true }); } catch (_) {}
 
 // ── Mail helper ──
 const { createEmailTransporter, EMAIL_FROM, HR_NOTIFY_EMAIL, renderEmail, escapeHtml, PORTAL_URL } = require("../utils/mailer");
@@ -78,146 +69,6 @@ function getStarGrade(stats) {
     if (score >= 60) return { grade: "⭐⭐⭐",    label: "Good Performer" };
     if (score >= 45) return { grade: "⭐⭐",      label: "Satisfactory Performer" };
     return           { grade: "⭐",              label: "Performer" };
-}
-
-// ════════════════════════════════════════════════════
-// LOR PDF GENERATOR
-// ════════════════════════════════════════════════════
-async function generateLORPDF(student, stats, outputPath, documentNumber) {
-    return new Promise((resolve, reject) => {
-        try {
-            const doc    = new PDFDocument({ size: "A4", margin: 0 });
-            const stream = fs.createWriteStream(outputPath);
-            doc.pipe(stream);
-
-            const W = 595.28;
-            const gold  = "#C9A84C";
-            const navy  = "#0A1628";
-            const white = "#FFFFFF";
-            const dark  = "#1A1A2E";
-            const domainContent = getDomainContent(student.domain || "");
-
-            doc.rect(0, 0, W, 90).fill(navy);
-            doc.rect(0, 90, W, 4).fill(gold);
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(18).text("THE ENTREPRENEURSHIP NETWORK", 50, 28, { width: W - 100, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(9).text("hr@entrepreneurshipnetwork.net  |  www.entrepreneurshipnetwork.net", 50, 68, { width: W - 100, align: "center" });
-
-            doc.fillColor(dark).font("Helvetica-Bold").fontSize(16).text("LETTER OF RECOMMENDATION", 0, 115, { width: W, align: "center" });
-            doc.moveTo(80, 138).lineTo(W - 80, 138).lineWidth(1).strokeColor(gold).stroke();
-
-            const today = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
-            doc.fillColor("#555").font("Helvetica").fontSize(9).text(`Date: ${today}${documentNumber ? `   ·   Document No.: ${documentNumber}` : ""}`, 60, 152);
-
-            doc.fillColor(dark).font("Helvetica").fontSize(11).text(
-                `To Whom It May Concern,`,
-                60, 172, { width: W - 120 }
-            );
-            doc.moveDown(0.8);
-            doc.text(
-                `It is with great pleasure that I recommend ${student.name || "this intern"} (Employee ID: ${student.employeeId || "N/A"}) from ${student.collegeName || student.college || "their institution"} who completed a ${student.tenure || ""} Virtual Internship in ${student.domain || "the assigned domain"} at The Entrepreneurship Network.`,
-                60, doc.y, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(0.7);
-            doc.text(
-                `During the internship, ${student.name ? student.name.split(" ")[0] : "the intern"} demonstrated outstanding proficiency in ${domainContent.title.replace(" Intern", "").replace(" Engineer", "")} with an attendance rate of ${stats.attendance}% and a performance score of ${stats.performance}/100. Their task submission rate of ${stats.taskSubmission}% reflects their commitment to timely delivery.`,
-                60, doc.y, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(0.7);
-            doc.text(
-                `The skills demonstrated include: ${domainContent.responsibilities.join(", ")}. I am confident that ${student.name ? student.name.split(" ")[0] : "this intern"} will bring the same level of dedication and technical acumen to any future role.`,
-                60, doc.y, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(0.7);
-            doc.text(
-                "I highly recommend this intern for any position requiring strong technical skills, professional ethics, and a growth mindset.",
-                60, doc.y, { width: W - 120, align: "justify", lineGap: 5 }
-            );
-            doc.moveDown(1.5);
-
-            const sigY = doc.y + 10;
-            doc.moveTo(60, sigY).lineTo(200, sigY).lineWidth(0.8).strokeColor("#333").stroke();
-            doc.fillColor(dark).font("Helvetica-Bold").fontSize(9.5).text("Kamlesh Gupta", 60, sigY + 5);
-            doc.font("Helvetica").fontSize(8.5).fillColor("#555").text("Director, TEN", 60, sigY + 18);
-
-            doc.rect(0, 790, W, 52).fill(navy);
-            doc.fillColor(gold).font("Helvetica").fontSize(8).text("The Entrepreneurship Network  ·  Letter of Recommendation", 0, 808, { width: W, align: "center" });
-            doc.fillColor(white).font("Helvetica").fontSize(7).text("This document is digitally generated. For verification contact hr@entrepreneurshipnetwork.net", 0, 822, { width: W, align: "center" });
-
-            doc.end();
-            stream.on("finish", () => resolve(outputPath));
-            stream.on("error",  reject);
-        } catch (err) { reject(err); }
-    });
-}
-
-// ════════════════════════════════════════════════════
-// STAR PERFORMANCE CERTIFICATE PDF GENERATOR
-// ════════════════════════════════════════════════════
-async function generateStarPDF(student, stats, starInfo, outputPath) {
-    return new Promise((resolve, reject) => {
-        try {
-            const doc    = new PDFDocument({ size: "A4", layout: "landscape", margin: 0 });
-            const stream = fs.createWriteStream(outputPath);
-            doc.pipe(stream);
-
-            const W = 841.89, H = 595.28;
-            const gold  = "#D4AF37";
-            const dark  = "#0A1628";
-            const white = "#FFFFFF";
-
-            doc.rect(0, 0, W, H).fill(dark);
-            doc.rect(15, 15, W - 30, H - 30).lineWidth(2).strokeColor(gold).stroke();
-            doc.rect(22, 22, W - 44, H - 44).lineWidth(0.5).strokeColor(gold).opacity(0.3).stroke();
-            doc.opacity(1);
-
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(11).text("THE ENTREPRENEURSHIP NETWORK", 0, 42, { width: W, align: "center", characterSpacing: 4 });
-            doc.fillColor(white).font("Helvetica").fontSize(8).text("Shaping Tomorrow's Entrepreneurs", 0, 60, { width: W, align: "center" });
-
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(10).text("STAR PERFORMANCE CERTIFICATE", 0, 82, { width: W, align: "center", characterSpacing: 5 });
-            doc.moveTo(150, 100).lineTo(W - 150, 100).lineWidth(1).strokeColor(gold).stroke();
-
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(42).text(starInfo.grade, 0, 115, { width: W, align: "center" });
-            doc.fillColor(white).font("Helvetica-Bold").fontSize(18).text(starInfo.label.toUpperCase(), 0, 168, { width: W, align: "center", characterSpacing: 3 });
-
-            doc.moveTo(150, 196).lineTo(W - 150, 196).lineWidth(0.5).strokeColor(gold).opacity(0.4).stroke();
-            doc.opacity(1);
-
-            doc.fillColor("#aaa").font("Helvetica-Oblique").fontSize(11).text("This certifies that", 0, 208, { width: W, align: "center" });
-            doc.fillColor(gold).font("Helvetica-Bold").fontSize(36).text(student.name || "Student Name", 0, 228, { width: W, align: "center" });
-
-            doc.fillColor(white).font("Helvetica").fontSize(11).text(`has demonstrated ${starInfo.label} performance during the ${student.domain || "Technology"} Internship`, 0, 276, { width: W, align: "center" });
-
-            // Stats row
-            const stats_items = [
-                { label: "Attendance", value: `${stats.attendance}%` },
-                { label: "Performance", value: `${stats.performance}/100` },
-                { label: "Task Rate", value: `${stats.taskSubmission}%` },
-                { label: "Streak", value: `${stats.streak} days` }
-            ];
-            const rowY  = 310;
-            const colW  = (W - 200) / stats_items.length;
-            stats_items.forEach((s, i) => {
-                const cx = 100 + i * colW + colW / 2;
-                doc.fillColor(gold).font("Helvetica-Bold").fontSize(20).text(s.value, cx - 60, rowY, { width: 120, align: "center" });
-                doc.fillColor("#888").font("Helvetica").fontSize(8).text(s.label.toUpperCase(), cx - 60, rowY + 24, { width: 120, align: "center", characterSpacing: 1 });
-            });
-
-            doc.moveTo(150, 360).lineTo(W - 150, 360).lineWidth(0.5).strokeColor(gold).opacity(0.4).stroke();
-            doc.opacity(1);
-
-            // Signature
-            doc.moveTo(100, 400).lineTo(250, 400).lineWidth(0.8).strokeColor("#555").stroke();
-            doc.fillColor(white).font("Helvetica-Bold").fontSize(9).text("Kamlesh Gupta", 100, 406);
-            doc.fillColor("#888").font("Helvetica").fontSize(8).text("Director, TEN", 100, 418);
-
-            const starDocNo = starInfo && starInfo.documentNumber ? `  ·  Document No.: ${starInfo.documentNumber}` : "";
-            doc.fillColor("#555").font("Helvetica").fontSize(8).text(`Issued: ${new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" })}  ·  Employee ID: ${student.employeeId || "N/A"}${starDocNo}`, 0, H - 36, { width: W, align: "center" });
-
-            doc.end();
-            stream.on("finish", () => resolve(outputPath));
-            stream.on("error",  reject);
-        } catch (err) { reject(err); }
-    });
 }
 
 // ════════════════════════════════════════════════════
@@ -378,13 +229,6 @@ async function autoGenerateCertificates(certReq) {
         const student = await Student.findById(claimed.studentId);
         if (!student) { await release(); return; }
 
-        const stats = {
-            attendance:     student.attendancePercentage   || 0,
-            performance:    student.performanceScore       || 0,
-            taskSubmission: student.taskSubmissionRate     || 0,
-            streak:         student.currentStreak          || 0
-        };
-
         // The rules the student portal and HR apply (services/certificateEligibility.js).
         // This used its own thresholds, and `starPerformance: true` issued a
         // Star Performer certificate to every student whose request passed its
@@ -398,123 +242,40 @@ async function autoGenerateCertificates(certReq) {
         // or HR issued it) is not issued a second time under a new number.
         const policy = await require("./certificateEligibility").evaluate(student);
         const hrDecided = claimed.hrApproved === true;
-        const declined = {
-            loc:  claimed.approveLoC === false,
-            lor:  claimed.approveLor === false,
-            star: claimed.approveStarPerformance === false
-        };
-        const held = {
-            loc:  student.locStatus  === "issued",
-            lor:  student.lorStatus  === "issued",
-            star: student.starStatus === "issued"
-        };
-        const eligibility = {
-            lor:             policy.LOR.eligible && !declined.lor && !held.lor,
-            starPerformance: policy.STAR.eligible && !declined.star && !held.star
-        };
-        const notEarned = (key, rule) => (declined[key] ? "not approved by HR" : rule.reason);
+        const starInfo = getStarGrade({
+            attendance:     policy.measured.attendancePercentage,
+            performance:    policy.measured.performanceScore,
+            taskSubmission: student.taskSubmissionRate || 0,
+            streak:         student.currentStreak      || 0
+        });
 
-        const starInfo = getStarGrade(stats);
-        const attachments = [];
-        const earnedList  = [];
-        const missedList  = [];
-        const sentDocuments = [];
-
-        // The number each PDF prints and the number logged for verification
-        // must be the same value, generated before the PDF exists. This used
-        // to generate a FRESH number at logging time — after the PDF had
-        // already been rendered without one — so the paper and the
-        // DocumentHistory row never matched and none of these certificates
-        // could be verified.
-
-        // The completion letter is the one HR sends, in its own email. This job
-        // had a design, dates and number of its own for it and did not mark the
-        // student, so opening My Documents then sent a second one.
-        const locSent = !declined.loc && await require("../routes/v2/certificates").sendCompletionLetter(student);
-        if (locSent) {
-            earnedList.push("Letter of Completion (LOC) — sent to you in its own email");
-        } else if (!held.loc && (declined.loc || !policy.LOC.eligible)) {
-            missedList.push(`Letter of Completion — ${notEarned("loc", policy.LOC)}`);
+        // Each one is what HR sends, in its own email, and is marked on the
+        // student. This job had designs and numbers of its own and marked
+        // nothing, so My Documents still offered "Apply Now" and a student
+        // could end up with two. A run that fails part-way can be repeated:
+        // what went out is held by then.
+        const certs = require("../routes/v2/certificates");
+        const earnedList = [];
+        const missedList = [];
+        const sent = {};
+        for (const [type, name, declined, send] of [
+            ["LOC",  "Letter of Completion",         claimed.approveLoC === false,             () => certs.sendCompletionLetter(student)],
+            ["LOR",  "Letter of Recommendation",     claimed.approveLor === false,             () => certs.sendRecommendationLetter(student)],
+            ["STAR", "Star Performance Certificate", claimed.approveStarPerformance === false, () => certs.issueOnce(student._id, "STAR", ["approved"], student, "System Automation")]
+        ]) {
+            if (student[`${type.toLowerCase()}Status`] === "issued") continue;
+            sent[type] = !declined && await send();
+            if (sent[type]) earnedList.push(name);
+            else if (declined || !policy[type].eligible) missedList.push(`${name} — ${declined ? "not approved by HR" : policy[type].reason}`);
         }
 
-        // Generate LOR
-        if (eligibility.lor) {
-            const lorNumber = generateDocumentNumber("lor");
-            const lorPath = path.join(certificatesDir, `${student.employeeId || student._id}_lor.pdf`.replace(/\//g, "-"));
-            await generateLORPDF(student, stats, lorPath, lorNumber);
-            attachments.push({ filename: "Letter_of_Recommendation.pdf", path: lorPath });
-            earnedList.push("Letter of Recommendation (LOR) — for 75%+ attendance and 70%+ performance");
-            sentDocuments.push({ documentType: "Letter of Recommendation", documentKey: "lor", documentNumber: lorNumber });
-        } else if (!held.lor) {
-            missedList.push(`Letter of Recommendation — ${notEarned("lor", policy.LOR)}`);
-        }
-
-        // Generate Star Performance — only for a contribution HR accepted
-        if (eligibility.starPerformance) {
-            const starNumber = generateDocumentNumber("star");
-            starInfo.documentNumber = starNumber;
-            const starPath = path.join(certificatesDir, `${student.employeeId || student._id}_star.pdf`.replace(/\//g, "-"));
-            await generateStarPDF(student, stats, starInfo, starPath);
-            attachments.push({ filename: "Star_Performance_Certificate.pdf", path: starPath });
-            earnedList.push(`Star Performance Certificate — ${starInfo.grade} ${starInfo.label}`);
-            sentDocuments.push({ documentType: "Star Performer Certificate", documentKey: "star", documentNumber: starNumber });
-        } else if (!held.star) {
-            missedList.push(`Star Performance Certificate — ${notEarned("star", policy.STAR)}`);
-        }
-
-        // Send consolidated email — only when there is something to attach.
-        // From here on something reaches the student, so a failure no longer
-        // hands the request back: a retry would issue the set a second time.
+        // From here on the student is told, so a failure no longer hands the
+        // request back: a retry would tell them a second time.
         issuing = true;
-        let certMailStatus = attachments.length ? "sent" : "not_sent";
-        if (attachments.length) try {
-            const transporter = createTransporter();
-            const earnedHtml  = earnedList.map(e => `<li>✅ ${e}</li>`).join("");
-            const missedHtml  = missedList.map(m => `<li>❌ ${m}</li>`).join("");
-            await transporter.sendMail({
-                from:    EMAIL_FROM,
-                to:      student.email,
-                subject: "🏅 Your TEN Internship Certificates Are Ready!",
-                html:    renderEmail({
-                    heading: "🏅 Your certificates are ready",
-                    name: student.name || "Intern",
-                    bodyHtml: `<p style="margin:0;">Congratulations on completing your
-                               <b style="color:#f5c542;">${escapeHtml(student.domain || "")}</b> internship. Your certificates are attached to this email.</p>`,
-                    panel: {
-                        label: "EARNED",
-                        html: `<ul style="margin:0;padding-left:18px;">${earnedHtml}</ul>`
-                            + (missedHtml ? `<div style="margin-top:12px;color:#8b8578;font-size:12px;letter-spacing:2px;font-weight:700;">NOT EARNED</div>`
-                                          + `<ul style="margin:6px 0 0;padding-left:18px;color:#8b8578;">${missedHtml}</ul>` : "")
-                    },
-                    cta: { label: "View my certificates", url: PORTAL_URL + "/my-certificates.html" }
-                }),
-                attachments
-            });
-        } catch (mailErr) {
-            certMailStatus = "failed";
-            console.log("[AUTO-CRON] Certificate email simulated.");
-        }
-
-        // Log each automation-sent document into Document Send History
-        for (const sentDoc of sentDocuments) {
-            await DocumentHistory.logSend({
-                studentId:      student._id,
-                studentName:    (student.name || student.email || "").trim(),
-                studentEmail:   student.email || "",
-                employeeId:     student.employeeId || "",
-                college:        student.collegeName || student.college || "Not provided",
-                domain:         student.domain || "",
-                documentType:   sentDoc.documentType,
-                documentKey:    sentDoc.documentKey,
-                documentNumber: sentDoc.documentNumber,
-                sentToEmail:    student.email || "",
-                emailStatus:    certMailStatus
-            }, "automation");
-        }
 
         // Nothing new and nothing missing (everything already held): nothing to say.
         if (earnedList.length || missedList.length) await Notification.notifyStudent(student, {
-            email: false,   // the certificates were just emailed, attached
+            email: false,   // each certificate was just emailed, attached
             title: "🏅 Your Internship Certificates Are Ready!",
             message: earnedList.length
                 ? `Congratulations ${student.name || "Intern"} on completing your ${student.domain || ""} internship! Earned: ${earnedList.join("; ")}.${missedList.length ? ` Not earned: ${missedList.join("; ")}.` : ""} The certificates have been emailed to you and are available in the Student Portal.`
@@ -530,8 +291,8 @@ async function autoGenerateCertificates(certReq) {
             hrAutoApproved:       !hrDecided,
             status:               "completed",
             processed:            true,
-            locEligible:          locSent,
-            lorEligible:          eligibility.lor,
+            locEligible:          !!sent.LOC,
+            lorEligible:          !!sent.LOR,
             starPerformanceGrade: starInfo.grade,
             starPerformanceLabel: starInfo.label
         } });
@@ -872,8 +633,6 @@ module.exports = {
     initAutomation,
     getDomainContent,
     getStarGrade,
-    generateLORPDF,
-    generateStarPDF,
     checkOverdueOfferLetters,
     autoGenerateCertificates,
     initiateCertificateApproval,

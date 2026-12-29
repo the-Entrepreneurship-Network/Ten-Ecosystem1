@@ -17,21 +17,16 @@ describe('certificate cron (services/automationCron.js)', () => {
 
   test('decides with the shared eligibility rules, not its own thresholds', () => {
     expect(fn).toMatch(/require\("\.\/certificateEligibility"\)\.evaluate\(student\)/);
-    expect(fn).toMatch(/starPerformance: policy\.STAR\.eligible/);
     expect(fn).not.toMatch(/starPerformance:\s*true\s*[,}\n]/);   // the old code, not the comment about it
-    expect(fn).not.toMatch(/stats\.attendance >= 75/);
+    expect(fn).not.toMatch(/attendance >= 75|performanceScore\s*\|\|/);
   });
 
-  test('leaves the completion letter to the one sender, unless HR declined it', () => {
-    expect(fn).toMatch(/!declined\.loc && await require\("\.\.\/routes\/v2\/certificates"\)\.sendCompletionLetter\(student\)/);
-    expect(src).not.toMatch(/generateLOCPDF/);   // it had a letter of its own
-  });
-
-  test('generates STAR only when eligible, and mails only when something is attached', () => {
-    const gate = fn.indexOf('if (eligibility.starPerformance) {');
-    expect(gate).toBeGreaterThan(-1);
-    expect(fn.indexOf('generateStarPDF(')).toBeGreaterThan(gate);
-    expect(fn).toMatch(/if \(attachments\.length\) try \{/);
+  test('makes no letter of its own: it asks the shared senders, unless HR declined', () => {
+    expect(fn).toMatch(/claimed\.approveLoC === false,\s*\(\) => certs\.sendCompletionLetter\(student\)/);
+    expect(fn).toMatch(/claimed\.approveLor === false,\s*\(\) => certs\.sendRecommendationLetter\(student\)/);
+    expect(fn).toMatch(/claimed\.approveStarPerformance === false, \(\) => certs\.issueOnce\(student\._id, "STAR", \["approved"\]/);
+    expect(fn).toMatch(/!declined && await send\(\)/);
+    expect(src).not.toMatch(/PDFDocument|generateDocumentNumber/);
   });
 });
 
@@ -41,10 +36,8 @@ describe('end-of-tenure sender (server.js)', () => {
 
   test('sends the offer letter, and LOC/LOR only under the rules', () => {
     expect(loop).not.toMatch(/sendAutoDocumentsToStudent\(student, 'all'/);
-    expect(loop).toMatch(/require\("\.\/services\/certificateEligibility"\)\.evaluate\(student\)/);
-    expect(loop).toMatch(/await require\("\.\/routes\/v2\/certificates"\)\.sendCompletionLetter\(student\);/);
-    expect(loop).not.toMatch(/sendAutoDocumentsToStudent\(student, 'loc'/);
-    expect(loop).toMatch(/if \(policy\.LOR\.eligible\) await sendAutoDocumentsToStudent\(student, 'lor'/);
+    expect(loop).toMatch(/await letters\.sendCompletionLetter\(student\);\s*await letters\.sendRecommendationLetter\(student\);/);
+    expect(loop).not.toMatch(/sendAutoDocumentsToStudent\(student, 'lo[cr]'/);
   });
 
   /*
@@ -71,7 +64,7 @@ describe('end-of-tenure sender (server.js)', () => {
     // LOC and LOR only once the offer letter was made; if it could not be,
     // nothing went out and the next pass may try again.
     expect(code).toMatch(/offered = await sendAutoDocumentsToStudent\(student, 'offer'/);
-    expect(code).toMatch(/if \(offered\) \{\s*await require\("\.\/routes\/v2\/certificates"\)\.sendCompletionLetter/);
+    expect(code).toMatch(/if \(offered\) \{\s*const letters = require\("\.\/routes\/v2\/certificates"\);\s*await letters\.sendCompletionLetter/);
     expect(code).toMatch(/if \(!offered\) \{ await releaseAutoDocuments\(student\._id\); continue; \}/);
     expect(code).not.toMatch(/markAutoDocumentsSent\(student\._id\);\s*count\+\+/);
   });

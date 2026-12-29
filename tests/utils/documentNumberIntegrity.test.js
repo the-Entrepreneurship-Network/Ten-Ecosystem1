@@ -87,7 +87,6 @@ describe('resolvePronouns verb agreement', () => {
 
 describe('one number flows from PDF to verification record', () => {
   const certSource = fs.readFileSync(path.join(__dirname, '../../routes/v2/certificates.js'), 'utf8');
-  const cronSource = fs.readFileSync(path.join(__dirname, '../../services/automationCron.js'), 'utf8');
 
   it('buildCertPDF generates the number and embeds it in the PDF data', () => {
     const fn = certSource.slice(certSource.indexOf('async function buildCertPDF'));
@@ -101,21 +100,5 @@ describe('one number flows from PDF to verification record', () => {
     expect(fn).toMatch(/const docNumber = documentNumber/);
     // The old derived form must be gone.
     expect(fn).not.toMatch(/TEN-\$\{certType\}-\$\{student\.employeeId/);
-  });
-
-  it('the completion cron passes each number into its PDF before logging it', () => {
-    // sentDocuments used to call generateDocumentNumber() inline, minting a
-    // second number the PDF had never seen.
-    expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("loc"\)/);
-    expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("lor"\)/);
-    expect(cronSource).not.toMatch(/documentNumber: generateDocumentNumber\("star"\)/);
-    expect(cronSource).toMatch(/documentNumber: lorNumber/);
-    expect(cronSource).toMatch(/documentNumber: starNumber/);
-  });
-
-  it('the cron hands each pre-minted number to its PDF generator', () => {
-    expect(cronSource).toMatch(/generateLORPDF\(student, stats, lorPath, lorNumber\)/);
-    // And the generator actually prints it.
-    expect(cronSource).toMatch(/async function generateLORPDF\(student, stats, outputPath, documentNumber\)/);
   });
 });
