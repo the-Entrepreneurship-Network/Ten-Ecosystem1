@@ -187,6 +187,12 @@ then read the run's log.
   database really has, and how many records already repeat where one is
   missing. It only reads. The report reaches growth@ as "[server] duplicate
   check". For a person; not part of a pass.
+- `old-letters`: the letters the old copy of the portal marked as issued
+  (HANDOVER.md 13.2), and which of them the student has earned. It only reads.
+  The report reaches growth@ as "[server] letters the old copy marked". For a
+  person; not part of a pass.
+- `stop-staging`: stops that old copy, `ten-portal-staging`. For a person. If
+  `status` shows it running, say so in your summary.
 
 Anything else on the server (student data, `.env`, accounts) is for a person:
 label `Bug agent/Needs person` and say what is needed.

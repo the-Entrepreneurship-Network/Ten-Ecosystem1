@@ -26,6 +26,16 @@ jobs:
             # lives elsewhere; the production workflow had the same hardcoded
             # path problem and it silently skipped every deploy.
             cd "${STAGING_APP_DIR:-/home/ec2-user/ten-portal-staging}"
+            # `develop` is July's code. On the live database its jobs mark letters
+            # as issued that nobody checked (HANDOVER.md 13.2), so it only starts
+            # on a database of its own.
+            db() { grep -E '^MONGODB_URI=' "$1/.env" | tail -1 | tr -d "\"'[:space:]"; }
+            own="$(db .)"
+            live="$(db "${PROD_APP_DIR:-/home/ec2-user/InternshipManagementSystem-Final}")"
+            if [ -z "$own" ] || [ -z "$live" ] || [ "$own" = "$live" ]; then
+              echo "Not started: staging's .env needs a MONGODB_URI of its own, not the live one."
+              exit 1
+            fi
             git fetch origin
             git reset --hard origin/develop
             npm ci --legacy-peer-deps
