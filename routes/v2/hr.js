@@ -87,12 +87,11 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
     const subscribed = new Set(await require("../../models/PushSubscription").distinct("userId", { role: "student" }));
     const notificationsOn = students.filter((s) => s.employeeId && subscribed.has(s.employeeId)).length;
 
-    const taskGroups = await DomainTask.aggregate([
-      { $group: { _id: { domain: "$domain", durationType: "$durationType" }, total: { $sum: 1 }, maxWeek: { $max: "$weekNumber" } } }
-    ]);
-    const taskCountMap = new Map(
-      taskGroups.map((g) => [`${g._id.domain}|||${g._id.durationType}`, { total: g.total, maxWeek: g.maxWeek }])
-    );
+    const plans = new Map();
+    for (const t of await DomainTask.find().select("domain durationType weekNumber forStudentsFrom").lean()) {
+      const key = `${t.domain}|||${t.durationType}`;
+      plans.set(key, (plans.get(key) || []).concat(t));
+    }
 
     const progressAgg = await StudentTaskProgress.aggregate([
       {
@@ -137,15 +136,16 @@ router.get("/internship-tracker", requireHR, async (_req, res) => {
       const employeeId = s.employeeId || "";
       const domain = s.domain || "";
       const durationType = s.v2DurationType || taskEngine.tenureToDurationType(s.tenure);
-      const taskKey = `${domain}|||${durationType}`;
-      const taskMeta = taskCountMap.get(taskKey) || { total: 0, maxWeek: 0 };
+      // The plan as this student has it: lessons added later are not theirs.
+      const plan = taskEngine.lessonsFor(s, plans.get(`${domain}|||${durationType}`) || []);
+      const maxWeek = Math.max(0, ...plan.map((t) => t.weekNumber));
 
       const p = progressMap.get(s._id.toString()) || { total: 0, approved: 0, maxApprovedAt: null, maxUpdatedAt: null };
       const approvedCount = p.approved || 0;
-      const totalTasks = taskMeta.total || p.total || 0;
+      const totalTasks = plan.length || p.total || 0;
       const progressPercent = totalTasks ? Math.round((approvedCount / totalTasks) * 100) : 0;
       const maxWeekApproved = weekMap.get(s._id.toString()) || 0;
-      const currentWeek = Math.min((maxWeekApproved || 0) + 1, taskMeta.maxWeek || (maxWeekApproved || 0) + 1);
+      const currentWeek = Math.min((maxWeekApproved || 0) + 1, maxWeek || (maxWeekApproved || 0) + 1);
 
       const lastActivity = p.maxApprovedAt || p.maxUpdatedAt || s.lastActiveDate || null;
       const completed = totalTasks > 0 && approvedCount >= totalTasks;

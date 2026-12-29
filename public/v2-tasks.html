@@ -962,7 +962,7 @@ async function loadTasks() {
     const firstOpenWeek = data.weeks.find(w => !w.allApproved && w.tasks.some(t => t.status !== 'locked'));
     if (firstOpenWeek) openWeeks.add(firstOpenWeek.week);
 
-    renderWeeks(data.weeks);
+    renderWeeks(data.weeks, data.step);
     // NEW FEATURE: Quiz System
     try { if (window.TENQuiz) window.TENQuiz.initAfterRender(data.weeks); } catch(_) {}
   } catch (err) {
@@ -974,12 +974,14 @@ async function loadTasks() {
 }
 
 function formatDuration(d) {
-  const m = { '45days':'45 Days', '1month':'1 Month', '3months':'3 Months', '6months':'6 Months' };
+  const m = { '1week':'1 Week', '15days':'15 Days', '45days':'45 Days', '1month':'1 Month', '3months':'3 Months', '6months':'6 Months' };
   return m[d] || d;
 }
 
 // ── Render weeks ─────────────────────────────────
-function renderWeeks(weeks) {
+// `step` is the server's word for one of them: a short plan has more lessons
+// than weeks, and four "weeks" in 1 Week made no sense.
+function renderWeeks(weeks, step = 'Week') {
   const container = document.getElementById('taskList');
   container.innerHTML = '';
 
@@ -995,14 +997,14 @@ function renderWeeks(weeks) {
     section.id = `week-${week.week}`;
 
     const lockMsg = isLocked
-      ? `<span class="week-locked-msg">🔒 Complete Week ${week.week - 1} to unlock</span>`
+      ? `<span class="week-locked-msg">🔒 Complete ${_v2Esc(step)} ${week.week - 1} to unlock</span>`
       : '';
 
     section.innerHTML = `
       <div class="week-header ${isOpen ? 'open-section' : ''}" onclick="toggleWeek(${Number(week.week)}, this)">
-        <div class="week-badge ${badgeClass}">W${_v2Esc(week.week)}</div>
+        <div class="week-badge ${badgeClass}">${_v2Esc(step[0] + week.week)}</div>
         <div class="week-title">
-          <h3>Week ${_v2Esc(week.week)}${isDone ? ' — ✅ Complete' : ''}</h3>
+          <h3>${_v2Esc(step)} ${_v2Esc(week.week)}${isDone ? ' — ✅ Complete' : ''}</h3>
           <div class="week-meta">${_v2Esc(week.completedCount)}/${_v2Esc(week.totalCount)} tasks approved${lockMsg ? ' · ' : ''}${lockMsg ? '&nbsp;' : ''}</div>
         </div>
         ${!isLocked ? `

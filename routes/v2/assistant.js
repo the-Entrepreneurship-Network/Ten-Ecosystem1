@@ -3,7 +3,7 @@
  *
  * Replaces the old Gemini-backed bot (routes/v2/bots.js, removed). It answers
  * from this portal's own data instead of a language model: the DomainTask
- * collection already holds the seeded curriculum — 14 domains across four
+ * collection already holds the seeded curriculum — 14 domains across six
  * duration tracks — so week numbers, task titles, coin values and difficulty
  * ratings come from the same rows the student's task page reads.
  *
@@ -25,6 +25,8 @@
 const router     = require('express').Router();
 const mongoose   = require('mongoose');
 const DomainTask = require('../../models/new/DomainTask');
+const { tasksForTrack } = require('../../services/v2/taskEngine');
+const { DURATION_TYPES, TENURE_LABELS, TENURE_DAYS, stepWord } = require('../../utils/tenure');
 
 /*
  * Taught answers live in the existing SystemKnowledge collection rather than
@@ -240,22 +242,8 @@ async function refundMessage(row) {
 }
 
 /* ──────────────────────────── durations ─────────────────────────── */
-/*
- * All six the portal offers. Only four have seeded rows: DomainTask's
- * durationType enum is ["45days","1month","3months","6months"]. Rather than
- * leave a student on 1 Week or 15 Days staring at an empty plan, those two are
- * derived from the front of the 1 Month track — and every answer built that
- * way says so. Presenting a derived plan as the seeded one would be worse than
- * showing nothing.
- */
-const DURATIONS = [
-  { key: '1week',   label: '1 Week',   source: '1month',  take: 1,  derived: true },
-  { key: '15days',  label: '15 Days',  source: '1month',  take: 2,  derived: true },
-  { key: '1month',  label: '1 Month',  source: '1month'  },
-  { key: '45days',  label: '45 Days',  source: '45days'  },
-  { key: '3months', label: '3 Months', source: '3months' },
-  { key: '6months', label: '6 Months', source: '6months' },
-];
+/** All six the portal offers. */
+const DURATIONS = DURATION_TYPES.map(key => ({ key, label: TENURE_LABELS[key], days: TENURE_DAYS[key] }));
 
 const DURATION_PATTERNS = [
   ['6months', /\b(6|six)[\s-]*month/i],
@@ -324,13 +312,10 @@ async function matchDomain(text, fallback) {
 /* ──────────────────────────── rendering ─────────────────────────── */
 const rupees = coins => 'Rs ' + Math.round(coins * 0.5);
 
-async function tasksFor(domain, duration) {
+/** The lessons of a track: this student's, or without one a new student's. */
+async function tasksFor(domain, duration, me) {
   try {
-    const rows = await DomainTask
-      .find({ domain, durationType: duration.source })
-      .sort({ weekNumber: 1 })
-      .lean();
-    return duration.take ? rows.slice(0, duration.take) : rows;
+    return await tasksForTrack(domain, duration.key, me);
   } catch (e) {
     // An empty list renders as "no seeded task list for this track", which is
     // the honest thing to say when the rows cannot be read.
@@ -353,34 +338,40 @@ function renderPlan(domain, duration, rows, depth) {
   }
   const total = rows.reduce((n, r) => n + (r.coinReward || 0), 0);
   const last  = rows[rows.length - 1];
+  // A short track has more lessons than weeks, so it is not a lesson a week.
+  const step   = stepWord(rows.length, duration.key);
+  const weekly = step === 'Week';
+  const unit   = step.toLowerCase();
+  const days   = Math.min(rows.length * 7, duration.days);
+  const every  = Math.floor(duration.days / rows.length);
 
   const head = [
     `${domain} — ${duration.label} track`,
-    `${rows.length} weekly task${rows.length === 1 ? '' : 's'}. Task coins: ${total} (${rupees(total)} at 100 coins = Rs 50), before attendance, streaks and the daily posting task.`,
+    `${plural(rows.length, weekly ? 'weekly task' : 'lesson')}. Task coins: ${total} (${rupees(total)} at 100 coins = Rs 50), before attendance, streaks and the daily posting task.`,
   ];
-
-  if (duration.derived) {
-    head.push(`Note: ${duration.label} has no task library of its own. This is the first ${duration.take} week${duration.take === 1 ? '' : 's'} of the 1 Month track, so treat it as a starting point and confirm with your coordinator.`);
-  }
 
   const shown = atLeast(depth, 'standard') ? rows : rows.slice(0, 3);
   const weeks = shown.map(function (r) {
-    return 'Week ' + r.weekNumber + ' — ' + r.taskTitle +
+    return step + ' ' + r.weekNumber + ' — ' + r.taskTitle +
            ' (' + r.coinReward + ' coins, ' + r.difficultyLevel + ')\n' + r.taskDescription;
   });
 
   const out = [head.join('\n'), weeks.join('\n\n')];
 
   if (shown.length < rows.length) {
-    out.push('… and ' + (rows.length - shown.length) + ' more weeks on Pro and above.');
+    out.push('… and ' + plural(rows.length - shown.length, 'more ' + unit) + ' on Pro and above.');
   }
 
   if (atLeast(depth, 'standard')) {
     out.push([
       'How to finish:',
-      '1. Submit by day 5 each week. Tasks go Available → Submitted → Approved, and approval is not instant.',
-      '2. Build toward "' + last.taskTitle + '" from week 1. It is worth ' + last.coinReward + ' coins on its own and every earlier week feeds it.',
-      '3. Bank the recurring coins: 5 a day for attendance, 50 for a 7-day streak, 30 for finishing a full week.',
+      weekly
+        ? '1. Submit by day 5 each week. Tasks go Available → Submitted → Approved, and approval is not instant.'
+        : '1. You have ' + duration.days + ' days, so finish ' + (every > 1 ? 'a lesson every ' + every + ' days' : 'a lesson a day') + '. The next one opens when you pass the quiz.',
+      weekly
+        ? '2. Build toward "' + last.taskTitle + '" from week 1. It is worth ' + last.coinReward + ' coins on its own and every earlier week feeds it.'
+        : '2. Finish all ' + rows.length + '. The Letter of Completion needs every lesson approved.',
+      '3. Bank the recurring coins: 5 a day for attendance, 50 for a 7-day streak, 30 for finishing a full ' + unit + '.',
       '4. Do the Daily Job Posting task. 3 coins per platform up to 10 platforms is 30 coins a day.'
     ].join('\n'));
   }
@@ -390,14 +381,14 @@ function renderPlan(domain, duration, rows, depth) {
     out.push([
       'Where this track gets hard:',
       hard.length
-        ? hard.map(function (r) { return '• Week ' + r.weekNumber + ' (' + r.difficultyLevel + ') — ' + r.taskTitle; }).join('\n')
+        ? hard.map(function (r) { return '• ' + step + ' ' + r.weekNumber + ' (' + r.difficultyLevel + ') — ' + r.taskTitle; }).join('\n')
         : '• Difficulty stays moderate throughout.',
       '',
       // On a short track there is no "two weeks before" to keep light, and
       // saying so anyway ("the two weeks before week 1") reads as nonsense.
-      (hard.length && hard[0].weekNumber > 2)
+      (weekly && hard.length && hard[0].weekNumber > 2)
         ? 'Keep the two weeks before week ' + hard[0].weekNumber + ' light. That is where students stall, and the tasks are cumulative.'
-        : 'The tasks are cumulative, so do not let an early week slide - later ones build on it.'
+        : 'The tasks are cumulative, so do not let an early ' + unit + ' slide - later ones build on it.'
     ].join('\n'));
   }
 
@@ -407,16 +398,20 @@ function renderPlan(domain, duration, rows, depth) {
     out.push([
       'Full breakdown:',
       '• Difficulty spread: ' + Object.keys(byDiff).map(function (k) { return byDiff[k] + ' ' + k; }).join(', ') + '.',
-      '• The final task alone is ' + Math.round((last.coinReward / totalCoins) * 100) + '% of this track’s task coins, so an unfinished final week costs far more than one week of effort.',
-      '• These are task coins only. Attendance across ' + rows.length + (rows.length === 1 ? ' week' : ' weeks') + ' adds roughly ' + (rows.length * 7 * 5) + ' more, plus ' + rows.length + ' week-completion ' + (rows.length === 1 ? 'bonus' : 'bonuses') + ' of 30, plus up to 30 a day from the posting task. The recurring total usually exceeds the task total.',
+      weekly && '• The final task alone is ' + Math.round((last.coinReward / totalCoins) * 100) + '% of this track’s task coins, so an unfinished final week costs far more than one week of effort.',
+      '• These are task coins only. Attendance across ' + (weekly ? plural(rows.length, 'week') : days + ' days') + ' adds roughly ' + (days * 5) + ' more, plus ' + rows.length + ' ' + unit + '-completion ' + (rows.length === 1 ? 'bonus' : 'bonuses') + ' of 30, plus up to 30 a day from the posting task. The recurring total usually exceeds the task total.',
       '• Submissions are reviewed against the description, not the title. Read the task text literally and satisfy each clause.'
-    ].join('\n'));
+    ].filter(Boolean).join('\n'));
   }
 
   return out.filter(Boolean).join('\n\n');
 }
 
 /* ───────────────────────── topic answers ────────────────────────── */
+/** seeds/domainTasks.seed.js. Students from before the short tracks grew have fewer, so this points at their own list. */
+const TASKS_PER_TRACK = 'A new student gets 4 tasks on 1 Week, 6 on 15 Days, 8 on 1 Month, 10 on 45 Days, 12 on 3 Months '
+  + 'and 24 on 6 Months. Yours are the ones in your Task Journey.';
+
 /* "is there an AI domain", "do you have UI UX" - a real question with a real
    answer, which is that TEN seeds fourteen and that is not one of them. */
 const ASKS_IF_DOMAIN_EXISTS = new RegExp(
@@ -433,7 +428,7 @@ async function domainListAnswer() {
     '',
     list.map((d, i) => `${i + 1}. ${d}`).join('\n'),
     '',
-    'Each has a weekly task library on 1 Month, 45 Days, 3 Months and 6 Months. 1 Week and 15 Days are offered too but have no task library of their own.',
+    'Each has its own task list on all six tracks: 1 Week, 15 Days, 1 Month, 45 Days, 3 Months and 6 Months.',
     'Tell me your domain and track and I will list every week.',
   ].join('\n');
 }
@@ -579,7 +574,7 @@ const TOPIC_RULES = [
   {
     test: /\b(how many|total|number of)\b.{0,16}\btasks?\b/i,
     answer: () => [
-      'It depends on your track: 4 tasks on 1 Month, 6 on 45 Days, 12 on 3 Months and 24 on 6 Months, one per week.',
+      'It depends on your track. ' + TASKS_PER_TRACK,
       '',
       'On top of that, every intern has the Daily Job Posting task every day, regardless of domain.',
       '',
@@ -666,8 +661,7 @@ const TOPIC_RULES = [
     answer: () => [
       'Six durations are offered: 1 Week, 15 Days, 1 Month, 45 Days, 3 Months and 6 Months.',
       '',
-      'The weekly task library is seeded for 1 Month (4 weeks), 45 Days (6), 3 Months (12) and 6 Months (24).',
-      '1 Week and 15 Days do not have a task library of their own. If you picked one and your plan looks empty, that is why — it is not a fault in your account. Ask your coordinator to move you onto a track that has tasks.',
+      TASKS_PER_TRACK,
     ].join('\n'),
   },
   {
@@ -778,11 +772,12 @@ async function meFor(req) {
   if (!employeeId || !OWN.Student) { return null; }
   try {
     const row = await OWN.Student.findOne({ employeeId })
-      .select('name firstName lastName employeeId domain domains tenure joiningDate collegeName college email '
+      .select('name firstName lastName employeeId domain domains tenure joiningDate createdAt collegeName college email '
             + 'certificateApprovedByCoordinator certificateApprovedByHR')
       .lean();
     if (!row) { return null; }
     return {
+      _id: row._id, createdAt: row.createdAt,   // since when they are here: which lessons are theirs
       employeeId: row.employeeId,
       name: row.name || [row.firstName, row.lastName].filter(Boolean).join(' ') || '',
       domain: row.domain || (Array.isArray(row.domains) && row.domains[0]) || '',
@@ -1086,7 +1081,7 @@ const CAPABILITY = /\b(who are you|what (can|do) you do|what are you|how (do|can
  * this gate the fallback fires on anything unrecognised, which is precisely
  * how "hi" became a Java Development answer.
  */
-const ABOUT_WORK = /\b(plan|track|week|task|schedule|deadline|roadmap|syllabus|curriculum|project|assignment|build|submit|due|domain|internship|course|module|learn|start|next|do|earn|money|coin|make|pay|paid)\b/i;
+const ABOUT_WORK = /\b(plan|track|week|lesson|task|schedule|deadline|roadmap|syllabus|curriculum|project|assignment|build|submit|due|domain|internship|course|module|learn|start|next|do|earn|money|coin|make|pay|paid)\b/i;
 
 /**
  * The name to greet them by.
@@ -1263,7 +1258,7 @@ const WANTS_PLAN = /\b(?:plan|schedule|roadmap|syllabus|curriculum|week by week|
 const HARDEST = /\b(?:hardest|toughest|most difficult|difficultest|heaviest|worst)\b.{0,20}\b(?:week|task|part|month)\b|\bwhich week\b.{0,24}\b(?:hard|tough|difficult)/i;
 
 /** "what is my week 5 task", "week 7", "3rd week". */
-const WEEK_NUMBER = /\bweek\s*(\d{1,2})\b|\b(\d{1,2})(st|nd|rd|th)\s*week\b/i;
+const WEEK_NUMBER = /\b(?:week|lesson)\s*(\d{1,2})\b|\b(\d{1,2})(st|nd|rd|th)\s*(?:week|lesson)\b/i;
 
 /** "how much can I earn", "how much money". */
 const HOW_MUCH = /\bhow much\b.{0,24}\b(earn|make|money|paid|get|rupee|rs|income)\b|\bhow much (money|can i)\b/i;
@@ -1323,33 +1318,36 @@ function notFinishing() {
   ].join('\n');
 }
 
-async function weekAnswer(domain, duration, n, depth) {
-  const rows = await tasksFor(domain, duration);
+async function weekAnswer(domain, duration, n, me) {
+  const rows = await tasksFor(domain, duration, me);
+  const unit = stepWord(rows.length, duration.key).toLowerCase();
   if (!rows.length) {
     return 'I could not read the task list for ' + domain + ' on that track. Ask your coordinator which track you are on.';
   }
   const row = rows.filter(function (r) { return r.weekNumber === n; })[0];
   if (!row) {
-    return domain + ' on the ' + duration.label + ' track has ' + rows.length +
-      ' weeks, so there is no week ' + n + '. Ask me for any week from 1 to ' + rows.length + '.';
+    return domain + ' on the ' + duration.label + ' track has ' + plural(rows.length, unit) +
+      ', so there is no ' + unit + ' ' + n + '. Ask me for any ' + unit + ' from 1 to ' + rows.length + '.';
   }
   return [
-    domain + ' — week ' + row.weekNumber + ' of ' + rows.length + ' (' + duration.label + ')',
+    domain + ' — ' + unit + ' ' + row.weekNumber + ' of ' + rows.length + ' (' + duration.label + ')',
     '',
     row.taskTitle + ' — ' + row.coinReward + ' coins, ' + row.difficultyLevel,
     row.taskDescription,
     '',
-    'Submit by day 5. Tasks go Available → Submitted → Approved and approval is not instant.',
+    unit === 'week' ? 'Submit by day 5. Tasks go Available → Submitted → Approved and approval is not instant.'
+      : 'The next one opens when you pass the quiz.',
   ].join('\n');
 }
 
-async function earnings(domain, duration) {
+async function earnings(domain, duration, me) {
   // Without a domain there is no task list to price, and printing the
   // variable anyway produced "the honest arithmetic for null".
-  const rows = (domain && duration) ? await tasksFor(domain, duration) : [];
+  const rows = (domain && duration) ? await tasksFor(domain, duration, me) : [];
   const weeks = rows.length || 12;
   const taskCoins = rows.reduce(function (n, r) { return n + (r.coinReward || 0); }, 0);
-  const days = weeks * 7;
+  const days = rows.length ? Math.min(weeks * 7, duration.days) : weeks * 7;
+  const unit = rows.length ? stepWord(rows.length, duration.key).toLowerCase() : 'week';
   const attendance = days * 5;
   const streaks = Math.floor(days / 7) * 50;
   const weekly = weeks * 30;
@@ -1363,7 +1361,7 @@ async function earnings(domain, duration) {
     (rows.length ? '• Tasks: ' + taskCoins + ' coins\n' : '') +
     '• Attendance, ' + days + ' days at 5: ' + attendance + '\n' +
     '• Weekly streaks: ' + streaks + '\n' +
-    '• Finishing each week, ' + weeks + ' at 30: ' + weekly + '\n' +
+    '• Finishing each ' + unit + ', ' + weeks + ' at 30: ' + weekly + '\n' +
     '• Daily posting at ten platforms: ' + posting + '\n' +
     '• Finishing the course: ' + course,
     '',
@@ -1403,6 +1401,9 @@ async function answerFor(question, ctx) {
   const domain = namedDomain ||
     (mayUseRegistered ? await matchDomain('', ctx && ctx.domain) : null);
   const duration = matchDuration(q);
+  const me = ctx && ctx.me;
+  const ownDuration = (me && me.tenure) ? matchDuration(me.tenure) : null;
+  const threeMonths = DURATIONS.find(function (d) { return d.key === '3months'; });
 
   // Specific intents outrank the generic plan lookup, because each of these
   // otherwise falls through to a domain dump that answers a different question.
@@ -1412,66 +1413,65 @@ async function answerFor(question, ctx) {
   if (NOT_FINISHING.test(q))   { return notFinishing(); }
   if (DO_IT_FOR_ME.test(q))    { return doItForMe(domain); }
   if (ACCOUNT_ACTION.test(q))  { return accountAction(); }
-  if (HOW_MUCH.test(q))        { return earnings(domain, duration || DURATIONS.find(function (d) { return d.key === '3months'; })); }
+  if (HOW_MUCH.test(q))        { return earnings(domain, duration || ownDuration || threeMonths, me); }
 
   // "3 months" on its own: they mean their own track. A bare duration is about
   // their work by definition, so this does not wait for ABOUT_WORK to agree -
   // "3 months" contains no other work vocabulary and matched nothing at all.
   if (!namedDomain && duration && ctx && ctx.domain) {
     const own = await matchDomain('', ctx.domain);
-    if (own) { return renderPlan(own, duration, await tasksFor(own, duration), depth); }
+    if (own) { return renderPlan(own, duration, await tasksFor(own, duration, me), depth); }
   }
 
   const wk = WEEK_NUMBER.exec(q);
   if (wk && domain) {
     const n = parseInt(wk[1] || wk[2], 10);
-    const d = duration || DURATIONS.find(function (x) { return x.key === '3months'; });
-    return weekAnswer(domain, d, n, depth);
+    return weekAnswer(domain, duration || ownDuration || threeMonths, n, me);
   }
 
   // "the final week" is a week number too - it is just one the student has to
   // count to, and they were asking precisely because they had not.
-  if (/\b(?:final|last)\s+(?:week|task|project|assignment)\b/i.test(q) && domain) {
-    const d = duration || DURATIONS.find(function (x) { return x.key === '3months'; });
-    const rows = await tasksFor(domain, d);
-    if (rows.length) { return weekAnswer(domain, d, rows.length, depth); }
+  if (/\b(?:final|last)\s+(?:week|lesson|task|project|assignment)\b/i.test(q) && domain) {
+    const d = duration || ownDuration || threeMonths;
+    const rows = await tasksFor(domain, d, me);
+    if (rows.length) { return weekAnswer(domain, d, rows.length, me); }
   }
 
   if (domain && duration) {
-    return renderPlan(domain, duration, await tasksFor(domain, duration), depth);
+    return renderPlan(domain, duration, await tasksFor(domain, duration, me), depth);
   }
 
   /* Their record knows which track they are on, so "give me my week by week
      plan" needs no duration from them. Gated on the question actually asking
      for a plan - without that gate, "how do coins work" would also have a
      domain and a track and would answer with a curriculum dump. */
-  const ownDuration = (ctx && ctx.me && ctx.me.tenure) ? matchDuration(ctx.me.tenure) : null;
   if (domain && !duration && ownDuration && WANTS_PLAN.test(q)) {
-    return renderPlan(domain, ownDuration, await tasksFor(domain, ownDuration), depth);
+    return renderPlan(domain, ownDuration, await tasksFor(domain, ownDuration, me), depth);
   }
 
   // "which week is the hardest" - the data to answer it was already loaded
   // for every plan; it just was not reachable as its own question.
   if (HARDEST.test(q) && domain) {
-    const d = duration || ownDuration || DURATIONS.find(function (x) { return x.key === '3months'; });
-    const rows = await tasksFor(domain, d);
+    const d = duration || ownDuration || threeMonths;
+    const rows = await tasksFor(domain, d, me);
+    const step = stepWord(rows.length, d.key);
     const hard = rows.filter(function (r) {
       return r.difficultyLevel === 'hard' || r.difficultyLevel === 'expert';
     });
     if (rows.length) {
       return only([
         hard.length
-          ? 'On ' + domain + ' — ' + d.label + ', it steepens at week ' + hard[0].weekNumber + '.'
-          : 'On ' + domain + ' — ' + d.label + ', no week is graded above easy.',
+          ? 'On ' + domain + ' — ' + d.label + ', it steepens at ' + step.toLowerCase() + ' ' + hard[0].weekNumber + '.'
+          : 'On ' + domain + ' — ' + d.label + ', no ' + step.toLowerCase() + ' is graded above medium.',
         '',
         hard.length
           ? hard.map(function (r) {
-              return '• Week ' + r.weekNumber + ' (' + r.difficultyLevel + ') — ' + r.taskTitle
+              return '• ' + step + ' ' + r.weekNumber + ' (' + r.difficultyLevel + ') — ' + r.taskTitle
                    + ' — ' + r.coinReward + ' coins';
             }).join('\n')
           : null,
         hard.length ? '' : null,
-        'The last week is the one that costs most to miss: ' + rows[rows.length - 1].taskTitle
+        step === 'Week' && 'The last week is the one that costs most to miss: ' + rows[rows.length - 1].taskTitle
           + ' is worth ' + rows[rows.length - 1].coinReward + ' coins on its own, and every earlier week feeds it.',
       ]);
     }
@@ -1491,7 +1491,7 @@ async function answerFor(question, ctx) {
   // Only when they actually named it. Otherwise fall through, so the question
   // they did ask gets a chance at the taught answers and the learning queue.
   if (namedDomain) {
-    return `${namedDomain} runs on 1 Month, 45 Days, 3 Months and 6 Months. Tell me which track you are on and I will list every week with what to build, its coin value and its difficulty.`;
+    return `${namedDomain} runs on all six tracks, from 1 Week to 6 Months. Tell me which track you are on and I will list every week with what to build, its coin value and its difficulty.`;
   }
   // Anything a coordinator has already taught for this kind of question.
   const taught = await taughtAnswer(q);
@@ -2098,7 +2098,7 @@ router.get('/domains', async (req, res) => {
   try {
     return res.json({
       domains:   await allDomains(),
-      durations: DURATIONS.map(d => ({ key: d.key, label: d.label, derived: !!d.derived })),
+      durations: DURATIONS.map(d => ({ key: d.key, label: d.label })),
     });
   } catch (e) {
     return res.status(500).json({ error: e.message });
@@ -2112,11 +2112,10 @@ router.get('/plan', async (req, res) => {
     if (!req.query.domain || !duration) {
       return res.status(400).json({ error: 'domain and a valid duration are required' });
     }
-    const rows = await tasksFor(req.query.domain, duration);
+    const rows = await tasksFor(req.query.domain, duration, await meFor(req));
     return res.json({
       domain:   req.query.domain,
       duration: duration.label,
-      derived:  !!duration.derived,
       weeks:    rows.map(r => ({
         week:       r.weekNumber,
         title:      r.taskTitle,

@@ -8,7 +8,7 @@ const adaptive             = require("./adaptiveTasks");
 
 // Tenure parsing is shared — see utils/tenure.js. This was one of six
 // independent copies of the mapping, and they disagreed with each other.
-const { toDurationType } = require("../../utils/tenure");
+const { toDurationType, stepWord } = require("../../utils/tenure");
 
 function tenureToDurationType(tenure) {
     return toDurationType(tenure);
@@ -29,77 +29,76 @@ function resolveStudentDuration(student) {
     return toDurationType(student.v2DurationType);
 }
 
+/** The course whose lessons this student has: some domains share another's. */
+function courseOf({ domain }) {
+    if (domain === "HR") return "HR Management";
+    if (domain === "Business Development") return "Business Analyst";
+    if (domain === "Space Intern") return "Space Research";
+    if (domain === "Artificial Intelligence" || domain === "AI") return "Data Science";
+    if (domain === "Finance" || domain === "Finance and Accounts" || domain === "Finance & Accounts") return "Venture Capital";
+    return domain;
+}
+
+/**
+ * What 1 Week and 15 Days were until they got lessons of their own: the first
+ * one or two of the 1 Month plan. Students from before that still have these.
+ */
+const LEGACY_SHORT_WEEKS = { "1week": [1], "15days": [1, 2] };
+
+/** When this student registered. No date, or no student at all, counts as now. */
+function registeredAt(student) {
+    const { createdAt, _id } = student || {};
+    return new Date(createdAt || (_id && _id.getTimestamp && _id.getTimestamp()) || Date.now());
+}
+
+/**
+ * The lessons among these that are this student's.
+ *
+ * One added to a plan later (DomainTask.forStudentsFrom) is only for students
+ * who registered after that. The completion letter needs every lesson finished,
+ * so a plan that grew under a student would take the letter from somebody who
+ * had already earned it.
+ */
+const lessonsFor = (student, lessons) =>
+    lessons.filter(t => !t.forStudentsFrom || registeredAt(student) >= t.forStudentsFrom);
+
+/**
+ * The lessons of a plan, in order, as this student has them. THE only place
+ * that decides this: what is given out, what the Task Journey shows and what
+ * the assistant says all ask here.
+ *
+ * @param {string} domain
+ * @param {string} durationType  a key of TENURE_DAYS
+ * @param {object} [student]     without one: a student who registers today
+ */
+async function tasksForTrack(domain, durationType, student) {
+    // Ordered after .lean() rather than with .sort() on the query, for callers
+    // that mock DomainTask.find as a plain array.
+    const byWeek = (a, b) => (a.weekNumber - b.weekNumber)
+        || String(a._id).localeCompare(String(b._id));
+    const find = async (query) =>
+        lessonsFor(student, await DomainTask.find(Object.assign({ domain }, query)).lean()).sort(byWeek);
+
+    const tasks = await find({ durationType });
+    if (tasks.length || !LEGACY_SHORT_WEEKS[durationType]) return tasks;
+    return find({ durationType: "1month", weekNumber: { $in: LEGACY_SHORT_WEEKS[durationType] } });
+}
+
 /**
  * The exact set of tasks a student is entitled to right now.
  *
  * Split out of assignTasksForStudent so resyncTasksForStudent can ask the same
  * question — "what SHOULD this student have?" — without duplicating the domain
- * aliasing and the short-duration remap, which is precisely the kind of second
- * copy that let the five tenure tables drift apart.
+ * aliasing and the plan rule, which is precisely the kind of second copy that
+ * let the five tenure tables drift apart.
  */
-/** Only for a database that predates the per-tenure tracks. See tasksForTrack. */
-const LEGACY_SHORT_WEEKS = { "1week": [1], "15days": [1, 2] };
-
-/**
- * The tasks that make up one tenure's track. THE only place that decides this.
- *
- * There used to be two copies of the rule in this file — one here and one in the
- * journey builder — and both rewrote the short tenures onto the 1-month track,
- * taking week 1 or weeks 1 and 2. Two copies of a rule are two rules, and fixing
- * one of them is how a "fixed" 1-week internship still showed a single task.
- *
- * @param {string} domain
- * @param {string} durationType  a key of TENURE_DAYS
- * @param {object} [extra]       further query terms (e.g. a single weekNumber)
- */
-async function tasksForTrack(domain, durationType, extra) {
-    // Ordered after .lean() rather than with .sort() on the query: one shared
-    // lookup now serves callers that mock DomainTask.find as a plain array, and
-    // the ordering is identical either way.
-    const byWeek = (a, b) => (a.weekNumber - b.weekNumber)
-        || String(a._id).localeCompare(String(b._id));
-
-    const query = Object.assign({ domain, durationType }, extra || {});
-    let tasks = await DomainTask.find(query).lean();
-    if (tasks.length) return tasks.slice().sort(byWeek);
-
-    /*
-     * Fallback for a database the seeder has not reached yet. Deploy order is not
-     * guaranteed — the code can land before `node seeds/domainTasks.seed.js` is
-     * run — and a student opening their dashboard in that window must not find it
-     * empty. It stops applying the moment the real track exists.
-     */
-    if (!LEGACY_SHORT_WEEKS[durationType]) return tasks;
-    const legacy = await DomainTask.find(Object.assign({
-        domain,
-        durationType: "1month",
-        weekNumber: { $in: LEGACY_SHORT_WEEKS[durationType] }
-    }, extra || {})).lean();
-    return legacy.slice().sort(byWeek);
-}
-
 async function resolveTaskScope(student) {
-    let domain = student.domain;
-    if (domain === "HR") domain = "HR Management";
-    if (domain === "Business Development") domain = "Business Analyst";
-    if (domain === "Space Intern") domain = "Space Research";
-    if (domain === "Artificial Intelligence" || domain === "AI") domain = "Data Science";
-    if (domain === "Finance" || domain === "Finance and Accounts" || domain === "Finance & Accounts") domain = "Venture Capital";
+    const domain = courseOf(student);
 
     const durationType = resolveStudentDuration(student);
     if (!domain || !durationType) return { domain: null, durationType, tasks: [] };
 
-    /*
-     * Every tenure now has a track of its own, so this is just a lookup.
-     *
-     * It used to rewrite the two short tenures onto the 1-month track and take
-     * week 1, or weeks 1 and 2 — which is why a 1-week internship handed out ONE
-     * task and a 15-day internship TWO, while the free 6-month track handed out
-     * 24. Paying for a shorter course bought less work than not paying at all.
-     * seeds/domainTasks.seed.js now derives real 4 / 6 / 8 / 10-week tracks from
-     * the 3-month ladder, so there is nothing left to remap.
-     */
-    return { domain, durationType, tasks: await tasksForTrack(domain, durationType) };
+    return { domain, durationType, tasks: await tasksForTrack(domain, durationType, student) };
 }
 
 /**
@@ -194,17 +193,6 @@ async function resyncTasksForStudent(student) {
         inScope:   tasks.length
     };
 }
-
-/*
- * There is no cap table any more.
- *
- * This existed because the short tenures borrowed the 1-month task set, so
- * without an explicit stop they would unlock weeks they had not paid for. Two
- * places then described the same rule — this table and the remap in
- * resolveTaskScope — and they could disagree. Each tenure now has its own
- * track, so the last week of that track IS the cap, and it can only ever say
- * the same thing as the tasks themselves.
- */
 
 /**
  * Unlock the next week's tasks after all of the current week's tasks are approved.
@@ -311,26 +299,23 @@ async function approveTask(student, progressId, coordinatorId, feedback) {
  * Get all tasks for a student, grouped by week, with their status.
  */
 async function getStudentTasks(student) {
-    let domain = student.domain;
-    if (domain === "HR") domain = "HR Management";
-    if (domain === "Business Development") domain = "Business Analyst";
-    if (domain === "Space Intern") domain = "Space Research";
-    if (domain === "Artificial Intelligence" || domain === "AI") domain = "Data Science";
-    if (domain === "Finance" || domain === "Finance and Accounts" || domain === "Finance & Accounts") domain = "Venture Capital";
+    const domain = courseOf(student);
 
     const domainTasks = await DomainTask.find({ domain }).select("_id durationType").lean();
     const taskIds = domainTasks.map(t => t._id);
-    const progressRecord = await StudentTaskProgress.findOne({ studentId: student._id, taskId: { $in: taskIds } }).lean();
+    const planOf = new Map(domainTasks.map(t => [String(t._id), t.durationType]));
+    const held = (await StudentTaskProgress.find({ studentId: student._id, taskId: { $in: taskIds } }).select("taskId").lean())
+        .map(p => planOf.get(String(p.taskId)));
 
-    let durationType = student.v2DurationType || tenureToDurationType(student.tenure);
-    if (progressRecord) {
-        const matchingTask = domainTasks.find(t => String(t._id) === String(progressRecord.taskId));
-        if (matchingTask) {
-            durationType = matchingTask.durationType;
-        }
-    }
+    // The student's own plan, unless every lesson they hold is from another one.
+    const own = resolveStudentDuration(student);
+    const track = !held.length || held.includes(own) ? own : held[0];
+    // 1 Week and 15 Days students from before those plans had lessons of their
+    // own: the first of the 1 Month plan are theirs, the rest of it is not.
+    const borrowed = track === "1month" && !!LEGACY_SHORT_WEEKS[own];
+    const durationType = borrowed ? own : track;
 
-    if (!domain || !durationType) return { weeks: [], domain, durationType };
+    if (!domain) return { weeks: [], domain, durationType };
 
     // Each open task harder than the one finished last (adaptiveTasks.js),
     // decided before the rows are read so the student sees their version. A
@@ -343,13 +328,14 @@ async function getStudentTasks(student) {
     }
 
     // Same rule as assignment, from the same function — see tasksForTrack.
-    const [allTasks, progressList] = await Promise.all([
-        tasksForTrack(domain, durationType),
+    const [planTasks, progressList] = await Promise.all([
+        tasksForTrack(domain, track, student),
         StudentTaskProgress.find({ studentId: student._id, taskId: { $in: taskIds } }).lean()
     ]);
 
     const progressMap = {};
     for (const p of progressList) progressMap[p.taskId.toString()] = p;
+    const allTasks = borrowed ? planTasks.filter(t => progressMap[t._id.toString()]) : planTasks;
 
     const weekMap = {};
     for (const task of allTasks) {
@@ -427,7 +413,24 @@ async function getStudentTasks(student) {
         }
     }
 
-    return { weeks, domain, durationType };
+    return { weeks, domain, durationType, step: stepWord(weeks.length, durationType) };
 }
 
-module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tryUnlockNextWeek, approveTask, taskApprovalRefKey, getStudentTasks, tenureToDurationType, resolveStudentDuration };
+/**
+ * The student's own lesson that a hand-in names by its title, if it is open to
+ * them: never a locked one, and one still to be approved first.
+ *
+ * Several plans of a course have a lesson with the same title, so the title
+ * alone can find another plan's.
+ */
+async function openLessonNamed(student, title) {
+    const named = await DomainTask.find({ domain: courseOf(student), taskTitle: title }).select("_id").lean();
+    const rows = await StudentTaskProgress.find({
+        studentId: student._id,
+        taskId: { $in: named.map(t => t._id) },
+        status: { $ne: "locked" }
+    });
+    return rows.find(p => p.status !== "approved") || rows[0] || null;
+}
+
+module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tasksForTrack, lessonsFor, openLessonNamed, tryUnlockNextWeek, approveTask, taskApprovalRefKey, getStudentTasks, tenureToDurationType, resolveStudentDuration };

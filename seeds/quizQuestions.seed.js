@@ -8,6 +8,7 @@ const https = require("https");
 const mongoose = require("mongoose");
 const DomainTask = require("../models/new/DomainTask");
 const QuizQuestion = require("../models/new/QuizQuestion");
+const { DURATION_TYPES } = require("../utils/tenure");
 
 // NEW FEATURE: Quiz System
 const MONGODB_URI = process.env.MONGODB_URI;
@@ -30,8 +31,7 @@ function listJsonFiles(dir) {
 function normalizeDurationType(v) {
     const s = String(v || "").trim();
     if (!s) return null;
-    if (s === "45days" || s === "1month" || s === "3months" || s === "6months") return s;
-    return null;
+    return DURATION_TYPES.includes(s) ? s : null;
 }
 
 // NEW FEATURE: Quiz System

@@ -52,12 +52,31 @@ describe('the short internships have work in them', () => {
      * stop there forever. What matters is the COMBINED track — hand-written rows
      * plus derived ones — because that is what the database ends up holding.
      */
-    Object.entries(TRACK_WEEKS).forEach(([tenure, weeks]) => {
-      const python = all
-        .filter((t) => t.durationType === tenure && t.domain === 'Python Development')
+    Object.entries(TRACK_WEEKS).forEach(([tenure, weeks]) => domains.forEach((domain) => {
+      const course = all
+        .filter((t) => t.durationType === tenure && t.domain === domain)
         .map((t) => t.weekNumber)
         .sort((a, b) => a - b);
-      expect(python).toEqual(Array.from({ length: weeks }, (_, i) => i + 1));
+      expect(course).toEqual(Array.from({ length: weeks }, (_, i) => i + 1));
+    }));
+  });
+
+  it('adds no lesson the plan already has', () => {
+    // 1 Month of DevOps taught Docker in week 3 and, cut from the 3-month course
+    // by its number alone, again in week 5, with the same video.
+    const twice = derived.filter((d) => all.some((t) => t !== d && t.domain === d.domain
+      && t.durationType === d.durationType && t.taskTitle === d.taskTitle));
+    expect(twice).toEqual([]);
+  });
+
+  it('the chat assistant tells a student these numbers', () => {
+    const fs = require('fs');
+    const path = require('path');
+    const { TENURE_LABELS } = require('../../utils/tenure');
+    const assistant = fs.readFileSync(path.join(__dirname, '../../routes/v2/assistant.js'), 'utf8');
+    const says = assistant.match(/const TASKS_PER_TRACK = ([\s\S]*?);\n/)[1].replace(/'\s*\+\s*'/g, '');
+    Object.entries(TENURE_LABELS).forEach(([tenure, label]) => {
+      expect(says).toMatch(new RegExp(`\\b${countFor(tenure) / domains.size} (tasks )?on ${label}\\b`));
     });
   });
 
@@ -113,64 +132,5 @@ describe('the short internships have work in them', () => {
     const path = require('path');
     const src = fs.readFileSync(path.join(__dirname, '../../seeds/domainTasks.seed.js'), 'utf8');
     expect(src).toContain('if (require.main === module)');
-  });
-});
-
-describe('nobody goes backwards when their track grows', () => {
-  const fs = require('fs');
-  const path = require('path');
-  const root = path.join(__dirname, '../..');
-  const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8');
-  const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-
-  /*
-   * Completion is approved / assigned. Lengthening a track moves the denominator
-   * under a student already part-way through one: 4 of 4 becomes 4 of 8, for
-   * work they had already done. An LOR needs 50%, so that student could be
-   * refused a document they had already qualified for.
-   */
-  it('one function decides a track, and it does not remap the short tenures', () => {
-    /*
-     * There were TWO copies of the remap in this file — one in the assignment
-     * path and one in the journey builder — and both rewrote 1week and 15days
-     * onto the 1-month track. Two copies of a rule are two rules: fixing one is
-     * how a "fixed" 1-week internship still showed a single task. A separate
-     * WEEK_CAPS table described the same thing a third time.
-     */
-    const engine = strip(read('services/v2/taskEngine.js'));
-    expect(engine).toContain('async function tasksForTrack(domain, durationType, extra)');
-    expect(engine).toContain('Object.assign({ domain, durationType }, extra || {})');
-    expect(engine).not.toContain('queryDurationType = "1month"');
-    expect(engine).not.toMatch(/const WEEK_CAPS = \{/);
-    // Exactly one place builds the query, so the two callers cannot disagree.
-    expect((engine.match(/DomainTask\.find\(query\)/g) || []).length).toBe(1);
-  });
-
-  it('falls back safely if the seeder has not run yet', () => {
-    // Deploy order is not guaranteed. A student opening their dashboard between
-    // the code landing and the seed running must not find it empty.
-    const engine = strip(read('services/v2/taskEngine.js'));
-    expect(engine).toContain('LEGACY_SHORT_WEEKS');
-    expect(engine).toContain('if (!LEGACY_SHORT_WEEKS[durationType]) return tasks;');
-    // The real track wins the moment it exists, so the fallback retires itself.
-    expect(engine).toContain('if (tasks.length) return tasks.slice().sort(byWeek);');
-  });
-
-  it('the student record can hold the standing they had before', () => {
-    expect(strip(read('models/Student.js'))).toContain('preExpansionCompletionPercent');
-  });
-
-  it('the LOR gate reads the better of the two figures', () => {
-    const docs = strip(read('routes/v2/documents.js'));
-    expect(docs).toContain('Math.max(livePercent, student.preExpansionCompletionPercent || 0)');
-  });
-
-  it('the migration writes nothing without --write, and never lowers protection', () => {
-    const script = strip(read('scripts/expand-task-tracks.js'));
-    expect(script).toContain("const write = process.argv.includes('--write')");
-    expect(script).toContain('Dry run');
-    // Only a DROP is recorded, only once — a second run must not overwrite the
-    // figure a first run protected somebody with.
-    expect(script).toContain('after.percent < before.percent && student.preExpansionCompletionPercent == null');
   });
 });

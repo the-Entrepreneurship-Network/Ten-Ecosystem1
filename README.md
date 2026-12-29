@@ -129,7 +129,6 @@ documents below are still accurate; several are not.
 | `scripts/import-fallback-db.js` | Recover rows written to `.data/local_db/` while the database was down. Dry run by default; `--write` to apply |
 | `scripts/recalculate-attendance.js` | Recompute attendance percentages after a tenure or joining-date change |
 | `scripts/list-unverified-studio-access.js` | List Studio payments sitting on a transaction number nobody has checked. Read-only |
-| `scripts/expand-task-tracks.js` | Grow every student's task track without lowering anyone's completion percentage. Dry run by default |
 
 Every script that changes data is **dry run by default** and prints what it
 would do, but the flag that applies it differs from script to script:

@@ -28,6 +28,7 @@ const claude = require('../utils/claude');
 const { getAttendanceSummary } = require('../utils/attendanceUtils');
 const { filterByDomain } = require('../utils/attendanceDomain');
 const { istDateKey } = require('../utils/dateKey');
+const { stepWord } = require('../utils/tenure');
 
 const NAME = 'TEN AI Coordinator';
 /*
@@ -75,7 +76,7 @@ const STATUS_LABEL = {
 async function progressOf(student) {
     const rows = await StudentTaskProgress.find({ studentId: student._id })
         .select('taskId status quiz_passed coordinatorFeedback approvedAt').lean();
-    if (!rows.length) return { total: 0, approved: 0, week: null, current: [], approvedAt: [] };
+    if (!rows.length) return { total: 0, approved: 0, week: null, weeks: 0, current: [], approvedAt: [] };
     const tasks = await DomainTask.find({ _id: { $in: rows.map((r) => r.taskId) } })
         .select('taskTitle weekNumber').lean();
     const byId = new Map(tasks.map((t) => [String(t._id), t]));
@@ -86,6 +87,7 @@ async function progressOf(student) {
         total: list.length,
         approved: list.filter((r) => r.status === 'approved').length,
         week,
+        weeks: new Set(list.map((r) => r.task.weekNumber || 1)).size,
         current: open.filter((r) => (r.task.weekNumber || 1) === week).map((r) => ({
             title: r.task.taskTitle, status: r.status, feedback: r.coordinatorFeedback || ''
         })),
@@ -148,10 +150,12 @@ async function contextFor(student, domain, values) {
 
     const p = await progressOf(student).catch(() => null);
     if (p && p.total) {
+        const step = stepWord(p.weeks, student.tenure);
+        const unit = step.toLowerCase();
         lines.push(`Task Journey: ${p.approved} of ${p.total} tasks approved.` +
-            (p.week ? ` Current week: ${p.week}. Passing a task's quiz approves it; a week opens when the week before is all approved.` : ''));
+            (p.week ? ` Current ${unit}: ${p.week}. Passing a task's quiz approves it; a ${unit} opens when the ${unit} before is all approved.` : ''));
         for (const t of p.current.slice(0, 8)) {
-            lines.push(`- Week ${p.week} task "${t.title}": ${STATUS_LABEL[t.status] || t.status}` +
+            lines.push(`- ${step} ${p.week} task "${t.title}": ${STATUS_LABEL[t.status] || t.status}` +
                 (t.status === 'rejected' && t.feedback ? ` (feedback: "${t.feedback.slice(0, 200)}")` : ''));
         }
     }

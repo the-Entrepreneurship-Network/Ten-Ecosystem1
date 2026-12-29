@@ -3141,7 +3141,7 @@ mongoose.set('bufferCommands', false); // CRITICAL: fail fast, don't hang
 try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Database] health watch failed:', e.message); }
 
 mongoose.connection.once('open', require('./services/uniqueIndexes'));
-mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonVideos);
+mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonList);
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");
@@ -4991,41 +4991,27 @@ async function reviewSubmission({ id, status, feedback, rating, from = "Coordina
             const Student = mongoose.model('Student');
             const student = await Student.findOne({ employeeId: submission.employeeId });
             if (student) {
-                const DomainTask = require('./models/new/DomainTask');
-                const StudentTaskProgress = require('./models/new/StudentTaskProgress');
-                
-                const taskDoc = await DomainTask.findOne({ 
-                    domain: student.domain, 
-                    taskTitle: submission.task 
-                });
-                
-                if (taskDoc) {
-                    // The student's own task, and only while it is open to
-                    // them, as the Task Journey shows it. A hand-in's title is
-                    // the student's own text: one named like a locked task must
-                    // neither approve it nor send it back, since a task sent
-                    // back is open too. Locked tasks open week by week.
-                    const progress = await StudentTaskProgress.findOne({
-                        studentId: student._id,
-                        taskId: taskDoc._id,
-                        status: { $ne: "locked" }
-                    });
-                    
-                    if (progress) {
-                        if (status === "Approved") {
-                            if (progress.status !== 'approved') {
-                                const taskEngine = require('./services/v2/taskEngine');
-                                await taskEngine.approveTask(student, progress._id, null, feedback);
-                            }
-                        } else if (status === "Rejected" && (progress.status !== "approved" || existing.status === "Approved")) {
-                            // An approved task is sent back only when this
-                            // decision reverses this submission's own approval
-                            // (a person overruling the AI). A later hand-in under
-                            // the same title being rejected does not reopen it.
-                            progress.status = "rejected";
-                            progress.coordinatorFeedback = feedback || "";
-                            await progress.save();
+                // The student's own task, and only while it is open to
+                // them, as the Task Journey shows it. A hand-in's title is
+                // the student's own text: one named like a locked task must
+                // neither approve it nor send it back, since a task sent
+                // back is open too. Locked tasks open week by week.
+                const taskEngine = require('./services/v2/taskEngine');
+                const progress = await taskEngine.openLessonNamed(student, submission.task);
+
+                if (progress) {
+                    if (status === "Approved") {
+                        if (progress.status !== 'approved') {
+                            await taskEngine.approveTask(student, progress._id, null, feedback);
                         }
+                    } else if (status === "Rejected" && (progress.status !== "approved" || existing.status === "Approved")) {
+                        // An approved task is sent back only when this
+                        // decision reverses this submission's own approval
+                        // (a person overruling the AI). A later hand-in under
+                        // the same title being rejected does not reopen it.
+                        progress.status = "rejected";
+                        progress.coordinatorFeedback = feedback || "";
+                        await progress.save();
                     }
                 }
             }
@@ -9187,36 +9173,22 @@ try{
             const Student = mongoose.model('Student');
             const student = await Student.findOne({ employeeId: sub.employeeId });
             if (student) {
-                const DomainTask = require('./models/new/DomainTask');
-                const StudentTaskProgress = require('./models/new/StudentTaskProgress');
-                
-                const taskDoc = await DomainTask.findOne({ 
-                    domain: student.domain, 
-                    taskTitle: sub.task 
-                });
-                
-                if (taskDoc) {
-                    // As in reviewSubmission: the student's own task, only
-                    // while it is open to them, never a locked one by title.
-                    const progress = await StudentTaskProgress.findOne({
-                        studentId: student._id,
-                        taskId: taskDoc._id,
-                        status: { $ne: "locked" }
-                    });
-                    
-                    if (progress) {
-                        if (status === "Approved") {
-                            if (progress.status !== 'approved') {
-                                const taskEngine = require('./services/v2/taskEngine');
-                                await taskEngine.approveTask(student, progress._id, null, feedback);
-                            }
-                        } else if (status === "Rejected" && (progress.status !== "approved" || sub.status === "Approved")) {
-                            // As in reviewSubmission: rejecting a later hand-in
-                            // does not reopen a task that is already approved.
-                            progress.status = "rejected";
-                            progress.coordinatorFeedback = feedback || "";
-                            await progress.save();
+                // As in reviewSubmission: the student's own task, only
+                // while it is open to them, never a locked one by title.
+                const taskEngine = require('./services/v2/taskEngine');
+                const progress = await taskEngine.openLessonNamed(student, sub.task);
+
+                if (progress) {
+                    if (status === "Approved") {
+                        if (progress.status !== 'approved') {
+                            await taskEngine.approveTask(student, progress._id, null, feedback);
                         }
+                    } else if (status === "Rejected" && (progress.status !== "approved" || sub.status === "Approved")) {
+                        // As in reviewSubmission: rejecting a later hand-in
+                        // does not reopen a task that is already approved.
+                        progress.status = "rejected";
+                        progress.coordinatorFeedback = feedback || "";
+                        await progress.save();
                     }
                 }
             }

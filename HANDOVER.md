@@ -527,14 +527,27 @@ loads.
   before changing it:
   1. *Task Journey* (current): `DomainTask` × `StudentTaskProgress`,
      `services/v2/taskEngine.js`. A week unlocks when the previous week's
-     tasks are all approved, and approval awards coins. Seeded by
-     `npm run seed`; grown with `scripts/expand-task-tracks.js`.
+     tasks are all approved, and approval awards coins. The lessons are
+     listed in `seeds/domainTasks.seed.js`. A new student gets 4 on 1 Week,
+     6 on 15 Days, 8 on 1 Month, 10 on 45 Days, 12 on 3 Months and 24 on
+     6 Months; the short plans are filled up from the 3 Months course.
+     Every server start puts lessons the database lacks into it
+     (`applyLessonList` in `services/v2/lessonVideos.js`), **for students who
+     register from then on**: such a lesson carries `forStudentsFrom`, and
+     `lessonsFor` in the engine leaves it out for everyone who was here
+     before. The completion letter needs every lesson approved, so a plan
+     that grew under a current student would take it from someone who had
+     earned it. Who was here before keeps 1, 2, 4 or 6 on those four plans
+     (on 1 Week and 15 Days, the first of the 1 Month lessons). Never count a
+     student's lessons by the plan; ask `tasksForTrack` or `lessonsFor` with
+     the student. A plan with more lessons than weeks says "Lesson N" instead
+     of "Week N" (`stepWord`, `utils/tenure.js`).
      Each lesson has one YouTube video, `videoUrl`. To change it, change
      `seeds/domainTasks.seed.js`: every server start gives the lessons in the
      database the videos that file names (`services/v2/lessonVideos.js`), and
      changes nothing else in them, so a video set by hand in the database is
-     replaced. Videos leave YouTube without notice: on 29 December 2026, 318
-     of the 896 lessons had one that no longer played. "Server ops" →
+     replaced. Videos leave YouTube without notice: on 29 December 2026, 229
+     of the 644 lessons had one that no longer played. "Server ops" →
      `selftest` asks YouTube about every one and names the lessons that need
      another. A student whose video fails gets `FALLBACK_VIDEOS`
      (`routes/v2/studentPortal.js`) in weeks 1 to 4, then
@@ -1770,10 +1783,6 @@ field, declare it in the schema first.
   model), and in `models/new/` `Cohort`, `CohortMember`, `LeaderboardCache`,
   `Referral`, `StudentStreak`. `Notice` is imported but unused; the notice
   board lives in `notice.json`.
-- **Enum gaps.** `DomainTask.durationType` lists only 45days / 1month /
-  3months / 6months, yet the seeder writes `1week` and `15days` rows through
-  an upsert that skips validation. A later `.save()` on one of those rows
-  fails.
 - **Indexes.** `Notification`, `AutoTask` and `AuditLog` have none. Several
   `models/new/` files declare the same index twice, which Mongoose warns about
   at boot. Mongoose makes no index for a model loaded before the database is
@@ -2121,7 +2130,6 @@ first.
 | `repair-student-identity.js` | finds blank, padded or duplicate employee IDs | `--fix` (trims padding only) |
 | `audit-domain-tenure.js` | finds domain, tenure and end-date mismatches | `--apply` (writes directly, bypassing `studentPropagation`) |
 | `recalculate-attendance.js` | recomputes attendance after a tenure or date change | `--write` |
-| `expand-task-tracks.js` | lengthens task tracks without lowering anyone's completion (run `npm run seed` first) | `--write` |
 | `import-colleges.js` | loads a CSV/XLSX of colleges into Growth OS | `--apply` |
 | `import-fallback-db.js` | copies rows written during a database outage into MongoDB | `--write` |
 | `list-unverified-studio-access.js` | lists Studio payments nobody has checked | read-only |
@@ -2138,6 +2146,8 @@ first.
 
 `npm run seed` (task tracks) only inserts and never overwrites an existing
 task, so editing a task in the seed file does not change it in the database.
+It is for a new database; on the server every start does the same (§7.1,
+Tasks), so nobody has to run it there.
 `npm run seed:fresh` is broken (the file it names does not exist).
 
 ---
@@ -2384,7 +2394,6 @@ whoever takes over. Until then:
     (`scripts/migrate-attendance-domain-index.js`);
   - whether the `submissions` indexes exist.
 - What values `students.tenure` actually holds (§17.2, segments).
-- Whether `domaintasks` has `1week` and `15days` rows (§8.2).
 
 ### 17.5 Decided against, and why
 

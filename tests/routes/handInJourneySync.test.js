@@ -14,11 +14,16 @@
  * decision, as before.
  *
  * reviewSubmission() and POST /submissions/bulk-status are lifted out of
- * server.js and run against stubs whose lookups honour the filters they get.
+ * server.js and run with the engine's own lookup, against stubs that honour the
+ * filters they get.
  */
 
 const fs = require('fs');
 const path = require('path');
+
+const DomainTask = require('../../models/new/DomainTask');
+const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
+const { openLessonNamed } = require('../../services/v2/taskEngine');
 
 const SERVER = fs.readFileSync(path.join(__dirname, '../../server.js'), 'utf8');
 
@@ -71,7 +76,9 @@ const student = { _id: 'stu', employeeId: 'TEN/WEB/1', domain: 'Web Development'
 function journey() {
     const tasks = [
         { _id: 't1', domain: 'Web Development', taskTitle: OPEN_TITLE, weekNumber: 1 },
-        { _id: 't3', domain: 'Web Development', taskTitle: LOCKED_TITLE, weekNumber: 3 }
+        { _id: 't3', domain: 'Web Development', taskTitle: LOCKED_TITLE, weekNumber: 3 },
+        // Another plan's lesson with the same title, which the student does not have.
+        { _id: 'other', domain: 'Web Development', taskTitle: OPEN_TITLE, weekNumber: 1 }
     ];
     const rows = [
         { _id: 'p1', studentId: 'stu', taskId: 't1', status: 'submitted' },
@@ -82,16 +89,10 @@ function journey() {
         rows.find((r) => r._id === progressId).status = 'approved';
         return { approved: true };
     });
-    const modules = {
-        './models/new/DomainTask': {
-            findOne: async (f) => tasks.find((t) => t.domain === f.domain && t.taskTitle === f.taskTitle) || null
-        },
-        './models/new/StudentTaskProgress': {
-            findOne: async (f) => rows.find((r) => r.studentId === String(f.studentId)
-                && r.taskId === String(f.taskId) && statusMatches(r.status, f.status)) || null
-        },
-        './services/v2/taskEngine': { approveTask }
-    };
+    jest.spyOn(DomainTask, 'find').mockImplementation((f) => q(tasks.filter((t) => t.domain === f.domain && t.taskTitle === f.taskTitle)));
+    jest.spyOn(StudentTaskProgress, 'find').mockImplementation((f) => q(rows.filter((r) => r.studentId === String(f.studentId)
+        && f.taskId.$in.includes(r.taskId) && statusMatches(r.status, f.status))));
+    const modules = { './services/v2/taskEngine': { approveTask, openLessonNamed } };
     const row = (id) => rows.find((r) => r._id === id);
     return { modules, approveTask, row };
 }

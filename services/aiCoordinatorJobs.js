@@ -47,7 +47,7 @@ const MailHistory = require('../models/MailHistory');
 const AiCoordinatorLog = require('../models/AiCoordinatorLog');
 const { getEffectiveStartDate, getAttendanceSummary } = require('../utils/attendanceUtils');
 const { filterByDomain } = require('../utils/attendanceDomain');
-const { getInternshipEndDate } = require('../utils/tenure');
+const { getInternshipEndDate, stepWord } = require('../utils/tenure');
 const { istDateKey } = require('../utils/dateKey');
 const mailer = require('../utils/mailer');
 const ai = require('./aiCoordinator');
@@ -179,10 +179,11 @@ async function remindWeek(now, students) {
         if (!p || !p.week || !p.current.length) continue;
         if (!(await claim(`week:${s.employeeId}:${p.week}:${week}`, s, 'week'))) continue;
         const titles = p.current.slice(0, 4).map((t) => `"${t.title}"`).join(', ');
+        const step = stepWord(p.weeks, s.tenure);
         await notify(s, {
-            title: `Week ${p.week}: ${p.current.length} task${p.current.length === 1 ? '' : 's'} left`,
-            message: `Still to do in Week ${p.week}: ${titles}${p.current.length > 4 ? ' and more' : ''}. ` +
-                `Finish them and pass each task's quiz to open Week ${p.week + 1}. Questions? Message your coordinator in Messages.`,
+            title: `${step} ${p.week}: ${p.current.length} task${p.current.length === 1 ? '' : 's'} left`,
+            message: `Still to do in ${step} ${p.week}: ${titles}${p.current.length > 4 ? ' and more' : ''}. ` +
+                `Finish them and pass each task's quiz${p.week < p.weeks ? ` to open ${step} ${p.week + 1}` : ''}. Questions? Message your coordinator in Messages.`,
             email: false
         });
         sent += 1;
