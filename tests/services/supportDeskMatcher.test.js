@@ -435,3 +435,17 @@ test('no Employee ID for several programs gets the one-ID, two-domains answer', 
     expect(answerFor('what domains are available')).toBe('domains-offered');
     expect(answerFor('which internship programs do you offer')).toBe('domains-offered');
 });
+
+test('a student who filled in a form and still has no Employee ID is told the form does not create one', () => {
+    const { match: find } = require('../../services/supportDesk/matcher');
+    const list = require('../../services/supportDesk/starterAnswers').map((a) => ({ ...a, _id: a.key }));
+    for (const text of [
+        'I have not got my employee id till now. I even filled the required form',
+        'No Employee ID yet, and I have already filled the required form',
+        'I filled the form but I have not got my employee id'
+    ]) {
+        const { answers } = find(text, list);
+        expect(answers.map(({ entry }) => entry.key)).toEqual(['employee-id']);
+        expect(answers[0].entry.answer).toMatch(/A Google Form does not create an Employee ID/);
+    }
+});

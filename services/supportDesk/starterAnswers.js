@@ -74,13 +74,17 @@ module.exports = [
             'i have not received my employee id email', 'when can i expect my employee id email', 'employee id email has not come yet when to expect it',
             'employee id email for the ai ml internship not received', 'employee id email for my internship not received', 'employee id not received for the python internship', 'did not get employee id for the java internship',
             'kindly update my employee id in the sheet', 'my employee id is not updated in the sheet',
-            'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet'
+            'my employee id is not in the excel sheet', 'employee id not in excel sheet', 'my name is not in the excel sheet',
+            'no employee id till now i even filled the required form', 'filled the form but no employee id', 'filled the required form still no employee id till now',
+            'i submitted the form but my employee id has not come', 'no employee id even after filling the form'
         ],
         answer: 'You get your Employee ID the moment you register. It looks like TEN/WEB/1005, and you will find it in ' +
             'your welcome email and at the top of your dashboard. There is no waiting time: if no email with your ' +
             'Employee ID has come, either you are not registered on the portal yet or the email went to another folder.\n\n' +
             'Employee IDs are not given out from a sheet or a list, so your name missing from one does not mean anything is ' +
             'wrong, and there is nothing to update there.\n\n' +
+            'Already filled in a form? A Google Form does not create an Employee ID, however long you wait. Only registering ' +
+            'on the portal does.\n\n' +
             'Not registered yet? Register here: {{registerUrl}}\n\n' +
             'Selected on Unstop, Internshala or another job site? That does not register you here, so you still need to ' +
             'register at the link above with the same email address to get your Employee ID.\n\n' +
