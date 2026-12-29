@@ -1063,6 +1063,11 @@ async function releaseIssue(claim) {
 
 /** False, and nothing made, when the student already has one. */
 async function issueOnce(studentId, certType, waiting, student, sentBy) {
+  // The certificate job used to email letters of its own ("Auto System") and not
+  // mark the student. Its Star awards do not count: it sent those to everyone.
+  if (certType !== 'STAR' && await DocumentHistory.exists({
+    studentId, documentKey: certType.toLowerCase(), sentBy: 'Auto System', revokedAt: null
+  })) return false;
   const claim = await claimIssue(studentId, certType, waiting);
   if (!claim) return false;
   try {
@@ -1074,34 +1079,43 @@ async function issueOnce(studentId, certType, waiting, student, sentBy) {
   return true;
 }
 
+/** The two letters the portal can send by itself, and where each is recorded. */
+const LETTERS = {
+  LOC: { key: 'loc', url: 'locUrl', declined: 'approveLoC' },
+  LOR: { key: 'lor', url: 'lorUrl', declined: 'approveLor' }
+};
+
 /**
- * The Letter of Completion the portal sends by itself. My Documents, both
- * certificate jobs and the end-of-tenure sender all come here, so whichever is
- * first sends it and the others find it done.
+ * A letter the portal sends by itself. My Documents (the completion letter),
+ * both certificate jobs and the end-of-tenure sender all come here, so whichever
+ * is first sends it and the others find it done.
  *
  * It goes out when the rule allows it (services/certificateEligibility.js), the
- * internship has ended by dates the student cannot set, HR has not declined it,
- * and the student has never had one. The history is asked too: the job used to
- * send letters without marking the student. HR issuing by hand does not come
+ * internship has ended by dates the student cannot set, HR has not said no to
+ * it, and the student has never had one. The history is asked too: the job used
+ * to send letters without marking the student. HR issuing by hand does not come
  * here.
  *
  * @returns {Promise<boolean>} true when one went out now
  */
-async function sendCompletionLetter(student, sentBy = 'System Automation') {
+async function sendEarnedLetter(student, type, sentBy = 'System Automation') {
   const studentId = student._id;
-  if (certFile.isIssued(student, 'LOC') || !hasEndedOnRecord(student)) return false;
-  if (!(await certEligibility.evaluate(student)).LOC.eligible) return false;
-  if (await DocumentHistory.exists({ studentId, documentKey: 'loc' })) return false;
-  if (await require("../../models/new/StudentDocument").exists({ studentId, locUrl: { $ne: null } })) return false;
-  if (await require("../../models/CertificateRequest").exists({ studentId, approveLoC: false })) return false;
-  return issueOnce(studentId, 'LOC', null, student, sentBy);
+  const { key, url, declined } = LETTERS[type];
+  if (certFile.isIssued(student, type) || !hasEndedOnRecord(student)) return false;
+  if (!(await certEligibility.evaluate(student))[type].eligible) return false;
+  if (await DocumentHistory.exists({ studentId, documentKey: key })) return false;
+  if (await require("../../models/new/StudentDocument").exists({ studentId, [url]: { $ne: null } })) return false;
+  if (await require("../../models/CertificateRequest").exists({ studentId, [declined]: false })) return false;
+  if (await require("../../models/new/CertificateApplication").exists({ studentId, certificateType: type, status: 'rejected' })) return false;
+  return issueOnce(studentId, type, null, student, sentBy);
 }
+const sendCompletionLetter = (student, sentBy) => sendEarnedLetter(student, 'LOC', sentBy);
+const sendRecommendationLetter = (student, sentBy) => sendEarnedLetter(student, 'LOR', sentBy);
 
 async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
   const student = await Student.findById(studentId).lean();
   if (!student) return;
   const att  = student.attendancePercentage || 0;
-  const perf = student.performanceScore || 0;
   
   const locFinePaid = (student.pendingFines||[]).some(f => f.fineType === 'loc_attendance' && f.paid);
   const lorFinePaid = (student.pendingFines||[]).some(f => f.fineType === 'lor_criteria' && f.paid);
@@ -1129,22 +1143,24 @@ async function checkAndIssueCerts(studentId, sentBy = "System Automation") {
     }
   }
   
-  if (WAITING.includes(student.lorStatus)) {
-    if ((att >= 75 && perf >= 75) || lorFinePaid) {
+  if (WAITING.includes(student.lorStatus) && hasEndedOnRecord(student)) {
+    if (lorFinePaid) {
       await issueOnce(studentId, 'LOR', WAITING, student, sentBy);
-    } else {
-      let reason = '';
-      if (att < 75 && perf < 75) reason = `Attendance ${att}% and Performance ${perf}% are both below 75%.`;
-      else if (att < 75)  reason = `Attendance ${att}% is below 75% (performance is fine at ${perf}%).`;
-      else                reason = `Performance ${perf}% is below 75% (attendance is fine at ${att}%).`;
-      await Student.updateOne(
+    } else if (!(await sendRecommendationLetter(student, sentBy))) {
+      const perf = (await certEligibility.evaluate(student)).measured.performanceScore;
+      const need = certEligibility.THRESHOLDS.LOR_MIN_PERFORMANCE;
+      const short = [
+        att < 75 && `Attendance ${att}% is below 75%.`,
+        perf <= need && `Performance ${perf}% is not above ${need}%.`
+      ].filter(Boolean);
+      if (short.length) await Student.updateOne(
         { _id: studentId, lorStatus: { $in: WAITING }, 'pendingFines.fineType': { $ne: 'lor_criteria' } },
         {
           $set: { lorStatus: 'fine_pending' },
           $push: { pendingFines: {
             fineType: 'lor_criteria',
             amount: 50,
-            reason: `${reason} Pay ₹50 to unlock your LOR.`,
+            reason: `${short.join(' ')} Pay ₹50 to unlock your LOR.`,
           }}
         }
       );
@@ -1715,6 +1731,7 @@ router.buildCertPDF = buildCertPDF;
 router.checkAndIssueCerts = checkAndIssueCerts;
 router.issueOnce = issueOnce;
 router.sendCompletionLetter = sendCompletionLetter;
+router.sendRecommendationLetter = sendRecommendationLetter;
 
 module.exports = router;
 // The certificate rules, for the payment routes: a certificate fee can be

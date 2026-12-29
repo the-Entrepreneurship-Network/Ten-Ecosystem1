@@ -53,7 +53,7 @@ jest.mock('../../models/new/StudentTaskProgress', () => ({
     countDocuments: async (q) => (q.status === 'approved' ? mockState.approved : 10),
     aggregate: async () => []
 }));
-jest.mock('../../models/new/CoinRedemption', () => ({ find: () => mockQ([]) }), { virtual: true });
+jest.mock('../../models/new/CoinRedemption', () => ({ find: () => mockQ([]) }));
 jest.mock('../../models/new/StudentCertificate', () => {
     function StudentCertificate(doc) { Object.assign(this, doc); }
     StudentCertificate.prototype.save = async function save() { return this; };

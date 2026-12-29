@@ -3109,11 +3109,11 @@ async function runAutoDocumentCheck() {
             // every student whose dates had passed.
             let offered = false;
             try {
-                const policy = await require("./services/certificateEligibility").evaluate(student);
                 offered = await sendAutoDocumentsToStudent(student, 'offer', "System Automation");
                 if (offered) {
-                    await require("./routes/v2/certificates").sendCompletionLetter(student);
-                    if (policy.LOR.eligible) await sendAutoDocumentsToStudent(student, 'lor', "System Automation");
+                    const letters = require("./routes/v2/certificates");
+                    await letters.sendCompletionLetter(student);
+                    await letters.sendRecommendationLetter(student);
                 }
             } catch (err) {
                 console.error('[AUTO-DOCS] ' + student._id + ':', err.message);
@@ -7749,11 +7749,8 @@ try{
 // ==================================================================
 // ================= PERFORMANCE CALCULATION ========================
 // ==================================================================
-// Requirement 6: weighted out of 100. Reusable from anywhere.
-//   Factor 1 — Attendance (max 30): combinedAttendance% * 0.30
-//   Factor 2 — Task Completion (max 35): approved/totalSubmitted * 35
-//   Factor 3 — Task Quality (max 25): approved/max(totalSubmitted,1) * 25
-//   Factor 4 — Consistency (max 10): activeWeeks/totalWeeks * 10
+// The number itself, out of 100, is services/performance.js: the recommendation
+// letter is decided on the same one. The grade and the streaks are added here.
 
 function gradeForScore(score){
     if(score >= 90) return "Outstanding ⭐";
@@ -7779,48 +7776,9 @@ async function calculatePerformance(studentRefOrId){
 
     const stats = (await calculateAttendanceStats(student.employeeId)) || { combinedPct: 0 };
     
-    // Legacy submissions
-    const legacySubmissions = await Submission.find({ employeeId: student.employeeId });
-    const legacySubmitted = legacySubmissions.length;
-    const legacyApproved = legacySubmissions.filter(s => s.status === "Approved").length;
-
-    // V2 Task Progress
-    const StudentTaskProgress = mongoose.model("StudentTaskProgress");
-    const v2Progress = await StudentTaskProgress.find({ studentId: student._id });
-    const v2Submitted = v2Progress.filter(p => ["submitted", "approved", "rejected"].includes(p.status)).length;
-    const v2Approved = v2Progress.filter(p => p.status === "approved").length;
-
-    // Combined task counts
-    const totalSubmitted = legacySubmitted + v2Submitted;
-    const approved = legacyApproved + v2Approved;
-
-    // Factor 1 — Attendance (30%)
-    const attendanceScore = (Math.min(100, stats.combinedPct || 0) / 100) * 30;
-
-    // Factor 2 — Task completion rate (35%)
-    const taskScore = totalSubmitted > 0 ? (approved / totalSubmitted) * 35 : 0;
-
-    // Factor 3 — Quality score (25%)
-    const qualityScore = (approved / Math.max(totalSubmitted, 1)) * 25;
-
-    // Factor 4 — Consistency: active weeks vs total weeks since joining (10%)
-    let consistencyScore = 0;
-    const jd = parseJoinDate(student.joiningDate);
     const records = await Attendance.find({ employeeId: student.employeeId });
-
-    if(jd){
-        const today = new Date(); today.setHours(0,0,0,0);
-        const j = new Date(jd); j.setHours(0,0,0,0);
-        const ms = today - j;
-        const totalWeeks = Math.max(1, Math.ceil(ms / (7 * 24 * 3600 * 1000)) || 1);
-        const activeWeeks = new Set();
-        records.forEach(r => {
-            const d = new Date(r.date);
-            const days = Math.floor((d - j) / (24 * 3600 * 1000));
-            if(days >= 0) activeWeeks.add(Math.floor(days / 7));
-        });
-        consistencyScore = (Math.min(activeWeeks.size, totalWeeks) / totalWeeks) * 10;
-    }
+    const { score, breakdown } = await require("./services/performance")
+        .measurePerformance(student, { percentage: stats.combinedPct, endDate: stats.endDate }, records);
 
     // Calculate Streaks
     const presentDates = new Set();
@@ -7874,25 +7832,12 @@ async function calculatePerformance(studentRefOrId){
         }
     }
 
-    const total = attendanceScore + taskScore + qualityScore + consistencyScore;
-    const score = Math.round(total * 10) / 10;
-
     return {
         score,
         grade: gradeForScore(score),
         currentStreak,
         bestStreak: Math.max(bestStreak, currentStreak),
-        breakdown: {
-            attendance:  Math.round(attendanceScore  * 10) / 10,
-            task:        Math.round(taskScore        * 10) / 10,
-            quality:     Math.round(qualityScore     * 10) / 10,
-            consistency: Math.round(consistencyScore * 10) / 10,
-            combinedAttendancePct: stats.combinedPct,
-            approved, 
-            totalSubmitted,
-            legacySubmitted,
-            v2Submitted
-        }
+        breakdown
     };
 }
 

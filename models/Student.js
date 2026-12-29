@@ -341,6 +341,7 @@ const studentsSchema = new mongoose.Schema({
     attendancePercentage:    { type: Number, default: 0 },
     calculatedAttendancePercentage: { type: Number, default: null },
     attendanceLastCalculated: { type: Date, default: null },
+    // Nothing writes this. The real number is counted in services/performance.js.
     performanceScore:        { type: Number, default: 0 },
     internshipCompleted:     { type: Boolean, default: false },
     internshipCompletedAt:   { type: Date,   default: null },

@@ -74,9 +74,9 @@ jest.mock('../../models/new/StudentTaskProgress', () => ({
   countDocuments: async () => 10,
   aggregate: async () => []
 }));
-jest.mock('../../models/new/CoinRedemption', () => ({ find: () => mockQ([]) }), { virtual: true });
+jest.mock('../../models/new/CoinRedemption', () => ({ find: () => mockQ([]) }));
 jest.mock('../../models/new/PsychologyTrigger', () => ({ find: () => mockQ([]), create: async () => ({}) }));
-jest.mock('../../models/new/StudentDocument', () => ({ findOne: () => mockQ(null) }), { virtual: true });
+jest.mock('../../models/new/StudentDocument', () => ({ findOne: () => mockQ(null) }));
 jest.mock('../../models/DocumentHistory', () => ({ create: async () => ({}), logSend: async () => ({}) }));
 jest.mock('../../models/MailHistory', () => ({ create: async () => ({}) }));
 jest.mock('../../models/Notification', () => ({ create: async () => ({}) }));

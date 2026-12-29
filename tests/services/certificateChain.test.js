@@ -12,19 +12,16 @@
  *   - A request is issued once: the run takes it in one conditional update
  *     before generating, so two runs at once (the 30-minute fallback
  *     overlapping itself, or HR approving while the fallback holds it) issue
- *     one set. A run that fails before anything is sent hands it back.
- *   - The completion letter is not made here: the one sender for it
- *     (routes/v2/certificates.js sendCompletionLetter) is asked, once.
+ *     one set. A run that fails before the student is told hands it back.
+ *   - Nothing is made here: the senders in routes/v2/certificates.js are asked,
+ *     and what they do is tested on a real database in
+ *     tests/routes/completionLetterRule.test.js.
  *   - What the student typed reaches HR's mail as text, not HTML.
  *
  * The real functions run against in-memory models. findOneAndUpdate and
  * updateOne match and write without yielding, as MongoDB does per document,
- * so interleaved runs behave as they would against the database. PDFs are
- * rendered by the real pdfkit into a stream that discards them.
+ * so interleaved runs behave as they would against the database.
  */
-
-const fs = require('fs');
-const { Writable } = require('stream');
 
 const mockDb = { requests: new Map(), students: new Map(), history: [], notices: [], mails: [], fail: {} };
 
@@ -74,24 +71,30 @@ jest.mock('../../models/Student', () => ({
     },
     findByIdAndUpdate: async () => null
 }));
-jest.mock('../../models/DocumentHistory', () => ({
-    logSend: async (row, method) => {
-        if (mockDb.fail.logSend) { mockDb.fail.logSend -= 1; throw new Error('database unavailable'); }
-        mockDb.history.push({ ...row, method });
-    }
-}));
-// The one sender: like the real one, nothing for a student who has not finished or has one.
-jest.mock('../../routes/v2/certificates', () => ({
-    sendCompletionLetter: async (student) => {
-        const has = student.locStatus === 'issued' || mockDb.history.some((h) => h.documentKey === 'loc');
-        if (has || !student.internshipCompleted) return false;
-        mockDb.history.push({ studentId: student._id, documentKey: 'loc' });
+// The senders: like the real ones, nothing for a student who has not earned it or has one.
+function mockSender(key, earned) {
+    return async (student) => {
+        if (mockDb.fail[key]) { mockDb.fail[key] -= 1; throw new Error('disk full'); }
+        const doc = mockDb.students.get(String(student._id));
+        if (doc[`${key}Status`] === 'issued' || !earned(doc)) return false;
+        doc[`${key}Status`] = 'issued';
+        mockDb.history.push({ documentKey: key });
         return true;
-    }
+    };
+}
+const mockStar = mockSender('star', (s) => s.starStatus === 'approved');
+jest.mock('../../routes/v2/certificates', () => ({
+    sendCompletionLetter: mockSender('loc', (s) => s.internshipCompleted),
+    sendRecommendationLetter: mockSender('lor', (s) => s.internshipCompleted && s.performanceScore > 70),
+    issueOnce: async (id, type, from, student) => type === 'STAR' && from.join() === 'approved' && mockStar(student)
 }));
+jest.mock('../../services/performance', () => ({ measurePerformance: async (s) => ({ score: s.performanceScore }) }));
 jest.mock('../../models/Attendance', () => ({ find: () => ({ lean: async () => [] }) }));
 jest.mock('../../models/Notification', () => ({
-    notifyStudent: async (student, n) => { mockDb.notices.push(n); }
+    notifyStudent: async (student, n) => {
+        mockDb.notices.push(n);
+        if (mockDb.fail.notice) { mockDb.fail.notice -= 1; throw new Error('database unavailable'); }
+    }
 }));
 jest.mock('../../models/new/StudentTaskProgress', () => ({
     countDocuments: async () => 0,
@@ -149,10 +152,6 @@ beforeEach(() => {
     mockDb.notices = [];
     mockDb.mails = [];
     mockDb.fail = {};
-    jest.spyOn(fs, 'createWriteStream').mockImplementation(() => {
-        if (mockDb.fail.pdf) { mockDb.fail.pdf -= 1; throw new Error('disk full'); }
-        return new Writable({ write(chunk, enc, cb) { cb(); } });
-    });
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
 });
@@ -169,7 +168,6 @@ describe('the job issues only what HR has not declined', () => {
         student({ attendancePercentage: 0, performanceScore: 0, internshipCompleted: false });   // contribution accepted
         await autoGenerateCertificates(request(hrDecision({ approveLoC: true, approveLor: true, approveStarPerformance: false })));
         expect(issued()).toEqual([]);
-        expect(mockDb.mails).toEqual([]);
         expect(stored()).toMatchObject({ status: 'completed', hrAutoApproved: false });
     });
 
@@ -178,7 +176,6 @@ describe('the job issues only what HR has not declined', () => {
         await autoGenerateCertificates(request(hrDecision({ approveLoC: false, approveLor: false, approveStarPerformance: false })));
 
         expect(issued()).toEqual([]);
-        expect(mockDb.mails).toEqual([]);
         expect(mockDb.notices).toHaveLength(1);
         expect(mockDb.notices[0].message.match(/not approved by HR/g)).toHaveLength(3);
         expect(stored()).toMatchObject({
@@ -192,9 +189,9 @@ describe('the job issues only what HR has not declined', () => {
         await autoGenerateCertificates(request(hrDecision({ approveLoC: true, approveLor: true, approveStarPerformance: false })));
 
         expect(issued()).toEqual(['loc', 'lor']);
-        expect(mockDb.mails).toHaveLength(1);
-        expect(mockDb.mails[0].attachments.map((a) => a.filename)).toEqual(['Letter_of_Recommendation.pdf']);
-        expect(mockDb.mails[0].html).toContain('Letter of Completion (LOC) — sent to you in its own email');
+        expect(mockDb.mails).toEqual([]);   // each one goes in its sender's own email
+        expect(mockDb.notices.map((n) => n.message)).toEqual([expect.stringContaining(
+            'Earned: Letter of Completion; Letter of Recommendation. Not earned: Star Performance Certificate — not approved by HR.')]);
         expect(stored()).toMatchObject({ status: 'completed', hrAutoApproved: false, locEligible: true, lorEligible: true });
         expect(stored().hrApprovedAt).toEqual(HR_DECIDED_AT);
     });
@@ -209,7 +206,7 @@ describe('the job issues only what HR has not declined', () => {
 });
 
 describe('one run per request', () => {
-    it('two runs at once issue one set, and mail it once', async () => {
+    it('two runs at once issue one set, and tell the student once', async () => {
         student();
         const copyA = request();
         const copyB = { ...copyA };                                   // an overlapping tick's own read
@@ -217,7 +214,6 @@ describe('one run per request', () => {
         await Promise.all([autoGenerateCertificates(copyA), autoGenerateCertificates(copyB)]);
 
         expect(issued()).toEqual(['loc', 'lor', 'star']);
-        expect(mockDb.mails).toHaveLength(1);
         expect(mockDb.notices).toHaveLength(1);
         expect(stored()).toMatchObject({ status: 'completed', processed: true });
     });
@@ -231,31 +227,30 @@ describe('one run per request', () => {
         await Promise.all([autoGenerateCertificates(fallbacksCopy), autoGenerateCertificates(hrsCopy)]);
 
         expect(issued()).toEqual(['loc', 'lor']);
-        expect(mockDb.mails).toHaveLength(1);
+        expect(mockDb.notices).toHaveLength(1);
         expect(stored()).toMatchObject({ status: 'completed', hrAutoApproved: false });
     });
 
-    it('a failed run is retried only when nothing had gone out', async () => {
-        // Failing before the mail: the request is handed back, the next run issues it.
+    it('a failed run is repeated until the student is told, and sends only what is left', async () => {
         student();
-        mockDb.fail.pdf = 1;
+        mockDb.fail.lor = 1;
         await autoGenerateCertificates(request());
-        expect(mockDb.mails).toEqual([]);
+        expect(issued()).toEqual(['loc']);
+        expect(mockDb.notices).toEqual([]);
         expect(stored()).toMatchObject({ status: 'awaiting_hr', processed: false });
         await autoGenerateCertificates({ ...stored() });
         expect(issued()).toEqual(['loc', 'lor', 'star']);
-        expect(mockDb.mails).toHaveLength(1);
+        expect(mockDb.notices).toHaveLength(1);
 
-        // Failing after the mail: the request stays taken, so no second mail.
+        // Failing once the student is told: the request stays taken, so they are not told again.
         mockDb.requests.clear();
-        mockDb.history = [];
-        mockDb.mails = [];
-        mockDb.fail.logSend = 1;
+        mockDb.notices = [];
+        student();
+        mockDb.fail.notice = 1;
         await autoGenerateCertificates(request());
-        expect(mockDb.mails).toHaveLength(1);
         expect(stored().processed).toBe(true);
         await autoGenerateCertificates({ ...stored(), processed: false });   // even from a stale copy
-        expect(mockDb.mails).toHaveLength(1);
+        expect(mockDb.notices).toHaveLength(1);
     });
 });
 

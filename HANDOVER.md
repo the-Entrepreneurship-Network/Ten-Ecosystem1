@@ -1026,6 +1026,15 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
   the jobs above call it. One per student, only after the end date the letter
   prints, with the internship complete and attendance above 75%, counted from
   the register at that moment. HR can issue one by hand at any time.
+- **The recommendation letter** follows the same rule, plus performance above
+  70%. Its sender is `sendRecommendationLetter`, which all the jobs call; My
+  Documents does not send it, it offers Apply once the rule is met. Performance
+  is the number on the student's dashboard, counted in `services/performance.js`.
+  `Student.performanceScore` is not that number: nothing has ever written it.
+  - Neither letter goes out by itself after HR declined it, on the certificate
+    request or on the student's application.
+  - The registration page and HR's own LOR button say half the tasks is enough.
+    Which is official is the owner's decision.
 - **Corrections:** HR (level 3+) can correct the dates, and since #259 the
   printed name, once per issued document. Level 7+ can correct any printed
   detail in Student Queries (below).
@@ -2290,7 +2299,7 @@ whoever takes over. Until then:
 | Studio UTR claims have no approve button | The admin's pending queue lists only `mode: 'manual'`; Studio rows are `mode: 'upi'` | `routes/adminPortal.js`, `ten-admin.html` |
 | Missing SMTP credentials make mail "succeed" without sending | Silent loss of every mail | `utils/mailer.js` |
 | `scripts/migrate-cert-pdfs.js` must not be re-run | Its base64 columns are gone from the schema, so its filter matches everything and its clear does nothing while reporting success | keep only for restoring an old backup, after fixing it |
-| The recommendation letter has different rules on different paths | 70% or 75% performance, and the certificate job does not mark the student, so a second one can go out | needs a product decision (§7.10); the completion letter shows the way: one sender, `sendCompletionLetter` |
+| The leaderboard's grade column is always "—", and Founder OS lists every student at 0% performance | Both read `Student.performanceScore`, which nothing writes | count it with `services/performance.js`, as the recommendation letter does (§7.10) |
 
 ### 17.3 Waiting on the owner
 

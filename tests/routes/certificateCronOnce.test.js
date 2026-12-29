@@ -90,6 +90,8 @@ jest.mock('../../utils/attendanceUtils', () => ({
     ...jest.requireActual('../../utils/attendanceUtils'),
     getAttendanceSummary: (days, student) => ({ percentage: student.attendancePercentage })
 }));
+jest.mock('../../services/performance', () => ({ measurePerformance: async (student) => ({ score: student.performanceScore }) }));
+jest.mock('../../models/new/CertificateApplication', () => ({ exists: async () => null }));
 jest.mock('../../models/MailHistory', () => ({ create: async () => ({}) }));
 jest.mock('../../models/Notification', () => ({ notifyStudent: async () => null, create: async () => ({}) }));
 jest.mock('../../models/new/StudentCertificate', () => ({ find: () => mockQuery(() => []) }));

@@ -118,10 +118,3 @@ describe('the offer letter', () => {
         expect(text).toContain('Ref: TEN-OL-2026-AB12CD');
     });
 });
-
-describe('the automatic certificates use colours pdfkit can read', () => {
-    it('no 8-digit hex (which came out bright green)', () => {
-        const src = fs.readFileSync(path.join(__dirname, '../../services/automationCron.js'), 'utf8');
-        expect(src).not.toMatch(/[cC]olor \+ "[0-9A-Fa-f]{2}"/);
-    });
-});

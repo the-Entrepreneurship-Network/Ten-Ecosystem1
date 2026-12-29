@@ -1,7 +1,7 @@
 'use strict';
 
 /**
- * The Letter of Completion the portal sends by itself.
+ * The two letters the portal sends by itself: completion, and recommendation.
  *
  * On 28 December 2026 two students who had signed up the evening before were
  * emailed one: every task was approved within a day, and opening My Documents
@@ -9,9 +9,13 @@
  * two numbers: the certificate job sent one, did not mark the student, and My
  * Documents then sent another.
  *
+ * The recommendation letter had the same job, and a rule that read a performance
+ * score nothing ever saved, so no student could have one.
+ *
  * What must hold: one letter per student, and by itself only after the end date
  * the letter prints and with attendance above 75%, whichever automatic sender
- * gets there first. HR can issue one by hand at any time.
+ * gets there first. The recommendation letter also needs performance above 70%,
+ * the dashboard's number. HR can issue either by hand at any time.
  *
  * The real routes, job, PDF and database: CI has one, a computer without one
  * skips them. The mail server is a stand-in.
@@ -38,6 +42,7 @@ const Attendance = require('../../models/Attendance');
 const CertificateRequest = require('../../models/CertificateRequest');
 const CertificateApplication = require('../../models/new/CertificateApplication');
 const DocumentHistory = require('../../models/DocumentHistory');
+const Notification = require('../../models/Notification');
 const StudentDocument = require('../../models/new/StudentDocument');
 const StudentProfile = require('../../models/StudentProfile');
 const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
@@ -85,18 +90,26 @@ const QUEUED = { locStatus: 'pending_hr', lorStatus: 'issued', coordinatorApprov
 /** What HR does on the Certificates screen. */
 const hrIssue = (s) => { asHR(); return request(app).post('/certificates/hr-issue').send({ employeeId: s.employeeId, certType: 'LOC', acknowledged: true, reason: 'finished early' }); };
 
-const letters = () => DocumentHistory.find({ documentKey: 'loc' }).lean();
-const mailed = () => mockMails.filter((m) => m.attachments && m.attachments.some((a) => /LOC|Completion/.test(a.filename)));
-const rule = async (s) => { as(s); return (await request(app).get('/certificate-applications/eligibility')).body.certificates.LOC; };
+const letters = (type = 'LOC') => DocumentHistory.find({ documentKey: type.toLowerCase() }).lean();
+const NAMED = { LOC: /LOC|Completion/, LOR: /LOR|Recommendation/, STAR: /STAR|Star/ };
+const mailed = (type = 'LOC') => mockMails.filter((m) => m.attachments && m.attachments.some((a) => NAMED[type].test(a.filename)));
+const rule = async (s, type = 'LOC') => { as(s); return (await request(app).get('/certificate-applications/eligibility')).body.certificates[type]; };
+const apply = (s, certificateType) => { as(s); return request(app).post('/certificate-applications/apply').send({ certificateType }); };
+/** HR's answer to every application still waiting. */
+async function review(action = 'approve') {
+    asHR();
+    const applicationIds = (await CertificateApplication.find({ status: 'pending' })).map((a) => String(a._id));
+    return (await request(app).post('/certificate-applications/hr/review').send({ applicationIds, action })).body.results;
+}
 
 let count = 0;
 /**
  * Someone on the 45 Days plan who joined that many days ago, was present on
- * that share of the working days so far, and has every task approved. `stored`:
- * an attendance number left from an earlier day; else today's, as the dashboard
- * stores it.
+ * that share of the working days so far, and has every task approved. `rest`:
+ * where the tasks past `tasks` stand. `stored`: an attendance number left from an
+ * earlier day; else today's, as the dashboard stores it.
  */
-async function intern({ joined = 50, present = 1, tasks = 6, stored, ...more } = {}) {
+async function intern({ joined = 50, present = 1, tasks = 6, rest = 'available', stored, ...more } = {}) {
     count += 1;
     const start = daysAgo(joined);
     const s = await Student.create({
@@ -109,7 +122,7 @@ async function intern({ joined = 50, present = 1, tasks = 6, stored, ...more } =
     for (let d = 0; d < Math.min(45, joined + 1); d += 1) if (!isSunday(new Date(start.getTime() + d * DAY))) days.push(new Date(start.getTime() + d * DAY));
     const came = days.slice(0, Math.round(days.length * present));
     await Attendance.insertMany(came.map((date) => ({ employeeId: s.employeeId, studentName: s.name, domain: s.domain, date, dateKey: toDateKey(date), status: 'Present', markedBy: 'self' })));
-    for (let i = 0; i < 6; i += 1) await StudentTaskProgress.create({ studentId: s._id, taskId: new mongoose.Types.ObjectId(), status: i < tasks ? 'approved' : 'available' });
+    for (let i = 0; i < 6; i += 1) await StudentTaskProgress.create({ studentId: s._id, taskId: new mongoose.Types.ObjectId(), status: i < tasks ? 'approved' : rest });
     if (stored) await Student.updateOne({ _id: s._id }, { $set: { attendancePercentage: stored } });
     else await recomputeAndSaveAttendance(Student, Attendance, s.employeeId);
     return Student.findById(s._id);
@@ -135,7 +148,7 @@ afterEach(async () => {
     jest.restoreAllMocks();
 });
 afterAll(async () => {
-    for (const s of made) for (const type of ['LOC', 'LOR']) certFile.remove(s, type);
+    for (const s of made) for (const type of ['LOC', 'LOR', 'STAR']) certFile.remove(s, type);
     if (up) await mongoose.connection.db.dropDatabase();
     await mongoose.disconnect();
 });
@@ -332,5 +345,178 @@ describe('by hand', () => {
         await Promise.all([press(), press()]);
         expect(mailed()).toHaveLength(1);
         expect(await letters()).toHaveLength(1);
+    });
+});
+
+describe('the Letter of Recommendation', () => {
+    const LOR = 'LOR';
+    /** Finished with full attendance, but only half the tasks handed in were approved: 30 + 30 + 10 = 70. */
+    const AT_70 = { tasks: 3, rest: 'rejected', milestones: { internshipCompleted: daysAgo(4) } };
+    /** The hourly job's queue, for this letter. */
+    const WAITING = { locStatus: 'issued', lorStatus: 'pending_hr', coordinatorApprovedAt: daysAgo(2) };
+
+    /** One in all: mailed, on record, in My Documents, HR's design, and the student cannot ask for another. */
+    async function exactlyOne(s) {
+        const [row] = await letters(LOR);
+        expect([await letters(LOR), mailed(LOR)].map((l) => l.length)).toEqual([1, 1]);
+        const text = (await pdfText(mailed(LOR)[0].attachments[0].content)).replace(/\s+/g, ' ');
+        expect(text).toContain(`Document No.: ${row.documentNumber}`);
+        expect(text).toContain('Priya Sharma worked in The Entrepreneurship Network');
+        as(s);
+        const { body } = await request(app).get('/certificates/my-certs').query({ employeeId: s.employeeId });
+        expect(body).toMatchObject({ lorStatus: 'issued', hasLorPdf: true, lorDocumentNumber: row.documentNumber, lorIssuedAt: expect.any(String) });
+        expect((await apply(s, LOR)).status).toBe(409);
+    }
+
+    describe('is not sent, and cannot be applied for', () => {
+        /** Neither by the job nor on request, for this reason. */
+        async function none(s, reason) {
+            await job();
+            expect(mailed(LOR)).toHaveLength(0);
+            expect(await rule(s, LOR)).toMatchObject({ eligible: false, reason: expect.stringMatching(reason) });
+            expect((await apply(s, LOR)).status).toBe(403);
+        }
+
+        onDb('in the first week, when one good task makes the performance 100%', async () => {
+            await none(await intern({ joined: 1 }), /^Available after your internship ends on .* It also needs performance above 70% \(currently 100%\)\.$/);
+        });
+
+        onDb('on 75% attendance or less, though the performance is well above 70%', async () => {
+            await none(await intern({ present: 0.74 }), /^Requires above 75% attendance — yours is 74%\. It also needs performance above 70% \(currently [89]\d/);
+        });
+
+        onDb('on 70% performance, whatever is stored; the completion letter still goes out, and the notice says why', async () => {
+            const s = await intern({ ...AT_70, performanceScore: 95 });
+            await none(s, /^Requires above 70% performance — yours is 70%\.$/);
+            expect(mailed()).toHaveLength(1);
+            const { message } = await Notification.findOne({ title: /Certificates Are Ready/ }).lean();
+            expect(message).toMatch(/Earned: Letter of Completion\. Not earned: Letter of Recommendation — Requires above 70% performance/);
+        });
+    });
+
+    describe('is not sent when HR said no', () => {
+        onDb('on the certificate request; the hourly job neither sends it nor fines them', async () => {
+            const s = await intern({ ...WAITING, locStatus: 'not_eligible' });
+            await CertificateRequest.create({ studentId: s._id, status: 'awaiting_hr', hrDeadline: daysAgo(1), approveLor: false });
+            for (const run of mockJobs['*/30 * * * *']) await run();
+            await hourly();
+            expect([mailed().length, mailed(LOR).length]).toEqual([1, 0]);
+            expect((await Student.findById(s._id)).pendingFines).toHaveLength(0);
+        });
+
+        onDb('to the application', async () => {
+            const s = await intern();
+            expect((await apply(s, LOR)).status).toBe(200);
+            expect(await review('reject')).toEqual([expect.objectContaining({ ok: true, action: 'rejected' })]);
+            await job();
+            expect([mailed().length, mailed(LOR).length]).toEqual([1, 0]);
+        });
+    });
+
+    describe('is sent once', () => {
+        onDb('by the certificate job, and an application that was waiting makes no second one', async () => {
+            const s = await intern();
+            expect((await apply(s, LOR)).status).toBe(200);
+            expect((await CertificateApplication.findOne({})).snapshot).toMatchObject({ attendancePercentage: 100, performanceScore: 100 });
+            await job();
+            expect(await review()).toEqual([expect.objectContaining({ ok: false, message: expect.stringMatching(/already been issued/) })]);
+            await exactlyOne(s);
+        });
+
+        onDb('by HR approving the application, and not again by the job', async () => {
+            const s = await intern();
+            await apply(s, LOR);
+            expect(await review()).toEqual([expect.objectContaining({ ok: true, action: 'issued' })]);
+            await job();
+            await exactlyOne(s);
+        });
+
+        onDb('when HR approves while the job runs', async () => {
+            const s = await intern();
+            await apply(s, LOR);
+            await CertificateRequest.create({ studentId: s._id, status: 'awaiting_hr', hrDeadline: daysAgo(1) });
+            await Promise.all([review(), ...mockJobs['*/30 * * * *'].map((run) => run())]);
+            await exactlyOne(s);
+        });
+
+        onDb('on the next run, when making it failed the first time; the completion letter does not go twice', async () => {
+            const s = await intern();
+            const save = certFile.save;
+            let failed = false;
+            jest.spyOn(certFile, 'save').mockImplementation((...a) => {
+                if (a[1] === LOR && !failed) { failed = true; throw new Error('disk full'); }
+                return save(...a);
+            });
+            await CertificateRequest.create({ studentId: s._id, status: 'awaiting_hr', hrDeadline: daysAgo(1) });
+            for (const run of mockJobs['*/30 * * * *']) await run();
+            expect([mailed().length, mailed(LOR).length]).toEqual([1, 0]);
+            expect((await Student.findById(s._id)).lorStatus).toBe('not_eligible');
+            for (const run of mockJobs['*/30 * * * *']) await run();
+            expect(mailed()).toHaveLength(1);
+            await exactlyOne(s);
+        });
+
+        onDb('by the hourly job, twice at once, and not again by the other', async () => {
+            const s = await intern(WAITING);
+            await Promise.all([hourly(), hourly()]);
+            await job();
+            await exactlyOne(s);
+        });
+
+        onDb('by HR by hand at any time, and the portal adds none later', async () => {
+            const s = await intern({ joined: 10, present: 0.2, tasks: 2 });
+            asHR();
+            const { body } = await request(app).post(`/admin/documents/generate-lor/${s._id}`).send({ force: true });
+            expect(body.success).toBe(true);
+            await Student.collection.updateOne({ _id: s._id }, { $set: { createdAt: daysAgo(60), joiningDate: toDateKey(daysAgo(60)) } });
+            await StudentTaskProgress.updateMany({}, { $set: { status: 'approved' } });
+            await job();
+            await exactlyOne(s);
+        });
+    });
+
+    onDb('the hourly job fines ₹50 on the real numbers only, once, and sends it when that is paid', async () => {
+        const early = await intern({ ...WAITING, joined: 5, present: 0.3, tasks: 1, rest: 'rejected' });   // not over yet, so it can still rise
+        const low = await intern({ ...WAITING, ...AT_70 });
+        await hourly();
+        await hourly();
+        expect((await Student.findById(early._id)).pendingFines).toHaveLength(0);
+        const { pendingFines, lorStatus } = await Student.findById(low._id);
+        expect(pendingFines.map((f) => [f.fineType, f.amount, f.reason])).toEqual([
+            ['lor_criteria', 50, 'Performance 70% is not above 70%. Pay ₹50 to unlock your LOR.']
+        ]);
+        expect(lorStatus).toBe('fine_pending');
+        expect(mailed(LOR)).toHaveLength(0);
+
+        await Student.updateOne({ _id: low._id }, { $set: { 'pendingFines.0.paid': true, lorStatus: 'pending_hr' } });
+        await hourly();
+        await exactlyOne(low);
+    });
+});
+
+describe('what the certificate job sent before it marked students', () => {
+    onDb('counts when HR approves an application; a letter HR only printed, or one that was revoked, does not', async () => {
+        const s = await intern({ joined: 30, joinerType: 'whatsapp', internshipStartDate: daysAgo(50) });
+        const log = (more, method) => DocumentHistory.logSend({ studentId: s._id, documentType: 'Letter of Completion', documentKey: 'loc', documentNumber: 'TEN-LOC-2026-AAAAAA', ...more }, method);
+        const old = await log({}, 'automation');
+        await apply(s, 'LOC');
+        expect(await review()).toEqual([expect.objectContaining({ ok: false, message: expect.stringMatching(/already been issued/) })]);
+        expect(mailed()).toHaveLength(0);
+
+        await DocumentHistory.updateOne({ _id: old._id }, { $set: { revokedAt: new Date() } });
+        await log({ sentBy: 'HR Portal (Manual)' }, 'manual');
+        await CertificateApplication.deleteMany({});
+        await apply(s, 'LOC');
+        expect(await review()).toEqual([expect.objectContaining({ ok: true, action: 'issued' })]);
+        expect(mailed()).toHaveLength(1);
+    });
+
+    onDb('a Star award HR accepted but the portal could not make is sent once, HR\'s design', async () => {
+        const s = await intern({ starStatus: 'approved', locStatus: 'issued', lorStatus: 'issued' });
+        await DocumentHistory.logSend({ studentId: s._id, documentType: 'Star Performer Certificate', documentKey: 'star', documentNumber: 'TEN-DOC-2026-AAAAAA' }, 'automation');   // the job sent these to everyone
+        await job();
+        await require('../../routes/v2/certificates').checkAndIssueCerts(String(s._id));
+        expect(mailed('STAR')).toHaveLength(1);
+        expect(await Student.findById(s._id)).toMatchObject({ starStatus: 'issued', starIssuedAt: expect.any(Date) });
     });
 });

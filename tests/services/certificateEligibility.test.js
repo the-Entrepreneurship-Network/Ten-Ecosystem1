@@ -4,7 +4,7 @@
  * The rules a student must meet to apply for a certificate:
  *
  *   LOC  — internship over and complete AND attendance above 75%
- *   LOR  — performance above 70%
+ *   LOR  — everything the LOC needs AND performance above 70%
  *   STAR — HR has accepted the student's contribution
  *
  * They live in one module so the student portal, the apply route and the HR
@@ -25,6 +25,10 @@ jest.mock('../../utils/attendanceUtils', () => ({
   getAttendanceSummary: () => ({ percentage: mockCounted })
 }));
 
+// The number on the student's dashboard (tests/services/performance.test.js).
+let mockPerformance = 0;
+jest.mock('../../services/performance', () => ({ measurePerformance: async () => ({ score: mockPerformance }) }));
+
 const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
 const { evaluate, evaluateOne, THRESHOLDS } = require('../../services/certificateEligibility');
 
@@ -41,11 +45,13 @@ beforeEach(() => {
 
 /**
  * A student whose internship ended on 31 January 2026. `attendancePercentage` is
- * what the register adds up to; the number stored on the student is an old 100.
+ * what the register adds up to, and `performance` what the dashboard shows; the
+ * numbers stored on the student are an old 100, and the 0 nothing ever changes.
  */
-function student({ attendancePercentage = 0, ...over } = {}) {
+function student({ attendancePercentage = 0, performance = 0, ...over } = {}) {
   mockCounted = attendancePercentage;
-  return { _id: 'stu1', employeeId: 'TEN/WEB/1', joiningDate: '2026-01-01', tenure: '1 Month', attendancePercentage: 100, ...over };
+  mockPerformance = performance;
+  return { _id: 'stu1', employeeId: 'TEN/WEB/1', joiningDate: '2026-01-01', tenure: '1 Month', attendancePercentage: 100, performanceScore: 0, ...over };
 }
 
 describe('LOC — internship over and completed AND attendance above 75%', () => {
@@ -104,25 +110,25 @@ describe('LOC — internship over and completed AND attendance above 75%', () =>
   });
 });
 
-describe('LOR — performance above 70%', () => {
-  it('is granted at 71%', async () => {
-    const r = await evaluate(student({ performanceScore: 71 }));
-    expect(r.LOR.eligible).toBe(true);
+describe('LOR — everything the LOC needs AND performance above 70%', () => {
+  const finished = { internshipCompleted: true, attendancePercentage: 90 };
+
+  it('is granted at 71% and refused at exactly 70%, naming the shortfall', async () => {
+    expect((await evaluate(student({ ...finished, performance: 71 }))).LOR.eligible).toBe(true);
+    expect((await evaluate(student({ ...finished, performance: 70 }))).LOR).toEqual({
+      eligible: false, reason: 'Requires above 70% performance — yours is 70%.'
+    });
   });
 
-  it('is refused at exactly 70% — the rule is ABOVE 70', async () => {
-    const r = await evaluate(student({ performanceScore: 70 }));
-    expect(r.LOR.eligible).toBe(false);
-  });
-
-  it('does not depend on attendance or completion', async () => {
-    const r = await evaluate(student({ performanceScore: 85, attendancePercentage: 0, internshipCompleted: false }));
-    expect(r.LOR.eligible).toBe(true);
-  });
-
-  it('names the shortfall', async () => {
-    const r = await evaluate(student({ performanceScore: 55 }));
-    expect(r.LOR.reason).toContain('55%');
+  it.each([
+    ['the internship is not over', { joiningDate: new Date().toISOString().slice(0, 10) }, /^Available after your internship ends on/],
+    ['attendance is 75%',          { attendancePercentage: 75 },                           /^Requires above 75% attendance — yours is 75%\./],
+    ['a task is left',             { internshipCompleted: false },                         /^Available once your internship is complete/]
+  ])('is refused when %s, however high the performance', async (why, over, reasonRe) => {
+    const { LOR } = await evaluate(student({ ...finished, performance: 98.5, ...over }));
+    expect(LOR.eligible).toBe(false);
+    expect(LOR.reason).toMatch(reasonRe);
+    expect(LOR.reason).toMatch(/ It also needs performance above 70% \(currently 98\.5%\)\.$/);
   });
 });
 
@@ -143,7 +149,7 @@ describe('STAR — only after HR accepts the contribution', () => {
 describe('measured values', () => {
   it('reports the figures the decision was made on', async () => {
     withTasks(4, 2);
-    const r = await evaluate(student({ attendancePercentage: 80, performanceScore: 65, internshipCompleted: true }));
+    const r = await evaluate(student({ attendancePercentage: 80, performance: 65, internshipCompleted: true }));
     expect(r.measured).toMatchObject({
       attendancePercentage: 80,
       performanceScore: 65,
@@ -151,16 +157,11 @@ describe('measured values', () => {
       taskCompletionPercent: 50
     });
   });
-
-  it('clamps nonsense percentages instead of trusting them', async () => {
-    expect((await evaluate(student({ performanceScore: 9999 }))).measured.performanceScore).toBe(100);
-    expect((await evaluate(student({ performanceScore: -5 }))).measured.performanceScore).toBe(0);
-  });
 });
 
 describe('evaluateOne', () => {
   it('returns the single verdict the apply route checks', async () => {
-    const v = await evaluateOne(student({ performanceScore: 90 }), 'LOR');
+    const v = await evaluateOne(student({ internshipCompleted: true, attendancePercentage: 90, performance: 90 }), 'LOR');
     expect(v.eligible).toBe(true);
   });
 
