@@ -1555,9 +1555,14 @@ rest.
 - **Which AI (admin portal, "Interview Room AI"):** Gemini (free) or Claude
   (paid), stored in `models/InterviewSetting.js` (`_id: "interview"`), read
   and saved through `GET/POST /api/admin-internal/interview-ai`. Claude runs
-  through `utils/claude.js` (the official `@anthropic-ai/sdk`, structured JSON
-  output, low effort; Opus and Sonnet with Anthropic's server-side fallback on
-  a safety decline) and needs **`ANTHROPIC_API_KEY`** in `.env`. The admin
+  through `utils/claude.js` (Anthropic's REST API over `https`: their package
+  needs a newer Node than production's, §15.3, and from 27 November to the end
+  of December 2026 it failed before sending anything, so Gemini wrote every
+  Claude interview and review; structured JSON output, low effort; Opus and Sonnet with Anthropic's
+  server-side fallback on a safety decline; 30 seconds in all, so Gemini can
+  still answer within nginx's 60) and needs **`ANTHROPIC_API_KEY`** in `.env`.
+  "Server ops" → `selftest` says whether Claude answers, and how much of each
+  month's limit is used. The admin
   picks the model, each shown with its cost per interview (estimates in
   `CLAUDE_COST_INR`: Haiku 5.5 about ₹0.50, Sonnet 5.5 about ₹10, Opus 5.5
   about ₹20, including the model answers for the report), and a **monthly
@@ -2170,10 +2175,12 @@ task, so editing a task in the seed file does not change it in the database.
 
 ### 15.3 Running it on your own machine
 
-1. **Node.** Use Node 18, as CI does. **Production's Node version is UNSURE.**
-   Some code comments say "Node 16" or "older than 18", while the installed
-   dependencies (Express 5, helmet 8) need 18 or later. Run `node -v` on the
-   server and pin the answer in `package.json` `engines`.
+1. **Node.** Use Node 18, as CI does. **Production runs Node 16.20** (the
+   line numbers in its log's stack traces are that release's, 29 December
+   2026), although the installed dependencies (Express 5, helmet 8) ask for 18
+   or later. So code can pass CI and fail on the server: Node 16 has no
+   `fetch`, `Headers`, `FormData`, `Blob`, `ReadableStream`, `structuredClone`
+   or `Array.findLast`. Use `https`, or `services/v2/httpFetch.js`.
 2. **Install:** `npm ci --legacy-peer-deps`. Use npm, not bun: `bun.lock` is
    stale.
 3. **Configure:** `cp .env.example .env`. In development nothing is required,

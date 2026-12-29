@@ -11,7 +11,8 @@
 #   restart  restart the app and check it comes back
 #   nginx    install the settings in deploy/nginx/ (apply-nginx.sh)
 #   selftest the live check (scripts/server/selftest.js): pages, database,
-#            Gemini, an exam paper, uploads, half-made student accounts.
+#            Gemini, Claude where it is picked, an exam paper, uploads,
+#            half-made student accounts.
 #            Emailed, like the logs; only the pass/fail count is printed.
 #   duplicates which "no duplicates" rules the database has and which it lacks
 #            (scripts/server/duplicateCheck.js). Read-only. Emailed, like the
