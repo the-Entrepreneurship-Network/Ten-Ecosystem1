@@ -8,7 +8,8 @@
  * (docs/bug-agent.md, "Before you tell a student it is fixed").
  *
  * Read-only, apart from one temporary file written to the uploads folder and
- * deleted again. It costs two small Gemini calls.
+ * deleted again. It costs two small Gemini calls, and one small Claude call,
+ * under ₹1, for each of the two jobs the admin portal has given to Claude.
  *
  * The report can name students (the half-made accounts), so it is only ever
  * emailed. stderr gets the pass/fail count alone, for the workflow's public log.
@@ -116,6 +117,26 @@ async function main() {
         const list = missing.slice(0, 50).map((u) => '      ' + u.email + '  (since ' + new Date(u.createdAt).toISOString().slice(0, 10) + ')');
         return missing.length + ' of ' + users.length + ' student accounts have no internship record'
             + (list.length ? '\n' + list.join('\n') + (missing.length > 50 ? '\n      …' : '') : '');
+    });
+
+    // Claude, where the admin portal has picked it. When it cannot answer, Gemini
+    // does and nobody is stuck, so this reports and never fails: for a month Claude
+    // had not answered once, and only a line in the log said so.
+    await check('who writes interviews and reviews', async () => {
+        const claude = require(path.join(ROOT, 'utils/claude'));
+        const ok = { type: 'object', properties: { ok: { type: 'boolean' } }, required: ['ok'], additionalProperties: false };
+        const jobs = {
+            interviews: await require(path.join(ROOT, 'services/aiMeeting')).aiSummary(),
+            'submission reviews': await require(path.join(ROOT, 'services/aiCoordinator')).engineSummary()
+        };
+        const lines = [];
+        for (const [job, s] of Object.entries(jobs)) {
+            if (s.engine !== 'claude') { lines.push(`${job}: Gemini`); continue; }
+            const answer = await claude.ask('Reply with {"ok":true}. Nothing else.', ok, s.claudeModel)
+                .then(() => 'answers', (err) => `DOES NOT ANSWER, so Gemini writes them (${err.message})`);
+            lines.push(`${job}: ${s.claudeModel} ${answer}, ${s.claudeThisMonth} of ${s.claudeMonthlyCap} used this month`);
+        }
+        return lines.join('; ');
     });
 
     // What the Job Portal's search and the daily job alerts read. For a month

@@ -179,7 +179,9 @@ then read the run's log.
 - `selftest`: the live check. It loads the sign-in, registration, dashboard
   and course pages, checks the database, has Gemini answer and write an exam
   paper, saves a file in the uploads folder, reads the saved job openings, and
-  counts student accounts with no internship record. The report reaches
+  counts student accounts with no internship record. It also says whether
+  Claude answers where the admin portal has picked it; if not, Gemini does, so
+  that one never counts as a failure. The report reaches
   growth@ as "[server] live self-test"; the run's log shows only "self-test: N
   passed, M failed". Run it after every deploy that carries a fix, before
   telling anyone it is fixed.
