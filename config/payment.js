@@ -20,10 +20,6 @@ const BUSINESS_UPI = {
 // QR rather than just a different attribute.
 const PORTAL_ACCESS_PRICE = 200;
 
-const FINE_AMOUNTS = {
-  low_attendance: 400
-};
-
 module.exports = {
     PAYMENT_ENABLED: process.env.PAYMENT_ENABLED === 'true' || false,
     RAZORPAY_KEY_ID: process.env.RAZORPAY_KEY_ID || '',
@@ -41,8 +37,7 @@ module.exports = {
     PAYMENT_SETU_API_KEY: process.env.PAYMENTSETU_API_KEY || '',
     PAYMENTSETU_BASE_URL: process.env.PAYMENTSETU_BASE_URL || 'https://paymentsetu.com/api',
     BUSINESS_UPI,
-    PORTAL_ACCESS_PRICE,
-    FINE_AMOUNTS
+    PORTAL_ACCESS_PRICE
 };
 
 // All payment execution wrapped like this:

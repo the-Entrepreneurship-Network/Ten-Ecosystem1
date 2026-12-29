@@ -66,7 +66,7 @@ async function check(students) {
             } }
         ]),
         StudentDocument.find(theirs).select('studentId locUrl lorUrl').lean(),
-        Payment.distinct('studentId', { ...theirs, purpose: 'fine_low_attendance', status: { $in: ['success', 'pending_verification'] } }),
+        Payment.find({ ...theirs, purpose: 'fine_low_attendance', status: { $in: ['success', 'pending_verification'] } }).select('studentId metadata').lean(),
         CertificateRequest.find({ ...theirs, $or: [{ approveLoC: true }, { approveLor: true }] }).select('studentId approveLoC approveLor').lean(),
         CertificateApplication.find({ ...theirs, status: { $in: ['approved', 'issued'] } }).select('studentId certificateType').lean()
     ]);
@@ -77,13 +77,14 @@ async function check(students) {
         const doc = docs.find(own) || {};
         const letters = [];
         for (const [type, f] of Object.entries(LETTERS)) {
+            const fines = (student.pendingFines || []).filter((p) => ['low_attendance', f.fine].includes(p.fineType));
             const sends = history.map((h) => ({ ...h._id, sentAt: h.sentAt })).filter((s) => own(s) && s.documentKey === f.key);
             const decided = student[f.flag] || student.certificateApprovedByHR
                 || sends.some((s) => DocumentHistory.resolveMethod(undefined, s.sentBy) === 'manual')
                 || requests.some((r) => own(r) && r[f.approved])
                 || applications.some((a) => own(a) && a.certificateType === type)
-                || paid.some((id) => String(id) === String(student._id))
-                || (student.pendingFines || []).some((p) => p.paid && ['low_attendance', f.fine].includes(p.fineType));
+                || paid.some((p) => own(p) && (!p.metadata?.fineId || fines.some((x) => String(x._id) === p.metadata.fineId)))
+                || fines.some((p) => p.paid);
             if (decided) continue;
 
             const emailed = sends.filter((s) => !s.failed && !fromOldCopy(s));

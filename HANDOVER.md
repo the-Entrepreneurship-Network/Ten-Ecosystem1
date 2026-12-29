@@ -976,6 +976,13 @@ The in-house email console (`routes/growth.js`, `public/growth-os.html`,
     certificate fee, `services/tenureBenefits.js`).
   - Studio, certificate fees, fines and donations use the same pattern
     through `routes/v2/payment.js` and `routes/v2/studio.js`.
+  - Fines (`services/letterFines.js`): ₹100 unlocks the completion letter, ₹50
+    the recommendation letter. The student pays from My Documents
+    (`/certificate-checkout.html?fine=<id>`). When the admin or HR approves the
+    payment, that one letter goes out; a rejected payment can be made again.
+    The price is the fine's own, whatever the browser sends, and nobody is asked
+    to pay for a letter they already have. Today no student gets a fine
+    automatically (§17.2).
 - **Price sources:**
   - tenure: `config/tenurePayment.js`, which also holds the exemption rule;
   - Studio: `config/studioPricing.js`;
@@ -1826,7 +1833,7 @@ server's clock, and **whether the EC2 box is on UTC is UNSURE**:
 | Monday 09:00 (server time) | Weekly activity mail to every student who has not opted out: a thank-you to the active, a nudge to those inactive 14+ days, both pitching the ₹500 Studio combo. Counts against the Growth quota | `server.js` (`cron.schedule('0 9 * * 1'…)`) | **none**, every process |
 | Every 2 minutes | The complaints@ help desk reads new mail, then answers it or labels it for the team (§7.12) | `services/supportDesk/agent.js` | `SUPPORT_AGENT_MODE=off` (the default); worker 0 only |
 | 30 s after boot, then every 6 h | End-of-tenure sender: emails the offer letter to students past their end date who have no `DocumentHistory` row, and LOC and LOR when the certificate rules allow (§7.10) | `server.js` | **none**, every process |
-| Hourly at :00, :20 | Certificate pipeline: escalate to HR after 24 h; issue LOC/LOR when the rules are met (or add a fine) | `routes/v2/certificates.js` | **none**, every process |
+| Hourly at :00, :20 | Certificate pipeline: escalate to HR after 24 h; issue LOC/LOR when the rules are met (or add a fine, §7.9). Finds nobody today (§17.2) | `routes/v2/certificates.js` | **none**, every process |
 | Every 30 min, and daily 09:00, 23:55, 08:00 IST | Automation crons: the offer letter HR has not sent within 24 h (`sendOfferLetter` in `routes/v2/documents.js`, the same code as HR's button); daily certificate requests; auto-approval after 24 h; auto-issue after the HR deadline; mark active students present at 23:55 (not Sundays); email-health alert at 08:00 | `services/automationCron.js` | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true` |
 | Every 30 min (IST) | Refer & Earn settle: coins for both students, shares, reversals (§7.13) | `services/referrals.js` (`startSweep`) | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true`; worker 0 only |
 | 02:05 and 08:35 (and a minute after each start), 09:05, 10:05 and 10:20 IST | AI Coordinator: the review of waiting submissions and the certificate approvals for those who finished; the coordinators' summary; student reminders; the daily report to the team inbox (§7.14) | `services/aiCoordinatorJobs.js` (`start`) | `AI_COORDINATOR=off`, `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true`; worker 0 only |
@@ -2328,7 +2335,7 @@ whoever takes over. Until then:
 | Admin console: certificate Approve/Reject buttons return 404 | `routes/adminPortal.js` lists pending requests but has no approve or reject route, and `CertificateRequest` has no rejected status to record a rejection in | `ten-admin.html`; HR's approve route is `routes/v2/hr.js`. Reject needs a product decision first |
 | The mentor dashboard's home tab lists two startups that do not exist (AgroVedic Systems, PayBlock Finance), its Assigned Students tab shows a template card ("Intern name"), and every mentor's rating (4.9/5) and logged hours (32 hrs) are the same fixed numbers | All fixed placeholder markup; nothing loads real assignments and there is no route for them. The Mentoring Calendar tab is real | `public/mentor-dashboard.html` (`#startupList`). Needs a decision: an honest empty state, or real assignments |
 | HR's `EcosystemNotification` alerts are written but never shown (founders, mentors, investors and contractors now see theirs) | HR never sees these alerts in the portal: new student feedback (`routes/studentFeedback.js`) and the alerts `services/hrAlert.js` raises, which it also emails | §7.1 |
-| Paying an attendance or LOR fine does not release the certificate | The fine types the cron writes differ from the one the admin's approval clears | `routes/v2/certificates.js` vs `routes/adminPortal.js` |
+| No student is fined automatically for low attendance | The hourly certificate job takes only students with `Student.internshipCompleted`, and nothing sets it. Paying a fine works (§7.9). Switching it on would ask students for money: the owner's decision | `routes/v2/certificates.js` (`[CertCron-1]`) |
 | Studio UTR claims have no approve button | The admin's pending queue lists only `mode: 'manual'`; Studio rows are `mode: 'upi'` | `routes/adminPortal.js`, `ten-admin.html` |
 | Missing SMTP credentials make mail "succeed" without sending | Silent loss of every mail | `utils/mailer.js` |
 | `scripts/migrate-cert-pdfs.js` must not be re-run | Its base64 columns are gone from the schema, so its filter matches everything and its clear does nothing while reporting success | keep only for restoring an old backup, after fixing it |

@@ -50,6 +50,7 @@ function mount({ session = ME, block = NEEDS_PAYMENT('expert'), payments = [] } 
     jest.doMock('../../models/Student', () => ({ findOne: async () => null, findById: async () => null }));
     jest.doMock('../../models/Notification', () => function Notification() { seen.hrNotices += 1; this.save = async () => {}; });
     jest.doMock('../../middleware/sessionAuth', () => ({
+        ...jest.requireActual('../../middleware/sessionAuth'),
         findSessionStudent: async () => session,
         requireHR: (req, res, next) => { req.hrUser = { username: 'hr1' }; next(); }
     }));

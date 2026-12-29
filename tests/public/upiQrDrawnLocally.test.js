@@ -50,6 +50,16 @@ describe('the payment QR', () => {
     expect(hits).toEqual([]);
   });
 
+  /* A page that prints another one sends the student's money to somebody else. */
+  it('and the UPI ID beside it are the configured account on every page', () => {
+    const { BUSINESS_UPI } = require('../../config/payment');
+    const printed = new Set();
+    for (const f of served(PUBLIC)) {
+      for (const id of fs.readFileSync(f, 'utf8').match(/\b[\w.-]+@(?:upi|ptys|ptyes|paytm|pt\w+|ok\w+|ybl|ibl|axl|apl)\b(?!\.)/g) || []) printed.add(id);
+    }
+    expect([...printed]).toEqual([BUSINESS_UPI.upiId]);
+  });
+
   it('on the marketplace checkout comes from /api/upi-qr', () => {
     const src = read('public/ten-extras.js');
     expect(src).toMatch(/const qrUrl = `\/api\/upi-qr\?amount=\$\{encodeURIComponent\(payable\)\}&note=/);

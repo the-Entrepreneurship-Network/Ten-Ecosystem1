@@ -171,7 +171,9 @@ describe('the list', () => {
         await marked({ pendingFines: [{ fineType: 'loc_attendance', amount: 100, paid: true }] });
         await marked({ pendingFines: [{ fineType: 'low_attendance', amount: 400, paid: true }] });
         for (const status of ['success', 'pending_verification']) {
-            await Payment.create({ orderId: 'o-' + status, studentId: (await marked())._id, amount: 100, provider: 'manual', purpose: 'fine_low_attendance', status });
+            const s = await marked({ pendingFines: [{ fineType: 'loc_attendance', amount: 100, paid: false }] });
+            await Payment.create({ orderId: 'o-' + status, studentId: s._id, amount: 100, provider: 'manual', purpose: 'fine_low_attendance', status, metadata: { fineId: String(s.pendingFines[0]._id) } });
+            await Payment.create({ orderId: 'x-' + status, studentId: (await marked())._id, amount: 100, provider: 'manual', purpose: 'fine_low_attendance', status });
         }
         await CertificateRequest.create({ studentId: (await marked())._id, approveLoC: true });
         const applied = await marked();
@@ -187,6 +189,7 @@ describe('the list', () => {
             await marked(), await marked(), await marked()
         ];
         await Payment.create({ orderId: 'o-1', studentId: all[2]._id, amount: 100, provider: 'manual', purpose: 'fine_low_attendance', status: 'failed' });
+        await Payment.create({ orderId: 'o-2', studentId: all[1]._id, amount: 50, provider: 'manual', purpose: 'fine_low_attendance', status: 'pending_verification', metadata: { fineId: String(all[1].pendingFines[1]._id) } });
         await CertificateRequest.create({ studentId: all[3]._id, approveLoC: false, approveLor: true });
         await CertificateApplication.create({ studentId: all[4]._id, employeeId: all[4].employeeId, certificateType: 'LOC', status: 'rejected' });
         await row(all[4], 'LOC', 'HR Portal', 'TEN-LOC-2026-A1B2C3', { revokedAt: SEPT });

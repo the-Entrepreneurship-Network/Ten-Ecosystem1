@@ -681,7 +681,7 @@ const PURPOSE_LABELS = {
   cert_expert: 'Expert Certificate (₹300)',
   cert_nano_degree: 'Nano Degree (₹500)',
   cert_fellowship: 'Fellowship (₹1,000)',
-  fine_low_attendance: 'Attendance Fine (₹400)',
+  fine_low_attendance: 'Attendance fine',
   donation: 'Donation',
   tenure_1week:   '1 Week Course Fee (₹2,000)',
   tenure_15days:  '15 Days Course Fee (₹1,500)',
@@ -690,6 +690,8 @@ const PURPOSE_LABELS = {
   'tenure_15 days': '15 Days Course Fee (₹1,500)',
   'tenure_1 month': '1 Month Course Fee (₹1,000)'
 };
+/** A student can have a fine on each letter: its payment says which. */
+const paidFor = (p) => (p.purpose === 'fine_low_attendance' && p.description) || PURPOSE_LABELS[p.purpose] || p.purpose;
 
 // ── OVERVIEW ────────────────────────────────────────────────────────────────
 async function loadStats() {
@@ -752,7 +754,7 @@ async function loadPendingPayments() {
           <td><code>${_aEsc(p.studentEmployeeId)}</code></td>
           <td>${_aEsc(p.studentName)}</td>
           <td>${_aEsc(p.studentDomain)}</td>
-          <td>${_aEsc(PURPOSE_LABELS[p.purpose] || p.purpose)}</td>
+          <td>${_aEsc(paidFor(p))}</td>
           <td>₹${_aEsc(p.amount)}</td>
           <td><code>${_aEsc(p.providerPaymentId || '—')}</code></td>
           <td>${p.createdAt ? new Date(p.createdAt).toLocaleDateString('en-IN') : '—'}</td>
@@ -781,7 +783,7 @@ async function loadAllPayments() {
         <td><code>${_aEsc(p.studentEmployeeId)}</code></td>
         <td>${_aEsc(p.studentName)}</td>
         <td>${_aEsc(p.studentDomain)}</td>
-        <td>${_aEsc(PURPOSE_LABELS[p.purpose] || p.purpose)}</td>
+        <td>${_aEsc(paidFor(p))}</td>
         <td>₹${_aEsc(p.amount)}</td>
         <td>${statusBadge(p.status)}</td>
         <td><code>${_aEsc(p.providerPaymentId || '—')}</code></td>

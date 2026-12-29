@@ -17,7 +17,7 @@ const { normalizeTenure } = require('../../utils/tenure');
  * underscore. The same hole was found and closed in hr.js, documents.js,
  * certificates.js and coordinator.js; these were missed.
  */
-const { requireHR, findSessionStudent } = require('../../middleware/sessionAuth');
+const { requireHR, findSessionStudent, sessionExpired } = require('../../middleware/sessionAuth');
 
 const rateLimit = require("express-rate-limit");
 const paymentLimiter = rateLimit({
@@ -38,6 +38,7 @@ const https        = require('https');
 const Payment      = require('../../models/Payment');
 const Student      = require('../../models/Student');
 const Notification = require('../../models/Notification');
+const letterFines  = require('../../services/letterFines');
 
 // Read dynamically per-request so env var changes take effect without restart
 function getApiKey()  { return process.env.PAYMENTSETU_API_KEY || ''; }
@@ -464,11 +465,27 @@ async function startCertificatePayment(res, student, purpose) {
     return res.status(block.code).json({ success: false, ...block });
   }
 
-  const amount = certs.getCertificatePrice(type);
+  return openOrder(res, student, { purpose, label, prefix: `CERT-${type}`, amount: certs.getCertificatePrice(type) });
+}
+
+/** Start (or resume) paying one fine, at the amount on the student's record. */
+async function startFinePayment(res, student, fineId) {
+  const fine = (await letterFines.openFines(student)).find((f) => f.id === String(fineId));
+  if (!fine || fine.checking) {
+    return res.status(400).json({ success: false, verifying: !!fine, message: fine
+      ? 'We already have your payment for this fine and are checking it.'
+      : 'There is nothing to pay here. Open My Documents to see where your letter is.' });
+  }
+  return openOrder(res, student, { purpose: letterFines.PURPOSE, label: fine.label, prefix: `FINE-${fine.type}`,
+    amount: fine.amount, metadata: { fineId: fine.id } });
+}
+
+async function openOrder(res, student, { purpose, label, prefix, amount, metadata }) {
   const { BUSINESS_UPI } = require('../../config/payment');
 
-  // One open order per certificate: coming back to the checkout resumes it.
-  let payment = await Payment.findOne({ studentId: student._id, purpose, status: 'pending' }).sort({ createdAt: -1 });
+  // One open order per certificate or fine: coming back to the checkout resumes it.
+  let payment = await Payment.findOne({ studentId: student._id, purpose, status: 'pending',
+    ...(metadata && { 'metadata.fineId': metadata.fineId }) }).sort({ createdAt: -1 });
   if (payment && payment.amount !== amount) {
     payment.status = 'failed';
     payment.rejectionReason = 'Price changed before payment';
@@ -477,7 +494,7 @@ async function startCertificatePayment(res, student, purpose) {
   }
   if (!payment) {
     payment = await Payment.create({
-      orderId:       `CERT-${type}-${crypto.randomBytes(4).toString('hex')}-${Date.now()}`,
+      orderId:       `${prefix}-${crypto.randomBytes(4).toString('hex')}-${Date.now()}`,
       studentId:     student._id,
       employeeId:    student.employeeId,
       amount,
@@ -489,7 +506,8 @@ async function startCertificatePayment(res, student, purpose) {
       status:        'pending',
       description:   label,
       customerName:  student.name || '',
-      customerEmail: student.email || ''
+      customerEmail: student.email || '',
+      metadata
     });
   }
 
@@ -561,26 +579,13 @@ router.get('/my-obligations', async (req, res) => {
       }
     }
 
-    // Fines
-    const fines = [];
-    if (student.pendingFines && student.pendingFines.length > 0) {
-      const unpaidFines = student.pendingFines.filter(f => !f.paid);
-      for (const f of unpaidFines) {
-        // Find if a payment is pending verification for this fine
-        const pendingVerify = await Payment.findOne({ 
-          studentId: student._id, 
-          purpose: 'fine_low_attendance', 
-          status: 'pending_verification' 
-        });
-        fines.push({
-          purpose: "fine_low_attendance",
-          label: f.reason || "Attendance Fine (below 75%)",
-          amount: f.amount || 400,
-          fineId: f._id,
-          status: pendingVerify ? "pending_verification" : "unpaid"
-        });
-      }
-    }
+    const fines = (await letterFines.openFines(student)).map((f) => ({
+      purpose: letterFines.PURPOSE,
+      label: f.reason,
+      amount: f.amount,
+      fineId: f.id,
+      status: f.checking ? "pending_verification" : "unpaid"
+    }));
 
     const isComplete = isInternshipComplete(student);
     const donation = { eligible: isComplete };
@@ -602,29 +607,19 @@ router.get('/my-obligations', async (req, res) => {
 router.post('/initiate', async (req, res) => {
   try {
     const student = await getAuthenticatedStudent(req);
-    if (!student) return res.status(401).json({ success: false, message: 'Unauthorised' });
+    if (!student) return sessionExpired(res);
 
     const { purpose, fineId } = req.body;
     if (!purpose) return res.status(400).json({ success: false, message: 'Purpose is required' });
     if (CERT_PURPOSES[purpose]) return startCertificatePayment(res, student, purpose);
+    if (purpose === letterFines.PURPOSE) return startFinePayment(res, student, fineId);
 
     const paymentConfig = require('../../config/payment');
 
     let amount = 0;
     let isEligible = false;
 
-    if (purpose === 'fine_low_attendance') {
-      let matchingFine = null;
-      if (student.pendingFines && student.pendingFines.length > 0) {
-        if (fineId) {
-          matchingFine = student.pendingFines.find(f => String(f._id) === String(fineId) && !f.paid);
-        } else {
-          matchingFine = student.pendingFines.find(f => !f.paid);
-        }
-      }
-      isEligible = !!matchingFine;
-      amount = matchingFine ? matchingFine.amount : (paymentConfig.FINE_AMOUNTS.low_attendance || 400);
-    } else if (purpose === 'donation') {
+    if (purpose === 'donation') {
       const { isInternshipComplete } = require('../../utils/internshipStatus');
       isEligible = isInternshipComplete(student);
       amount = parseFloat(req.body.amount) || 100;
@@ -646,8 +641,7 @@ router.post('/initiate', async (req, res) => {
       provider: 'manual',
       purpose: purpose,
       status: 'pending',
-      mode: 'manual',
-      metadata: { fineId }
+      mode: 'manual'
     });
     await payment.save();
 
@@ -670,7 +664,7 @@ router.post('/initiate', async (req, res) => {
 router.post('/utr-confirm', async (req, res) => {
   try {
     const student = await getAuthenticatedStudent(req);
-    if (!student) return res.status(401).json({ success: false, message: 'Unauthorised' });
+    if (!student) return sessionExpired(res);
 
     // Who is paying is the signed-in student. The body's name, Employee ID,
     // domain and email are not read: they reached HR's mail as the payer.
@@ -681,13 +675,13 @@ router.post('/utr-confirm', async (req, res) => {
     }
 
     /*
-     * A certificate's price and purpose are fixed when the checkout starts it
-     * (startCertificatePayment). The browser used to be able to rewrite both
-     * here — confirm a ₹300 order as ₹1, or turn any order into a
-     * "cert_fellowship" — so for certificates they are never taken from the
-     * request, and no other order can be renamed into one.
+     * The price and purpose of a certificate or a fine are fixed when the
+     * checkout starts it (openOrder). The browser used to be able to rewrite
+     * both here — confirm a ₹300 order as ₹1, or turn any order into a
+     * "cert_fellowship" — so for these they are never taken from the request,
+     * and no other order can be renamed into one.
      */
-    const isCertPurpose = (p) => /^cert_/.test(String(p || ''));
+    const isFixed = (p) => /^(cert|fine)_/.test(String(p || ''));
 
     let payment;
     if (orderId) {
@@ -699,7 +693,7 @@ router.post('/utr-confirm', async (req, res) => {
       if (payment.studentId && String(payment.studentId) !== String(student._id)) {
         return res.status(403).json({ success: false, message: 'Unauthorised payment ownership' });
       }
-      if (isCertPurpose(payment.purpose) && !/^\d{12}$/.test(utr)) {
+      if (isFixed(payment.purpose) && !/^\d{12}$/.test(utr)) {
         return res.status(400).json({ success: false,
           message: 'Enter the 12-digit UPI reference number (UTR) from your payment app.' });
       }
@@ -725,11 +719,11 @@ router.post('/utr-confirm', async (req, res) => {
       payment.providerPaymentId = utr;
       payment.mode = 'manual';
       payment.invoiceRef = 'UTR-' + utr;
-      if (description && !isCertPurpose(payment.purpose) && !isCertPurpose(description)) {
+      if (description && !isFixed(payment.purpose) && !isFixed(description)) {
         payment.purpose = description;
         payment.description = description;
       }
-      if (amount && !isCertPurpose(payment.purpose)) {
+      if (amount && !isFixed(payment.purpose)) {
         const cleanAmount = parseFloat(amount) || 0;
         payment.amount = cleanAmount;
         payment.amountRupees = cleanAmount;
@@ -738,9 +732,9 @@ router.post('/utr-confirm', async (req, res) => {
       await payment.save();
     } else {
       // Legacy or custom creation path when orderId is missing
-      if (isCertPurpose(description)) {
+      if (isFixed(description)) {
         return res.status(400).json({ success: false,
-          message: 'Pay for a certificate from My Certificates, so the amount is right.' });
+          message: 'Pay for a certificate from My Certificates, or a fine from My Documents, so the amount is right.' });
       }
       if (await utrAlreadyUsed(utr, null)) {
         return res.status(409).json({ success: false,
@@ -782,14 +776,15 @@ router.post('/utr-confirm', async (req, res) => {
         const sEmail = student.email;
 
         const certLabel = CERT_PURPOSES[payment.purpose] && CERT_PURPOSES[payment.purpose].label;
+        const label = certLabel || (payment.purpose === letterFines.PURPOSE && payment.description);
         transporter.sendMail({
           // EMAIL_FROM, not EMAIL_USER — the mailer accepts SMTP_USER too, and a
           // bare address with no display name is the first thing a spam filter
           // holds against a payment notice.
           from: EMAIL_FROM,
           to: HR_NOTIFY_EMAIL,
-          subject: certLabel
-            ? `${certLabel} payment to verify (within 24 hours) - ${payment.orderId}`
+          subject: label
+            ? `${label} payment to verify (within 24 hours) - ${payment.orderId}`
             : `Manual Payment Verification Required - ${payment.orderId}`,
           html: `<p>A manual UPI payment has been initiated by <strong>${escapeHtml(sName)}</strong> (${escapeHtml(empId)}, ${escapeHtml(sDomain)}).</p>
                  <p><strong>Order ID:</strong> ${escapeHtml(payment.orderId)}</p>
@@ -797,8 +792,10 @@ router.post('/utr-confirm', async (req, res) => {
                  <p><strong>Amount:</strong> ₹${escapeHtml(payment.amount)}</p>
                  <p><strong>Purpose:</strong> ${escapeHtml(payment.purpose)}</p>
                  <p><strong>Student Email:</strong> ${escapeHtml(sEmail)}</p>
-                 <p>${certLabel
-                   ? 'Approve or reject it in the admin portal, under Payments, within 24 hours. The student is emailed when it is approved, and the download opens on My Certificates.'
+                 <p>${label
+                   ? 'Approve or reject it in the admin portal, under Payments, within 24 hours. ' + (certLabel
+                     ? 'The student is emailed when it is approved, and the download opens on My Certificates.'
+                     : 'Approving it emails the student the letter.')
                    : 'Please log in to the HR / admin portal to verify and approve this payment.'}</p>`
         }).catch(err => console.log('Background email error:', err.message));
       } catch (mailErr) {
@@ -883,6 +880,7 @@ router.post('/hr-verify', requireHR, async (req, res) => {
       payment.verifiedAt = new Date();
       payment.rejectionReason = null;
       await payment.save();
+      await letterFines.release(payment);
 
       // Create success notification for student
       try {
