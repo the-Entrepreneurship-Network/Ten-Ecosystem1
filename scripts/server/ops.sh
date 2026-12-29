@@ -16,6 +16,10 @@
 #   duplicates which "no duplicates" rules the database has and which it lacks
 #            (scripts/server/duplicateCheck.js). Read-only. Emailed, like the
 #            logs; the job log says only that it ran.
+#   old-letters the letters the old copy of the portal marked as issued
+#            (scripts/server/oldCopyLetters.js). Read-only. Emailed: it names
+#            students.
+#   stop-staging stop that old copy, ten-portal-staging, and keep it off
 set -euo pipefail
 APP=ten-portal-production
 PORT="$(grep -E '^PORT=' .env 2>/dev/null | tail -1 | cut -d= -f2 | tr -d '[:space:]' || true)"
@@ -51,8 +55,20 @@ case "${1:-}" in
   duplicates)
     node scripts/server/duplicateCheck.js | node scripts/server/mail-team.js "[server] duplicate check"
     ;;
+  old-letters)
+    node scripts/server/oldCopyLetters.js | node scripts/server/mail-team.js "[server] letters the old copy marked"
+    ;;
+  stop-staging)
+    # delete, not stop: a stopped app is back after "pm2 restart all" or a reboot. Its files stay.
+    pm2 delete ten-portal-staging >/dev/null 2>&1 || echo "ten-portal-staging was not on pm2's list."
+    pm2 save >/dev/null
+    left="$(app)"
+    echo "$left"
+    echo "database: $(health)"
+    if grep -q '^ten-portal-staging ' <<<"$left"; then echo "ten-portal-staging is still there." >&2; exit 1; fi
+    ;;
   *)
-    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates" >&2
+    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates|old-letters|stop-staging" >&2
     exit 2
     ;;
 esac

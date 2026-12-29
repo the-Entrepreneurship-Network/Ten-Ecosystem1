@@ -1979,10 +1979,20 @@ Things that follow from this, and that have each caused an outage before:
 `/home/ec2-user/ten-portal-staging` (override: `STAGING_APP_DIR`) on the same
 EC2 host, as `ten-portal-staging`. It is started by hand from `main` (Actions →
 Deploy to Staging → Run workflow) and passes the same `production` environment
-gate, because it uses the production machine and SSH key. **`develop` has not moved since 18 July
-2026**, so staging is dormant: everything ships through `main`. If you revive
-it, give staging its own database in its own `.env` — #195 and #196 exist
-because staging once ran the automation against the production database.
+gate, because it uses the production machine and SSH key. **`develop` has not
+moved since 18 July 2026**: everything ships through `main`.
+
+**Keep it off.** That code is older than `DISABLE_CRON_JOBS`, so nothing
+switches its jobs off, and its `.env` names the live database. It was stopped
+in August 2026 (#195, #196), came back, and was found running again on 29
+December 2026: when an internship ended it marked the student's letters as
+issued without the certificate rules (§7.10). Two entries in the Server ops
+menu are for this:
+- `stop-staging` takes it off pm2's list, so a reboot does not bring it back;
+- `old-letters` emails the team a list of the letters it marked.
+
+The staging deploy refuses to start while its `.env` names the live database.
+To revive staging, give it a database of its own first.
 
 ### 13.3 Rolling back
 
@@ -2009,7 +2019,7 @@ pm2 restart ecosystem.config.js --only ten-portal-production --update-env
 |---|---|
 | Machine | one AWS EC2 instance (`EC2_HOST` in the GitHub secrets), user `ec2-user` |
 | Production app directory | `/home/ec2-user/InternshipManagementSystem-Final` (its `.env` is here) |
-| Staging directory (dormant) | `/home/ec2-user/ten-portal-staging` |
+| Staging directory (keep it off, §13.2) | `/home/ec2-user/ten-portal-staging` |
 | Process | pm2 app `ten-portal-production`, port 5000 |
 | Web server | nginx, proxying to `127.0.0.1:5000`. **Its configuration and the TLS certificates are on the box, not in this repo** (look under `/etc/nginx/`) |
 | Database | `mongod` on the same box, made self-restarting by `scripts/server/harden-mongod.sh` |

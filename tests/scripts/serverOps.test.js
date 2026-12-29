@@ -69,7 +69,7 @@ test('the self-test report is emailed; the job log gets only the count', () => {
     expect(r.stdout + r.stderr).not.toContain('ravi.k@gmail.com');
     expect(r.stderr).toContain('self-test: 9 passed, 0 failed');
     expect(fs.readFileSync(path.join(root, '.github/workflows/server-ops.yml'), 'utf8'))
-        .toContain('options: [status, logs, restart, nginx, selftest, duplicates]');
+        .toContain('options: [status, logs, restart, nginx, selftest, duplicates, old-letters, stop-staging]');
 });
 
 // Loading a model on a connected database makes the model's indexes, and some of those delete old records.
@@ -90,4 +90,68 @@ test('the duplicate check is emailed; the job log says only that it ran', () => 
     expect(fs.readFileSync(captured, 'utf8')).toContain('BlogPost, by slug');
     expect(r.stdout + r.stderr).not.toContain('BlogPost');
     expect(r.stderr).toContain('duplicate check: done');
+});
+
+test('the list of the old copy\'s letters is emailed; the job log says only that it ran', () => {
+    stub('node', [
+        'if [ "$1" = "scripts/server/oldCopyLetters.js" ]; then',
+        '  echo "Completion | TEN/DATA/1003 | Asha Verma"',
+        '  echo "old letters: done" >&2',
+        'else cat > "$CAPTURED"; echo "Emailed to the team inbox."; fi'
+    ].join('\n'));
+    const r = run('old-letters');
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(captured, 'utf8')).toContain('Asha Verma');
+    expect(r.stdout + r.stderr).not.toContain('Asha Verma');
+    expect(r.stderr).toContain('old letters: done');
+});
+
+/*
+ * The old copy runs on the live database, so off has to mean off: taken from
+ * pm2's list, and the list saved, or a reboot starts it again. The portal
+ * itself is never touched.
+ */
+describe('stop-staging', () => {
+    const APPS = ['ten-portal-production', 'ten-portal-staging'];
+    let list, calls;
+    // A pm2 that keeps its apps in a file. `refuse`: it says no to a delete.
+    const pm2 = (apps, refuse = false) => {
+        list = path.join(tmp, 'apps'); calls = path.join(tmp, 'calls');
+        fs.writeFileSync(list, apps.map((a) => a + '\n').join('')); fs.writeFileSync(calls, '');
+        stub('pm2', [
+            `echo "$*" >> '${calls}'`,
+            'case "$1" in',
+            `  jlist) sed 's/.*/{"name":"&","pm2_env":{"status":"online","restart_time":0,"pm_uptime":0},"monit":{"memory":0}}/' '${list}' | paste -sd, - | sed 's/^/[/; s/$/]/' ;;`,
+            `  delete) ${refuse ? 'exit 1' : `grep -qx "$2" '${list}' || exit 1; sed -i "/^$2\$/d" '${list}'`} ;;`,
+            'esac'
+        ].join('\n'));
+        stub('node', `exec '${process.execPath}' "$@"`);
+        stub('curl', 'echo \'{"mongo":"connected"}\'');
+    };
+    const asked = () => fs.readFileSync(calls, 'utf8').trim().split('\n').filter((c) => c !== 'jlist');
+
+    test('takes the old copy off the list, saves the list, and leaves the portal alone', () => {
+        pm2(APPS);
+        const r = run('stop-staging');
+        expect(r.status).toBe(0);
+        expect(asked()).toEqual(['delete ten-portal-staging', 'save']);
+        expect(fs.readFileSync(list, 'utf8')).toBe('ten-portal-production\n');
+        expect(r.stdout).toContain('ten-portal-production');
+        expect(r.stdout).not.toContain('ten-portal-staging');
+    });
+
+    test('a second time it says there was nothing to stop', () => {
+        pm2(['ten-portal-production']);
+        const r = run('stop-staging');
+        expect(r.status).toBe(0);
+        expect(r.stdout).toContain("ten-portal-staging was not on pm2's list.");
+        expect(fs.readFileSync(list, 'utf8')).toBe('ten-portal-production\n');
+    });
+
+    test('still running afterwards is a failed run, not a green one', () => {
+        pm2(APPS, true);
+        const r = run('stop-staging');
+        expect(r.status).toBe(1);
+        expect(r.stderr).toContain('ten-portal-staging is still there.');
+    });
 });
