@@ -1314,4 +1314,51 @@ module.exports = [
             'The Letter of Completion (your internship certificate, free) comes after your internship ends. For it you ' +
             'need all your weekly tasks in the Task Journey approved and attendance above 75%.'
     },
+    {
+        // Asked after registering, as a numbered list: role, daily work, training, mentor,
+        // projects, hours, what is mandatory, fees, the certificate and the offer letter.
+        // `before-joining-questions` is the same for someone who has not registered yet.
+        key: 'registered-intern-full-process',
+        question: 'I have registered. What are my role, daily tasks, training, mentor, working hours, fees and the rules for my certificate and offer letter?',
+        examples: [
+            'i have registered please explain the complete internship process and my responsibilities',
+            'what will be my exact role and responsibilities as an intern',
+            'what tasks and activities am i expected to complete daily',
+            'will i receive proper training before starting the internship tasks',
+            'will a coordinator or mentor guide me throughout the internship',
+            'how will i receive my daily tasks and project assignments',
+            'what are the working hours and internship duration',
+            'are daily attendance training sessions central scrum and hiring posts mandatory',
+            'what are the requirements for completing the internship and receiving the certificate',
+            'as a fresher please explain the process step by step so i can proceed correctly'
+        ],
+        answer: '1. Role: you are an intern in the domain you chose when you registered. You learn and practise it ' +
+            'week by week, complete your tasks, keep your attendance up and do the daily posting task.\n\n' +
+            '2. Every day, Monday to Saturday: mark your attendance (on your dashboard open 🪪 Attendance, fill in the ' +
+            'official Google Form, then click "Mark Today\'s Attendance"), join the Central Scrum so your coordinator ' +
+            'can mark your attendance too, do the Daily Job Posting Task on the Task Journey page, and work on the ' +
+            'current week in 🪙 Task Journey.\n\n' +
+            '3. Training: it is built into the Task Journey. Each week has a video to watch and a quiz to pass. Live ' +
+            'training sessions are scheduled for each batch by our team and announced when they begin, and you do not ' +
+            'need to wait for them to start.\n\n' +
+            '4. Mentor: your domain coordinator. The "My Coordinator" card, under 🏆 Extras & Badges on your dashboard, ' +
+            'shows their name, email and WhatsApp number. You can also ask in your Domain Chat.\n\n' +
+            '5. Tasks and projects: weekly tasks are in 🪙 Task Journey. Watch at least 80% of the video, then pass the ' +
+            'quiz; the next week opens once every task of the current week is approved. Tasks your coordinator posts ' +
+            'are under My Tasks. By joining the Central Scrum you can be assigned real projects. See what your domain ' +
+            'covers at {{portalUrl}}/domains.\n\n' +
+            '6. Hours and duration: working hours are flexible, and about 3 hours a day is a good guide. The duration ' +
+            'is the plan you chose when you registered; your dashboard shows it next to your joined date.\n\n' +
+            '7. What is mandatory: attendance of at least 75%, where a day counts only when both your own attendance ' +
+            'and your coordinator\'s are marked (the coordinator marks it only on days you join the Central Scrum), ' +
+            'and the Daily Job Posting Task, in every domain.\n\n' +
+            '8. Fees: the 45 Days, 3 Months and 6 Months plans are free, and so are registration, the Employee ID, the ' +
+            'offer letter and the Letter of Completion. Only the fast-track plans (1 Week ₹2000, 15 Days ₹1500, ' +
+            '1 Month ₹1000) and the optional course certificates have a price.\n\n' +
+            '9. Certificate: your Letter of Completion is issued after your internship ends, once all your weekly ' +
+            'tasks in the Task Journey are approved and your attendance is above 75%.\n\n' +
+            '10. Offer letter: upload your address proof and latest college marksheet under My Documents → Upload ' +
+            'Documents. Once HR approves both, the letter is emailed to you and appears in My Documents. No other form ' +
+            'is needed.'
+    },
 ];

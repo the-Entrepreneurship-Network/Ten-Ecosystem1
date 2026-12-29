@@ -16,6 +16,15 @@
  * anything about self-harm always go to a person, whatever they match.
  */
 
+// The words students misspell most, put right before anything else reads the
+// email: "is this stiphned intership" is the stipend question, and a misspelt
+// "stipened not received" is still a payment dispute for a person.
+const MISSPELT = [
+    [/\b(?:stiphned|stiphend|stipened|stipned|stipand|stipent|stifend|stypend|stipen|stipendd)\b/gi, 'stipend'],
+    [/\b(?:intership|internshp|intenship|internhip|intrnship|intrenship)\b/gi, 'internship']
+];
+const respell = (text) => MISSPELT.reduce((s, [re, to]) => s.replace(re, to), String(text || ''));
+
 // Folded to one token before splitting. Specific phrases first.
 const PHRASES = [
     // "what is the work" asks about the job; "how does the stipend work" does not.
@@ -121,7 +130,7 @@ function stem(t) {
 }
 
 function tokens(text) {
-    let s = ' ' + String(text || '').toLowerCase() + ' ';
+    let s = ' ' + respell(text).toLowerCase() + ' ';
     for (const [re, to] of PHRASES) s = s.replace(re, to);
     return s.split(/[^a-z0-9]+/).filter((t) => t.length > 1 && !STOP.has(t)).map(stem);
 }
@@ -155,7 +164,7 @@ function cosine(a, b) {
  * @returns {{answers: Array<{entry:object, score:number}>, sensitive: boolean, best: number}}
  */
 function match(text, entries, { threshold = Number(process.env.SUPPORT_MATCH_THRESHOLD) || 0.5 } = {}) {
-    const sensitive = SENSITIVE.test(String(text || ''));
+    const sensitive = SENSITIVE.test(respell(text));
     const docs = [];
     entries.forEach((entry, i) => {
         for (const example of [entry.question].concat(entry.examples || [])) {

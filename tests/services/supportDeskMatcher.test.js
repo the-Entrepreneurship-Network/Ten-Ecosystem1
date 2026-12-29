@@ -33,6 +33,8 @@ describe('emails get the answer they ask for', () => {
         ['i havent recieved my offer letter', 'offer-letter'],
         ['I havent recieved my stipend', 'PERSON'],
         ['stipend not recieved', 'PERSON'],
+        // Misspelt, as students write it: still a payment dispute.
+        ['I havent recieved my stiphned', 'PERSON'],
         ['Sir, my employee ID is missing from the Excel sheet.', 'employee-id'],
         ['offer letter kab milega sir', 'offer-letter'],
         ['I uploaded my documents but the status is still under review', 'documents'],
@@ -72,6 +74,9 @@ describe('emails get the answer they ask for', () => {
         ['When and how will I get my stipend? Can you explain the whole process?', 'stipend'],
         ['is this internship paid? do we get stipend?', 'stipend'],
         ['stipend kab milega sir', 'stipend'],
+        // complaints@, December 2026, reworded: both words misspelt, and no saved answer came near.
+        ['sir is it a stiphned intership', 'stipend'],
+        ['stipened kab milega', 'stipend'],
         ['I have completed 6 months, when will I get my stipend?', 'stipend'],
         ['I have not completed 6 months, will I get stipend?', 'stipend'],
         ['how do I clear the interview for the stipend', 'stipend'],
