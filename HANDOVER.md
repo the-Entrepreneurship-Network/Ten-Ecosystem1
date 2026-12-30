@@ -185,7 +185,7 @@ products are React + Vite apps whose **built** output is committed to git
 | `public/` | Every page, script, stylesheet and image, plus the built SPAs |
 | `*-portal-app/` | Source of the four React apps (§15.5) |
 | `scripts/` | Operations and migration scripts (§14.4). `scripts/server/` holds the MongoDB hardening script and the watchdog |
-| `seeds/` | `domainTasks.seed.js` (task tracks) and `quizQuestions.seed.js` |
+| `seeds/` | `domainTasks.seed.js` (task tracks), `lessonQuizzes/` (each lesson's quiz) and `quizQuestions.seed.js` (fills the question bank from video captions; never part of a deploy) |
 | `data/learn/` | The LLM-portal curriculum: 15 domain JSON files |
 | `tests/` | About 165 Jest files (§15.4) |
 | `docs/` | Older specifications and maps. Check §18 before trusting one |
@@ -568,9 +568,24 @@ loads.
      longer read or seeded and can be dropped.
   3. *Coordinator task list*: free text per domain (`CoordinatorTask`, inline
      in `server.js`).
-- **Quizzes.** Per-task quizzes (`routes/v2/quiz.js`, `services/v2/quizEngine.js`)
-  grow from 10 to 30 questions as the weeks go on. There is also a weekly quiz
-  portal, and a domain MCQ test that coordinators set.
+- **Quizzes.** Each Task Journey lesson has five questions of its own, in
+  `seeds/lessonQuizzes/`: one file per course, found by the lesson's title
+  (`services/v2/lessonQuiz.js`), so a lesson that several plans share has one
+  set. In the file the first answer is the right one; students see the four in
+  alphabetical order. To change a question, edit the file and merge: the tests
+  check every lesson, and fail when a lesson's title changes without its quiz.
+  "Take Quiz" opens `quiz-portal.html`: 10 minutes, three of five right, as
+  many tries as the student needs. Passing is the only way a student finishes
+  a lesson (`POST /student/quiz-result`): it is approved, pays the coins its
+  card shows plus 50 (25 on a retry), and opens the next one. Coordinators can
+  still approve one by hand. Before 30 December 2026 "I've watched 80%+" and a
+  second visit to the page finished it; what was finished then stays so.
+  Watching alone (`completeTaskViaFallback`, `services/v2/quizEngine.js`) now
+  finishes only a lesson that has no questions, and none is without.
+  The same file has an older, longer quiz (10 to 30 questions, camera needed,
+  three tries a day). It starts for a lesson with 30 or more questions in the
+  database (`QuizQuestion`), which only `npm run seed:quiz` puts there.
+  Coordinators can also set a domain MCQ test.
 - **Submissions.** `POST /submit-task`, and the Task Journey's own submit,
   which copies the work into the same `Submission` queue. Each new submission
   gets the AI pre-check (§7.14): the link, the repository, the screenshot,

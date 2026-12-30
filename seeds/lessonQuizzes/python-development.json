@@ -1,0 +1,242 @@
+{
+  "Python Development": {
+    "Python Basics": [
+      ["Which of these values has the type bool in Python?", "False", "'False'", "0", "None"],
+      ["You run x = 5 and later x = 'hello'. What happens?", "x now refers to the new text", "x keeps the value 5", "x holds both values in a list", "Python stops with a TypeError"],
+      ["age = input() gets 5, and print(age * 2) shows 55. How do you get 10?", "Convert age with int() before you multiply", "Convert age with str() before you multiply", "Write age + age in place of age * 2", "Put the calculation inside an f-string"],
+      ["What is the value of 7 // 2 in Python?", "3", "3.5", "4", "1"],
+      ["Which of these is a valid variable name in Python?", "total_marks", "total-marks", "2nd_marks", "class"]
+    ],
+    "Control Flow": [
+      ["In a guessing game you cannot know how many tries the player needs. What fits best?", "A while loop that runs until the guess is right", "A for loop with a fixed number of tries for everyone", "An if-else that checks the guess one time", "A function that is called one time"],
+      ["What does break do inside a loop?", "It ends the loop at once", "It skips to the next round of the loop", "It ends the whole program", "It starts the loop again from the beginning"],
+      ["In an if-elif-else chain, two conditions are true. Which code runs?", "Only the branch of the first true condition", "Only the branch of the last true condition", "The branches of both true conditions", "The else branch, as the result is unclear"],
+      ["n = 3, then while n > 0: print(n). Why does this loop never end?", "n does not get smaller inside the loop", "The condition should be n < 0", "print(n) sets n back to 3 each time", "A while loop always needs a break"],
+      ["Your game asks for a number in three places with the same ten lines of code. What is the best change?", "Put the lines in a function and call it three times", "Put the lines in a while loop that runs three times", "Put the lines in an if block with three conditions", "Put the lines in a comment and copy them when needed"]
+    ],
+    "Data Structures": [
+      ["A contact book must find a phone number by name. Which structure fits best?", "A dictionary with the names as keys", "A list with only the phone numbers", "A set with all the names in it", "A tuple with all the phone numbers"],
+      ["names = ['Asha', 'Ravi', 'Meena']. What is names[1]?", "'Ravi'", "'Asha'", "'Meena'", "'A'"],
+      ["contacts['Asha'] = '999' runs when 'Asha' is already a key. What happens?", "The new number takes the place of the old one", "The new number is added under a second 'Asha' key", "The old number stays and the new one is ignored", "Python raises a KeyError"],
+      ["What happens when you read contacts['Ravi'] but the dictionary has no such key?", "Python raises a KeyError", "You get the value None", "You get an empty string", "The key is added with no value"],
+      ["What is the main difference between a list and a tuple?", "A list can be changed later, but a tuple cannot", "A tuple can be changed later, but a list cannot", "A list keeps its order, but a tuple does not", "A list holds numbers, but a tuple holds text"]
+    ],
+    "File Handling": [
+      ["You must add new grades to grades.txt and keep the old ones. Which mode do you use in open()?", "'a'", "'w'", "'r'", "'x'"],
+      ["What is the main benefit of opening a file in a with block?", "The file is closed for you, even after an error", "The file is created for you if it is missing", "The file is locked so that no one else can open it", "The file is read faster than with a normal open()"],
+      ["f.write('Asha') is followed by f.write('Ravi'). What does the file contain?", "AshaRavi on one line", "Asha and Ravi on two lines", "Asha Ravi with a space between them", "Only Ravi, as it replaces Asha"],
+      ["Your code opens grades.txt for reading, but the file is not there yet. What happens?", "Python raises a FileNotFoundError", "Python creates an empty grades.txt", "open() returns None", "read() returns an empty string"],
+      ["A file has no empty lines, but for line in f: print(line) shows a gap after each row. Why?", "Each line keeps its newline and print() adds another", "The loop reads an empty line after each line with text", "print() runs two times for each line of the file", "The file was opened in the wrong mode"]
+    ],
+    "OOP": [
+      ["In Python, what is an object?", "One instance made from a class", "A file that contains a class", "A function written inside a class", "A class that is made from another class"],
+      ["When does Python run the __init__ method of a class?", "Each time a new object of the class is created", "Each time any method of the object is called", "Once, when the class is first defined", "Only when you call __init__() by name"],
+      ["What does self mean inside a method?", "The object that the method was called on", "The class that the method was written in", "The parent class of the current class", "The first object made from the class"],
+      ["EBook and PrintedBook both need a title and an author. What is the cleanest design?", "Put the shared parts in a Book class that both inherit from", "Write the same title and author code in each of the two classes", "Make EBook the parent of PrintedBook to save one class", "Keep title and author in global variables for both classes"],
+      ["class EBook(Book) has its own __init__, and now ebook.title gives an AttributeError. What was forgotten?", "Calling super().__init__() in EBook", "Returning self at the end of __init__", "Passing the class name to __init__", "Creating a Book object before the EBook"]
+    ],
+    "APIs & Modules": [
+      ["What is a module in Python?", "A file of Python code that other files can import", "A function that takes another function as its input", "A folder where Python keeps temporary data", "A tool that checks Python code for errors"],
+      ["Which of these must be installed with pip before you can import it?", "requests", "json", "random", "datetime"],
+      ["A weather API gives data = {'main': {'temp': 30}}. How do you read the temperature?", "data['main']['temp']", "data['temp']", "data['temp']['main']", "data.main.temp"],
+      ["A weather service answers with status code 401. What should you check first?", "The API key that you sent", "The spelling of the city name", "The speed of your internet connection", "The units that you asked for"],
+      ["You push a weather app to a public GitHub repo. Where should its API key be?", "In an environment variable outside the code", "In a constant at the top of the main file", "In the README so that others can use it", "In a private function that only your code can call"]
+    ],
+    "Databases": [
+      ["In SQL, which command does the Read part of CRUD?", "SELECT", "READ", "GET", "FETCH"],
+      ["What is the job of a primary key in a tasks table?", "To give each row a unique identity", "To keep the rows sorted by date", "To protect the table with a password", "To link the table to a Python file"],
+      ["You insert a task and close the app. On the next start the task is gone. Which call was most likely forgotten?", "conn.commit()", "conn.cursor()", "conn.rollback()", "cur.fetchall()"],
+      ["What does UPDATE tasks SET done = 1 do when there is no WHERE part?", "It marks every task as done", "It marks only the first task as done", "It marks only the newest task as done", "It stops with an error, as WHERE is missing"],
+      ["text comes from the user. Which line adds it to SQLite in a safe way?", "cur.execute('INSERT INTO tasks(name) VALUES (?)', (text,))", "cur.execute('INSERT INTO tasks(name) VALUES (' + text + ')')", "cur.execute(f'INSERT INTO tasks(name) VALUES ({text})')", "cur.execute('INSERT INTO tasks(name) VALUES (%s)' % text)"]
+    ],
+    "Web Scraping": [
+      ["What is BeautifulSoup used for in a scraper?", "Finding tags and text in the HTML of a page", "Downloading the pages from the web server of the site", "Running the JavaScript code of a page", "Saving the results in a CSV file"],
+      ["A page has 20 li tags with the class job. Which call gives you the 20 tags?", "soup.find_all('li', class_='job')", "soup.find('li', class_='job')", "soup.select_one('li.job')", "soup.get_text('li.job')"],
+      ["The browser shows the job list, but it is missing in the HTML that requests gets. What is the likely cause?", "JavaScript adds the list after the page loads", "The list is styled in a separate CSS file", "The page is too long for requests to read", "The HTML uses li tags, which requests skips"],
+      ["You need to scrape 200 pages of a site. What is the polite way?", "Follow its robots.txt and pause between requests", "Send all 200 requests at one moment to finish early", "Change your IP address so that the site cannot block you", "Scrape only at night, so that no permission is needed"],
+      ["A job title is Developer, Python. Why is csv.writer safer than joining the fields with commas?", "It puts quotes around a field that has a comma in it", "It removes the comma in the title before it saves the row", "It saves each field on a line of its own", "It changes every comma in the file to a tab"]
+    ],
+    "Flask Basics": [
+      ["What does @app.route('/students') do in Flask?", "It links the URL /students to the function below it", "It sends visitors from /students to another page", "It creates a students folder for the HTML files", "It creates a students table in the database"],
+      ["A Flask route is written as @app.route('/add') and nothing more. What does a POST request to /add get?", "405 Method Not Allowed", "404 Not Found", "403 Forbidden", "200 OK"],
+      ["A route must send a list of marks to a phone app as data, not as a web page. Which function fits?", "jsonify()", "render_template()", "redirect()", "flash()"],
+      ["Flask runs on your laptop on port 5000. Which address calls the /health endpoint?", "http://127.0.0.1:5000/health", "http://127.0.0.1/health:5000", "http://5000/127.0.0.1/health", "http://health:5000"],
+      ["Why must debug mode be off on a live Flask server?", "Its error page shows your code to visitors", "It stops the server from answering POST requests", "It hides the errors from the log file", "It makes the server forget its routes"]
+    ],
+    "REST API": [
+      ["Which HTTP method should create a new student in a REST API?", "POST", "GET", "PATCH", "DELETE"],
+      ["Which request follows REST style for reading the student with id 5?", "GET /students/5", "GET /getStudent/5", "POST /students/5", "READ /students/5"],
+      ["A client asks for /students/99, but SQLite has no such row. What should the API return?", "404 with a short error message", "200 with an empty page", "201 with a new, empty student", "500 with the full error text"],
+      ["What does status code 201 tell the client?", "A new resource was created", "The client must log in first", "The resource moved to a new URL", "The request had wrong data in it"],
+      ["How does a Flask route read the JSON body that a client sent?", "request.get_json()", "request.args", "response.json()", "jsonify(request)"]
+    ],
+    "Mini Project": [
+      ["You start a student management system. What should you define before you write any routes?", "Which data each student record holds", "Which colours the student pages use", "Which server the app will run on later", "Which tests will run after each release"],
+      ["Two students were saved with the same roll number. What is the safest protection?", "A UNIQUE rule on the roll number column", "A note in the form that roll numbers must differ", "A nightly script that deletes one of the two", "A longer text field for the roll number"],
+      ["The web form checks that marks are between 0 and 100. Why check again in Flask?", "A client can skip the form and call the API directly", "The browser may round the marks before it sends them", "SQLite stores only the marks that Flask has checked", "Flask fills each empty field of the form with 100"],
+      ["app.py has 900 lines with routes and SQL mixed together. What is the best next step?", "Move the database code into its own module", "Put all the routes into one long function", "Remove all the comments to make the file shorter", "Join several lines into one to save space"],
+      ["Each student can have marks in many subjects. How should the marks be stored?", "In a marks table with a student_id column", "In one text column with commas between marks", "In a new student row for every subject", "In a new table for every student"]
+    ],
+    "Final Project": [
+      ["What does Gunicorn do in a Flask deployment?", "It runs the app and serves many requests at a time", "It copies each new commit from GitHub to the live server", "It stores the tables of the live database", "It checks the code for bugs before the start"],
+      ["The app works on your laptop, but the deploy log shows ModuleNotFoundError: requests. What do you fix?", "Add requests to requirements.txt", "Add requests to .gitignore", "Import requests two times in app.py", "Rename app.py to requests.py"],
+      ["Many hosting services clear the app's disk on each deploy. What does this mean for a SQLite file on it?", "Its data is lost, so use a separate database service", "Its data is kept, as SQLite writes to memory", "Its data is copied to the GitHub repo first", "Its data is moved to the new version by Flask"],
+      ["The same code must use one database on your laptop and another on the live server. How?", "Read the database address from an environment variable", "Keep two copies of app.py with different addresses", "Change the address by hand before every deploy", "Ask the first visitor to enter the address"],
+      ["The live site shows Internal Server Error after a deploy. Where do you look first?", "In the logs of the web service", "In the HTML source of the error page", "In the browser history of the visitor", "In the network settings of your laptop"]
+    ],
+    "Advanced Python": [
+      ["Writing @log above def save() has the same effect as which line after the function?", "save = log(save)", "log = save(log)", "save = log()", "log(save())"],
+      ["What does yield do in a generator function?", "It gives out one value and pauses the function", "It collects all the values and returns them in one list", "It ends the function so that it cannot go on", "It makes the function wait for user input"],
+      ["You must process a 10 GB log file on a laptop with 8 GB of memory. What do you use?", "A generator that reads one line at a time", "A list that holds all the lines of the file", "A decorator that opens the file two times", "A dictionary with each line as a key"],
+      ["When does the __exit__ method of a context manager run?", "When the with block ends, even after an error", "When the with block ends, but only without an error", "Just before the first line of the with block", "When the whole program ends"],
+      ["g = (n * 2 for n in [1, 2]). You call list(g) two times. What does the second call give?", "[]", "[2, 4]", "[4, 8]", "[1, 2]"]
+    ],
+    "Data Analysis": [
+      ["What is a DataFrame in pandas?", "A table with labelled rows and columns", "A single column of data with a label for each row", "A chart with two labelled axes", "A file format for saving tables"],
+      ["You need the average salary in each city. Which line gives it?", "df.groupby('city')['salary'].mean()", "df.sort_values('city')['salary'].mean()", "df[['city', 'salary']].mean()", "df['salary'].mean()['city']"],
+      ["a = np.array([1, 2, 3]). What does a * 2 give?", "An array with 2, 4, 6", "An array with 1, 2, 3, 1, 2, 3", "The single number 12", "An error, as a is not a number"],
+      ["Which line keeps only the rows of df where age is above 30?", "df[df['age'] > 30]", "df['age'] > 30", "df.drop(df['age'] > 30)", "df['age'][30]"],
+      ["Nine people earn about 30,000 and one earns 10,00,000. Which figure shows the typical salary best?", "The median", "The mean", "The maximum", "The sum"]
+    ],
+    "Visualisation": [
+      ["You want to show how the marks of 500 students are spread from 0 to 100. Which chart fits best?", "Histogram", "Pie chart", "Line chart", "Scatter plot"],
+      ["What does fig, axes = plt.subplots(2, 3) create?", "One figure with six plot areas", "Two figures with three plots each", "Six separate figures", "One plot of 2 by 3 inches"],
+      ["How are Seaborn and Matplotlib related?", "Seaborn is built on top of Matplotlib", "Matplotlib is built on top of Seaborn", "Seaborn is the newer version of Matplotlib", "Both are parts of the pandas library"],
+      ["In a box plot, what does the line inside the box show?", "The median", "The mean", "The largest value", "The most common value"],
+      ["You call plt.show() in a script and then plt.savefig('a.png'), but the image is empty. What do you change?", "Call savefig() before show()", "Call savefig() a second time", "Save the file as a.jpg", "Add a title to the chart first"]
+    ],
+    "ML Intro": [
+      ["Which of these is a classification task?", "Deciding if an email is spam or not", "Predicting the price of a house", "Predicting the rainfall of the next day", "Grouping shoppers when no labels are given"],
+      ["Why do you split the data into a training set and a test set?", "To check the model on data it has not seen", "To let the model learn from both sets", "To make the training two times faster", "To remove the data with wrong labels"],
+      ["In sklearn, what does model.fit(X_train, y_train) do?", "It makes the model learn from the examples", "It predicts the labels for new examples", "It measures how accurate the model is", "It scales all the features to the same range"],
+      ["A model has 99% accuracy on training data and 65% on test data. What does this show?", "Overfitting", "Underfitting", "A well-trained model", "A test set that is too easy"],
+      ["95 of 100 patients are healthy. A model says healthy for everyone. What is true?", "Its accuracy is 95%, but it finds no sick patient", "Its accuracy is 95%, so it is ready for use", "Its accuracy is 5%, as it finds no sick patient", "Its accuracy is 100%, as most patients are healthy"]
+    ],
+    "Async Python": [
+      ["Which kind of work gains most from asyncio?", "Waiting for replies from many websites", "Multiplying two very large matrices", "Compressing one large video file", "Sorting a long list that is in memory"],
+      ["What does await do inside an async function?", "It pauses here and lets other tasks run", "It stops the whole program until the reply comes", "It starts the task in a new process", "It repeats the task until it succeeds"],
+      ["fetch() is an async function. What do you get if you call fetch() without await?", "A coroutine object that has not run yet", "The same result as with await", "The value None, as the call is skipped", "A new thread that runs fetch()"],
+      ["Each of 10 pages needs 1 second to reply. About how long does asyncio.gather() need for all 10?", "About 1 second", "About 5 seconds", "About 10 seconds", "About 0.1 seconds"],
+      ["Why is requests.get() a bad choice inside an async scraper?", "It blocks the event loop while it waits", "It can download only pages that are in JSON format", "It needs a new API key for each page", "It opens each page in a browser window"]
+    ],
+    "Testing": [
+      ["You run pytest in a folder. It skips check_add.py, although the file has test functions. Why?", "The file name does not start with test_", "The test functions do not return True or False", "The file has no main() function", "The file was not run with python first"],
+      ["What is a fixture in pytest?", "A function that prepares what the tests need", "A list of input values for one test function", "A test that is skipped on purpose", "A report that lists the failed tests"],
+      ["A function must refuse a negative age with a ValueError. How do you test this?", "Call it inside with pytest.raises(ValueError)", "Call it and assert that it returns ValueError", "Call it and print the error on the screen", "Call it inside try with an empty except"],
+      ["Marks of 40 or more mean a pass. Which inputs test this limit best?", "39 and 40", "10 and 90", "0 and 100", "50 and 60"],
+      ["Your function calls a live weather API. Why use a mock for the API in a unit test?", "The test runs fast and gives the same result each time", "The test also checks that the weather service is online", "The test can use the real data of today's weather", "The test no longer needs any assert line"]
+    ],
+    "Docker": [
+      ["How do a Docker image and a container differ?", "A container is a running copy of an image", "An image is a running copy of a container", "An image holds the data, a container the code", "An image runs on Linux, a container on Windows"],
+      ["You run docker run -p 8000:5000 myapp. Which address opens the app on your laptop?", "localhost:8000", "localhost:5000", "localhost:3000", "myapp:8000"],
+      ["Docker Compose starts a web service and a database service named db. Which host does web use to reach it?", "db", "localhost", "127.0.0.1", "web"],
+      ["The database is empty each time its container is created again. What do you add?", "A volume for the database folder", "A second port for the database container", "A larger base image", "A restart rule for the container"],
+      ["When does a RUN line in a Dockerfile run?", "While the image is being built", "Each time a container starts", "When the container is removed", "When the image is downloaded"]
+    ],
+    "CI/CD": [
+      ["What does continuous integration (CI) mean?", "Every push is built and tested automatically", "All changes are merged on one day each month", "Every release is approved by the whole team", "The code is copied to a second server each night"],
+      ["Where does GitHub Actions look for the YAML files of a pipeline?", "In .github/workflows", "In .github/actions", "In .git/hooks", "In the root folder of the repo"],
+      ["The deploy job must start only after the test job passes. What do you add to the deploy job?", "needs: test", "runs-on: test", "on: test", "name: test"],
+      ["What is a runner in GitHub Actions?", "The machine that executes the jobs", "The person who approves the jobs", "The file that describes the jobs", "The event that starts the jobs"],
+      ["The first step runs pytest, but the runner cannot find your files. Which step is missing before it?", "Checking out the code of the repo", "Merging the branch into main", "Sending the code to the live server", "Deleting the results of the last run"]
+    ],
+    "Advanced API": [
+      ["What is the signature of a JWT for?", "To show whether the token was changed", "To hide the user data in the token", "To store the password of the user", "To make the token shorter to send"],
+      ["Why should a JWT payload never contain a password?", "Anyone who has the token can decode and read it", "The payload can hold only numbers and dates", "The server deletes the payload after the login", "The signature fails when the payload has text"],
+      ["A client sends more requests than the rate limit allows. Which status code should it get?", "429", "404", "401", "201"],
+      ["A logged-in student calls a route that is only for admins. Which status code fits best?", "403 Forbidden", "401 Unauthorized", "400 Bad Request", "409 Conflict"],
+      ["Why does an access token often expire after 15 minutes?", "A stolen token then works only for a short time", "The server can keep only a few tokens in memory", "The user must choose a new password each time", "The signature becomes longer with every request"]
+    ],
+    "System Design": [
+      ["What does a load balancer do?", "It spreads requests over several servers", "It keeps copies of often-used data in memory", "It splits one large table into smaller ones", "It sends slow tasks to a background worker"],
+      ["Which change is horizontal scaling?", "Adding more servers that run the same app", "Moving the app to a server with more memory", "Rewriting slow functions in a faster language", "Storing old rows in a separate table"],
+      ["Sending an email takes 8 seconds, and the user has to wait. What is the best design?", "Put the email in a queue for a background worker", "Put the email in a cache in front of the database", "Send the email from a larger server with more memory", "Send the email before the user's data is checked"],
+      ["A product list is read thousands of times an hour but changes once a day. What helps most?", "Keeping the list in a cache such as Redis", "Sending the list through a message queue", "Writing each request for the list to a log", "Splitting the list into one table per product"],
+      ["Login sessions are kept in the memory of one server. What goes wrong with a second server?", "Users look logged out when the other server answers", "The load balancer refuses to use two servers", "Both servers give all the users the same session", "The database must store each user two times"]
+    ],
+    "Capstone Planning": [
+      ["What does it mean to scaffold a Python project?", "To create its folders, starter files and settings", "To write all the tests after the code is finished", "To copy the finished app to a live server", "To remove the code that is no longer used"],
+      ["Which diagram shows the database tables and how they are linked?", "ER diagram", "Gantt chart", "Sequence diagram", "Use case diagram"],
+      ["You have four weeks and fifteen feature ideas. What comes first in the plan?", "The few features the app cannot work without", "The features that are the easiest to build", "The features with the best-looking screens", "An equal share of time for all fifteen features"],
+      ["The capstone needs an outside API that you have never used. What is the best early step?", "Write a small script that calls this API", "Leave this API for the last week", "Design all the screens that will show its data", "Write the user guide for this API feature"],
+      ["Which of these is a non-functional requirement?", "The API answers most requests within one second", "A teacher can export the marks as a CSV file", "A user can reset the password by email", "An admin can block a user account"]
+    ],
+    "Final Capstone": [
+      ["Why use the logging module and not print() in a production app?", "Messages get a level and time and can go to a file", "Messages are shown to the visitors of the site", "Messages are removed as soon as they are read", "Messages make the app run faster than print()"],
+      ["What is a staging environment?", "A copy of the live system for the last checks", "A folder with the older versions of the code", "The laptop on which the code is written", "The page that users see when the app is down"],
+      ["A new release breaks the login for all users. What should you do first?", "Go back to the last version that worked", "Write a better login in the live code", "Wait until more users report the problem", "Ask all users to reset their passwords"],
+      ["Others must know which settings your app needs, but not the secret values. What do you put in the repo?", "A .env.example file with names and dummy values", "The real .env file with a warning at the top", "A .gitignore file with the real values in it", "A README with the password of the live database"],
+      ["A live table with data needs one more column. What is the safe way to add it?", "Take a backup and run a tested migration", "Drop the table and create it again", "Rename the table and start with an empty one", "Let each request try to add the column"]
+    ],
+    "Basics + Control Flow": [
+      ["What shows Python which lines belong to an if block?", "Their indentation", "The curly brackets around them", "The word end after the last line", "The semicolon after each line"],
+      ["Which condition checks if n is an even number?", "n % 2 == 0", "n / 2 == 0", "n // 2 == 0", "n % 2 == 1"],
+      ["A loop over range(4) runs inside a loop over range(3). How many times does the inner body run?", "12", "7", "4", "3"],
+      ["What is wrong with this line: if marks = 50:", "It needs == in place of =", "It needs brackets around marks = 50", "It needs the word then after 50", "It needs a semicolon at the end"],
+      ["You run a file that has only this line: def greet(): print('Hi'). Why does nothing appear?", "The function is never called", "The function has no return line", "The function has no parameters", "The function uses single quotes"]
+    ],
+    "Data Structures + File Handling": [
+      ["A contact manager has file persistence. What does this mean?", "The contacts are still there after a restart", "The contacts are always sorted by name", "The contacts can be read by only one person", "The contacts stay in memory while it runs"],
+      ["contacts is a dictionary and f is an open file. Which call saves contacts as JSON?", "json.dump(contacts, f)", "json.load(contacts, f)", "json.loads(contacts)", "f.write(contacts)"],
+      ["contacts maps names to phone numbers. What does 'Ravi' in contacts check?", "If 'Ravi' is one of the keys", "If 'Ravi' is one of the values", "If 'Ravi' is the first entry", "If 'Ravi' has an empty value"],
+      ["A contact manager writes its file only when the user chooses Exit. What is the risk?", "A crash loses all changes since the start", "The file keeps two copies of each contact", "The contacts are loaded in the wrong order", "The file cannot be opened on the next start"],
+      ["A list of phone numbers has repeats. What is the simplest way to get each number only once?", "Turn the list into a set", "Turn the list into a tuple", "Sort the list with sort()", "Join the list into one string"]
+    ],
+    "OOP + Modules": [
+      ["A library has many books but is not a kind of book. How should the Library class be built?", "It keeps Book objects in a list", "It inherits from the Book class", "It copies all the methods of Book", "It is written inside the Book class"],
+      ["What does it mean to override a method?", "A child class gives a parent's method a new version", "One class has two parent classes with the same method", "A method calls itself until a condition is met", "A method is made private with an underscore"],
+      ["The class Book is in book.py. How do you use it in main.py in the same folder?", "from book import Book", "import Book from book", "import book.Book", "include book.py"],
+      ["When does the code under if __name__ == '__main__': run?", "When the file is run directly, not when it is imported", "When the file is imported, not when it is run directly", "Each time a class in the file creates an object", "Before the import lines at the top of the file"],
+      ["You name your own script random.py, and import random no longer gives you randint(). Why?", "Python finds your file first and imports that", "The random module has to be installed again with pip", "Two files in one folder cannot import the same module", "randint() works only in files that have a class"]
+    ],
+    "APIs + Database": [
+      ["What does response.json() give you after requests.get() on a weather API?", "Python data such as a dictionary", "A JSON file saved on your disk", "The status code of the reply", "The address that was called"],
+      ["You need ?q=Pune&units=metric at the end of a URL. Which argument of requests.get() builds it?", "params", "headers", "cookies", "auth"],
+      ["Why does an app run the SQL command CREATE TABLE IF NOT EXISTS tasks at each start?", "So that the table is made once and then left as it is", "So that the table is emptied and starts with no tasks", "So that it keeps a second copy of the table as a backup", "So that it checks each task for missing values"],
+      ["You save the temperature of a city in SQLite every hour. What else must each row hold for a chart by day?", "The date and time of the reading", "The full address of the API request", "The status code of the reply", "The name of the database file"],
+      ["cur.fetchone() returns None after a SELECT by id. What does this mean?", "No row has that id", "The id column is empty", "The SELECT has a syntax error", "The table has no primary key"]
+    ],
+    "Flask + REST API": [
+      ["POST /books has returned 201. How do you check that the book was really saved?", "Send GET for the new id and compare the fields", "Send the same POST again and expect 201", "Look at the status code one more time", "Restart the Flask server and read its start message"],
+      ["How do PUT and PATCH differ in a REST API?", "PUT replaces the whole record, PATCH changes a part", "PUT changes a part of the record, PATCH replaces it all", "PUT creates a record, PATCH deletes a record", "PUT sends JSON data, PATCH sends HTML data"],
+      ["A client posts a book without the required title. Which answer fits best?", "400 Bad Request", "201 Created", "404 Not Found", "500 Internal Server Error"],
+      ["What does app.test_client() give you in Flask?", "A way to call your routes in tests with no live server", "A copy of the database that is filled with sample rows", "A web page where you can try out each route by hand", "A list of the routes that have no tests yet"],
+      ["DELETE /books/7 worked and there is nothing to send back. Which status code fits best?", "204 No Content", "201 Created", "304 Not Modified", "404 Not Found"]
+    ],
+    "Mini + Final Project": [
+      ["What does pip freeze > requirements.txt do?", "It saves the installed packages and their versions", "It installs all the packages listed in the file", "It stops pip from updating the packages", "It deletes the packages the app does not use"],
+      ["A Flask app in the cloud listens on 127.0.0.1, and nobody can open it from outside. What do you change?", "Make it listen on 0.0.0.0", "Make it listen on localhost", "Make it listen on 192.168.0.1", "Make it listen in debug mode"],
+      ["What is a smoke test after a deploy?", "A quick check that the main functions work", "A test with thousands of users at one time", "A search for security holes in the app", "A review of the code by another developer"],
+      ["You test with SQLite on your laptop, but the live app uses PostgreSQL. What is the risk?", "A query that works locally can fail on the live app", "The live data is copied to your laptop each night", "Flask can connect to only one kind of database", "PostgreSQL deletes the tables made by SQLite"],
+      ["Which of these belongs in the .gitignore file of a Flask project?", "The venv folder", "The app.py file", "The templates folder", "The requirements.txt file"]
+    ],
+    "Python Fundamentals": [
+      ["What does a function return if it has no return line?", "None", "0", "False", "An empty string"],
+      ["total = 0 is set outside a function. The function sets total = 5 and has no global line. What does print(total) show after the call?", "0", "5", "None", "An error"],
+      ["def area(w, h=2): return w * h. What does area(5) return?", "10", "7", "25", "An error, as h is missing"],
+      ["Which line swaps the values of a and b?", "a, b = b, a", "a = b; b = a", "a == b", "a, b = a, b"],
+      ["total starts at 0. Which loop adds up the numbers from 1 to 10?", "for n in range(1, 11): total += n", "for n in range(1, 10): total += n", "for n in range(10): total += n", "for n in range(1, 11): total = n"]
+    ],
+    "Data Structures + OOP": [
+      ["Each contact has a name, a phone and an email, and can print itself. What models it best?", "A Contact class with attributes and a method", "A contacts set with the name, phone and email", "A function that reads three global variables", "A tuple with the three values and no names"],
+      ["What is the __str__ method of a class for?", "It gives the text that print() shows for the object", "It turns each attribute of the object into a string", "It compares the text of two objects of the class", "It creates the object from a line of text"],
+      ["a = [1, 2]; b = a; b.append(3). What is a now?", "[1, 2, 3]", "[1, 2]", "[3]", "[1, 2, [3]]"],
+      ["Which loop gives you both the name and the phone from the dictionary contacts?", "for name, phone in contacts.items():", "for name, phone in contacts:", "for name, phone in contacts.keys():", "for name, phone in contacts.values():"],
+      ["ContactBook has entries = [] directly under the class line. What goes wrong with two ContactBook objects?", "Both objects share the same list", "The second object cannot be created", "Each object can hold only one entry", "The list is emptied by each new object"]
+    ],
+    "APIs": [
+      ["What does timeout=5 do in requests.get(url, timeout=5)?", "It gives up if the server sends nothing for 5 seconds", "It sends the request again every 5 seconds until it works", "It waits 5 seconds before it sends the request", "It deletes the reply after 5 seconds"],
+      ["requests.get() gets a reply with status 404. What does it do by itself?", "It returns the response without an error", "It raises an HTTPError at once", "It sends the request again after a short pause", "It returns None"],
+      ["The internet is off when your program calls requests.get(). What happens?", "A ConnectionError is raised", "A response with status 500 comes back", "A response with no text comes back", "The call waits until the internet is back"],
+      ["The reply has a 'rain' key only on wet days, so data['rain'] sometimes fails. What is a simple fix?", "data.get('rain', 0)", "data['rain', 0]", "data.rain or 0", "data.add('rain', 0)"],
+      ["How do 4xx and 5xx status codes differ?", "4xx points to the request, 5xx to the server", "4xx points to the server, 5xx to the request", "4xx means a slow reply, 5xx means no reply", "4xx is for GET requests, 5xx for POST requests"]
+    ],
+    "Final Mini Project": [
+      ["What should the README of a small Python project tell a new user first?", "What the project does and how to run it", "What each line of the code does", "Which bugs were fixed in each commit", "How many hours the project took to build"],
+      ["What is a docstring?", "Text under a def or class line that explains it", "A line that starts with # and is ignored by Python", "A text file with the list of needed packages", "A string that holds the path of a document"],
+      ["Which order sends your changes to GitHub?", "git add, git commit, git push", "git commit, git add, git push", "git push, git add, git commit", "git add, git push, git commit"],
+      ["You pushed a password by mistake and deleted it in the next commit. What must you still do?", "Change the password, as the history keeps it", "Nothing, as the new commit removed it", "Add the password to the .gitignore file", "Write in the README that it is not valid"],
+      ["Which commit message helps other developers most?", "Fix crash when the contact list is empty", "Changed some files in the project this afternoon", "Final version 2, please use this one", "Update"]
+    ]
+  }
+}

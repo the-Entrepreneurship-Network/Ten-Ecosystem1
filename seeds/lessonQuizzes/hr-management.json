@@ -1,0 +1,228 @@
+{
+  "HR Management": {
+    "HR Fundamentals": [
+      ["Which of these is one of the core HR functions?", "Performance management", "Inventory management", "Brand management", "Investor relations"],
+      ["What does the HR function \"compensation and benefits\" deal with?", "Salary, bonus and insurance of the staff", "Damages that are paid to unhappy customers", "Talks about the goals and ratings of the staff", "Budgets and timetables for staff training"],
+      ["Reviews show that many support agents write unclear emails. Which HR function should act on this next?", "Training and development", "Payroll processing", "Recruitment advertising", "Leave administration"],
+      ["A company will open a new office with 40 jobs next year. What does HR planning settle first?", "How many people with which skills are needed", "Which questions each interviewer is going to ask", "How the training of the new staff will be rated", "How much leave each new person may carry over"],
+      ["An employee feels treated unfairly by a colleague and comes to HR. Which function covers this?", "Employee relations", "Talent acquisition", "Payroll and benefits", "Workforce planning"]
+    ],
+    "Recruitment Process": [
+      ["What is normally the first step of a recruitment process?", "Agreeing with the manager on what the job needs", "Calling the most promising people for an interview", "Checking the references of the last candidates", "Sending an offer letter that states the salary"],
+      ["What does \"sourcing\" mean in recruitment?", "Finding and attracting possible candidates", "Testing the skills of selected candidates", "Preparing the contract for a new employee", "Storing the documents of past employees"],
+      ["200 people apply, 50 pass the screening and 10 of these 50 get an offer. What share of the 50 gets an offer?", "20%", "25%", "5%", "10%"],
+      ["In which order do these recruitment steps normally come?", "Screening, interview, offer, joining", "Interview, joining, screening, offer", "Offer, screening, interview, joining", "Screening, offer, joining, interview"],
+      ["A good candidate hears nothing for five weeks after the interview. What is the most likely result?", "The candidate accepts another company's offer", "The candidate agrees to work for less money", "The candidate counts as hired after that time", "The candidate waits and becomes more interested"]
+    ],
+    "Job Descriptions": [
+      ["Which section of a job description lists the skills and experience that a person must have?", "Requirements", "Responsibilities", "About the company", "Benefits"],
+      ["Which line belongs under \"Responsibilities\" in the JD of a Marketing Manager?", "Plan and run campaigns on social media", "Five years of experience in marketing", "A degree in business or in marketing", "Health insurance for you and your family"],
+      ["Which requirement makes a job description unfair?", "Only young and unmarried people may apply", "Two years of experience with Java needed", "Must be able to write clear reports", "Must be ready to travel twice a month"],
+      ["The JD of a junior developer asks for ten years of experience and 25 skills. What will most likely happen?", "Suitable beginners will not apply", "Only the best beginners will apply", "The company will fill the job sooner", "The company will pay a lower salary"],
+      ["Why should the hiring manager check a JD before it is posted?", "To make sure that it matches the real work", "To make the text longer and more formal", "To hide the salary range from applicants", "To decide in advance who will get the job"]
+    ],
+    "Interviewing": [
+      ["What makes an interview \"structured\"?", "All candidates get the same questions and rating scale", "All candidates are interviewed on the same day and in one room", "The candidate decides which topics are discussed", "The interviewer asks whatever comes to mind"],
+      ["What is an interview scorecard used for?", "Rating every candidate on the same criteria", "Planning the date and time of each interview", "Checking facts with the former employer", "Informing the candidate about the result"],
+      ["Which of these is a behavioural interview question?", "What did you do when you last missed a deadline?", "What salary do you expect for this position?", "Are you able to join us from the first of May?", "How many programming languages do you know?"],
+      ["Which question should an interviewer avoid?", "Do you plan to have children soon?", "Why do you want to leave your present job?", "Can you work in shifts, as this role needs?", "What was your own part in your last project?"],
+      ["An interviewer gives top marks because the candidate comes from the same home town. What is this called?", "Affinity bias", "Recency bias", "Central tendency", "Contrast effect"]
+    ],
+    "Onboarding": [
+      ["What is the main goal of onboarding?", "Helping a new hire to feel welcome and work well", "Checking again if the right person was selected", "Collecting documents for the salary account", "Finding out who should lead the team next year"],
+      ["What should be ready before the first day of a new software engineer?", "Laptop, accounts and access rights", "The first performance rating", "The result of the first project", "The date of the next promotion"],
+      ["What is the job of an onboarding buddy?", "Answering the everyday questions of a new hire", "Rating a new hire for the next yearly bonus", "Signing the employment contract of a new hire", "Doing the tasks of a new hire for one month"],
+      ["Which goal fits the first days of a 30-day plan for a software engineer?", "Set up the project and fix one small bug", "Redesign the whole system without any help", "Lead the performance reviews of the team", "Take over the most urgent release alone"],
+      ["A new hire gets eight hours of slides on day one and then hears nothing for weeks. What is the best change?", "Spread the content and plan regular check-ins", "Add more slides so that no topic is missing", "Send the slides by email the night before", "Wait until the new hire complains to HR"]
+    ],
+    "Employee Engagement": [
+      ["What does employee engagement describe?", "How committed people feel to their work", "How many hours people spend in the office", "How much people earn compared with others", "How long people have been with the company"],
+      ["Why should an engagement survey be anonymous?", "People answer more honestly without fear", "People can answer the survey several times", "The results need no analysis afterwards", "Managers can find out who gave a low score"],
+      ["Which statement works best with a scale from 1 (disagree) to 5 (agree)?", "I get clear feedback on my work", "What would you change in your team?", "How many years have you worked here?", "My manager is friendly, fair and fast"],
+      ["In a survey, \"career growth\" scores 2.1 out of 5 and all other topics score above 4. What do you do first?", "Ask the staff what they miss in this area", "Repeat the survey until the score goes up", "Leave this topic out of the next survey", "Report only the average of all the topics"],
+      ["A company runs the same survey each year but never shares or uses the results. What will most likely happen?", "Fewer people answer, as they expect no change", "More people answer, as they are used to it", "Scores rise, as people forget the old problems", "Answers become more exact from year to year"]
+    ],
+    "Performance Management": [
+      ["What is a rating rubric in a performance review?", "A table that describes what each score means", "A list of all employees sorted by their salary", "A form to apply for a position at a higher level", "A rule that limits how many people get top ratings"],
+      ["Which goal is the easiest to judge fairly at the end of a quarter?", "Answer 90% of the support tickets within a day", "Be a better team player than in the past", "Show a good attitude towards the customers", "Work as hard as you can on support tickets"],
+      ["A manager rates an employee on one mistake from last week and forgets two good months. What is this called?", "Recency bias", "Halo effect", "Leniency bias", "Affinity bias"],
+      ["When should an employee first hear about a serious performance problem?", "Soon after it appears, in a private talk", "At the yearly review, along with the rating", "In a team meeting, so that others can learn", "In the letter that ends the employment"],
+      ["What is a performance improvement plan (PIP) meant to do?", "Set clear goals and give support to reach them", "Punish an employee by cutting the salary", "Prepare the promotion of the best employee", "Give the whole team a new set of tasks"]
+    ],
+    "HR Analytics": [
+      ["6 people left in a year in which the average headcount was 50. What is the attrition rate?", "12%", "6%", "30%", "88%"],
+      ["Three employees have worked in a company for 1, 3 and 8 years. What is the average tenure?", "4 years", "3 years", "8 years", "12 years"],
+      ["What does \"headcount\" mean in HR data?", "The number of people a company employs", "The number of jobs that are still open", "The number of people who left this year", "The number of people who applied for a job"],
+      ["Attrition is 10% in the whole company but 35% in the sales team. What should HR do next?", "Find out why people leave the sales team", "Hire more people for every single team", "Report only the average of the company", "Raise the sales targets for next year"],
+      ["Why do HR teams count people who resign separately from people who are dismissed?", "The causes and the right actions differ", "Dismissed people do not count as staff", "The law does not allow both in one table", "Resigned people often come back to work"]
+    ],
+    "Labour Law": [
+      ["What is the main purpose of a provident fund?", "Savings for the employee's retirement", "Medical care for the employee's family", "Extra pay for work beyond normal hours", "Paid leave after the birth of a child"],
+      ["What is gratuity under Indian labour law?", "A lump sum for years of service, paid on leaving", "A yearly share in the profit, paid at a festival", "A monthly amount towards the rent of a house", "A payment for days of leave that were not used"],
+      ["What does the Internal Committee under the POSH law deal with?", "Complaints of sexual harassment at work", "Complaints about wages paid too late", "Accidents with machines in a factory", "Talks with a trade union about pay"],
+      ["A worker agrees in writing to earn less than the minimum wage. What is true for the employer?", "The minimum must be paid despite this agreement", "The minimum must be paid only if a union asks for it", "The minimum does not count, as the worker agreed", "The minimum does not count in the first year"],
+      ["A woman who has worked for a company for three years is expecting a baby. What should the company do?", "Grant the paid maternity leave set by law", "Offer unpaid leave, as she will not work", "Ask her to resign and to apply again later", "Move her to a job with a smaller salary"]
+    ],
+    "Training & Development": [
+      ["What is the first step when you design a training programme?", "Finding the gap between present and needed skills", "Booking a trainer and a room for the full four weeks", "Writing the certificates for all of the participants", "Choosing the software for the test at the end"],
+      ["Which of these is the best learning objective?", "You can handle a refund call without help", "You know everything about our customers", "You feel good about working in our team", "You have seen all 60 slides of the trainer"],
+      ["Which method teaches a new support agent best how to calm an angry caller?", "Role play with feedback", "A long text to read alone", "A test with yes/no questions", "A printed list of company rules"],
+      ["How do you find out if a training changed the daily work of the people who took part?", "Compare their results before and after it", "Count how many people came to each session", "Ask them if they found the trainer friendly", "Give them a test right after the last session"],
+      ["People forget most of a one-day training after some weeks. What helps most against this?", "Practice on the job soon after the training", "A longer day with twice as many topics", "A certificate for everyone who took part", "A second trainer in the same training room"]
+    ],
+    "Policy Writing": [
+      ["What does a leave policy have to make clear?", "Types of leave, who gets them and how to apply", "Working hours, breaks and how overtime is paid", "Notice period, final pay and return of the laptop", "Dress, gifts and how to behave with customers"],
+      ["What is a code of conduct?", "Rules on how people in the company should behave", "A program that records when people come and go", "A list of all the jobs with their salary levels", "A contract between the company and a supplier"],
+      ["Which sentence is clearest in a leave policy?", "Apply for planned leave at least 7 days in advance.", "Please do not take leave too often or too suddenly.", "Leave should be asked for in good time if possible.", "The granting of leave is subject to due consideration."],
+      ["A code of conduct says: \"Gifts are fine if they are not too big.\" What is wrong with this rule?", "Everyone will understand \"too big\" differently", "A code of conduct must not talk about gifts", "The sentence is too short for a legal document", "Rules about gifts belong in the leave policy"],
+      ["A new policy has just been approved. What should HR do next?", "Explain it to the staff and let them confirm it", "Keep it in the HR folder until somebody asks", "Use it only against people who break a rule", "Wait a year before the staff hear about it"]
+    ],
+    "Final Project": [
+      ["What is an HR operations manual?", "A guide to how HR tasks are done in a company", "A report on the HR results of the last year", "A file with the private data of each employee", "A contract that each new employee has to sign"],
+      ["Which content suits the HR manual of a 20-person startup?", "Short steps for hiring, leave and exits", "Approval rules for ten management levels", "Transfer rules for offices in 12 countries", "A separate leave policy for every person"],
+      ["How do you test whether a process in your HR manual is clear enough?", "Let someone new follow it without help", "Read it again yourself on the same day", "Check that it is at least ten pages long", "Ask the founder if the layout looks good"],
+      ["One chapter of your manual gives 12 days of leave and another gives 15. What do you do before the release?", "Find out which is right and correct the other", "Keep both, so that the staff can choose", "Write the average of the two in both chapters", "Take both numbers out and say nothing on leave"],
+      ["What must not be in a manual that every employee can read?", "The salary of each person by name", "The steps for reporting a complaint", "The rules for work with customer data", "The contact for questions about payroll"]
+    ],
+    "Advanced Talent Acquisition": [
+      ["What is an employer brand?", "The image people have of a company as a workplace", "The logo and colours that a company uses in its adverts", "The rank of a company among the firms in its market", "The name under which a company sells its products"],
+      ["What does an employee value proposition (EVP) explain?", "What people get in return for working there", "What each employee costs the firm in a year", "What customers get in return for their money", "What each employee has to deliver in a year"],
+      ["Who is a passive candidate?", "Someone with a job who is not looking for a new one", "Someone who applied but does not answer any calls", "Someone who failed the test and may try once more", "Someone who accepted an offer but has not joined yet"],
+      ["Which message to a passive candidate is most likely to get a reply?", "Your talk on data safety fits our new project", "Dear candidate, we have many open positions", "Please send your CV and salary slip by tonight", "We are a leading company, so apply at once"],
+      ["Why do recruiters stay in touch with good candidates who were not hired last time?", "The next open role can then be filled faster", "The company must hire them within one year", "The candidates then stop applying elsewhere", "The candidates then accept any salary offer"]
+    ],
+    "Compensation & Benefits": [
+      ["What does CTC (cost to company) mean?", "All that the company spends on an employee in a year", "All that reaches the bank account of an employee in a month", "All that the company pays an agency to find an employee", "All that an employee pays in tax on the yearly salary"],
+      ["What is a salary band?", "A range of pay for jobs of the same level", "A fixed sum that all employees receive", "A limit on how often salaries can rise", "A yearly bonus that a whole team shares"],
+      ["A salary band runs from 6 lakh to 10 lakh rupees. What is its midpoint?", "8 lakh rupees", "4 lakh rupees", "7 lakh rupees", "16 lakh rupees"],
+      ["Two people do the same job equally well. One earns 40% less because she asked for less when she joined. What should HR do?", "Review both salaries against the same band", "Leave it, because she agreed to the amount", "Ask them both to keep their salaries secret", "Cut the higher salary down to the lower one"],
+      ["A 50-person startup cannot match the salaries of large firms. Which offer can still attract good people?", "Flexible hours, fast learning and company shares", "A promise of a much higher salary without a date", "A big job title that does not match the real work", "A contract that forbids them to leave for five years"]
+    ],
+    "Diversity & Inclusion": [
+      ["What does the \"E\" in DEI stand for?", "Equity", "Equality", "Engagement", "Experience"],
+      ["What is the difference between diversity and inclusion?", "Diversity is who is there; inclusion is who can take part", "Diversity is about gender; inclusion is only about age", "Diversity is a legal duty; inclusion is a type of benefit", "Diversity is for large firms; inclusion is for small firms"],
+      ["A deaf applicant asks for a sign language interpreter at the interview. What is the right reaction?", "Arrange one, so that the skills are judged fairly", "Refuse, because all candidates must be treated alike", "Cancel the interview to spare everyone the trouble", "Offer the job without an interview out of sympathy"],
+      ["Which step reduces bias when many CVs are screened?", "Hiding names and photos from the first reader", "Putting CVs from well-known colleges on top", "Reading only the CVs with a personal photo", "Asking every applicant about marital status"],
+      ["A company celebrates diversity days, but its hiring and promotions never change. What does its DEI plan lack?", "Goals, owners and regular measurement", "A larger budget for the celebrations", "More posters in the meeting rooms", "A longer text on the company website"]
+    ],
+    "HR Technology": [
+      ["What is an HRMS?", "Software for employee data, leave and payroll", "Software for customer data, offers and sales", "Software for invoices, taxes and bank accounts", "Software for stock, orders and deliveries"],
+      ["What does an applicant tracking system (ATS) do?", "Follows candidates through the hiring steps", "Records when employees enter and leave", "Calculates the monthly tax of each employee", "Plans the shifts of a customer support team"],
+      ["What should you do first when a company needs new HR software?", "List what the company needs the software to do", "Buy the software with the longest list of features", "Choose the software that a friend's company uses", "Sign a long contract early to get a good discount"],
+      ["You compare three HRMS platforms for a report. What makes the comparison fair?", "Using the same weighted criteria for all three", "Testing a different feature in each of the three", "Asking each seller to rate its own product", "Counting the good reviews on each seller's site"],
+      ["An HRMS stores bank details and medical records. Who should be able to see them?", "Only people who need them for their work", "All managers, so that decisions are faster", "All employees, so that nothing is secret", "Everyone who has a login for the system"]
+    ],
+    "People Operations": [
+      ["What is the main work of a People Operations team?", "Running HR processes smoothly for employees", "Winning new customers for the company", "Managing the goods in the warehouse", "Keeping the yearly accounts of the company"],
+      ["Which sentence is a service standard for the People Operations team?", "We answer payroll questions within two working days.", "We think that payroll is important for all employees.", "We received 40 questions about payroll last month.", "We would like to get fewer questions about payroll."],
+      ["A company has grown to 100 people, but leave is still requested by chat from one person. What is the best fix?", "One online form with fixed approval steps", "A second person who reads the same chat", "A rule that leave is requested by phone only", "A limit of one leave request per team a month"],
+      ["The same question about payslips reaches HR 30 times a month. What do you do?", "Put a clear answer on a shared help page", "Answer each person, but in fewer words", "Forward all such questions to the managers", "Stop sending payslips to the employees"],
+      ["Why does a 100-person company use a checklist when an employee leaves?", "No step is forgotten, whoever does the work", "Employees then resign less often than before", "HR does not have to talk to the person at all", "The manager does not need to know about it"]
+    ],
+    "HR Strategy": [
+      ["What should an HR strategy be built on?", "The goals of the business for the coming year", "The HR strategy of a much larger company", "The tasks that the HR team enjoys the most", "The number of forms that HR has to process"],
+      ["The business plans to open in two new cities next year. Which HR goal supports this best?", "Hire and train local teams before the start", "Cut the number of HR forms by one half", "Raise the survey score of the head office", "Move the payroll of all staff to new software"],
+      ["What is workforce planning?", "Comparing future staff needs with today's staff", "Setting the daily tasks of each employee", "Deciding who may take leave in the summer", "Counting the hours worked in the last month"],
+      ["The first draft of your HR strategy has 14 priorities for an HR team of two. What is the best advice?", "Choose the few that help the business most", "Start all 14 in the first month of the year", "Give each of them the same amount of time", "Add a few more, so that no topic is missing"],
+      ["How can the leaders see during the year whether the HR strategy works?", "By checking a few agreed measures every quarter", "By waiting for the final result in December", "By counting the meetings that HR has held", "By asking the HR team if it has been busy"]
+    ],
+    "Employee Experience": [
+      ["Which order shows the stages of the employee lifecycle?", "Attract, hire, onboard, develop, exit", "Hire, attract, develop, onboard, exit", "Attract, onboard, hire, exit, develop", "Onboard, hire, attract, develop, exit"],
+      ["What does \"employee experience\" mean?", "What a person goes through at work, from hiring to exit", "The number of years for which a person has done a job", "The skills that a person had before joining the company", "The result of one yearly survey about job satisfaction"],
+      ["What is the main value of an exit interview?", "Learning why people leave and what to improve", "Persuading the person to take back the notice", "Rating the work of the person for the last time", "Working out the final salary with the person"],
+      ["New hires are happy in month 1 but unhappy in month 6. What should HR look into first?", "What changes for them between these two months", "What the job adverts looked like last year", "Who of them should leave the company soon", "How the survey can be moved to month 1 only"],
+      ["An employee comes back after six months of sick leave. What makes this a good experience?", "A welcome talk and a gradual return to the work", "The full workload on the first day, to catch up", "No contact at all, so that nobody feels disturbed", "A warning that a long absence harms the career"]
+    ],
+    "HR Metrics & ROI": [
+      ["A company spent 3,00,000 rupees in total to hire 10 people. What was the cost per hire?", "30,000 rupees", "3,000 rupees", "3,10,000 rupees", "30,00,000 rupees"],
+      ["In an eNPS survey, 55% are promoters, 30% are passives and 15% are detractors. What is the eNPS?", "40", "25", "55", "70"],
+      ["A company had 50 employees on 1 January, and 45 of them are still there on 31 December. What is the retention rate?", "90%", "10%", "45%", "95%"],
+      ["What does \"time-to-fill\" measure?", "Days from opening a job to an accepted offer", "Days from the joining date to full performance", "Hours that an interview takes on average", "Years that a person stays in the same job"],
+      ["What does the ROI of a training programme compare?", "The gain from it with the money spent on it", "The time spent on it with the time planned for it", "The cost of it with the cost of last year's training", "The number of people invited with those who came"]
+    ],
+    "Capstone Planning": [
+      ["What comes first when you plan an HR transformation project?", "Finding out how HR works in the company today", "Buying the software that the new HR will use", "Announcing the new policies to all employees", "Writing the new forms for every HR process"],
+      ["Which sentence sets a clear scope for an HR project?", "We redesign hiring and onboarding, but not payroll.", "We make everything in HR better for all employees.", "We do as much as possible until the money is used up.", "We start now and decide later what we will change."],
+      ["Who should take part in planning a new leave process?", "HR, managers and some employees who will use it", "Only HR, because HR is responsible for all leave", "Only the seller of the leave software, as an expert", "Only the founder, because the founder pays for it"],
+      ["New payroll software needs clean employee data, but the present data is full of errors. How do you plan this?", "Clean the data before the software goes live", "Go live first and clean the data in the next year", "Go live with only half of the employee data", "Ask the software seller to accept the errors"],
+      ["Which entry belongs in the risk list of an HR transformation plan?", "Staff may reject the new review process", "The project team has four members", "The project starts on the first of July", "The new forms have been approved"]
+    ],
+    "Capstone Execution": [
+      ["In which order do you bring in a new performance review process?", "Draft it, test it in one team, improve it, roll it out", "Roll it out, draft it, improve it, test it in one team", "Test it in one team, roll it out, draft it, improve it", "Draft it, roll it out, test it in one team, improve it"],
+      ["The JD, the interview scorecard and the review form of one role all list different skills. What do you do?", "Build all three on one shared set of skills", "Keep them, as each form needs its own skills", "Delete the scorecard and list no skills there", "Let three people choose the skills separately"],
+      ["You write the leave policy for the project. What must you check it against?", "The labour law that applies to the company", "The wishes of the longest-serving employee", "The leave policy of a company in another country", "The number of people on leave last month"],
+      ["Managers receive new review forms without any explanation. What will most likely go wrong?", "Each manager will use the forms in another way", "All managers will give exactly the same ratings", "The forms will be returned long before the date", "The employees will rate the managers in return"],
+      ["Why does each new policy get a version number, a date and an owner?", "Staff know which text is valid and whom to ask", "Staff cannot ask for changes to the text later", "The policy is then approved without a check", "The policy then never has to be updated again"]
+    ],
+    "Capstone Review": [
+      ["What makes the feedback on an HR plan \"structured\"?", "Reviewers comment on the same agreed points", "Reviewers may write one sentence each at most", "Reviewers comment on spelling and layout only", "Reviewers send their comments after the release"],
+      ["Three reviewers cannot follow the onboarding steps and one dislikes the font. What do you change first?", "The steps, because people cannot use them", "The font, because it takes only a minute", "Nothing, because the reviewers disagree", "Both at once, since all comments are equal"],
+      ["A reviewer points out that your plan costs each team lead five extra hours a week. What do you do?", "Check the figure and simplify the process", "Tell the team leads to work longer hours", "Take the comment off the feedback list", "Answer that every change needs patience"],
+      ["You decide not to follow one reviewer's suggestion. What is good practice?", "Tell the reviewer briefly why you decided so", "Say nothing and wait for the next review", "Invite only other reviewers the next time", "Report that the suggestion was included"],
+      ["After many changes, how do you check that the parts of an HR plan still fit together?", "Follow one employee through it from hire to exit", "Count whether it has more pages than before", "Read only the chapters that were changed", "Compare its layout with the first version"]
+    ],
+    "Final Capstone": [
+      ["What does the manual of a 100-person company need more of than that of a 10-person startup?", "Clear rules on who approves what", "Exceptions agreed by word of mouth", "Separate rules for each single employee", "Cases left open until somebody asks"],
+      ["An employee wants to complain about her own manager. What must the HR manual offer?", "A way to report it to someone other than the manager", "A form that the manager signs before HR can read it", "A rule that the manager decides about the complaint", "A note that she should first ask the manager to agree"],
+      ["A reader wants to find the rule on notice periods quickly. What helps most?", "A table of contents and clear headings", "One long text without any sections", "Chapters in the order they were written", "A bold font for every important sentence"],
+      ["How do you handle rules in the manual that depend on labour law?", "Name a person who reviews them regularly", "Write them once and leave them as they are", "Copy them from a blog without a check", "Leave them out, so that nobody asks"],
+      ["One process in the manual needs the approval of the head of HR. What must the text also say?", "Who approves when the head of HR is away", "When the head of HR was given this right", "Why the head of HR has chosen this process", "How often the head of HR has said no so far"]
+    ],
+    "HR Fundamentals + Recruitment": [
+      ["Which HR function makes sure that contracts, wages and working hours follow the law?", "Compliance", "Recruitment", "Engagement", "Training"],
+      ["Many people leave in the first month because the job is not what the advert promised. Which HR function should act first?", "Recruitment", "Payroll", "Training", "Compliance"],
+      ["In a recruitment workflow diagram, what should follow the result \"reference check failed\"?", "A clear path to review or reject the candidate", "The same path as after a successful check", "No path at all, because this case is rare", "A path back to the first draft of the advert"],
+      ["Who normally decides together with HR which candidate suits the work best?", "The hiring manager", "The payroll officer", "The external auditor", "The training provider"],
+      ["What is the main benefit of drawing the recruitment process as a workflow diagram?", "Everyone sees who does what and what comes next", "The number of applicants rises without more adverts", "The interviews need no prepared questions any more", "The candidates see how the others have performed"]
+    ],
+    "JDs + Interviewing": [
+      ["The JD of a designer asks for \"user research\". How do you test this skill best in the interview?", "Ask for a project where talks with users changed a design", "Ask for a textbook definition of user research by heart", "Ask if the person enjoys meeting users in general", "Ask how many years of user research are in the CV"],
+      ["Where should the criteria of an interview scorecard come from?", "The main requirements in the JD", "The hobbies that the CV mentions", "The first impression of the person", "The scorecard of a different role"],
+      ["A candidate speaks very well, so the interviewer also gives a high mark for coding without testing it. What is this called?", "Halo effect", "Recency effect", "Contrast effect", "Central tendency"],
+      ["Three interviewers rate the same candidate 2, 4 and 5 for teamwork. What should they do?", "Compare the examples behind their ratings", "Use the highest rating to save some time", "Let the most senior person decide alone", "Reject the person because they disagree"],
+      ["Which job title in a JD brings the most suitable applicants?", "Backend Developer (Java)", "Code Ninja (Full Power)", "IT Person (All Tasks)", "Resource (Level 3)"]
+    ],
+    "Onboarding + Engagement": [
+      ["What does \"preboarding\" mean?", "Contact and preparation between offer and first day", "The test that a candidate takes before the interview", "The training that a person gets before a promotion", "The weeks of notice at the previous company"],
+      ["Which question on day 30 tells you most about how to improve your onboarding plan?", "What was unclear to you in the first weeks?", "Are you happy with everything, yes or no?", "Do you know the name of your HR contact?", "When will your first project be finished?"],
+      ["You send an engagement survey to 50 employees and 40 of them answer. What is the response rate?", "80%", "40%", "90%", "20%"],
+      ["A team has only 6 people, and its survey report shows the answers by age and gender. What is the risk?", "Individual people can be identified", "The average cannot be worked out", "The answers become less negative", "The team gets too many questions"],
+      ["How can good onboarding raise engagement in the following months?", "People who know their goals and team feel involved", "People who had a long onboarding can never resign", "People who sign all forms early work more carefully", "People who got a welcome gift need no more feedback"]
+    ],
+    "Performance + Analytics": [
+      ["Headcount was 40 on 1 January, 44 on 1 April and 50 on 1 July. What does this trend show?", "Growth that is getting faster", "Growth at a constant speed", "Growth that is getting slower", "A fall in the number of staff"],
+      ["In the quarterly reviews, 95% of the staff were rated \"excellent\". What should HR check first?", "Whether the managers rate too kindly", "Whether the ratings should be kept secret", "Whether fewer reviews would be enough", "Whether the best team can be made smaller"],
+      ["Total attrition is low, but most of those who leave had top ratings. Why is this a serious problem?", "The company loses the people it needs most", "Top-rated people do not count in attrition", "Attrition below 10% is a sign of wrong data", "Top ratings always make people leave sooner"],
+      ["What makes a quarterly review of an employee fairer?", "Notes on work results from the whole quarter", "The manager's memory of the last few days", "The opinion of one colleague from the team", "The number of days the person was ill"],
+      ["Team A lost 3 of its 10 people this year and team B lost 6 of its 60. Which statement is right?", "Team A has the higher attrition rate", "Team B has the higher attrition rate", "Both teams have the same attrition rate", "The two rates cannot be compared at all"]
+    ],
+    "Labour Law + Training": [
+      ["What does the ESI scheme give to the workers it covers?", "Medical care and cash support during sickness", "Savings that are paid out at retirement", "A lump sum for many years of service", "A yearly share in the profit of the employer"],
+      ["A factory worker works longer than the normal hours set by law. What must the employer do about the extra hours?", "Pay them at a higher rate than normal hours", "Pay them at the same rate as normal hours", "Give a certificate and no money for them", "Move them to the record of the next month"],
+      ["A man and a woman do the same work with the same skill. What does Indian labour law require?", "Equal pay for both of them", "More pay for the person with a family", "More pay for the person who is older", "Any pay that each of them has agreed to"],
+      ["Why should managers, and not only HR, be trained on the rules against harassment?", "They are often the first to hear about a case", "They may then settle every case in secret", "They can then change the rules for their team", "They no longer need to report cases to anyone"],
+      ["A 4-week programme has to teach three skills. Which plan works best?", "One skill at a time, with practice and a review in week 4", "All three skills on day one and then no more meetings", "Theory for all four weeks and practice after the programme", "A new trainer each week who chooses the topics alone"]
+    ],
+    "Policy + HR Manual": [
+      ["What is the difference between a policy and a procedure?", "A policy sets the rule; a procedure gives the steps", "A policy is for managers; a procedure is for workers", "A policy is spoken; a procedure is always in writing", "A policy is optional; a procedure is a kind of law"],
+      ["A 15-person startup copies the HR manual of a bank with 5,000 people. What is the main problem?", "The rules do not fit how the startup works", "The rules will be too few for the startup", "The startup may not have a manual of its own", "The text has to be renewed every month"],
+      ["A manager lets one friend break the attendance policy but warns others for the same thing. What is the harm?", "Staff stop trusting that the rules are fair", "Staff can no longer ask for any leave", "The policy becomes stricter for the friend", "The policy must be removed from the manual"],
+      ["Which chapter of an HR manual covers the return of the laptop, the end of access and the final pay?", "Exit process", "Hiring process", "Onboarding process", "Review process"],
+      ["You replace one policy in the HR manual with a new version. What do you do with the old one?", "Archive it and mark the new one as valid", "Keep both in the shared folder unmarked", "Let each team choose the version it likes", "Delete it, so that no record of it is left"]
+    ],
+    "Interviewing + Onboarding": [
+      ["A scorecard shows that a new hire codes well but has never worked with Git. How do you use this result?", "Add practice with Git to the first weeks", "Withdraw the offer, as one skill is missing", "Repeat the interview on the first day at work", "Hide the result from the new hire's manager"],
+      ["In the interview a candidate heard \"no weekend work\", but weekend work starts at once. What is the most likely damage?", "The new hire loses trust and may leave early", "The new hire learns the tools more slowly", "The interviewer has to fill in a new scorecard", "The next candidates will ask for less money"],
+      ["Which note on a scorecard is the most useful for the hiring decision?", "Explained step by step how she found the bug", "Seems to be a nice, clever and modern person", "Good feeling, would fit in well at our lunch", "Reminds me very much of our last developer"],
+      ["Why should an interviewer leave time for the candidate's own questions?", "Both sides have to decide if the job is a match", "The interviewer can then finish the notes for later", "The scorecard gives a mark for each question asked", "The law sets a number of questions per interview"],
+      ["What should a new hire have at the end of a 30-day onboarding plan?", "Clear goals for the next two or three months", "A final rating that can never be changed again", "A new contract with a different job title", "A plan for finding the next new colleague"]
+    ],
+    "Final HR Manual": [
+      ["A 10-person startup has no HR department. What must its manual state for every HR task?", "Which person is responsible for it", "Which department used to do it", "Which software other firms use for it", "Which person finds it the easiest"],
+      ["In a 10-person startup the founder approves all leave. Which rule fits its manual best?", "Ask the founder by email; reply within two days", "Ask the founder at a good moment; reply is open", "Ask all ten people to vote on each day of leave", "Ask nobody; tell the team on the day itself"],
+      ["All ten people of a startup work from home. Which topic matters most in its HR manual?", "Contact hours and safe handling of data", "Parking places and keys for the office", "Lockers and meal times in the canteen", "Visitors and the work at the reception"],
+      ["The manual is finished. What is the most important check before it goes to all employees?", "Whether every rule, date and contact is correct", "Whether every chapter has the same number of pages", "Whether every employee gets a different version", "Whether every page shows the name of the writer"],
+      ["The first new hire after the release asks something the manual does not answer. What is the best reaction?", "Reply to her and add this point to the text", "Tell her that the manual is already complete", "Ask her to wait for the edition of next year", "Take the manual back until it is perfect"]
+    ]
+  }
+}

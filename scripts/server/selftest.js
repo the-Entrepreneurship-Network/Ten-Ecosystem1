@@ -148,6 +148,16 @@ async function main() {
             + v.broken.slice(0, 40).map((b) => `\n      does not play (${b.status}): ${b.lesson}`).join('') + (v.broken.length > 40 ? '\n      …' : '');
     });
 
+    // A quiz is found by the lesson's course and title (seeds/lessonQuizzes). Reports and never fails.
+    await check('lesson quizzes', async () => {
+        const { questionsFor } = require(path.join(ROOT, 'services/v2/lessonQuiz'));
+        const all = await require(path.join(ROOT, 'models/new/DomainTask')).find({}).select('domain durationType weekNumber taskTitle').lean();
+        const without = all.filter((t) => questionsFor(t).length < 5);
+        const bank = await require(path.join(ROOT, 'models/new/QuizQuestion')).countDocuments({});
+        return `${all.length - without.length} of ${all.length} lessons have five questions of their own; ${bank} more in the question bank`
+            + without.slice(0, 40).map((t) => `\n      no questions: ${t.domain}, ${t.durationType} week ${t.weekNumber}: ${t.taskTitle}`).join('') + (without.length > 40 ? '\n      …' : '');
+    });
+
     // What the Job Portal's search and the daily job alerts read. For a month
     // neither could, and only a line in the log said so.
     await check('saved job openings', async () => {

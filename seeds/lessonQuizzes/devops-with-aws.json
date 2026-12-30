@@ -1,0 +1,235 @@
+{
+  "DevOps with AWS": {
+    "Linux Basics": [
+      ["What does the pwd command print?", "The full path of the current folder", "The names of all files in this folder", "The name of the logged-in user", "The password rules of the system"],
+      ["You are in /home/asha/work and run cd .. once. Where are you now?", "/home/asha", "/home", "/home/asha/work", "/home/work"],
+      ["After chmod 640 notes.txt, what can members of the file's group do with it?", "Only read it", "Read and write it", "Read and run it", "Nothing at all"],
+      ["Process 4321 is frozen and ignores a normal kill. Which command forces it to stop?", "kill -9 4321", "kill -15 4321", "ps -p 4321", "top -p 4321"],
+      ["A folder on a Linux disk holds Report.txt and report.txt. What is true?", "They are two separate files", "They are two names of one file", "The second one replaced the first", "They must have the same content"]
+    ],
+    "Shell Scripting": [
+      ["What does the first line #!/bin/bash tell the system?", "Which program should run the script", "Which user is allowed to run the script", "Where the script's output is saved", "Which folder the script starts in"],
+      ["A backup job has the cron time 30 2 * * *. When does it run?", "Every day at 2:30 in the morning", "Every 30 minutes after 2 in the morning", "Once a month, on day 30 at 2:00", "Every 2 hours and 30 minutes"],
+      ["Your script runs useradd -m ravi. What does the -m option do?", "Creates a home folder for ravi", "Makes ravi an administrator", "Sends ravi a welcome mail", "Asks ravi to set a password"],
+      ["The line \"name = Ravi\" fails in a bash script. Why?", "No spaces are allowed around the = sign", "Text values must be written in quotes", "The variable must start with a $ sign", "Variables must first be declared with var"],
+      ["A monitoring script reads $? right after a command. What does it learn?", "Whether the command worked or failed", "How long the command took to finish", "Which user started the command", "How many lines of output it printed"]
+    ],
+    "Git & GitHub": [
+      ["What does git add do with your changed files?", "Marks them for the next commit", "Sends them to the GitHub server", "Saves them in a finished commit", "Joins them into the main branch"],
+      ["You committed on your laptop, but GitHub does not show the change. Which command did you forget?", "git push", "git pull", "git add", "git status"],
+      ["What is a pull request mainly for?", "Letting others review a branch before it is merged", "Downloading the newest code to your own laptop", "Copying a whole repository to another GitHub account", "Asking the owner for access to a private project"],
+      ["Which command creates a branch named login and also moves you onto it?", "git switch -c login", "git branch login", "git merge login", "git tag login"],
+      ["You committed secrets.env and only later added it to .gitignore. What happens?", "Git goes on tracking the file", "Git deletes the file from your disk", "Git removes it from old commits", "Git stops tracking it at once"]
+    ],
+    "Mini Project 1": [
+      ["What is a Git hook?", "A script that Git runs when a certain event happens", "A setting that joins two repositories on GitHub for good", "A file that lists what Git should ignore", "A copy of the code kept on a second server"],
+      ["The server must deploy as soon as new commits arrive. Which hook do you use on the server?", "post-receive", "pre-commit", "commit-msg", "pre-push"],
+      ["You wrote .git/hooks/pre-commit, but it never runs. What is the most likely cause?", "The file has no execute permission", "The file name has no .sh ending", "The file was not pushed to GitHub", "The file is not listed in .gitignore"],
+      ["A pre-commit hook runs the tests and ends with exit code 1. What does Git do?", "It stops the commit", "It commits and shows a warning", "It undoes the last commit", "It runs the hook once more"],
+      ["Your deploy script pulls the code, runs the tests and restarts the app. What should it do if a test fails?", "Stop, so the old version keeps running", "Restart anyway, then run the tests again", "Delete the app folder and pull once more", "Skip the tests and start the new version"]
+    ],
+    "CI/CD Concepts": [
+      ["What does continuous integration (CI) mean?", "Merging small changes often and testing each one automatically", "Keeping all servers connected to the internet day and night", "Releasing every change to users without any testing", "Joining all finished work in one big merge just before the release"],
+      ["How does continuous delivery differ from continuous deployment?", "In delivery, a person still approves the release", "In delivery, all the tests are run by hand", "In delivery, the code is built only once a month", "In delivery, the code stays on the developer's laptop"],
+      ["Jenkins should start a build at once when code is pushed to GitHub. What do you set up?", "A webhook from GitHub to Jenkins", "A nightly timer in the Jenkins job", "A second Jenkins server as backup", "A new GitHub account for Jenkins"],
+      ["A Jenkins job has failed. Where do you look first to find the reason?", "In the console output of that build", "In the list of plugins that are installed", "In the settings of your browser", "In the user list of the server"],
+      ["Jenkins is installed with its default settings. Which port do you use for its web page?", "8080", "3000", "9090", "5432"]
+    ],
+    "CI/CD Pipeline": [
+      ["In CI, what is a build artifact?", "The packaged file that a build produces", "A bug that appears only on the build server", "The person who approves a finished build", "The log that a failed build leaves behind"],
+      ["Which order is right for a simple CI pipeline?", "Get the code, build, test, package", "Package, get the code, build, test", "Build, package, get the code, test", "Test, package, get the code, build"],
+      ["Build: 4 min. Then tests (6 min) and lint (3 min) run in parallel. Then packaging: 2 min. What is the total time?", "12 minutes", "15 minutes", "13 minutes", "9 minutes"],
+      ["Unit tests fail in the pipeline. What should happen next?", "The pipeline stops and no package is made", "The package is made and the tests are fixed later", "The failed tests are skipped in the next run", "The pipeline goes on, as the build was fine"],
+      ["Why should the same package go to testing and then to production, without a new build?", "So that users get exactly what was tested", "So that the pipeline needs no test stage", "So that the source code can stay secret", "So that both servers can share one database"]
+    ],
+    "Docker": [
+      ["How are a Docker image and a container related?", "A container is a running copy of an image", "An image is a running copy of a container", "An image is a screenshot of a container", "A container is a folder that stores images"],
+      ["You start an app with docker run -p 8080:80 web. Which address opens it on your computer?", "http://localhost:8080", "http://localhost:80", "http://web:8080", "http://web:80"],
+      ["Which Dockerfile instruction sets the command that runs when the container starts?", "CMD", "RUN", "COPY", "FROM"],
+      ["A Dockerfile copies all the code and then runs npm install. Why are later builds slow?", "Any code change makes the install run again", "The install cannot work after a COPY line", "Docker then copies the same code two times", "The image keeps one copy for every old build"],
+      ["What does a Docker Compose file describe?", "The services that make up an app", "The build steps of one image, layer by layer", "The images you have stored on Docker Hub", "The hardware a server needs for Docker"]
+    ],
+    "Mini Project 2": [
+      ["In Compose, the web container must reach a database service called db. Which host name does it use?", "db", "localhost", "127.0.0.1", "compose"],
+      ["What does the -d option do in docker compose up -d?", "Runs the containers in the background", "Deletes old containers before starting", "Downloads the newest image versions", "Shows extra messages for debugging"],
+      ["The data is gone each time the database container is created again. What do you add?", "A named volume for the database", "A second port for the database", "A larger image for the database", "A restart policy for the database container"],
+      ["The web service has a plain depends_on: db, yet its first connection to the database fails. Why?", "depends_on waits for the start, not until db is ready", "depends_on works only for images from Docker Hub", "depends_on starts all the containers at the same moment", "depends_on is ignored if the services share a network"],
+      ["The web container keeps stopping after docker compose up -d. What do you check first?", "The output of docker compose logs", "The output of docker compose version", "The list shown by docker volume ls", "The list shown by docker network ls"]
+    ],
+    "AWS Basics": [
+      ["What does Amazon EC2 give you?", "Virtual servers that you rent and manage", "A place to store files as objects", "A managed database with no server to run", "A service that turns names into IP addresses"],
+      ["An app on EC2 must read files from S3. What is the safest way to give it access?", "Attach an IAM role to the instance", "Save your access keys in the code", "Make the whole bucket public", "Put the root user's keys on the server"],
+      ["Which site can be hosted directly from an S3 bucket?", "A portfolio made of HTML, CSS and images", "A shop whose pages are created by PHP code", "A chat app with its own Node.js server", "A blog that runs on a MySQL database"],
+      ["Your S3 site shows 403 Forbidden to visitors, though index.html is there. What is the likely cause?", "The bucket does not allow public reading", "The visitors must first open an AWS account", "The bucket is in another region than the visitors", "The site must first be copied to an EC2 server"],
+      ["In AWS, what is an IAM policy?", "A document of allowed and denied actions", "A contract that sets what you pay each month", "A plan that says when servers are backed up", "A rule that restarts a server after a crash"]
+    ],
+    "Kubernetes": [
+      ["What is the smallest unit that you deploy in Kubernetes?", "A pod", "A node", "A cluster", "A service"],
+      ["A Deployment has replicas: 3 and you delete one of its pods. What happens?", "Kubernetes creates a new pod", "Two pods stay until you act", "The whole Deployment is deleted", "The other two pods stop as well"],
+      ["Why do we put a Service in front of a group of pods?", "Its address stays the same when pods change", "Pods cannot start until a Service exists", "It stores the data of all pods that get deleted", "It builds the image that the pods will run"],
+      ["The pod web stays in Pending. Which command shows the events that explain why?", "kubectl describe pod web", "kubectl logs web", "kubectl get nodes", "kubectl delete pod web"],
+      ["A Service sends no traffic to your running pods. What do you check first?", "That its selector matches the pod labels", "That every pod has a Service of its own", "That the pods and the Service have the same name", "That the pods run on the same node as the Service"]
+    ],
+    "Terraform": [
+      ["What does Infrastructure as Code mean?", "Servers and other resources are described in files", "Servers are set up by hand and later written down", "Programs are installed by copying their code to servers", "Every server runs the same programming language"],
+      ["You want to see what Terraform would change without changing anything. Which command do you use?", "terraform plan", "terraform apply", "terraform init", "terraform destroy"],
+      ["What does the Terraform state file record?", "Which real resources belong to the code", "Which people have logged in to AWS", "How much every resource costs per month", "Which commands you typed last"],
+      ["You run terraform apply twice with the same files. What does the second run do?", "Nothing, as everything already matches", "It creates a second copy of everything", "It deletes all that the first run made", "It fails because the names are taken"],
+      ["The size of a Terraform server is changed by hand in the AWS console. What does the next plan show?", "A change back to what the code says", "No change, as the console always wins", "A new server next to the changed one", "An error, as the code is now locked"]
+    ],
+    "Final Project": [
+      ["Which order is right for a pipeline that ends in Kubernetes?", "Test, build image, push image, update cluster", "Build image, update cluster, push image, test", "Push image, test, build image, update cluster", "Update cluster, test, build image, push image"],
+      ["Why tag each image with the Git commit ID?", "You can see which code is running", "The image becomes much smaller", "The image is downloaded faster", "Kubernetes accepts no other kind of tag"],
+      ["A new version is bad. Which command takes the Deployment web back to the version before?", "kubectl rollout undo deployment/web", "kubectl scale deployment/web --replicas=0", "kubectl rollout restart deployment/web", "kubectl delete deployment web"],
+      ["A new pod needs 40 seconds before it can answer. What keeps users away from it until then?", "A readiness probe", "A liveness probe", "A larger image", "A second namespace"],
+      ["After each deployment the pipeline opens the login page once and checks the reply. What is this called?", "A smoke test", "A unit test", "A load test", "A code review"]
+    ],
+    "Advanced Networking": [
+      ["What makes a subnet in a VPC a public subnet?", "A route to an internet gateway", "The word public in its name", "An EC2 instance that runs a website", "A security group that allows all traffic"],
+      ["What does a NAT gateway do for servers in a private subnet?", "Lets them reach the internet, but not be reached from it", "Lets anyone on the internet open connections to them directly", "Gives each of them its own public IP address", "Blocks all of their traffic to other subnets"],
+      ["A NAT gateway is running, but private servers still cannot download updates. What do you check first?", "The route table of the private subnet", "The public IP addresses of the private servers", "The size of the NAT gateway's disk", "The name of the VPC and its tags"],
+      ["Security groups are stateful. What does this mean?", "Replies to allowed traffic may pass automatically", "Rules stay saved even when the server is switched off", "Every rule must be written for both directions", "The rules are checked in order of their numbers"],
+      ["Only your app servers should reach the MySQL database. What should the database's security group allow?", "Port 3306 from the app servers' security group", "Port 3306 from every address (0.0.0.0/0)", "All ports from the app servers' security group", "Port 3306 from every subnet in the VPC"]
+    ],
+    "Monitoring": [
+      ["How does Prometheus normally get its data from an application?", "It calls the app's /metrics address regularly", "It searches the app's log files for numbers", "The app sends it to Prometheus once a day", "Grafana collects it and hands it to Prometheus"],
+      ["What is Grafana used for together with Prometheus?", "Drawing charts from the stored metrics", "Storing all metrics for Prometheus on disk", "Adding metrics to the app's code", "Restarting the app when it is slow"],
+      ["Which value should be a gauge and not a counter?", "Memory in use right now", "Requests served since the start", "Errors counted since the start", "Bytes sent since the start"],
+      ["A request counter grows from 1,200 to 1,500 in 5 minutes. What is the average rate per second?", "1", "5", "60", "300"],
+      ["CPU use often jumps to 95% for a few seconds, and an alert is sent each time. What is the best fix?", "Alert only if it stays high for some minutes", "Remove the CPU alert and watch the chart by hand", "Send the alert to more people at once", "Check the CPU use only once a day"]
+    ],
+    "Logging": [
+      ["In the ELK stack, what is the job of Logstash?", "Reading, changing and forwarding log data", "Showing log data as charts in a browser", "Storing log data and searching through it", "Deleting log data that nobody has opened"],
+      ["Why send the logs of all containers to one central place?", "Logs survive when a container is removed", "Containers start faster without a log file", "Containers cannot write logs by themselves", "Developers then need no monitoring tools"],
+      ["What is the benefit of writing logs as JSON with fields such as level and user_id?", "You can filter the logs by each field", "The logs need no disk space at all", "The logs cannot be read by other people", "The app then makes fewer mistakes"],
+      ["Old logs fill the disk of Elasticsearch. What is the usual solution?", "Delete or archive logs after a set time", "Stop writing error logs in all the apps", "Restart Elasticsearch once every day", "Save every log line in two places"],
+      ["Which of these should never be written to the logs?", "The password that a user typed", "The time at which a request came", "The status code of each reply", "The name of the server that replied"]
+    ],
+    "Security in DevOps": [
+      ["What does a SAST tool examine?", "The source code, without running the app", "The running app, by sending it requests", "The people who can log in to the server", "The network traffic that leaves the server"],
+      ["What does \"shift left\" mean in DevSecOps?", "Doing security checks earlier in development", "Moving the servers to a safer region", "Giving all security work to a separate team", "Leaving the security checks until the release"],
+      ["SAST reports a problem, but your check shows the code is safe. How do you handle this false positive?", "Close this one report and note the reason", "Switch off the scanner for the whole project", "Delete the file that the report points to", "Ignore all the reports from now on"],
+      ["A library that your app uses has a known security hole. Which check finds this?", "A dependency scan", "A code style check", "A load test", "A unit test"],
+      ["Which problem will a SAST scan of the code most likely miss?", "An open port on the live server", "A password written in the code", "An SQL query built from user input", "A call to a weak hash function"]
+    ],
+    "Advanced Kubernetes": [
+      ["What is a Helm chart?", "A package of templates for Kubernetes files", "A drawing of all the nodes in a cluster", "A report on the CPU use of each pod", "A list of all users who may change a cluster"],
+      ["Where should a setting that is not secret, such as LOG_LEVEL=info, be kept?", "In a ConfigMap", "In a Secret", "Inside the image", "In a pod label"],
+      ["A Kubernetes Secret holds the value cGFzcw==. What is true about this form?", "It is only encoded, so anyone can decode it", "It is encrypted, so only the cluster can read it", "It is a hash, so it cannot be turned back", "It is damaged, so the pod will not start"],
+      ["The HPA target is 60% CPU. Two pods run at 90% each. How many pods will the HPA aim for?", "3", "2", "4", "6"],
+      ["An upgrade with Helm broke the release called web. Which command brings back the version before?", "helm rollback web", "helm history web", "helm uninstall web", "helm template web"]
+    ],
+    "Service Mesh": [
+      ["What is a service mesh for?", "Managing the traffic between services", "Storing the data that services share", "Building the images of all services", "Choosing the cloud region for services"],
+      ["In Istio's sidecar mode, what runs next to your app in every pod?", "An Envoy proxy", "A Jenkins agent", "A small database", "A copy of the app"],
+      ["You want 10% of the requests to reach version 2 of a service. What do you set in Istio?", "Route weights of 90 and 10", "A CPU limit of 10 percent for each pod", "Ten more pods for version 1", "A timeout of 10 seconds"],
+      ["What does mutual TLS (mTLS) between two services give?", "Both sides prove who they are, and data is encrypted", "Only the server is checked, and data stays readable", "Both sides use one password, and data is compressed", "Only the client is checked, and replies are saved"],
+      ["You turned on sidecar injection for a namespace, but its old pods still have no proxy. What do you do?", "Restart the pods, as only new pods get it", "Delete the namespace, as it cannot change", "Wait, as old pods get the proxy every night", "Rebuild the images, as the proxy belongs inside"]
+    ],
+    "Ansible": [
+      ["Ansible is called agentless. What does this mean for the servers it manages?", "They need no Ansible software of their own", "They need no network connection to Ansible", "They need no user account for logging in", "They can be managed only one at a time"],
+      ["What does the Ansible inventory contain?", "The servers that Ansible should manage", "The tasks that Ansible should run", "The results of the last playbook run", "The passwords of all people in the team"],
+      ["A task says that nginx must be present, and nginx is already installed. What does Ansible do?", "It reports ok and changes nothing", "It installs nginx a second time", "It removes nginx and installs it again", "It stops with an error message"],
+      ["nginx should restart only when its config file has changed. What do you use?", "A handler that the config task notifies", "A second playbook that runs each night", "A loop that restarts nginx three times", "An inventory group for the config file"],
+      ["Which option of ansible-playbook shows what would change, but changes nothing on the servers?", "--check", "--syntax-check", "--become", "--limit"]
+    ],
+    "Cost Optimisation": [
+      ["What does rightsizing a server mean?", "Matching its size to its real use", "Choosing the largest size, to be on the safe side", "Giving every server the same size", "Moving it to a region closer to users"],
+      ["A server must run without a break for a whole year, at low cost. Which EC2 option fits best?", "Reserved Instances", "Spot Instances", "On-Demand Instances", "Dedicated Hosts"],
+      ["What is a good fit for Spot Instances?", "A batch job that can start again after a stop", "A payment page that must be open at all times", "The only database server of a hospital", "A server that holds the only backup"],
+      ["You terminated some EC2 servers, but the bill still shows storage. What was probably left behind?", "EBS volumes", "Security groups", "Key pairs", "IAM users"],
+      ["A test server runs 24 hours a day but is used for only 8. If you stop it when unused, what share of the hours is saved?", "About two thirds", "About one third", "Exactly one half", "Exactly one quarter"]
+    ],
+    "GitOps": [
+      ["In GitOps, where is the wanted state of the system kept?", "In a Git repository", "In the running cluster", "In the CI server's memory", "In the cloud provider's console"],
+      ["Argo CD shows an app as OutOfSync. What does this mean?", "The cluster differs from what is in Git", "The cluster has lost its internet connection", "The clock of the cluster is wrong", "The app has crashed and must be built again"],
+      ["You work with GitOps and a release turns out bad. How should you undo it?", "Revert the commit in Git and let it sync", "Change the running pods by hand with kubectl edit", "Delete the cluster and create it again", "Restart the Argo CD server"],
+      ["Self-heal is on in Argo CD. A team-mate changes the replicas by hand with kubectl. What happens?", "Argo CD sets the old number again", "Argo CD writes the new number to Git", "Argo CD stops syncing this app", "Argo CD deletes the application"],
+      ["Argo CD runs in the cluster and pulls from Git. Why is this safer than a CI job that pushes changes in?", "The CI server needs no access to the cluster", "The code needs no review before it is merged", "The cluster needs no network connection at all", "The images need no tests before they are used"]
+    ],
+    "Disaster Recovery": [
+      ["What does the RTO in a recovery plan tell you?", "How long the service may be down", "How much recent data may be lost", "How often the plan must be tested", "How many copies of the data are kept"],
+      ["Backups run every 6 hours. A disaster comes just before the next one. How much data is lost?", "About 6 hours of data", "About 3 hours of data", "About 12 hours of data", "About 1 hour of data"],
+      ["Why is a live copy (replica) of a database not enough as a backup?", "A wrong delete is copied to the replica too", "A replica always runs one full day behind", "A replica can hold only the newest half of the data", "A replica cannot be read by any program"],
+      ["How do you prove that your backups really work?", "Restore one and check the data", "Count the files in the folder", "Look at the date of the last one", "Make the backups twice a day"],
+      ["An app runs in two Availability Zones of one region. Which event would still take it down?", "A failure of the whole region", "A power cut in one data centre", "A crash of one server in the region", "A broken disk in one zone"]
+    ],
+    "Capstone Planning": [
+      ["You plan a DevOps pipeline for a real app. What should you find out first?", "The app's needs, such as uptime and budget", "The tools that other companies have chosen", "The names that the servers will be given", "The charts that Grafana will show later"],
+      ["What should the main diagram of the pipeline show?", "Each step from commit to live app, and its tool", "Each table of the database, with all its columns", "Each member of the team, with the hours planned", "Each file of the code, with its number of lines"],
+      ["Why should the staging environment be set up like production?", "So that problems show up before users see them", "So that customers can use staging on busy days", "So that both can share one live database", "So that the tests in staging can be skipped"],
+      ["When should you write the rollback plan?", "Before the first release", "After the first failure", "When users start to complain", "At the end of the project"],
+      ["Your plan picks Jenkins and not GitHub Actions. What should the document say about this?", "The reason, and the options you compared", "Only the name and version of the chosen tool", "The full user manual of the chosen tool", "The number of plugins that Jenkins has"]
+    ],
+    "Final Capstone": [
+      ["What is a blue-green deployment?", "Switching traffic between two equal environments", "Sending a small share of users to the new version", "Replacing the pods of an app one after another", "Stopping the old version, then starting the new one"],
+      ["A team deployed 20 times in a month, and 3 of these caused a failure. What is the change failure rate?", "15%", "3%", "17%", "20%"],
+      ["What belongs in a runbook?", "The steps to follow when a known alert fires", "The names of all people who wrote the code", "The reasons why customers buy the product", "The full history of commits in the repository"],
+      ["A release deletes a database column that the old version still reads. Why is this risky?", "The old version breaks if you roll back", "The database then needs twice as much storage", "The new version cannot read any other table", "The column comes back after a restart"],
+      ["What is the best test of your deployment document?", "Someone new deploys the app with it alone", "You count its pages, pictures and headings", "You read it again on the day you wrote it", "A spelling tool finds no mistakes in it"]
+    ],
+    "Linux + Shell Scripting": [
+      ["A server's disk is almost full. Which command shows the free space on each file system?", "df -h", "du -sh", "free -h", "ls -lh"],
+      ["On a Linux folder, what does the x permission allow?", "Entering the folder with cd", "Running every file inside it", "Deleting the folder itself", "Reading the names of its files"],
+      ["You need every file ending in .log below /var/log, also in its subfolders. Which command lists them?", "find /var/log -name \"*.log\"", "grep -r \"log\" /var/log", "ls -l /var/log | grep log", "cat /var/log/*.log | sort"],
+      ["Your script has this line: for f in *.log; do gzip \"$f\"; done. What does it do?", "Compresses each .log file on its own", "Puts all .log files into one archive", "Deletes all .log files in the folder", "Unpacks every .log file in the folder"],
+      ["A script sets f=\"my file.txt\" and then runs ls $f, which fails. How do you fix the command?", "Write \"$f\" in double quotes", "Write '$f' in single quotes", "Write $f two times", "Write f without the $ sign"]
+    ],
+    "Git + Mini Project 1": [
+      ["What is special about a repository made with git init --bare?", "It stores the history, but has no working files", "It keeps the code hidden from other developers", "It makes every push finish in half the time", "It accepts pushes without any user account"],
+      ["A team-mate clones your repo, but your pre-commit hook does not run on his laptop. Why?", "Git does not copy .git/hooks when cloning", "Git runs hooks only on the main branch", "Git runs hooks only for the repo's owner", "Git removes every hook after the first commit"],
+      ["Your post-receive hook must deploy only pushes to main. What does it have to check?", "The branch name that Git passes to it", "The first line of the newest commit message", "The name of the person who pushed", "The time at which the push arrived"],
+      ["After a merge, a file contains <<<<<<< HEAD and =======. What do you do?", "Keep the right lines, remove the marks, commit", "Leave the marks, as Git removes them at the next push", "Delete the whole repository and clone it once more", "Run git push, as the merge is already finished"],
+      ["Every push to main goes live, and your team wants each change reviewed first. How do you work?", "On short branches that are merged after a review", "Directly on main, with one review every month", "On one long branch per person until the project ends", "On the server itself, copying the changes back to Git"]
+    ],
+    "CI/CD Concepts + Pipeline": [
+      ["What is a Jenkinsfile?", "A file in the repo that defines the pipeline", "A log that Jenkins writes after each build", "A list of the users who may log in to Jenkins", "A backup of all the Jenkins settings"],
+      ["In a Jenkins pipeline, what does the line \"agent any\" mean?", "Run on any machine that is available", "Run for any user who is logged in", "Run on any branch of the repo", "Run with any version of Java"],
+      ["A pipeline step needs the database password. Where should it come from?", "The credentials store of Jenkins", "A variable written in the Jenkinsfile", "A comment in the source code", "The description of the build job"],
+      ["Why do unit tests usually run before the slow browser tests?", "To find simple mistakes within minutes", "To make sure browser tests are never needed", "To keep the browser from using much memory", "To let the testers write fewer test cases"],
+      ["A mail must go out after every run, even a failed one. Where do you put this step in a Jenkinsfile?", "post { always { ... } }", "post { success { ... } }", "stage('Mail') { ... }", "environment { ... }"]
+    ],
+    "Docker + Mini Project 2": [
+      ["What is the main gain of a multi-stage Dockerfile?", "A smaller final image without build tools", "A separate container for each build step, kept running", "A faster network between the containers", "A database that is built into the image"],
+      ["You want to open a shell inside the running container called web. Which command do you use?", "docker exec -it web sh", "docker run -it web sh", "docker build -t web .", "docker logs -f web"],
+      ["A container stops right after it starts, without any error. What is the usual reason?", "Its main process has already finished", "Its image was built on another day", "Its name is already used by another container", "Its port was never opened in a browser"],
+      ["What does -v add when you run docker compose down -v?", "It also deletes the named volumes", "It also deletes the source code on your disk", "It shows the version of Compose", "It keeps the containers running"],
+      ["You changed the app's code, but docker compose up still starts the old version. What do you add?", "--build", "--detach", "--timestamps", "--no-color"]
+    ],
+    "AWS + Kubernetes": [
+      ["What is an AMI in EC2?", "The template that a new server is started from", "A report of what a server has cost so far", "A rule that says who may log in to a server", "An address that stays the same after a restart"],
+      ["One IAM policy allows a user to delete files in S3 and another one denies it. What is the result?", "The files cannot be deleted, as deny wins", "The files can be deleted, as allow wins", "The newer of the two policies decides", "AWS asks the user which policy to use"],
+      ["kubectl get pods shows ImagePullBackOff. What is the likely cause?", "The image name or tag is wrong", "The app inside the pod crashes at start", "The pod uses more memory than allowed", "The Service has a wrong port number"],
+      ["What is Minikube used for?", "Running a small cluster on your own computer", "Running a large cluster across several AWS regions", "Making container images smaller", "Moving EC2 servers into a cluster"],
+      ["Your Service is of type ClusterIP. Who can reach it directly?", "Only programs inside the cluster", "Anyone who knows a node's address", "Everyone on the internet", "Only the person who created it"]
+    ],
+    "Terraform + Final": [
+      ["Four people work with the same Terraform code. Where should the state file be?", "In shared remote storage with locking", "In the Git repository, next to the code files", "On the laptop of each person", "In an e-mail to all four people"],
+      ["What do you define in Terraform to print a new server's IP address after apply?", "An output", "A variable", "A provider", "A module"],
+      ["The same code must create a small server for testing and a big one for production. What do you use?", "Input variables with different values", "A comment that explains the right size", "A manual change in the console after each apply", "Two state files with the same content"],
+      ["What does terraform destroy remove?", "The resources that this state manages", "All the resources in the AWS account", "Only the Terraform files on your disk", "Only the resources that are stopped"],
+      ["A pipeline has one stage for Terraform and one for deploying the app. Which runs first, and why?", "Terraform, as the app needs a place to run", "The app, as Terraform must copy its source code", "The app, as Terraform removes old servers", "Terraform, as it also runs the unit tests"]
+    ],
+    "Linux + Shell": [
+      ["Which command shows running processes and keeps refreshing the list?", "top", "ps", "df", "jobs"],
+      ["You want to watch new lines appear at the end of app.log. Which command do you use?", "tail -f app.log", "head app.log", "cat app.log", "wc -l app.log"],
+      ["The file report.txt belongs to root. Which command makes asha its owner?", "chown asha report.txt", "chmod asha report.txt", "chgrp asha report.txt", "passwd asha report.txt"],
+      ["A script starts with set -e. What happens when a simple command in it fails?", "The script stops at that point", "The script runs that command again", "The error is hidden and the script goes on", "The script starts again from the top"],
+      ["You save a command's output to a file. How do > and >> differ?", "> replaces the content, >> adds to its end", "> adds to its end, >> replaces the content", "> saves results, >> saves only error messages", "> saves one line, >> saves all the lines"]
+    ],
+    "Git + CI/CD Intro": [
+      ["What does git pull normally do?", "Fetches new commits and merges them", "Sends your commits to the server", "Asks others to review your branch", "Deletes branches that are already merged"],
+      ["The CI check on your pull request is red. What should you do?", "Read the log, fix the branch and push again", "Merge it, as CI checks are only a hint", "Close it and delete the repository", "Wait for some days until the check turns green"],
+      ["On GitHub, what stops people from pushing straight to main?", "A branch protection rule", "A private repository setting", "An entry in .gitignore", "A longer commit message"],
+      ["Jenkins checks out your code into a folder and builds it there. What is this folder called?", "The workspace", "The dashboard", "The registry", "The plugin"],
+      ["main has moved on while you worked on your branch. What do you do before your PR is merged?", "Bring main into your branch and test again", "Delete main and push your branch as main", "Copy your files into main by hand", "Start your work again from the beginning"]
+    ],
+    "Final Mini Project": [
+      ["You built the image on your laptop. What is the usual way to get it onto the EC2 server?", "Push it to a registry and pull it there", "Upload the running container through the AWS console", "Send the Dockerfile's text in an e-mail", "Copy the container ID to the server"],
+      ["The container runs on EC2, but no browser can open the site. What do you check first in AWS?", "That the security group opens the web port", "That the IAM user has a strong password", "That the S3 bucket has the same name", "That the budget alert is switched on"],
+      ["SSH refuses your key with the warning \"unprotected private key file\". What do you run?", "chmod 400 key.pem", "chmod 777 key.pem", "chown root key.pem", "cat key.pem"],
+      ["The container on the server stops with \"exec format error\". What is the likely cause?", "The image was built for another CPU type", "The image was pulled two times", "The server's disk has no free space for the image", "The container uses the wrong port number"],
+      ["Which part makes a deployment guide most useful to the next person?", "The exact commands, in the order to run them", "A long history of Docker and of cloud computing", "A screenshot of the finished app and its logo", "A list of all team members and their colleges"]
+    ]
+  }
+}

@@ -677,9 +677,18 @@
 
     const st = await apiFetch(`/quiz/${task._id}/status`, { method: 'GET' });
     const lockedUntil = st && st.success ? st.locked_until : null;
-    const passed = st && st.success ? !!st.quiz_passed : (task.status === 'approved');
+    const passed = task.status === 'approved' || !!(st && st.quiz_passed);
     const attempts = st && st.success ? (st.attempts_used || 0) : 0;
     const bankReady = st && st.success ? !!st.bank_ready : false;
+
+    // The lesson's own quiz: the "Take Quiz" link above opens it, and only passing it finishes the lesson.
+    if (st && st.own_quiz && !bankReady && task.status !== 'approved') {
+      container.innerHTML = `
+        <div style="margin-top:8px;padding:10px 14px;border-radius:8px;background:rgba(201,168,76,0.08);border:1px solid rgba(201,168,76,0.20);color:#f5e7c0;font-size:13px;line-height:1.5">
+          🎯 To finish this lesson, watch the video and pass the quiz: at least 3 of 5 right. You can try as often as you need.${attempts ? ` Your best so far: ${escapeHtml(String(st.best_score || 0))} of 5.` : ''}
+        </div>`;
+      return;
+    }
 
     const btnId = `tenQuizBtn-${task._id}`;
     const locked = !!lockedUntil;

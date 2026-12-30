@@ -573,13 +573,14 @@ module.exports = [
         ],
         answer: 'Your weekly tasks are in 🪙 Task Journey on the dashboard. For each task, watch at least 80% of the video ' +
             'and then take the quiz. Passing the quiz approves the task automatically, and the next week opens once every ' +
-            'task of the current week is approved. If you fail a quiz three times, it locks for 24 hours.\n\n' +
+            'task of the current week is approved. You need 3 of the 5 questions right, and you can try again as ' +
+            'often as you need.\n\n' +
             'Tasks your coordinator posts are under My Tasks. Submit them with your GitHub or Google Drive link, a short ' +
             'description and a screenshot, and your coordinator reviews them.',
         personal: '{{tasksStatus}}\n\n' +
             'For each task in 🪙 Task Journey, watch at least 80% of the video and then take the quiz. Passing the quiz ' +
             'approves the task automatically, and the next week opens once every task of the current week is approved. ' +
-            'If you fail a quiz three times, it locks for 24 hours.\n\n' +
+            'You need 3 of the 5 questions right, and you can try again as often as you need.\n\n' +
             'Tasks your coordinator posts are under My Tasks. Submit them with your GitHub or Google Drive link, a short ' +
             'description and a screenshot, and your coordinator reviews them.'
     },
@@ -991,8 +992,9 @@ module.exports = [
             'how do referral rewards work'
         ],
         answer: 'Coins are added when a task is approved, not when you hand it in. For a Task Journey task that ' +
-            'happens when you pass its quiz: 50 coins on the first try, 25 on a retry. For a task your coordinator ' +
-            'reviews, the coins shown on the task are added when it is approved. You also get 5 coins for each day ' +
+            'happens when you pass its quiz: the coins shown on the task, plus 50 for passing on the first try or 25 ' +
+            'on a retry. For a task your coordinator reviews, the coins shown on the task are added when it is ' +
+            'approved. You also get 5 coins for each day ' +
             'you mark attendance, with extra coins for 7-day streaks. Every coin you receive is listed in the coin ' +
             'history on your Task Journey page.\n\n' +
             'Coins are not paid out as cash, and there is no withdrawal. They work as a discount: once you have at ' +

@@ -1,0 +1,221 @@
+{
+  "Cyber Security": {
+    "Security Fundamentals": [
+      ["A student secretly changes his marks in the college database. Which part of the CIA triad is mainly broken?", "Integrity", "Availability", "Confidentiality", "Accountability"],
+      ["What is a vulnerability?", "A weakness that an attacker could use", "A person who wants to harm a system", "The damage that an attack has caused", "A tool that blocks unwanted traffic"],
+      ["Thousands of hijacked computers flood a website until it no longer answers. What is this attack called?", "A DDoS attack", "A phishing attack", "A man-in-the-middle attack", "A brute-force attack"],
+      ["What does the term \"attack vector\" mean?", "The path an attacker uses to get in", "The number of attackers in a group", "The time that an attack takes to finish", "The total value of the data that is at risk"],
+      ["What does Wireshark do?", "Captures network packets and shows their content", "Blocks harmful packets before they reach the computer", "Makes the network faster by removing old packets", "Repairs packets that were damaged on the way"]
+    ],
+    "Networking": [
+      ["In which order does a TCP connection start?", "SYN, SYN-ACK, ACK", "SYN, ACK, SYN-ACK", "ACK, SYN, SYN-ACK", "SYN-ACK, SYN, ACK"],
+      ["What is the main job of DNS?", "Turning a domain name into an IP address", "Giving each new device a local IP address", "Encrypting the pages that a website sends", "Choosing the best route for each packet"],
+      ["You capture traffic to an HTTPS site. What can you still read in Wireshark?", "The IP addresses of both sides", "The password that was typed", "The text of the web page", "The cookies of the browser session"],
+      ["Which Wireshark display filter shows all traffic to and from 10.0.0.5?", "ip.addr == 10.0.0.5", "ip.src == 10.0.0.5", "ip.dst == 10.0.0.5", "tcp.port == 10.0.0.5"],
+      ["Live video calls often use UDP and not TCP. What is the reason?", "UDP does not wait to resend lost packets", "UDP confirms each packet that has arrived safely", "UDP encrypts every packet by itself", "UDP always takes a shorter route"]
+    ],
+    "Linux for Security": [
+      ["Why do learners usually run Kali Linux in a virtual machine?", "It stays separate and is easy to reset", "It can then scan any network without permission", "It hides the user's identity from everybody", "It makes the computer's processor faster"],
+      ["Nmap reports a port as filtered. What does this usually mean?", "A firewall hides whether it is open", "A service is answering on the port", "The port is closed, and the host says so", "The port is used by two programs"],
+      ["Which target may you scan while you practise?", "A virtual machine that you set up yourself", "The college Wi-Fi, if you do it at night", "Any public website that shows no warning about it", "A friend's server, if he does not notice"],
+      ["Which command lists the TCP ports on which your own Linux machine is listening?", "ss -tln", "ls -la", "ps aux", "df -h"],
+      ["Why should you work as a normal user and use sudo only when it is needed?", "A mistake then does less damage", "Commands then run much faster", "Network scans then stay secret", "Files then need less disk space"]
+    ],
+    "OWASP Top 10": [
+      ["What is the OWASP Top 10?", "A list of serious risks for web apps", "A law that all website owners must follow", "A ranking of the ten best security tools", "An exam for people who test websites"],
+      ["A user changes /orders/101 to /orders/102 in the address and sees a stranger's order. Which risk is this?", "Broken access control", "Injection", "Cryptographic failure", "Security misconfiguration"],
+      ["What is the best protection against SQL injection?", "Parameterised queries", "Longer user passwords", "A daily database backup", "An HTTPS certificate"],
+      ["An admin page still uses the maker's default password. Which OWASP risk is this?", "Security misconfiguration", "Cross-site scripting", "Cryptographic failure", "Server-side request forgery"],
+      ["How should a website store its users' passwords?", "As salted hashes made by a slow function", "As plain text in a hidden table", "As Base64 text in the database", "Encrypted, with the key in the same table"]
+    ],
+    "Web App Security": [
+      ["Why must DVWA never run on a public server?", "It is weak on purpose, so anyone could break in", "It is so slow that visitors would leave the page", "It needs a paid licence for more than one user", "It works only for people who are logged in to Kali"],
+      ["How does stored XSS differ from reflected XSS?", "The script is saved on the site and hits later visitors", "The script runs on the web server and never in the browser", "The script works only on the attacker's own computer", "The script needs the password of the site's admin"],
+      ["Users can post comments on a page. What stops a script in a comment from running in other browsers?", "Encoding the text before it is shown", "Asking users to log in before they write", "Sending the page over HTTPS", "Limiting comments to 500 characters"],
+      ["A site puts a secret random token into every form. Which attack does this stop?", "CSRF", "Phishing", "SQL injection", "Password guessing"],
+      ["You found a weakness in DVWA. What must your note contain so that others can confirm it?", "The steps to repeat it and its effect", "The name of your computer and its speed", "The number of hours you searched for it", "The full source code of DVWA"]
+    ],
+    "Cryptography": [
+      ["AES is a symmetric cipher. What does this mean?", "The same key encrypts and decrypts", "One key encrypts and another one decrypts", "The key must be as long as the message", "The message can never be decrypted"],
+      ["Asha wants to send Ravi a secret with RSA. Which key does she use to encrypt it?", "Ravi's public key", "Ravi's private key", "Her own public key", "Her own private key"],
+      ["Why is RSA often used only to exchange an AES key, and not to encrypt a whole file?", "RSA is slow and fits only small data", "RSA can encrypt only text, not pictures", "RSA works only between two phones", "RSA output can be read by anyone"],
+      ["A picture encrypted with AES in ECB mode still shows its outline. Why?", "Equal input blocks give equal output blocks", "ECB encrypts only the first block of the file", "The key was too long for a picture", "The picture was saved in black and white"],
+      ["AES works on blocks of 16 bytes. How long is a 20-byte message after PKCS7 padding?", "32 bytes", "20 bytes", "24 bytes", "36 bytes"]
+    ],
+    "Ethical Hacking": [
+      ["What must you have before you test a company's systems?", "Written permission from the owner", "The newest version of Kali Linux", "A paid licence for a scanner", "An account on the company's website"],
+      ["Which of these is passive reconnaissance?", "Reading the company's public job adverts", "Scanning its web server for open network ports", "Trying user names on its login page", "Sending test mails to its staff"],
+      ["How does a vulnerability assessment differ from a penetration test?", "It lists weaknesses but does not exploit them", "It exploits every weakness and then writes no report", "It needs no permission from the owner", "It is done only after an attack has happened"],
+      ["What does the Nmap option -sV tell you about an open port?", "The service and its version", "The owner of the server", "The password of the service", "The speed of the connection"],
+      ["A scanner says that a server runs an old, weak version. What do you do before you report it?", "Check by hand that the result is true", "Report it at once, as scanners are always right", "Leave it out, as scanners are often wrong", "Crash the server to be sure"]
+    ],
+    "Social Engineering": [
+      ["What is social engineering?", "Tricking people into giving access or data", "Guessing passwords with the help of a fast computer", "Building websites for social networks", "Reading packets on an open Wi-Fi network"],
+      ["Which link really belongs to example.com?", "https://login.example.com/reset", "https://example.com.reset-login.net/", "https://example-login.com/reset", "https://examp1e.com/login/reset"],
+      ["A mail uses an accountant's name and her current project to trick her. What is this called?", "Spear phishing", "Shoulder surfing", "Tailgating", "Vishing"],
+      ["A mail at work looks like phishing. You have not clicked anything. What should you do?", "Report it to the security team", "Reply and ask who the sender is", "Forward it to friends as a warning", "Open the attachment to be sure"],
+      ["A login page shows https and a lock sign. What does this prove?", "Only that the connection is encrypted", "That the site belongs to the company it names", "That the page contains no malware", "That the owner of the site is honest"]
+    ],
+    "Malware Analysis": [
+      ["What is static malware analysis?", "Studying a file without running it", "Running a file and watching what it does", "Deleting a file as soon as it is found", "Asking users how a file reached them"],
+      ["Why do analysts first calculate the SHA-256 hash of a sample?", "To identify the exact file and look it up", "To make the file harmless before opening it", "To find out who wrote the program", "To unpack the code inside the file"],
+      ["A file named photo.jpg starts with the letters MZ. What does this suggest?", "It is really a Windows program", "It is a picture made on a Mac computer", "It is a compressed text file", "It is a picture with no colours"],
+      ["A sample has almost no readable strings, and its data looks random. What is likely?", "The file is packed or encrypted", "The file is harmless and safe to open", "The file is too old to run", "The file was written by a beginner"],
+      ["Which malware spreads by itself from computer to computer, without any click?", "A worm", "A trojan", "Adware", "A keylogger"]
+    ],
+    "Incident Response": [
+      ["Which phase of incident response happens before there is any attack?", "Preparation", "Containment", "Eradication", "Recovery"],
+      ["One office PC is encrypting shared files right now. What do you do first?", "Cut its network connection", "Restore an old backup on it", "Write the incident report", "Delete the changed files one by one"],
+      ["What is the difference between eradication and recovery?", "Eradication removes the cause, recovery restores service", "Eradication restores service, recovery removes the cause", "Eradication finds the attacker, recovery calls the police", "Eradication informs the staff, recovery trains them"],
+      ["Why does the plan need a contact list with names, roles and phone numbers?", "So that everyone knows at once who must decide", "So that the company can prove that it has enough staff", "So that every employee gets the same tasks", "So that no technical steps are needed in the plan"],
+      ["What is the purpose of the meeting after an incident is closed?", "To find out what to improve next time", "To choose the person who gets the blame", "To decide whether the attack was real", "To delete the records of the incident"]
+    ],
+    "CTF Challenge": [
+      ["In a CTF, what is a flag?", "A secret text that proves you solved the task", "A warning sign that the defenders have found you", "A mark that shows which ports are open", "A limit on how often you may try"],
+      ["A file holds the text SGVsbG8=. How do you read it?", "Decode it from Base64", "Crack it as an MD5 hash", "Decrypt it with a public key", "Convert it from hexadecimal"],
+      ["What should come first when you start on a CTF machine?", "Finding out which services it runs", "Trying random passwords for the admin", "Writing the last page of the write-up", "Looking for the flags of other players"],
+      ["What makes a CTF write-up useful to a reader?", "The steps, the tools and why you chose them", "Screenshots of the flag, without any explanation", "A list of all the tools in Kali Linux", "The number of points that you have scored"],
+      ["Your CTF target is 10.10.5.7. Your scan also finds 10.10.5.9. What do you do with the second one?", "Leave it alone, as it was not given to you", "Attack it too, as it is in the same network", "Attack it first, as it may be weaker", "Switch it off, so that it does not disturb"]
+    ],
+    "Final Project": [
+      ["Who is the executive summary of a test report written for?", "Managers who need the risk in plain words", "Developers who need to see the exact lines of code", "Testers who want to repeat each step", "Customers who want to buy the product"],
+      ["On what is the severity of a finding usually based?", "How likely it is and how much harm it does", "How many pages are needed to describe it in the report", "How long the tester needed to find it", "How new the tool is that found it"],
+      ["What should the report say about the test itself, before it lists the findings?", "The scope, the dates and who approved it", "The home address and phone number of each tester", "The names of the testers' other clients", "The price of every tool that was used"],
+      ["The developers say that a serious flaw is fixed. What should the tester do?", "Test it again and note the result", "Remove the finding from the report", "Trust them and close the report", "Start the whole project again"],
+      ["How should you hand over the finished report to the client?", "Encrypted, to the agreed people only", "As a public link that is easy to open", "As a mail to everyone who works there", "As a post on your own web page"]
+    ],
+    "Advanced Pentesting": [
+      ["In Metasploit, how do an exploit and a payload differ?", "The exploit uses the weakness, the payload runs afterwards", "The exploit runs afterwards, the payload uses the weakness", "The exploit finds hosts, the payload writes the report", "The exploit is for Linux, the payload is for Windows"],
+      ["What are Metasploit's auxiliary modules mostly used for?", "Scanning and checking, without a payload", "Installing the missing updates on a weak system", "Hiding the tester from the client", "Writing the final test report"],
+      ["Why agree on a time window before you try an exploit on a client's system?", "An exploit can crash the service", "An exploit works only at night", "An exploit needs the client's password", "An exploit can be used only once a day"],
+      ["What does privilege escalation mean?", "Getting more rights than you were given", "Moving from one computer to the next one", "Copying data out of the network", "Guessing the password of a user"],
+      ["The test is over. What do you do with the test accounts and files that you added?", "Remove them and list them in the report", "Rename them so that nobody will notice them", "Leave them there for the next test", "Keep them as proof of your work"]
+    ],
+    "Buffer Overflow": [
+      ["What happens in a buffer overflow?", "Data is written past the end of a memory area", "Data is read from a disk faster than memory allows", "Data is lost because the power fails", "Data is sent to the wrong IP address"],
+      ["Which C function reads a line without any limit and so can overflow a buffer?", "gets()", "fgets()", "snprintf()", "strncmp()"],
+      ["A C program has the line char name[8]; and stores a word there as a string. How many letters fit safely?", "7", "8", "9", "16"],
+      ["What does a stack canary do?", "It reveals that the stack was overwritten", "It moves the stack to a new random address", "It stops code on the stack from running", "It makes the stack twice as large"],
+      ["Why is an overflow harder to exploit when ASLR is switched on?", "Memory addresses change at every start", "The size of each buffer is doubled", "Programs can no longer take any input", "The system hides the program's file name"]
+    ],
+    "Reverse Engineering": [
+      ["What does Ghidra's decompiler show you?", "C-like code that is made from the binary", "The original source code with all its comments", "The names of the people who wrote it", "The network traffic of the program"],
+      ["Why do many functions in Ghidra have names like FUN_00101169?", "The real names were removed from the file", "The functions are broken and cannot run", "The names were encrypted by a virus", "The functions belong to Ghidra itself"],
+      ["A sample prints \"Wrong key\". What is the quickest way to find the code that does this in Ghidra?", "Search for the text and follow its references", "Read every function from the first to the last line", "Rename all the functions at random", "Convert the file into a picture"],
+      ["A little-endian file holds the bytes 78 56 34 12. Which 32-bit number is this?", "0x12345678", "0x78563412", "0x87654321", "0x21436587"],
+      ["Which file may you reverse engineer for practice?", "A crackme from a training site", "A program from your employer's server", "A private program of another student", "A game from a file-sharing site"]
+    ],
+    "Web App Pentesting": [
+      ["What does a proxy tool such as ZAP or Burp Suite let a tester do?", "See and change requests between browser and server", "Repair the weak code on the server while it is running", "Hide the test from the owner of the site", "Log in to the site without any account"],
+      ["A shop checks the price only with JavaScript in the browser. Why is this a weakness?", "A user can change the request after the check", "JavaScript cannot compare two numbers exactly", "The browser stores the price in the user's history", "The check is too slow when many users buy"],
+      ["What does the HttpOnly flag on a session cookie do?", "Stops JavaScript from reading the cookie", "Sends the cookie only over an HTTPS connection", "Deletes the cookie after one hour", "Encrypts the cookie on the disk"],
+      ["How do you test whether users can open each other's data?", "Log in with two accounts and compare access", "Count how many users have registered on the site", "Scan the server for open ports", "Check that the site has a certificate"],
+      ["Which weakness will an automated scanner most likely miss?", "A one-time coupon that works many times", "A web server version with known flaws", "A security header that is missing", "A login page that does not use HTTPS"]
+    ],
+    "Cloud Security": [
+      ["In the AWS shared responsibility model, what is the customer's job?", "Deciding who may access the data", "Guarding the data centre buildings", "Replacing hard disks that fail", "Cooling the rooms with the servers"],
+      ["A security group allows port 22 from 0.0.0.0/0. What is the best fix?", "Allow it only from your own IP address", "Allow all ports, so that 22 is less visible", "Move the server to another region", "Give the security group a new name"],
+      ["An access key was pushed to a public GitHub repository. What do you do first?", "Deactivate the key and create a new one", "Delete the file in a new commit and keep the key", "Make the repository private and wait", "Change the name of the IAM user"],
+      ["Which AWS service shows who deleted a bucket, and when?", "CloudTrail", "CloudFront", "CloudFormation", "Route 53"],
+      ["An IAM policy allows the action * on the resource *. Why is this a problem?", "It gives far more rights than needed", "It blocks the user from every service in AWS", "It works only for the root user", "It gives rights to one single file only"]
+    ],
+    "Forensics Basics": [
+      ["Why does an investigator work on a copy of the disk and not on the original?", "To keep the original unchanged as evidence", "To remove private files before the work begins", "To save space on the original disk", "To hide the evidence from the owner"],
+      ["How do you show that a disk image is still an exact copy?", "Compare its hash with the original's hash", "Open some of its pictures and see if they look right", "Check that both files have the same date", "Compare the names of the two files"],
+      ["What does the chain of custody record?", "Who had the evidence, and when", "Which commands the attacker typed", "Which files the attacker deleted", "How large each disk image is"],
+      ["A deleted file can often be recovered from a hard disk. Why?", "Its data stays until it is written over", "The system stores every file on two disks", "Deleting only makes the file smaller", "The file moves to the cloud by itself"],
+      ["A seized PC is still running. Which evidence is lost first if you switch it off?", "The contents of its memory (RAM)", "The documents on its hard disk", "The list of installed programs", "The history that the browser saved"]
+    ],
+    "Red Team": [
+      ["What is the main aim of a red team exercise?", "To test how well defenders detect and respond", "To list every single missing update on each computer", "To teach developers how to write safe code", "To check that all software has a licence"],
+      ["What do the rules of engagement define?", "What the team may and may not do", "Which tool the defenders must buy", "How the final slides should look", "Which side will win the exercise"],
+      ["What is MITRE ATT&CK?", "A catalogue of real attackers' methods", "A tool that scans web servers for weak points", "A law about crimes on the internet", "A database of stolen passwords"],
+      ["During the exercise you find signs of a real attacker in the network. What do you do?", "Stop and tell the agreed contact at once", "Attack the computer of the intruder yourself", "Go on, as it makes the exercise more real", "Mention it in the report at the end"],
+      ["Why should the red team note the time of every action?", "So that defenders can match it with their logs", "So that the attack runs without any mistakes", "So that the lab can be switched off more quickly", "So that the report needs no list of findings"]
+    ],
+    "Blue Team": [
+      ["What does a SIEM do?", "Collects logs and alerts on suspicious events", "Installs the missing updates on all the computers", "Encrypts the hard disk of every company laptop", "Attacks the network to find its weak points"],
+      ["You write a rule that detects password guessing. Which pattern should it look for?", "Many failed logins in a short time", "One successful login in the morning", "A user who changes her password", "A server with little free memory"],
+      ["An alert fires every night because of your own backup job. What is the best step?", "Add a narrow exception for this job", "Switch off the rule for all systems", "Ignore all alerts that come at night", "Stop making backups at night"],
+      ["A rule fires at 5 or more failed logins of one user within 10 minutes. Who triggers it?", "Ravi, with 6 failures from 9:00 to 9:08", "Asha, with 4 failures from 9:00 to 9:03", "Meena, with 8 failures, one in each hour", "John, with 5 successful logins in 5 minutes"],
+      ["An attacker tries one common password on 500 accounts. Why does a limit of 5 failures per user miss this?", "Each account has only one failed login", "The password is too short to be logged", "The attacker does not need to log in", "The limit counts only successful logins"]
+    ],
+    "Zero Trust": [
+      ["What is the main idea of zero trust?", "Check every access, even from inside the network", "Trust every device that is plugged in at the office", "Block all access that comes from outside", "Let users in for ever after their first login"],
+      ["What does micro-segmentation of a network achieve?", "It limits how far an intruder can move", "It lets all staff open every system", "It makes passwords unnecessary", "It joins all systems into one big network"],
+      ["What should you do first when you design zero trust for a company?", "List its data, its users and who needs what", "Move all the servers into one large network", "Give every user the same set of rights", "Buy the firewall with the best reviews"],
+      ["A user with the right password logs in from a laptop without updates. What should zero trust do?", "Limit the access until the device is safe", "Give full access, as the password is right", "Give full access if the user is in the office", "Delete the user's account at once"],
+      ["A manager says: \"We bought a zero trust product, so we are finished.\" What is wrong with this?", "It is a way of working, not a single tool", "It is made only for very small companies", "It protects only websites, not people", "It works only in a network without passwords"]
+    ],
+    "Threat Intelligence": [
+      ["What is a CVE number?", "A unique ID for one publicly known weakness", "A score that shows how dangerous a weakness is", "A count of the computers that are infected", "A code that unlocks the maker's support page"],
+      ["Flaw 1 (score 9.8) is on an offline test PC. Flaw 2 (7.5) is on the public web server, and attackers use it. Which do you fix first?", "Flaw 2, as it is exposed and already abused", "Flaw 1, as the higher score always comes first", "Flaw 1, as test PCs hold the most important data", "Neither, as both scores are below 10"],
+      ["There is no patch yet for a flaw in a product. What should your report recommend for now?", "Turning off the weak feature", "Waiting and telling nobody about it", "Leaving the flaw out of the report", "Asking all users for longer passwords"],
+      ["Where do you find the most reliable list of affected versions for a CVE report?", "In the maker's security advisory", "In a post by an unknown user in a chat group", "In an advert for a security scanner", "In a comment under a news article"],
+      ["Which of these is an indicator of compromise (IOC)?", "The hash of a known bad file", "The name of the security team", "The date of the next software update", "The number of staff in the company"]
+    ],
+    "Capstone Planning": [
+      ["What must the scope of a penetration test list exactly?", "The systems that may be tested", "The weaknesses that will be found", "The tools that the client must buy", "The attackers that the client fears most"],
+      ["The tester gets a normal user account but no source code. What kind of test is this?", "Grey box", "Black box", "White box", "Double-blind"],
+      ["The client's website runs at another hosting company. What must you clear up before the test?", "Whether the host allows the test", "Whether the host has its own test team", "Whether the host sells other websites", "Whether the site has enough visitors"],
+      ["Why should the test follow a known method, such as the OWASP testing guide or PTES?", "So that no important area is left out", "So that no written permission is needed", "So that the final report can be skipped", "So that the tester needs no tools"],
+      ["Your timeline for a test has planning, scanning and exploiting. Which important part is still missing?", "Time for the report and the retest", "Time for updating the client's servers", "Time for training all of the client's staff", "Time for a press release about the flaws"]
+    ],
+    "Final Capstone": [
+      ["What should every item of a remediation plan have?", "An owner, a priority and a date", "A link to the tool that found it", "A copy of the whole scan output", "A photo of the tester's screen"],
+      ["The same missing check causes flaws on 12 pages. How do you report this best?", "One finding with the cause and all 12 pages", "Twelve separate findings, each with its own text", "One finding that names only the first page", "No finding, as it is only one mistake"],
+      ["A screenshot for your report shows real names and card numbers. What do you do?", "Hide these details before you add it", "Add it as it is, to prove the flaw", "Send the original to all the customers", "Make it larger, so that managers can read it"],
+      ["Which sentence fits best in an executive summary?", "Strangers could read all customer orders", "The id parameter in orders.php is not bound", "Nmap found the ports 22, 80 and 443 open", "Line 48 builds the query with a plus sign"],
+      ["Two medium flaws together let an attacker take over the admin account. How do you rate them?", "Explain the chain and rate the joint risk high", "Keep both at medium and do not mention the link between them", "Rate both low, as neither is enough alone", "Report only the one that was found first"]
+    ],
+    "Fundamentals + Networking": [
+      ["Which measure mainly protects availability?", "A spare server that can take over", "A strong password for each user", "A hash value for each important file", "Encryption of the data on the disk"],
+      ["Your HTTP capture shows a user name and password in clear text. How should the site fix this?", "Use HTTPS on every page", "Use longer passwords for all users", "Use UDP in place of TCP", "Use another port for HTTP"],
+      ["A client sends a SYN and gets an RST back. What does this normally mean?", "The port is closed", "The port is open", "The packet was lost", "The DNS name is wrong"],
+      ["What do authentication and authorisation check, in this order?", "Who you are, and what you may do", "What you may do, and who you are", "What you know, and what you own", "Where you are, and when you log in"],
+      ["In Wireshark, what does \"Follow TCP Stream\" show you?", "The full data of one connection, in order", "The headers of every packet in the file", "The route of a packet across the internet", "The speed of your network card"]
+    ],
+    "Linux + OWASP": [
+      ["On Kali Linux, what does the command sudo apt update do?", "It refreshes the list of available packages", "It installs the newest version of all programs", "It removes programs that are not used any more", "It restarts all the running services"],
+      ["You run grep \"Failed password\" auth.log | wc -l on a server. What does it print?", "The number of lines with that text", "The lines that contain that text", "The users whose password is weak", "The size of the log file in bytes"],
+      ["A program belongs to root and has the SUID bit set. Why do security checks look for such files?", "They run with root's rights for any user", "They can be started only by root himself", "They are hidden from every normal user", "They can never be deleted from the disk"],
+      ["A login page never limits how often you can try a password. Which OWASP risk is this?", "Authentication failures", "Injection", "Cryptographic failures", "Server-side request forgery"],
+      ["What does an SSRF attack make a server do?", "Send requests to addresses the attacker picks", "Show the attacker's script to every visitor", "Restart itself again and again all day", "Save each password as plain text"]
+    ],
+    "Web Security + Crypto": [
+      ["A web page runs ping on an address that the user types. What is the best defence against command injection?", "Accept only valid IP addresses and avoid the shell", "Write every address that is typed to a log file", "Let only users with an account use the page", "Show a warning next to the input field"],
+      ["Your Python script has the AES key written in the source code. Why is this a problem?", "Anyone who reads it can decrypt the data", "The key stops working inside a script", "Python changes the key at every start", "The encrypted data becomes much larger"],
+      ["What does AES-GCM give you that AES-CBC alone does not?", "It shows if the encrypted data was changed", "It makes the encrypted file much smaller", "It lets you decrypt without any key", "It hides the name of the file"],
+      ["RSA builds its modulus n from two primes. What is n for p = 3 and q = 11?", "33", "14", "20", "30"],
+      ["How does HTTPS (TLS) use both kinds of encryption?", "Public keys to agree on a secret, then one shared key for the data", "One shared key to agree on a secret, then public keys for the data", "Public keys for the pictures, and one shared key for the text", "One shared key in the browser, and no encryption on the server"]
+    ],
+    "Hacking + Social Eng": [
+      ["Nmap shows 3306/tcp open mysql on a public web server. What do you recommend?", "Close this port to the internet", "Give the server a longer name", "Open port 3307 as a second way in", "Move the web pages to port 3306"],
+      ["You want to know which hosts of your lab network are up, without a port scan. Which command do you use?", "nmap -sn 192.168.56.0/24", "nmap -sV 192.168.56.0/24", "nmap -O 192.168.56.0/24", "nmap -p- 192.168.56.0/24"],
+      ["Which part of an email helps you see the servers it passed through?", "The Received lines in the header", "The sender's name above the text", "The signature at the end", "The subject line of the mail"],
+      ["The \"director\" mails you: pay a new bank account today and tell nobody. What do you do?", "Call him on a number that you already know", "Reply to the mail and ask if it is true", "Pay, as the mail has the right logo", "Pay a small part first to test it"],
+      ["What do SPF, DKIM and DMARC help to prevent?", "Mails that fake a company's address", "Passwords that are too short", "Files that are too big for a mail", "Viruses that spread by USB stick"]
+    ],
+    "Malware + Incident Resp": [
+      ["Why do analysts cut the network and shared folders of the lab machine before they open a sample?", "To keep the malware inside the lab", "To make the malware run more slowly", "To make the sample easier to read", "To save memory for the other tools"],
+      ["You know the hash and the server name that one malware uses. How does this help the company?", "You can search all other computers for them", "You can prove that no other computer is infected", "You can get back the files without a backup", "You can switch off the virus scanner"],
+      ["Malware adds itself to the programs that start with Windows. What does it want to achieve?", "To run again after each restart", "To run faster than other programs", "To use less memory than before", "To get the newest Windows updates"],
+      ["Ransomware has encrypted a file server. What is the safest way to get the files back?", "Remove the malware, then restore a clean backup", "Restore the backup while the malware still runs", "Pay the money and wait for the key", "Give the files their old names again"],
+      ["Malware got in on 3 March, was found on 17 March and removed on 19 March. How long was it undetected?", "14 days", "16 days", "2 days", "17 days"]
+    ],
+    "CTF + Final Report": [
+      ["What does a penetration test report have that a CTF write-up usually lacks?", "Advice on how to fix each weakness", "The names of the tools that were used", "The commands that the tester typed", "Screenshots of the results"],
+      ["You are stuck on a CTF machine. What is usually the best next step?", "Go back and look at the services again", "Attack the website that hosts the CTF", "Send in random flags until one fits", "Ask another player for his flag"],
+      ["Which sentence is honest in the report of a five-day test?", "We found these flaws in the systems we tested", "The company is now completely secure", "The systems have no flaws apart from these", "No attacker can get in after this test"],
+      ["When should you write down commands and take screenshots?", "While you work, right after each step", "At the end, from what you remember", "Only when a step has failed", "Only after the client asks for them"],
+      ["The client will not fix a small flaw because the fix costs too much. What should the report show?", "That a named manager accepted this risk", "Nothing, because the client has decided", "The flaw, with its risk score set to zero", "A complaint about the client's small budget"]
+    ],
+    "Final Mini Project": [
+      ["What belongs in the \"lessons learned\" part of a CTF write-up?", "What you would do differently next time", "The full text of the task, copied from the site", "The flag and the points that you scored", "The version number of each tool"],
+      ["You find the value 5f4dcc3b5aa765d61d8327deb882cf99 (32 hex characters). What is it most likely?", "An MD5 hash", "A Base64 text", "An IPv4 address", "A SHA-256 hash"],
+      ["In ASCII, the letter A is hex 41 and B is hex 42. Which word do the hex codes 4F 4E spell?", "ON", "NO", "OK", "IN"],
+      ["A TryHackMe target does not answer at all from your own computer. What should you check first?", "That your VPN to the lab is connected", "That your antivirus is switched off", "That the target has its own website", "That your laptop runs on Windows"],
+      ["You got in through a weak password. What should your write-up add so that it also helps defenders?", "How the owner could have prevented it", "How other players can copy your flag", "How many passwords your tool tried", "How long the machine was online"]
+    ]
+  }
+}

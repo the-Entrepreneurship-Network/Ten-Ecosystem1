@@ -153,11 +153,10 @@ describe('the quiz path unlocks too', () => {
    */
   const routeAt = source.indexOf('router.post("/student/quiz-result"');
 
-  it('calls the unlock after approving on a pass', () => {
+  it('approves on a pass through approveTask, which opens the next week', () => {
     expect(routeAt).toBeGreaterThan(-1);
     const block = source.slice(routeAt, routeAt + 4200);
-    expect(block).toContain('quizPassed: true');
-    expect(block).toContain('taskEngine.tryUnlockNextWeek(student, taskId)');
+    expect(block).toContain('taskEngine.approveTask(student, progress._id)');
   });
 
   it('no longer swallows the failure silently', () => {

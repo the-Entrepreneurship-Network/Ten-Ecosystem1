@@ -1,0 +1,242 @@
+{
+  "Business Analyst": {
+    "TEN Business Model": [
+      ["What does a business model describe?", "How a business creates value and earns money from it", "How a business divides its staff into departments", "How a business presents its brand to the public", "How a business plans all its tasks for next month"],
+      ["An online internship platform is free for students, but companies pay to post roles. What is this payment in the business model?", "A revenue stream", "A key resource", "A cost item", "A value proposition"],
+      ["Which of these states the value proposition of an online internship platform?", "Students gain real project experience from home", "Companies pay a fee for every role they post", "Colleges tell their students about the platform", "The platform spends most on servers and salaries"],
+      ["A platform becomes more useful to students as more companies join it. What is this called?", "Network effect", "Economies of scale", "Market segmentation", "Product life cycle"],
+      ["Each student pays 500 rupees and costs the platform 200 rupees to serve. How much does one student add towards the fixed costs?", "300 rupees", "700 rupees", "200 rupees", "500 rupees"]
+    ],
+    "Stakeholder Analysis": [
+      ["Who counts as a stakeholder of a project?", "Anyone who affects the project or is affected by it", "Only the people who hold shares in the company", "Only the people who work on the project every day", "Anyone who has read the project plan at least once"],
+      ["On a power-interest grid, how do you treat a person with high power and high interest?", "Manage closely", "Keep satisfied", "Keep informed", "Monitor only"],
+      ["A government office can stop your project but shows little interest in it. What does the power-interest grid suggest?", "Keep it satisfied without too much detail", "Ignore it until it asks for something", "Send it every working paper and meeting note", "Give it a part of the daily project work"],
+      ["Which of these is an internal stakeholder of an internship platform?", "A mentor employed by the platform", "A college that sends its students", "A company that posts roles on the platform", "A bank that has lent it money"],
+      ["A team lists all stakeholders but asks none of them what they need. What is the main risk?", "The plan may rest on guesses that are wrong", "The list may contain some of the people twice", "The stakeholders may all want the same thing", "The project may end long before its deadline"]
+    ],
+    "Market Research": [
+      ["Which of these is primary research?", "Interviewing 20 buyers of the product yourself", "Reading an industry report from a research firm", "Using population figures from the census website", "Copying sales figures from a newspaper article"],
+      ["What is the main advantage of secondary research?", "It is usually quicker and cheaper to collect", "It is made to answer your own exact question", "It gives you data that your rivals cannot get", "It shows what your customers feel at the moment"],
+      ["A market has 1,00,000 customers who each spend 2,000 rupees a year. What is the size of this market per year?", "20 crore rupees", "2 crore rupees", "200 crore rupees", "20 lakh rupees"],
+      ["You want to know why people stop using a food delivery app. Which method fits best?", "Open interviews with former users", "A count of all food apps in the app store", "A study of the adverts that the app has used", "A survey of people who never had the app"],
+      ["You study the tea market by asking only your own friends. What is the main problem?", "The sample does not represent all tea buyers", "The answers count as secondary research", "The answers will be more critical than usual", "The study has become a full census of tea buyers"]
+    ],
+    "Competitor Analysis": [
+      ["In a SWOT analysis, which two parts come from outside the company?", "Opportunities and threats", "Strengths and weaknesses", "Strengths and opportunities", "Weaknesses and threats"],
+      ["Which of these is one of Porter's Five Forces?", "Bargaining power of buyers", "Internal strengths of the firm", "Political stability of a country", "Growth rate of the market"],
+      ["Students can learn a skill from free online videos and skip a paid class. Which of Porter's forces is this?", "Threat of substitutes", "Threat of new entrants", "Bargaining power of suppliers", "Rivalry among existing competitors"],
+      ["Starting an airline needs huge capital and many licences. What does this mean for the threat of new entrants?", "It is low, because entry is hard", "It is low, because buyers are few", "It is high, because entry is costly", "It is high, because profits are large"],
+      ["A shop writes \"a new rival is opening nearby\" under Weaknesses in its SWOT. What is the mistake?", "It is an outside factor, so it is a threat", "It is about people, so it is a strength", "It is good for buyers, so it is an opportunity", "It is a future event, so SWOT must leave it out"]
+    ],
+    "Data Collection": [
+      ["Which survey question is leading (biased)?", "How much do you love our wonderful new app?", "How often did you open the app last month?", "How satisfied are you with the app, from 1 to 5?", "Which part of the app do you use most often?"],
+      ["What is a closed question in a survey?", "One where people choose from fixed answers", "One where people write in their own words", "One that people have to answer to go on", "One that is shown only to some of the people"],
+      ["One person sent your survey twice by mistake, so the sheet has two identical rows. What do you do while cleaning?", "Keep one of the rows and delete the other", "Delete both rows so that the data is fair", "Keep both rows to make the sample bigger", "Change some values so that the rows differ"],
+      ["The City column contains \"Delhi\", \"delhi\" and \"DELHI \" with a space. Why clean it before counting?", "The tool may count them as different cities", "The tool can add numbers but cannot count text", "The tool counts only the rows in capital letters", "The tool may delete the rows that look alike"],
+      ["A survey asks: \"Are our mentors helpful and our fees fair?\" What is wrong with this question?", "It asks about two things at once", "It asks for private information", "It uses a rating scale that is too long", "It gives too many answers to choose from"]
+    ],
+    "Excel Analysis": [
+      ["What does a pivot table do?", "Summarises many rows by groups you choose", "Colours all the cells that meet a condition", "Finds one value in another table by its ID", "Allows only certain values to be typed in"],
+      ["What does =VLOOKUP(\"P07\", A2:D50, 3, FALSE) return when P07 is in column A?", "The value from column C in the row of P07", "The value from column D in the row of P07", "The third row below the one that has P07", "The number of times P07 appears in column A"],
+      ["Why do you often write FALSE as the last part of a VLOOKUP formula?", "To accept only an exact match", "To hide the errors in the result", "To search from bottom to top", "To make the search skip empty cells"],
+      ["Cell B2 holds the sales of January (200) and B3 those of February (250). Which formula gives the growth rate?", "=(B3-B2)/B2", "=(B3-B2)/B3", "=B2/B3-1", "=B3-B2"],
+      ["You will copy =B2*F1 down a column. The tax rate is only in cell F1. How should you write F1 so that every copy works?", "$F$1", "F1", "$F1", "\"F1\""]
+    ],
+    "Dashboard Creation": [
+      ["What is the main purpose of a business dashboard?", "To show key figures at a glance for decisions", "To store all raw data of the company safely", "To replace the yearly accounts of the company", "To collect new answers from customers"],
+      ["You want to show how monthly sales changed over two years. Which chart fits best?", "Line chart", "Pie chart", "Scatter plot", "Number card"],
+      ["A pie chart has 15 thin slices that nobody can compare. What is a better choice?", "A bar chart sorted by size", "A pie chart with brighter colours", "A pie chart with a 3D effect", "A line chart that joins the 15 groups"],
+      ["In Excel or Google Sheets, what does a slicer on a dashboard do?", "Lets the viewer filter the data with a click", "Cuts one large chart into separate images", "Splits the text of one cell into two columns", "Deletes all the rows that have missing values"],
+      ["A dashboard shows 40 charts on one screen to the sales head. What is the main problem?", "The important numbers are hard to find", "The charts need 40 different data files", "The charts can no longer be updated", "The sales head cannot see the raw data"]
+    ],
+    "Problem Identification": [
+      ["What is a root cause?", "The basic reason that, once fixed, ends the problem", "The first sign that something is going wrong", "The person who was on duty when the problem began", "The most expensive result of the problem"],
+      ["What does the \"5 Whys\" method ask you to do?", "Keep asking why until you reach the real cause", "Ask five people why they chose your product", "Explain to five managers why you need money", "List five reasons why your solution is good"],
+      ["Which of these is the best problem statement?", "40% of students leave the sign-up form at step 3", "Our sign-up form is bad and everybody hates it", "We need to build a new sign-up form this month", "The design team should work harder on its forms"],
+      ["What do you show in a fishbone (Ishikawa) diagram?", "Possible causes of a problem, sorted into groups", "Steps of a project, placed on a monthly calendar", "Staff of a company, arranged from top to bottom", "Costs of a product, added from left to right"],
+      ["Sales fell and a manager cut prices at once. In fact, late deliveries had driven buyers away. What was the mistake?", "Acting before finding the root cause", "Collecting too much data before acting", "Asking too many buyers for opinions", "Solving the delivery problem too early"]
+    ],
+    "Revenue Analysis": [
+      ["What is the difference between revenue and profit?", "Revenue is all money from sales; profit is what is left after costs", "Revenue is the money in the bank; profit is the money still to come", "Revenue comes from selling products; profit comes only from services", "Revenue is counted every month; profit is counted only once a year"],
+      ["A platform has 1,000 users, and 5% of them buy a plan for 400 rupees. What is its revenue?", "20,000 rupees", "4,00,000 rupees", "2,000 rupees", "8,000 rupees"],
+      ["Which of these is recurring revenue?", "A monthly subscription fee", "A one-time joining fee", "The sale of an old laptop", "A prize won in a contest"],
+      ["10,000 people visit, 2,000 sign up, 1,500 open the payment page and 30 pay. Which step has the lowest conversion rate?", "Payment page to payment", "Visit to sign-up", "Sign-up to payment page", "Visit to payment page"],
+      ["Revenue is 100 lakh rupees and grows by 10% each year on the year before. What is it after two years?", "121 lakh rupees", "120 lakh rupees", "110 lakh rupees", "200 lakh rupees"]
+    ],
+    "Financial Modelling": [
+      ["What are the assumptions in a financial model?", "The input values the projections are based on", "The final profit figures shown to investors", "The mistakes found while checking the model", "The past payments taken from the bank account"],
+      ["Which of these is a fixed cost for a small training company?", "Monthly office rent", "Printed book for each student", "Commission paid for each admission", "Payment fee charged on each sale"],
+      ["Fixed costs are 60,000 rupees. Each sale adds 300 rupees after its own variable cost. How many sales reach break-even?", "200", "180", "2,000", "300"],
+      ["Why keep the growth rate and the price in separate input cells and not type them inside the formulas?", "Changing one cell then updates the whole model", "Excel cannot multiply numbers typed in a formula", "The file then becomes locked for all other users", "The numbers then never need to be checked again"],
+      ["In a 3-year model, student numbers grow ten times but all costs stay the same. What is most likely wrong?", "Variable costs should rise with the students", "Fixed costs should fall to zero in year 3", "Revenue should fall when more students join", "A model should never cover more than one year"]
+    ],
+    "Business Improvement Strategy": [
+      ["What should a business improvement strategy start from?", "The problems that your analysis has shown", "The newest software that is on the market", "The ideas that sound exciting to the team", "The strategy that a rival has published"],
+      ["What does a gap analysis compare?", "The present state with the desired state", "The cost of a project with its benefit", "The results of your firm with a rival's", "The budget of this year with last year's"],
+      ["You have ten improvement ideas but only a small team. Which ones do you do first?", "Those with high impact and low effort", "Those with low impact and low effort", "Those with high effort and low impact", "All ten, with a few hours for each of them"],
+      ["Which of these goals is SMART?", "Cut refund requests from 8% to 5% by 31 March", "Make all our customers much happier very soon", "Become the best company in the whole country", "Reduce refund requests as much as we possibly can"],
+      ["A strategy lists good actions but no owner and no date for any of them. What is the likely result?", "They stay on paper, as nobody is responsible", "They cost less, as nobody is paid for them", "They start sooner, as nobody must approve them", "They work better, as everybody can join them"]
+    ],
+    "Final Presentation": [
+      ["What belongs in an executive summary?", "The main findings and advice in brief", "A full copy of all the survey answers", "A list of every formula in the analysis", "A detailed history of the whole company"],
+      ["Which slide title tells the audience most?", "Late delivery causes half of our refunds", "Data about our refunds and our deliveries", "Slide 7: analysis of some of the results", "Refund chart for the last three months"],
+      ["You recommend opening the shop on Sundays. What would make this a data-backed recommendation?", "Figures on how many customers asked for it", "A strong photo of a busy shop on the slide", "The approval of the most senior manager", "A confident voice while you present the idea"],
+      ["During your talk a manager asks something and you do not know the answer. What do you do?", "Say so and promise to send it by a fixed time", "Give a number that sounds about right to you", "Say that the question is not important now", "Move on to the next slide without a reply"],
+      ["A slide has 12 lines of small text that the presenter reads aloud. What is the better way?", "Show the key point and explain the rest freely", "Use a smaller font to make room for more lines", "Read the text faster to save everybody's time", "Put the same text on two slides to repeat it"]
+    ],
+    "Business Improvement": [
+      ["Why record a baseline before you start an improvement?", "To compare the later result with today's level", "To work out who has caused the present problem", "To choose the best people for the project team", "To avoid measuring again after the change"],
+      ["In the PDCA cycle, which step comes after \"Plan\" and \"Do\"?", "Check", "Close", "Copy", "Control"],
+      ["You plan to change the billing process of 30 shops. What is the safest first step?", "Test the change in one or two shops", "Change all 30 shops on the same day", "Stop all billing until the plan is perfect", "Let each shop design a process of its own"],
+      ["A change costs 40,000 rupees once and saves 10,000 rupees every month. After how long has it paid for itself?", "4 months", "40 months", "10 months", "1 month"],
+      ["A new process has started, but the staff quietly go on with the old one. What was most likely missed?", "Explaining the reason and giving training", "Writing a longer document about the process", "Keeping the change secret until the last day", "Checking the work of each person every hour"]
+    ],
+    "Advanced Data Analysis": [
+      ["Which SQL clause keeps only the rows that meet a condition?", "WHERE", "ORDER BY", "GROUP BY", "SELECT"],
+      ["The table sales has the columns city and amount. Which query gives the total amount for each city?", "SELECT city, SUM(amount) FROM sales GROUP BY city", "SELECT city, SUM(amount) FROM sales ORDER BY city", "SELECT city, COUNT(amount) FROM sales GROUP BY city", "SELECT city, MAX(amount) FROM sales GROUP BY city"],
+      ["You want only the cities whose total amount is above 10,000. What do you add after GROUP BY city?", "HAVING SUM(amount) > 10000", "WHERE SUM(amount) > 10000", "ORDER BY SUM(amount) > 10000", "LIMIT SUM(amount) > 10000"],
+      ["An INNER JOIN connects customers with orders. What happens to a customer who has no order?", "The customer is missing from the result", "The customer appears with an order amount of 0", "The customer appears with empty order columns", "The customer is deleted from the table"],
+      ["Which Excel formula adds the amounts in C2:C100 only where the city in A2:A100 is Pune?", "=SUMIF(A2:A100,\"Pune\",C2:C100)", "=SUMIF(C2:C100,\"Pune\",A2:A100)", "=COUNTIF(A2:A100,\"Pune\")", "=SUM(A2:A100,\"Pune\",C2:C100)"]
+    ],
+    "Process Optimisation": [
+      ["What does an \"as-is\" process map show?", "How the work is really done today", "How the work should be done in future", "How a competitor does the same work", "How much each employee earns per task"],
+      ["In a flowchart, what does a diamond shape usually stand for?", "A decision", "A start point", "A document", "A delay"],
+      ["Each form passes step A (50 per hour), then B (20 per hour), then C (60 per hour). How many forms can be finished per hour?", "20", "50", "60", "130"],
+      ["Staff type the same customer details by hand into three separate files. What is the best improvement?", "Enter them once and share them everywhere", "Add a fourth file as a backup for the other three", "Ask one more person to check all of the typing", "Give the staff a course in faster typing"],
+      ["A company automates a process that still has four useless approval steps. What was the mistake?", "It sped up waste and did not remove it first", "It should have added more approval steps before", "It should have hired more staff for the approvals", "It used software where paper forms work better"]
+    ],
+    "Advanced Financial Modelling": [
+      ["What does the base scenario of a financial model show?", "The most likely result under normal conditions", "The result if everything goes wrong at once", "The result if every single plan works perfectly", "The result of the first year without later years"],
+      ["What makes a financial model \"dynamic\"?", "Its results change when you change an input", "Its charts move while you are presenting it", "Its file is saved to the cloud every hour", "Its numbers are typed in again every month"],
+      ["Which Excel tool finds the input that gives a wanted result, such as the price at which the loss is zero?", "Goal Seek", "Pivot Table", "Data Validation", "Conditional Formatting"],
+      ["The price is 100 rupees. The base case has 1,000 sales and the pessimistic case 30% fewer. What revenue does the pessimistic case show?", "70,000 rupees", "30,000 rupees", "1,00,000 rupees", "1,30,000 rupees"],
+      ["A team's pessimistic case changes one thing only: sales are 1% lower. What is the problem?", "It does not show what a really bad year looks like", "It should use exactly the same inputs as the base case", "It should show a profit so that investors stay calm", "It must change the past results as well as the future"]
+    ],
+    "Strategic Framework": [
+      ["Which two things does the BCG Matrix compare?", "Market growth and relative market share", "Present products and new markets", "Internal strengths and outside threats", "Product price and product quality"],
+      ["A product has a high market share in a slow-growing market. What does the BCG Matrix call it?", "Cash Cow", "Star", "Question Mark", "Dog"],
+      ["A tea company starts to sell its present tea in a new country. Which Ansoff strategy is this?", "Market development", "Market penetration", "Product development", "Diversification"],
+      ["Which of the four Ansoff strategies usually carries the highest risk?", "Diversification", "Market penetration", "Product development", "Market development"],
+      ["A Question Mark product needs much cash but has a small market share. What must the company decide?", "Whether to invest for more share or to drop it", "How to spend its large profits on other products", "Whether to move it into a market without growth", "How to lower its share so that the market slows"]
+    ],
+    "Cross-Domain Data Science": [
+      ["Five order values are 100, 120, 110, 130 and 5,000 rupees. Which measure shows a typical order best?", "Median", "Mean", "Maximum", "Range"],
+      ["Sales of ice cream and of cold drinks rise together every summer. What can you say from this?", "They are correlated, but one need not cause the other", "Buying an ice cream makes people buy a cold drink", "Buying a cold drink makes people buy an ice cream", "They have no relation, as they are different products"],
+      ["Which chart shows best whether advertising spend and sales are related?", "Scatter plot", "Pie chart", "Stacked bar chart", "Histogram of sales"],
+      ["You want to sort customers into groups by buying habits, and no groups are given. Which technique fits?", "Clustering", "Linear regression", "Classification", "Forecasting"],
+      ["A model scores 99% on the same data it learned from. Why is this score not enough?", "It may remember that data and fail on new cases", "A score above 90% means that the data is false", "Models should be tested without using any data", "A score only counts if it is the same every year"]
+    ],
+    "Customer Journey Mapping": [
+      ["What does a customer journey map show?", "The steps and feelings of a customer over time", "The steps that the staff follow inside the firm", "The groups of customers by age and by income", "The sales of a product in each part of a country"],
+      ["What is a touchpoint in a customer journey?", "Any contact between the customer and the company", "A problem that many customers complain about", "The moment when a customer stops buying for good", "A target that the sales team has to reach"],
+      ["400 people put a product in the cart and 100 of them pay. What share drops off at this point?", "75%", "25%", "40%", "300%"],
+      ["Many shoppers leave when the last page suddenly adds a delivery fee. What do you suggest?", "Show the full price early in the journey", "Hide the fee until the payment is complete", "Leave the last page out of the journey map", "Bring more visitors to the first page"],
+      ["A team draws the journey map from its own ideas in one meeting. What is missing?", "Evidence from real customers", "Approval from the finance team", "A forecast of next year's sales", "A list of all the employees"]
+    ],
+    "KPI Framework": [
+      ["What turns an ordinary metric into a KPI?", "It shows progress towards an important goal", "It is the easiest number for the team to collect", "It is a number that goes up in every month", "It is placed at the top of the dashboard"],
+      ["Which of these is a leading indicator of next month's sales?", "Number of new enquiries this month", "Total revenue of the last year", "Number of orders delivered last month", "Profit after tax of the last quarter"],
+      ["The goal of a support team is faster help for customers. Which KPI fits best?", "Average time until the first reply", "Number of support staff hired", "Total followers on social media", "Number of emails sent by the company"],
+      ["A call centre rewards only short calls, so agents hang up too early. What does this show?", "A single KPI can push people to wrong behaviour", "Short calls always lead to satisfied customers", "KPIs should be kept secret from all employees", "The work of a call centre cannot be measured"],
+      ["A KPI has a clear name and a formula. What else does it need so that the team can act on it?", "A target and a person responsible for it", "A second metric that measures the same thing", "A new formula at the start of every month", "A place in the yearly report to investors"]
+    ],
+    "Business Case Writing": [
+      ["What is the main purpose of a business case?", "To help leaders approve or reject a proposal", "To record what was said in a project meeting", "To advertise a finished product to new customers", "To describe a legal dispute between two companies"],
+      ["A project costs 2,00,000 rupees and brings a total benefit of 2,50,000 rupees. What is its ROI?", "25%", "125%", "20%", "50%"],
+      ["Why does a good business case include a \"do nothing\" option?", "To compare the proposal with making no change", "To show that the writer had no other ideas", "To delay the decision until the next year", "To prove that the proposal has no risk at all"],
+      ["A business case lists many benefits but not one risk. How will an experienced manager most likely see it?", "As one-sided and hard to trust", "As complete and ready to approve", "As too detailed for a decision", "As a paper for the legal team"],
+      ["Which of these is an intangible benefit of a new help desk?", "Better trust among the customers", "Lower phone costs of 5,000 rupees a month", "Two fewer support salaries to pay each month", "300 more paid orders in the first year"]
+    ],
+    "Capstone Planning": [
+      ["What does the scope of an analysis project define?", "What the project will and will not cover", "How often the project team will hold meetings", "How the project compares with older projects", "Which result the analysis will show at the end"],
+      ["What should you fix first when you plan a business analysis project?", "The question that you want to answer", "The colours and fonts of the final slides", "The chart types that you like the best", "The number of pages in the final report"],
+      ["Your plan needs the sales data of a company that has not yet agreed to share it. What is wise?", "Get its consent now or choose another source", "Start the analysis and ask in the last days", "Write the findings first and add data later", "Make up figures that look like real sales data"],
+      ["Which of these is a deliverable of a business analysis project?", "A report with a cleaned dataset", "A weekly talk with the mentor", "A wish to become better at SQL", "The hours spent on background reading"],
+      ["Halfway through a project with a fixed deadline, new questions keep being added. What is this called?", "Scope creep", "Root cause", "Data cleaning", "Break-even"]
+    ],
+    "Capstone Execution": [
+      ["You carry out a planned analysis. Which order of work is right?", "Collect data, clean it, analyse it, write the findings", "Write the findings, collect data, clean it, analyse it", "Analyse data, write the findings, collect more, clean it", "Clean data, write the findings, analyse it, collect more"],
+      ["Your survey brought 60 answers, but the plan said 200. What do you do in the report?", "State the real number and what it limits", "Write that 200 people gave an answer", "Copy the answers until there are 200 rows", "Leave out how many people took part"],
+      ["Why do you keep the raw data file unchanged and clean only a copy of it?", "You can go back and check if a step went wrong", "Raw data takes up less space than cleaned data", "The raw file has to be printed for the mentor", "Cleaning only works on files with a new name"],
+      ["The data goes against the idea you had at the start. What do you do?", "Check the data, then report what it shows", "Remove the data that does not fit the idea", "Change the question to suit the old idea", "Report only the part that supports the idea"],
+      ["Which sentence is a finding and not a recommendation?", "Weekend orders are 30% higher than weekday orders", "We should hire two more people for the weekends", "The shop must start a weekend offer next month", "The manager needs to extend the weekend hours"]
+    ],
+    "Capstone Review": [
+      ["A mentor writes: \"I cannot see how your advice follows from your data.\" What do you do?", "Show which finding supports each recommendation", "Add three more recommendations at the end", "Print the recommendations in a larger font", "Remove the data and keep the recommendations"],
+      ["Two reviewers give opposite advice on the same chart. How do you decide?", "Choose what helps the readers of the report most", "Follow the reviewer who wrote the longer comment", "Delete the chart so that both of them are happy", "Keep the chart and tell neither of them why"],
+      ["You have 15 review comments and only two days left. Which one do you fix first?", "A wrong total that changes the main conclusion", "A spelling mistake in one of the headings", "A wish for a different colour in a chart", "A remark about the width of the page margins"],
+      ["Which question to a peer brings the most useful feedback on your report?", "Does the conclusion follow from my numbers?", "Do you like the design of my cover page?", "Can you tell the group that my report is good?", "Is my report longer than those of the others?"],
+      ["A reviewer finds a wrong input in your financial model and you correct it. What must you check next?", "All tables, charts and text that use this number", "Only the cell in which the number was typed", "Only the title page and the table of contents", "Only the comment that pointed out the mistake"]
+    ],
+    "Final Capstone": [
+      ["Why should the final report explain how the analysis was done?", "So that others can judge and repeat the work", "So that the report reaches a fixed page count", "So that the readers can skip the results", "So that the data can be kept secret from readers"],
+      ["A figure is 18% in the slides but 21% in the report. What do you do before you submit them?", "Find the right value and correct both documents", "Write the average of the two in both documents", "Keep both, because the audiences are different", "Submit both and wait until somebody notices it"],
+      ["What belongs in the appendix of a business analysis report?", "Detailed tables that support the main text", "The most important recommendation", "The summary written for the top management", "The question that the report has to answer"],
+      ["You present your analysis to directors who have only ten minutes. What do you show first?", "The conclusion and the decision you need", "Every step of the data cleaning in order", "The theory behind each formula you used", "The trouble you had with the software"],
+      ["Which file name is best for the final dataset that you hand over?", "sales_2024_cleaned_v2.csv", "final FINAL new (3).csv", "data.csv", "use_this_one_please.csv"]
+    ],
+    "Business Model + Stakeholders": [
+      ["An internship platform works with colleges that send it students. Under which part of the Business Model Canvas do the colleges belong?", "Key partners", "Cost structure", "Revenue streams", "Key activities"],
+      ["A platform spends 90 rupees to win a student who brings in 60 rupees in total. What is true of this business model?", "It loses 30 rupees on each student", "It earns 30 rupees on each student", "It earns 150 rupees on each student", "It breaks even on each student"],
+      ["A powerful head of department is against your project. What should the stakeholder plan say about this person?", "Meet early and deal with the concerns", "Leave the name out of the stakeholder list", "Give the news only after the work is done", "Send the person reports without any detail"],
+      ["Students want low fees and investors want high profit. What does this show in a stakeholder analysis?", "Stakeholders can have conflicting interests", "One of the two groups is not a stakeholder", "Investors never have a say in the prices", "The analysis must contain a mistake"],
+      ["Which details belong next to each name in a stakeholder mapping document?", "Needs and level of influence", "Home address and date of birth", "Working hours and days of leave", "Highest degree and past jobs"]
+    ],
+    "Market + Competitor Research": [
+      ["What is market segmentation?", "Dividing buyers into groups with similar needs", "Dividing the yearly profit among shareholders", "Dividing a product into several smaller packets", "Dividing the sales team between two offices"],
+      ["Which fact suggests strong rivalry in an industry?", "Many similar firms often cut their prices", "One firm holds a patent that nobody else can use", "Most customers have signed contracts for ten years", "Two firms sell goods that have little in common"],
+      ["A phone maker can buy its most important chip from one company only. What does this mean in the Five Forces?", "The bargaining power of the supplier is high", "The bargaining power of the buyer is high", "The threat of substitute products is high", "The threat of new entrants is high"],
+      ["A blog says your industry is \"growing fast\" but gives no source and no year. How do you use this?", "Look for a second report that can confirm it", "Quote it as a proven fact in your study", "Add your own guess for the missing year", "Use it only if it supports your opinion"],
+      ["A market is worth 50 crore rupees a year and a rival sells for 10 crore of it. What is the rival's market share?", "20%", "10%", "40%", "5%"]
+    ],
+    "Data Collection + Excel": [
+      ["You build a pivot table of orders with one line per city and its total amount. Where do the two fields go?", "City in Rows and Amount in Values", "Amount in Rows and City in Values", "City in Filters and Amount in Rows", "City in Values and Amount in Filters"],
+      ["Which Excel function removes the extra spaces at the start and the end of a text?", "TRIM", "LEFT", "LEN", "CONCAT"],
+      ["One answer in the \"Age\" column of your survey is 230. What do you do first?", "Check the original form for a typing mistake", "Keep it, because every answer has to be used", "Change it to 23, because that seems likely", "Delete the whole \"Age\" column from the sheet"],
+      ["You ask every tenth visitor who leaves a shop to fill in your survey. What is this method called?", "Systematic sampling", "Convenience sampling", "Snowball sampling", "Full census"],
+      ["In Excel, a pivot table still shows the old total after you corrected the source data. What do you do?", "Refresh the pivot table", "Rename the pivot table", "Sort the source data again", "Delete the source data"]
+    ],
+    "Dashboard + Problem ID": [
+      ["Your dashboard shows that refunds doubled in May. What helps most to find the root cause?", "Break the refunds down by product, city and reason", "Change the colour of the refund chart to red", "Remove May from the chart as a rare exception", "Announce a stricter refund rule on the same day"],
+      ["A dashboard card shows \"Orders 880\" with a red arrow and \"-12% vs last month\". What does it say?", "There were 12% fewer orders than a month ago", "There will be 12% fewer orders in the next month", "Only 12% of the orders were paid for this month", "The number of orders is 12% of the monthly target"],
+      ["What does the Pareto idea (80/20) suggest about the causes of complaints?", "A few causes often create most of the complaints", "Each cause creates the same number of complaints", "The rarest cause always creates the most complaints", "Exactly 20 complaints come from every single cause"],
+      ["Complaints by cause: late delivery 90, wrong item 30, damage 20, other 10. What share is due to late delivery?", "60%", "90%", "45%", "30%"],
+      ["Which of these is a symptom and not a root cause?", "Customer ratings are falling", "The packing step has no quality check", "New staff get no training on the software", "The stock list is updated only once a month"]
+    ],
+    "Revenue + Financial Modelling": [
+      ["You move only the price in your model by 5% up and down to see how the profit reacts. What is this called?", "Sensitivity analysis", "Stakeholder analysis", "Market segmentation", "Data validation"],
+      ["Revenue is 80 lakh rupees and the direct cost of the service is 48 lakh rupees. What is the gross margin?", "40%", "60%", "32%", "48%"],
+      ["One client brings 70% of a firm's revenue. What is the main risk?", "Losing this client would badly hurt the firm", "This client will own 70% of the firm's shares", "The firm will have too many small clients", "The firm must give this client a lower price"],
+      ["A model shows a yearly profit, but the bank balance falls below zero in month 5. What does this mean?", "The firm can run out of cash despite its profit", "The profit is wrong, as cash and profit are equal", "The firm can ignore it, as only profit matters", "The first four months must be left out of the model"],
+      ["A platform starts the month with 1,000 subscribers and 50 of them cancel. What is its monthly churn rate?", "5%", "50%", "0.5%", "95%"]
+    ],
+    "Strategy + Presentation": [
+      ["Which order of slides suits a strategy deck?", "Problem, evidence, recommendation, next steps", "Next steps, team photo, evidence, problem", "Recommendation, price list, team photo, problem", "Evidence, thank-you slide, next steps, problem"],
+      ["You recommend that a shop also sells online. Which slide helps the directors most to decide?", "Expected cost, gain and main risk of the plan", "Photos of ten online shops that look modern", "The full code that the new website will need", "A list of all shops that already sell online"],
+      ["One slide shows which improvement starts in month 1, in month 3 and in month 6. What is it called?", "A roadmap", "A balance sheet", "A fishbone diagram", "A SWOT table"],
+      ["Revenue grew from 100 to 104. The bar chart starts at 99, so one bar is five times as high. What is wrong?", "The cut axis makes a small change look huge", "Bar charts must not be used for money", "The real growth is even higher than it looks", "The chart should leave out the lower number"],
+      ["What should the last slide of a strategy presentation leave the audience with?", "A clear decision or next step", "A new problem not covered before", "A list of all the data files used", "A detailed chart without a comment"]
+    ],
+    "Business Model + Market": [
+      ["What does \"target customer\" mean in a business model?", "The group of people the product is made for", "The group of people who invest in the product", "The company that sells a similar product", "The customer who has spent the most so far"],
+      ["A website connects students with companies that want interns and earns a fee per match. What kind of model is this?", "Marketplace", "Franchise", "Manufacturer", "Wholesaler"],
+      ["An app is free in its basic version and charges for extra features. What is this model called?", "Freemium", "Leasing", "Wholesale", "Crowdfunding"],
+      ["A sector has 5 lakh possible customers. You can reach 2 lakh of them and expect to win 10% of those. How many is that?", "20,000", "50,000", "2,00,000", "2,000"],
+      ["A sector grew by 60% in one year because of a single big event. Why not build your plan on this rate?", "The same growth may not come again next year", "The growth rates of a sector are always secret", "A sector can grow only once in every ten years", "Market research must never use past figures"]
+    ],
+    "Data + Excel Analysis": [
+      ["What does =COUNTIF(B2:B61,\"Yes\") give?", "The number of cells in the range that say Yes", "The sum of all the numbers next to a Yes", "The first row of the range that says Yes", "The share of Yes answers as a percentage"],
+      ["Some people left \"Income\" blank in your survey. Why is it a mistake to type 0 there before you take the average?", "It makes the average lower than it really is", "It makes the average higher than it really is", "It stops Excel from calculating an average", "It changes the number of rows in the sheet"],
+      ["A pivot table lists the sales of each city. How do you show each city's part of all sales?", "Show the values as % of grand total", "Sort the values from largest to smallest", "Filter the values to the top ten cities", "Count the values and do not sum them"],
+      ["You want Excel to colour every cell above 1,000 by itself. What do you use?", "Conditional formatting", "Data validation", "Freeze panes", "Find and replace"],
+      ["The dates in a column are stored as text, such as \"5 May\". What goes wrong when you sort them?", "They are sorted by their first characters, not by time", "They are deleted, since text cannot be sorted", "They are all changed into the date of the current day", "They are moved to a new sheet with an error"]
+    ],
+    "Dashboard + Insights": [
+      ["Which of these is an insight and not only a number?", "Repeat buyers spend double, so keeping them pays", "Total sales in the month of June were 4,20,000 rupees", "The shop received 312 orders in one single month", "The dashboard shows data for the last twelve months"],
+      ["What should a written insight for a manager contain?", "What happened, why it matters and what to do", "The names of all the columns in the data file", "The hours you needed to build the dashboard", "A copy of the chart without a single word"],
+      ["The figures on a dashboard must stay up to date without retyping. How do you build it?", "Link the charts to a source table that is refreshed", "Type the new numbers into each chart every week", "Paste screenshots of all the charts into one sheet", "Email the raw data to every viewer once a day"],
+      ["Revenue is 90,000 rupees from 200 orders. What is the average order value?", "450 rupees", "45 rupees", "4,500 rupees", "1,800 rupees"],
+      ["City A has ten times more people than city B. Which figure compares their demand fairly?", "Orders per 1,000 people in each city", "Total number of orders in each city", "Orders of both cities added together", "Number of people living in each city"]
+    ]
+  }
+}

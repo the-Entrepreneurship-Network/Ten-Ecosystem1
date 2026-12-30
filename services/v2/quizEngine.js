@@ -8,6 +8,7 @@ const QuizQuestion = require("../../models/new/QuizQuestion");
 const coinService = require("./coinService");
 // A task's approval coins are paid once, whichever path approves it.
 const { taskApprovalRefKey } = require("./taskEngine");
+const { questionsFor } = require("./lessonQuiz");
 
 // NEW FEATURE: Quiz System
 async function tryUnlockNextWeekNoCoins(student, approvedTaskDoc) {
@@ -95,12 +96,20 @@ async function getQuizStatus(studentId, taskId) {
         locked_until: progress.quiz_locked_until || null,
         quiz_passed: !!progress.quiz_passed,
         best_score: progress.quiz_best_score || 0,
+        own_quiz: questionsFor(task).length > 0,
         bank_ready,
         bank_count
     };
 }
 
-// NEW FEATURE: Quiz System
+/**
+ * Finishes a lesson for watching its video, for a lesson that has no quiz.
+ *
+ * One with questions of its own (lessonQuiz.js) is finished by passing them, in
+ * POST /student/quiz-result. The Task Journey page calls this by itself when it
+ * opens, so until December 2026 "I've watched 80%+" and a second visit finished
+ * any lesson, and nobody needed the quiz.
+ */
 async function completeTaskViaFallback(student, taskId) {
     const task = await DomainTask.findById(taskId).lean();
     if (!task) return { error: "Task not found" };
@@ -118,6 +127,8 @@ async function completeTaskViaFallback(student, taskId) {
     if (progress.quiz_passed || progress.status === "approved") {
         return { completed: true, coins_awarded: 0, next_week_unlocked: false, already_completed: true };
     }
+
+    if (questionsFor(task).length) return { error: "Pass the quiz to finish this lesson." };
 
     let coinsAwarded = 0;
     let nextWeekUnlocked = false;

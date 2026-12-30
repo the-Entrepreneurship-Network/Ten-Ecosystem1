@@ -1,0 +1,242 @@
+{
+  "Space Research": {
+    "Space History": [
+      ["Which artificial satellite, launched in 1957, was the first to orbit the Earth?", "Sputnik 1", "Explorer 1", "Telstar 1", "Aryabhata"],
+      ["A student writes that Neil Armstrong was the first human in space. Which fact corrects this?", "Yuri Gagarin was the first, in 1961", "Alan Shepard was the first, in 1957", "John Glenn was the first, in 1969", "Rakesh Sharma was the first, in 1984"],
+      ["Which mission first landed people on the Moon, in July 1969?", "Apollo 11", "Apollo 8", "Apollo 13", "Apollo 17"],
+      ["What did India's Chandrayaan-3 do in August 2023?", "Landed softly near the Moon's south pole", "Entered an orbit around the planet Mars", "Brought rock samples back from the Moon", "Carried the first Indian crew to the Moon"],
+      ["Two blogs give different dates for the same launch. Where should you check the date for your report?", "In the space agency's own records", "In the blog that has more readers", "In the first result of a web search", "In the newest post on social media"]
+    ],
+    "Solar System": [
+      ["Why is Venus hotter than Mercury, although it is farther from the Sun?", "Its thick carbon dioxide air traps heat", "Its surface is covered with burning gas", "It turns faster and makes its own heat", "It has a much larger iron core inside"],
+      ["What is Jupiter mostly made of?", "Hydrogen and helium", "Rock and iron", "Water and methane ice", "Carbon dioxide and nitrogen"],
+      ["Which group has only rocky planets?", "Mercury, Venus, Earth, Mars", "Venus, Earth, Mars, Jupiter", "Earth, Mars, Jupiter, Saturn", "Mercury, Mars, Uranus, Neptune"],
+      ["Why is Pluto no longer counted as one of the planets?", "It has not cleared the area around its orbit", "It is too far away to be seen from the Earth", "It no longer moves in a path around the Sun", "It is made of gas and has no solid surface"],
+      ["Why can liquid water not stay for long on the surface of Mars today?", "The air pressure is too low", "The gravity is too strong", "The rocks are too hot", "There is too much oxygen in the air"]
+    ],
+    "Orbital Mechanics": [
+      ["What does Kepler's first law say about the path of a planet?", "It is an ellipse with the Sun at one focus", "It is a circle with the Sun at the centre", "It is an ellipse with the Sun at the centre", "It is a spiral that moves towards the Sun"],
+      ["When does a planet move fastest in its orbit?", "When it is closest to the Sun", "When it is farthest from the Sun", "When its north pole faces the Sun", "At no time, as its speed is constant"],
+      ["Kepler's third law: period squared = distance cubed (in years and AU). What is the period of an asteroid at 4 AU?", "8 years", "4 years", "16 years", "64 years"],
+      ["A probe reaches Mars too fast to stay there. What must it do to enter orbit?", "Fire its engine to slow down", "Fire its engine to speed up", "Turn its solar panels to Mars", "Switch off its engine and wait"],
+      ["What is a transfer orbit used for?", "Moving a craft from one orbit to another", "Keeping a craft in orbit above one city", "Bringing a craft out of orbit to land", "Sending data from one craft to another"]
+    ],
+    "Spacecraft Systems": [
+      ["What does the attitude control system (ADCS) of a spacecraft do?", "It points the craft in the right direction", "It sets the height of the craft's orbit", "It keeps the craft at the right temperature", "It sends the craft's data to the Earth"],
+      ["Why does a satellite with solar panels also carry batteries?", "For power while it is in the Earth's shadow", "For extra mass that keeps it in a low orbit", "For heating the fuel before it is burned", "For storing the pictures that it has taken"],
+      ["A satellite must move to a higher orbit. Which subsystem does this work?", "Propulsion", "Thermal control", "Communication", "Power supply"],
+      ["In a weather satellite, which part is the payload?", "The camera that takes cloud images", "The panels that make its electricity", "The tank that holds its fuel", "The frame that holds it together"],
+      ["Why must the large dish antenna of a space probe point exactly at the Earth?", "Its radio beam is very narrow", "It also works as a solar panel", "It can send signals only by day", "Its signal is blocked by other stars"]
+    ],
+    "Remote Sensing": [
+      ["What is remote sensing?", "Measuring a place without touching it", "Testing soil samples in a laboratory", "Steering a satellite from the ground", "Finding your position with a phone"],
+      ["In an image, each pixel covers 10 m x 10 m of ground. Which property does this describe?", "Spatial resolution", "Temporal resolution", "Spectral resolution", "Radiometric resolution"],
+      ["You must map a flood at night under thick cloud. Which sensor should you choose?", "Imaging radar", "Colour camera", "Thermal camera", "Near-infrared camera"],
+      ["In a standard false-colour image, near-infrared is shown as red. What do bright red areas usually show?", "Healthy plants", "Hot desert sand", "Deep sea water", "Burning forests"],
+      ["Why does a clear lake look almost black in a near-infrared image?", "Water absorbs near-infrared light", "Water reflects near-infrared light", "Water sends out near-infrared light", "Lakes are much colder than the land"]
+    ],
+    "Satellite Data": [
+      ["What makes a GeoTIFF image useful for making maps?", "It stores the location of its pixels", "It removes all clouds from the image", "It turns every image into a 3D model", "It covers a whole country in one file"],
+      ["You download an optical image of Mumbai and see only white. Which search filter did you probably forget?", "Cloud cover", "File size", "Image format", "Sensor name"],
+      ["Why is Level-2 surface reflectance better than raw data for comparing two dates?", "The effect of the air has been corrected", "The images are taken from a lower height", "The files are smaller and easier to save", "The colours have been improved by hand"],
+      ["Two map layers of the same place do not line up. What should you check first?", "The coordinate system of each layer", "The colour scale of each layer", "The download date of each file", "The number of bands in each file"],
+      ["The average of your temperature image is -4,000 degrees. What is the most likely reason?", "No-data pixels were counted as real values", "The image was taken during a very cold night", "The sensor was looking at a snowy mountain", "The image was saved with too many colours"]
+    ],
+    "Astrophysics": [
+      ["Which list of star classes goes from hottest to coolest?", "O, B, A, F, G, K, M", "M, K, G, F, A, B, O", "A, B, F, G, K, M, O", "O, A, B, G, F, M, K"],
+      ["How does a star like the Sun produce its energy?", "It fuses hydrogen into helium in its core", "It burns hydrogen with oxygen like a fire", "It splits heavy uranium atoms in its core", "It fuses iron into gold in its outer layers"],
+      ["What will be left of the Sun at the very end of its life?", "A white dwarf", "A neutron star", "A black hole", "A red giant"],
+      ["A massive star has more fuel than the Sun. Why does it still live a shorter life?", "It uses its fuel much faster", "It loses its fuel to its planets", "It cannot burn its heavy fuel", "It is much colder in its centre"],
+      ["One star looks blue and another looks red. What does this tell you about their surfaces?", "The blue star is hotter", "The red star is hotter", "Both have the same temperature", "Colour says nothing about temperature"]
+    ],
+    "Mission Planning": [
+      ["What should you decide first when you plan a space mission?", "The goal that it must reach", "The rocket that will carry it", "The number of people in the team", "The shape of the spacecraft"],
+      ["What does the delta-v budget of a mission add up?", "All the speed changes it needs", "All the money spent on its fuel", "All the distances it will travel", "All the days it will be in space"],
+      ["Why can a low-fuel flight to Mars start only about every 26 months?", "Earth and Mars must be in the right positions", "Mars has no sunlight during the other months", "Dust storms cover Mars in all the other months", "It takes 26 months to build a new rocket"],
+      ["A rocket can lift 1,000 kg. Your craft is 850 kg, but 200 kg must stay free as a reserve. What do you do?", "Cut 50 kg from the craft", "Cut 200 kg from the craft", "Add 150 kg of instruments", "Keep the craft as it is"],
+      ["Why would a parachute not help a lander on the Moon?", "The Moon has almost no air", "The Moon has no gravity at all", "The Moon's gravity is too strong", "The Moon's ground is too soft"]
+    ],
+    "Space Robotics": [
+      ["Which robot is built to drive across the surface of another world?", "A rover", "A lander", "An orbiter", "A flyby probe"],
+      ["Why must a Mars rover make some decisions on its own?", "Radio signals need minutes to reach it", "Its team on Earth may not see its data", "Its cameras work only during the night", "The law does not allow remote control"],
+      ["What was the robotic arm Canadarm2 built to do on the International Space Station?", "Move loads and catch cargo ships", "Push the station to a higher orbit", "Turn the solar panels to the Sun", "Point the main antenna at the Earth"],
+      ["What did the small helicopter Ingenuity do on Mars in April 2021?", "It made the first powered flight there", "It carried a rover down to the surface", "It brought Martian soil back to Earth", "It flew around the planet in one day"],
+      ["Why are robots usually sent to a planet before people?", "They need no air, food or trip home", "They can repair every fault themselves", "They can be sent without any testing", "They work without any help from Earth"]
+    ],
+    "Planetary Science": [
+      ["One area of a moon has many craters, and another has few. Which surface is older?", "The one with many craters", "The one with few craters", "Both must be the same age", "Craters say nothing about age"],
+      ["Which finding best supports the idea that water once flowed on Mars?", "Smooth, rounded pebbles in rock layers", "Red dust on top of dark rocks", "Thin clouds high above the ground", "Deep craters with sharp edges"],
+      ["Which sentence is an observation and not an interpretation?", "The rock contains 20% iron oxide", "The rock formed in an ancient lake", "The lake dried up as Mars got colder", "The area was once good for life"],
+      ["An orbiter is pulled slightly more strongly over one part of the Moon. What does this suggest?", "Denser rock lies below that part", "That part is hotter than the rest", "That part has an older surface", "The orbiter is running out of fuel"],
+      ["Two teams measure the same value: 5.2 (error 0.3) and 5.4 (error 0.3). What is the best conclusion?", "The results agree within their errors", "The second team's result is more exact", "One of the two teams made an error", "The true value must be exactly 5.3"]
+    ],
+    "Research Proposal": [
+      ["Which is the best research question for a proposal?", "How do dust storms change air temperature on Mars?", "Why is the planet Mars so interesting to people?", "What is everything that we know about Mars today?", "Will people be happy if they live on Mars one day?"],
+      ["What is a hypothesis?", "A statement that you can test", "A fact that everyone accepts", "A list of books on the topic", "A summary of the final results"],
+      ["What does the literature review in a proposal show?", "What is known and what is still missing", "What the results of your project will be", "How much money the project will need", "Which equipment the team will have to buy"],
+      ["Your plan needs time on a large telescope, but you cannot get it. What is the best change?", "Use open data from earlier observations", "Keep the plan and hope for a free night", "Write that the telescope time was approved", "Remove the method section from the proposal"],
+      ["A proposal says: \"I will analyse the data carefully.\" What is the main weakness?", "It does not name the method", "It uses the future tense", "It is written in the first person", "It does not give the results yet"]
+    ],
+    "Capstone": [
+      ["What does the abstract of a research paper contain?", "The aim, method and results in brief", "A full list of the sources in the paper", "A long story about how the topic was found", "A table with all the data that was collected"],
+      ["You explain another author's idea in your own words. What must you still do?", "Give a citation", "Add quotation marks", "Make the text longer", "Move it to the appendix"],
+      ["Which section explains what the results mean?", "Discussion", "Methods", "Results", "References"],
+      ["Which source is the strongest support for a key claim in your paper?", "A peer-reviewed journal article", "A news story with many shares online", "A blog post by a fan of space travel", "A website that names no author"],
+      ["Two measured quantities rise together over ten years. What may you write in the paper?", "They correlate, but the cause is not proven", "The first one is the cause of the second", "The second one is the cause of the first", "One of the two data sets must be wrong"]
+    ],
+    "Advanced Orbital Mechanics": [
+      ["What is a Hohmann transfer?", "A low-fuel move between two circular orbits", "A fast flight in a straight line to a planet", "A turn that uses the drag of the atmosphere", "A fall from orbit that ends in a landing"],
+      ["The ellipse of a Hohmann transfer has a period of 10 hours. How long does the transfer take?", "5 hours", "10 hours", "20 hours", "2.5 hours"],
+      ["In a gravity assist, where does the extra energy of the spacecraft come from?", "The planet's motion around the Sun", "The planet's strong magnetic field", "The sunlight reflected by the planet", "The fuel burned during the flyby"],
+      ["Why is the Sun-Earth point L1 a good place for a solar observatory?", "It always has a clear view of the Sun", "It is always in the shadow of the Earth", "It is the closest point to the Sun's surface", "A craft can stay there without any fuel"],
+      ["Many asteroids stay near the L4 and L5 points of Jupiter's orbit. Why?", "Motion around these points is stable", "Gravity is at its strongest at these points", "The solar wind pushes all rocks there", "Jupiter has thrown its old moons there"]
+    ],
+    "Exoplanet Research": [
+      ["How does the transit method find a planet?", "It sees a star's light dip as the planet passes", "It takes a direct photo of the planet's surface", "It measures the heat of the planet's inner core", "It receives radio signals sent by the planet"],
+      ["What does the radial velocity method measure?", "The small wobble of a star", "The brightness of a planet", "The bending of a star's light", "The age of a planet's surface"],
+      ["What is the transit depth of a planet whose radius is 1/10 of its star's radius?", "About 1%", "About 10%", "About 0.1%", "About 20%"],
+      ["A planet lies in the habitable zone of its star. What can you safely say?", "Liquid water may be possible on its surface", "It has oceans, clouds and air like the Earth", "Simple life has already started to grow there", "It has the same mass and size as the Earth"],
+      ["You know the mass and the radius of a planet. What can you work out next?", "Its average density", "Its age in years", "The gases in its air", "The colour of its surface"]
+    ],
+    "Space Policy & Law": [
+      ["What does the 1967 Outer Space Treaty say about owning the Moon?", "No country may claim it as its territory", "The first country to land there owns it", "Each country may claim one equal part", "Countries may buy parts from the UN"],
+      ["Which of these does the Outer Space Treaty ban from orbit around the Earth?", "Nuclear weapons", "Military satellites", "Private satellites", "Crewed stations"],
+      ["A company's satellite crashes and damages a house in another country. Who is liable under the 1972 convention?", "The launching state", "The satellite's insurer", "The owner of the house", "The United Nations"],
+      ["Which body coordinates radio frequencies and orbital positions for satellites worldwide?", "International Telecommunication Union", "International Civil Aviation Organization", "International Court of Justice", "International Monetary Fund"],
+      ["A foreign spacecraft makes an emergency landing in your country. What does the Rescue Agreement require?", "Help the crew and return them safely", "Keep the craft as payment for damage", "Arrest the crew until they are tried", "Wait until the UN sends its own team"]
+    ],
+    "Commercial Space": [
+      ["How does reusing a rocket's first stage lower the price of a launch?", "The same costly hardware flies many times", "A used rocket burns much less fuel than a new one", "A used rocket can lift more weight than a new one", "A used rocket needs no tests before it flies"],
+      ["In 2021, Blue Origin's New Shepard took people to space and back in about ten minutes. What kind of flight was it?", "Suborbital", "Orbital", "Lunar", "Interplanetary"],
+      ["What was special about Vikram-S, launched from India in 2022?", "It was India's first privately built rocket", "It was India's first rocket to reach the Moon", "It was India's first rocket to carry a crew", "It was India's first rocket to land again"],
+      ["A college wants to launch a 2 kg satellite at low cost. What is the usual choice?", "Share a rocket with other satellites", "Buy one whole rocket for the launch", "Build a new rocket at the college", "Release it from a balloon at 30 km"],
+      ["Why do many internet satellites fly in low Earth orbit instead of geostationary orbit?", "The short distance gives less signal delay", "One low satellite can cover the whole Earth", "Low satellites stay above one fixed point", "There is no air drag at all in a low orbit"]
+    ],
+    "Astrobiology": [
+      ["What does life as we know it need?", "Liquid water, energy and key elements", "Oxygen, sunlight and a rocky surface", "Warm air, soil and a large moon", "Plants, animals and fresh water"],
+      ["Why do astrobiologists study microbes in hot springs and under Antarctic ice?", "They show that life survives in harsh places", "They prove that life on Earth came from Mars", "They show what the first animals looked like", "They prove that life can grow without any water"],
+      ["Europa is far from the Sun. What probably keeps the water under its ice liquid?", "Heat from Jupiter's tidal pull", "Sunlight passing through the ice", "Warm winds from Jupiter's clouds", "Gas burning on its sea floor"],
+      ["Why are Mars landers cleaned so carefully before launch?", "To avoid carrying Earth microbes there", "To make them light enough for the rocket", "To stop them from rusting on the way", "To protect the launch team from dust"],
+      ["A probe finds methane in a planet's air. Why is this not proof of life?", "Rocks and water can also make methane", "Living things are not able to make methane", "Methane cannot be measured from space", "Methane is found only in laboratories"]
+    ],
+    "Space Instrumentation": [
+      ["Which instrument splits light into its colours to show what a planet is made of?", "Spectrometer", "Magnetometer", "Seismometer", "Accelerometer"],
+      ["Why must an infrared telescope like James Webb be kept very cold?", "Its own heat would hide faint signals", "Its mirrors reflect light only when cold", "Its solar panels would melt in the heat", "Its radio can send data only when cold"],
+      ["Why is a magnetometer often placed at the end of a long boom?", "To keep it far from the craft's electronics", "To bring it closer to the planet's surface", "To let it cool down in the planet's shadow", "To use it as an antenna for weak signals"],
+      ["What does it mean to calibrate an instrument?", "To compare its readings with known values", "To make it lighter before the launch", "To send its data to a ground station", "To switch it off while it is not being used"],
+      ["A radar pulse travels at 300,000 km/s and comes back after 0.002 seconds. How far away is the surface?", "300 km", "600 km", "150 km", "1,200 km"]
+    ],
+    "Data Analysis Project": [
+      ["You have one temperature reading for each day of a year. Which chart shows the change best?", "Line chart", "Pie chart", "Histogram", "Network graph"],
+      ["A column shows air temperatures on Earth of 288, 290 and 285. Which unit is most likely?", "Kelvin", "Celsius", "Fahrenheit", "Pascal"],
+      ["Your readings are 10, 11, 11, 12 and 500. Which measure describes a normal reading best?", "The median, 11", "The mean, 108.8", "The maximum, 500", "The range, 490"],
+      ["Some days in the dataset have no value. What is the best first step?", "Find out why they are missing", "Fill all the gaps with zero", "Delete the whole column at once", "Fill the gaps with the highest value"],
+      ["Planet masses in your data go from 0.1 to 10,000 Earth masses. Which axis makes all of them easy to see?", "A logarithmic axis", "A linear axis", "A percentage axis", "A time axis"]
+    ],
+    "Future of Space": [
+      ["What does \"in-situ resource utilisation\" mean for a Moon base?", "Making water or fuel from local material", "Bringing all the supplies from the Earth", "Using old satellites as parts of the base", "Selling pieces of the Moon to companies"],
+      ["What is the Kessler syndrome?", "Crashes in orbit that cause more crashes", "An illness caused by long space flights", "A loss of radio contact behind the Moon", "A slow change in the tilt of the Earth"],
+      ["What happens to astronauts who spend months in weightlessness without exercise?", "Their bones and muscles get weaker", "Their bones and muscles get stronger", "More of their blood moves to their legs", "Their hearts become much larger"],
+      ["What pushes a solar sail forward?", "The pressure of sunlight", "The gas of the solar wind", "The heat of burning fuel", "The pull of the next planet"],
+      ["Your report describes a mission that is planned for the 2040s. How should you write about it?", "As a plan that may change, with its source", "As a fact, because an agency announced it", "As a success, because the design is ready", "As a mission that has already started"]
+    ],
+    "Capstone Planning": [
+      ["Which question can a student answer in two months with open data?", "Did this lake shrink from 2015 to 2020?", "How did the whole universe begin?", "Is there life on any other planet?", "What is inside the centre of a black hole?"],
+      ["What should you check before you make your research question final?", "That the data you need is available", "That the answer is already known", "That the result will support your view", "That the question has many parts"],
+      ["You test how the number of sunspots affects the number of auroras. Which is the independent variable?", "The number of sunspots", "The number of auroras", "The place of the observer", "The colour of the auroras"],
+      ["Why should you try your method on a small sample of data first?", "Problems show up early and cost little", "A small sample gives more exact results", "A small sample has no missing values", "The full data is then no longer needed"],
+      ["An 8-month plan gives 7 months to collecting data and 1 month to the rest. What is the main risk?", "Too little time for analysis and writing", "Too little data to find any result", "Too many sources for one short paper", "Too many graphs in the final paper"]
+    ],
+    "Capstone Research": [
+      ["You need to clean a data file that you downloaded. What should you do first?", "Save an untouched copy of the original", "Delete all the values that look strange", "Change the values to fit your hypothesis", "Rename the columns in the original file"],
+      ["You study only the brightest stars because they are easy to see. What is the problem?", "The sample does not represent all stars", "Bright stars are always the nearest ones", "Bright stars have no spectral class", "The sample is too large to analyse"],
+      ["Every reading of your thermometer is 2 degrees too high. Which type of error is this?", "Systematic error", "Random error", "Rounding error", "Transcription error"],
+      ["Your first results do not support your hypothesis. What should you do?", "Report them and look for the reason", "Change the numbers until they fit", "Leave out the data that does not fit", "Say that you expected this from the start"],
+      ["What does it mean when findings are called \"preliminary\"?", "They may change after more checks", "They have been confirmed by others", "They are the last results of a project", "They were taken from another paper"]
+    ],
+    "Capstone Writing": [
+      ["Which order of sections is usual in a research paper?", "Introduction, Methods, Results, Discussion", "Results, Introduction, Discussion, Methods", "Methods, Discussion, Introduction, Results", "Discussion, Results, Methods, Introduction"],
+      ["You removed cloudy images before the analysis. Where do you report this?", "In the methods section", "In the reference list", "In the paper's title", "In the acknowledgements"],
+      ["What must every figure in the paper have?", "A number and a clear caption", "The raw data printed below it", "A second copy in the appendix", "A full page without any text"],
+      ["Your data covers one crater on the Moon. Which sentence is safe to write?", "We found signs of ice in this crater", "The Moon has ice in all its craters", "Every dark crater on the Moon holds ice", "People can drink the water on the Moon"],
+      ["A review article quotes a fact from an older study. What is the best way to cite this fact?", "Read the original study and cite it", "Cite the review as if it did the study", "Cite only the website of the review", "Cite nothing, as the fact is old"]
+    ],
+    "Final Capstone": [
+      ["What should you read before you format your paper for a journal?", "Its instructions for authors", "Its guide for paper reviewers", "Its list of board members", "Its most cited article"],
+      ["You want to send the same paper to two journals at the same time. What is the rule?", "Wait until the first one has decided", "Send it if the two titles are different", "Send it if both journals are free to read", "Never send a paper to a second journal"],
+      ["Your measurement has an error of 0.1. How should you write the result 3.14159?", "3.1", "3.14", "3.14159", "3"],
+      ["A friend only helped you download the files. Where should the paper name this help?", "In the acknowledgements", "In the list of authors", "In the first line of the abstract", "In the list of references"],
+      ["A reviewer asks for one more test of your result. What is the best reply?", "Do it, or explain why it is not possible", "Say that the paper needs no more changes", "Remove the result without telling anyone", "Send the same paper again to the editor"]
+    ],
+    "Space History + Solar System": [
+      ["Which spacecraft was the first to fly past Uranus and Neptune?", "Voyager 2", "Voyager 1", "Pioneer 10", "Cassini"],
+      ["The Soviet Venera landers sent data from Venus, but each stopped within hours. What was the main cause?", "Great heat and very high air pressure", "Extreme cold and very thin air", "A lack of sunlight for their panels", "Dust storms that covered their cameras"],
+      ["Why does Mercury have very hot days and very cold nights?", "It has almost no air to hold the heat", "It moves far away from the Sun at night", "It is covered with a thick layer of ice", "It gives off its own heat in the daytime"],
+      ["What did India's Mars Orbiter Mission achieve in September 2014?", "It reached Mars orbit on the first try", "It landed a rover on the surface of Mars", "It brought Martian rocks back to the Earth", "It flew past Mars on its way to Jupiter"],
+      ["Which planet is closest to the Earth in size?", "Venus", "Mars", "Mercury", "Neptune"]
+    ],
+    "Orbital Mechanics + Spacecraft": [
+      ["A satellite moves from a low circular orbit to a higher circular orbit. What changes?", "Its speed falls and its period grows", "Its speed grows and its period falls", "Its speed and its period both grow", "Its speed and its period both fall"],
+      ["A TV dish on a roof always points at the same spot in the sky. Which orbit does the satellite use?", "Geostationary orbit", "Low Earth orbit", "Polar orbit", "Sun-synchronous orbit"],
+      ["Why does a satellite in a very low orbit lose height little by little?", "Thin air takes away its energy", "The Moon pulls it down", "Its own mass grows with time", "The Earth's gravity grows each year"],
+      ["How can a satellite turn to face another direction without using fuel?", "By changing the spin of its reaction wheels", "By sending a strong radio signal to one side", "By heating the tank on one side of its body", "By turning off one of its solar panels"],
+      ["How does a spacecraft get rid of extra heat in a vacuum?", "It radiates the heat into space", "It blows the heat away with a fan", "It passes the heat to the air outside", "It stores all the heat in its fuel"]
+    ],
+    "Remote Sensing + Satellite Data": [
+      ["NDVI = (NIR - red) / (NIR + red). For a field, NIR is 0.6 and red is 0.2. What is the NDVI?", "0.5", "0.4", "0.75", "2"],
+      ["A satellite passes over the same place every 5 days. Which kind of resolution does this describe?", "Temporal", "Spatial", "Spectral", "Radiometric"],
+      ["The Landsat image archive goes back to 1972. For which study is this most useful?", "How a city grew over several decades", "Where heavy rain will fall next Monday", "How deep the ocean floor is", "Which cars are parked in a street"],
+      ["What is \"ground truth\" in remote sensing?", "Facts checked on site to test the image", "The first image taken by a new satellite", "The height of the satellite above the land", "A rule that all images must be free"],
+      ["Can you count single cars in an image with 30 m pixels?", "No, a car is much smaller than one pixel", "No, because moving objects stay invisible", "Yes, as each pixel shows one car", "Yes, if the sky has no clouds"]
+    ],
+    "Astrophysics + Mission Planning": [
+      ["What can remain after a very massive star explodes as a supernova?", "A neutron star or a black hole", "A white dwarf or a red giant", "A star of the same mass, but cooler", "A star like the Sun with new planets"],
+      ["Why does a massive star's core collapse once it is made of iron?", "Fusing iron does not release energy", "Iron is too light to hold the star", "Iron burns much faster than hydrogen", "Iron turns into a gas and flies away"],
+      ["Why must a telescope that studies X-rays from stars be sent into space?", "The Earth's air absorbs X-rays", "City lights are brighter than X-rays", "The Earth sends out stronger X-rays", "X-rays bend around the whole Earth"],
+      ["A lunar mission needs long periods of sunlight and possible water ice nearby. Which landing area fits best?", "Near the Moon's south pole", "On the Moon's equator", "In the middle of the far side", "At the landing site of Apollo 11"],
+      ["You add 50 kg of instruments to a Mars lander. What else must usually increase?", "The fuel needed to land it safely", "The time between launch windows", "The delay of its radio signals", "The pull of gravity at its landing site"]
+    ],
+    "Robotics + Planetary Science": [
+      ["What did the seismometer of the InSight lander detect on Mars in 2019?", "Shaking of the ground by marsquakes", "Water flowing in rivers underground", "Eruptions of several active volcanoes", "Movements of very large ice sheets"],
+      ["Mars is 180 million km away. Radio waves travel at 300,000 km/s. How long does a command take to reach a rover?", "10 minutes", "1 minute", "6 minutes", "60 minutes"],
+      ["Why did contact with the solar-powered rover Opportunity end in 2018?", "A dust storm cut off its sunlight", "A meteorite broke its main antenna", "A steep slope turned it upside down", "A software update erased its memory"],
+      ["You want a height map of a whole planet. Which robot is the right choice?", "An orbiter with a laser altimeter", "A rover with a long robotic arm", "A lander with a weather station", "A rover with a strong rock drill"],
+      ["Why do rovers drill below the surface of Mars to look for organic molecules?", "Radiation destroys them at the surface", "Great heat burns them at the surface", "Liquid water washes them off the surface", "Living things eat them at the surface"]
+    ],
+    "Research Proposal + Capstone": [
+      ["How does a research proposal differ from the final paper?", "It describes work that is not yet done", "It must be longer than the final paper", "It does not need a research question", "It reports the results in more detail"],
+      ["The planned method failed, and you used another one. What should the paper describe?", "The new method and the reason for it", "The old method, as it was in the plan", "The old method, but with new results", "No method, as the plan was changed"],
+      ["What should the conclusion of the paper do?", "Answer the question asked at the start", "Present new data for the first time", "Repeat the whole method step by step", "List every source in alphabetical order"],
+      ["A reviewer of your proposal writes \"So what?\" next to your question. What is missing?", "Why the study matters", "How long the paper will be", "Which software you will use", "When the work will start"],
+      ["Your hypothesis: Chennai has more cloud at full moon. Which result would count against it?", "Cloud cover is the same in every phase", "Cloud cover is highest at full moon", "Full moon nights are brighter than others", "Some full moon nights are very cloudy"]
+    ],
+    "Space Fundamentals": [
+      ["Who was the first Indian in space, in 1984?", "Rakesh Sharma", "Kalpana Chawla", "Sunita Williams", "Vikram Sarabhai"],
+      ["Why does the Earth have seasons?", "The axis it spins on is tilted", "Its distance to the Sun changes", "It spins faster in summer", "The Sun becomes cooler in winter"],
+      ["What is the escape velocity of a planet?", "The speed needed to break free of it", "The speed at which it orbits the Sun", "The speed of a satellite close to it", "The speed at which it spins on its axis"],
+      ["Your mass is 60 kg on the Earth. The Moon's gravity is about one sixth of the Earth's. What is your mass on the Moon?", "60 kg", "10 kg", "6 kg", "360 kg"],
+      ["Why do astronauts float inside a space station in low orbit?", "They and the station fall together", "There is no gravity at that height", "The air inside pushes them upwards", "The station spins and lifts them up"]
+    ],
+    "Spacecraft + Remote Sensing": [
+      ["Why do many imaging satellites use a Sun-synchronous orbit?", "They pass each place at the same local time", "They stay above one city all day and all night", "They always fly over the night side", "They need no solar panels in this orbit"],
+      ["The same camera flies in a lower orbit. How do its images change?", "They show more detail but a smaller area", "They show more detail and a larger area", "They show less detail but a larger area", "They show less detail and a smaller area"],
+      ["You want to find the hottest parts of a city from space. Which band do you need?", "The thermal infrared band", "The near-infrared band", "The visible blue band", "The visible green band"],
+      ["A satellite must send 6,000 megabits to a ground station. The link carries 100 megabits per second. How long does this take?", "60 seconds", "6 seconds", "100 seconds", "600 seconds"],
+      ["Which free program is made for opening GeoTIFF files and drawing maps?", "QGIS", "GIMP", "Audacity", "Inkscape"]
+    ],
+    "Astrophysics + Mission": [
+      ["Which spectral class does the Sun belong to?", "G", "M", "O", "A"],
+      ["A star has a cool surface but gives off far more light than the Sun. What is it most likely to be?", "A red giant", "A red dwarf", "A white dwarf", "A blue giant"],
+      ["Which target lets an orbiter slow down by aerobraking?", "Mars", "The Moon", "Mercury", "An asteroid"],
+      ["A probe moves to twice its distance from the Sun. How much sunlight do its panels get, compared with before?", "One quarter", "One half", "One eighth", "The same amount"],
+      ["Your mission must find ice under the soil of Mars. Which instrument serves this goal best?", "A radar with long radio waves", "A camera with colour filters", "A laser that measures height", "A sensor that measures wind speed"]
+    ],
+    "Final Research Paper": [
+      ["A bar chart's axis starts at 95 instead of 0. Why is this a problem?", "Small differences look very large", "Large differences look very small", "The order of the bars is changed", "The unit of the data is missing"],
+      ["You want to show if the temperature and brightness of stars are related. Which chart fits best?", "Scatter plot", "Pie chart", "Stacked bar chart", "Flow chart"],
+      ["Which title suits a short research paper best?", "Change in green cover in Pune, 2015 to 2020", "Everything you must know about green cover", "Some interesting things about satellites", "A very good project on space and the Earth"],
+      ["How should you cite a dataset that you downloaded?", "Name the provider, the title and the date", "Write that it is free, so no source is needed", "Give the size of the file and its format", "Put the logo of the provider on the cover"],
+      ["How much detail should the methods section give?", "Enough for others to repeat the work", "Only the names of the software used", "As little as possible, to save space", "Every mistake that was made on the way"]
+    ]
+  }
+}

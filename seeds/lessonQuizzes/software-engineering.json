@@ -1,0 +1,235 @@
+{
+  "Software Engineering": {
+    "SE Fundamentals": [
+      ["Which order of the SDLC phases is right?", "Requirements, design, coding, testing", "Design, coding, requirements, testing", "Coding, testing, design, requirements", "Requirements, testing, coding, design"],
+      ["In Scrum, who decides which features are the most important to build next?", "The Product Owner", "The Scrum Master", "The developers", "The project sponsor"],
+      ["What does a WIP limit on a Kanban board do?", "It limits how many tasks are open in a column", "It limits how many people may work for the team", "It limits how much a project may cost", "It limits how long a meeting may take"],
+      ["A customer's wishes change every month. Which way of working fits best?", "Short cycles with regular feedback (Agile)", "One long plan that is fixed at the start (Waterfall)", "Coding first and asking the customer at the end", "Testing only after the whole product is ready"],
+      ["A team says: \"We are agile, so we need no plan and no documents.\" What is wrong with this?", "Agile plans often and writes what is useful", "Agile fixes the whole plan before the start", "Agile needs more documents than Waterfall does", "Agile allows documents only on a Kanban board"]
+    ],
+    "Requirements": [
+      ["Which of these is a non-functional requirement?", "A search result appears within two seconds", "A customer can download an invoice", "A user can reset a lost password", "An admin can block a user"],
+      ["What should an SRS describe?", "What the software must do", "How each class is coded", "Which developer writes which file", "When the team holds its meetings"],
+      ["\"The app should be fast\" is a weak requirement. Which version can be tested?", "The home page opens in under 3 seconds on 4G", "The home page should open without long waits", "The app should be very fast for all users", "The app should feel quick and modern"],
+      ["The customer asks for a new feature after the SRS was approved. What do you do first?", "Note the change and check its effect on time and cost", "Start coding it at once, to keep the customer happy", "Refuse it, as an approved SRS can never change", "Throw the SRS away and write a new one"],
+      ["Why give each requirement its own number, such as REQ-12?", "So that tests and changes can refer to it", "So that they are coded in that order", "So that the customer pays for each one", "So that the SRS gets a longer index"]
+    ],
+    "System Design": [
+      ["What is the main job of a URL shortener when someone opens a short link?", "Look up the long URL and send the user on", "Make the page behind the long URL smaller", "Keep a full copy of every linked website", "Correct the spelling of the long URL"],
+      ["A short code has 4 characters, and each one is a digit from 0 to 9. How many codes are possible?", "10,000", "40", "5,040", "1,000"],
+      ["Short links are opened far more often than they are created. What speeds up the redirects most?", "A cache for popular links", "A longer short code", "A second form for new links", "A daily backup of all links"],
+      ["Two users could get the same random short code. How do you prevent this?", "Check that it is unused before you save it", "Show both links and let the visitor choose one", "Let the newer link replace the older one", "Write all the codes in capital letters"],
+      ["You must count every click, but browsers remember a 301 redirect. Which status code do you use?", "302", "200", "404", "500"]
+    ],
+    "Design Patterns": [
+      ["Which pattern makes sure that a class has only one object?", "Singleton", "Factory", "Observer", "Decorator"],
+      ["A shop has several discount rules and picks one of them at run time. Which pattern fits?", "Strategy", "Singleton", "Observer", "Decorator"],
+      ["When the stock changes, the email, report and screen parts must all be told. Which pattern fits?", "Observer", "Strategy", "Factory", "Singleton"],
+      ["What does a Factory do for the rest of the code?", "It picks the class and creates the object", "It keeps one shared object for everyone", "It copies the code of a class", "It deletes objects after use"],
+      ["How does a Decorator add a feature to an object?", "By putting a wrapper around it", "By changing the source code of its class", "By making one subclass for every possible mix", "By saving it to a file and reading it back"]
+    ],
+    "Clean Code": [
+      ["What does refactoring mean?", "Improving code without changing what it does", "Rewriting the whole program in a newer language", "Adding new features to old code", "Fixing errors that users have reported"],
+      ["Which name is best for a variable that holds the number of days until a file expires?", "daysUntilExpiry", "d", "temp2", "numberValueInteger"],
+      ["The check if (age >= 18) appears in ten files. How do you clean up the number 18?", "Put it in one named constant, ADULT_AGE", "Explain it with a comment in each file", "Write the number as a word in each file", "Replace it with 17 + 1 in each file"],
+      ["You want to refactor old code safely. What do you need most?", "Tests that show it still works afterwards", "Permission to delete the old version from Git", "A list of all the people who wrote it", "A computer with more memory"],
+      ["Which comment is worth keeping in the code?", "// Retry once: the bank's API often drops the first call", "// Old version of the function, maybe we need it later", "// This line adds 1 to i", "// The loop starts here"]
+    ],
+    "Version Control": [
+      ["You are on a feature branch. What does git rebase main do?", "Replays your commits on top of main", "Adds one merge commit to your branch", "Deletes the commits of your branch", "Copies main's files without their history"],
+      ["A bad commit is already on the shared main branch. What is the safe way to undo it?", "git revert", "git reset --hard", "git rebase -i", "git clean -f"],
+      ["What is a pull request template for?", "Reminding authors what to describe and check", "Merging pull requests without a review", "Creating branches with the right name", "Counting how many pull requests are open"],
+      ["Version 2.4.1 gets a new feature and stays compatible. What comes next in semantic versioning?", "2.5.0", "2.4.2", "3.0.0", "2.5.1"],
+      ["You need one single commit from another branch, not the whole branch. Which command do you use?", "git cherry-pick", "git merge", "git stash", "git fetch"]
+    ],
+    "Testing": [
+      ["What is the order of one TDD cycle?", "Failing test, code that passes, clean up", "Code that passes, failing test, clean up", "Clean up, failing test, code that passes", "Code that passes, clean up, failing test"],
+      ["In TDD, how much code do you write to make a new test pass?", "Only as much as the test needs", "The whole feature with all its options", "As much as fits into one file", "None, as you change the test instead"],
+      ["What does a unit test check?", "One small part of the code by itself", "The whole system, as a user sees it", "How several services work together", "How the system acts with many users"],
+      ["Your code sends messages through a paid SMS service. What do you do in the unit tests?", "Use a fake that only records the calls", "Send real messages to your own phone", "Leave this part of the code without tests", "Run the tests only once a month"],
+      ["Ages from 18 to 60 are allowed, both included. Which two values best test the lower limit?", "17 and 18", "18 and 60", "10 and 40", "0 and 100"]
+    ],
+    "Database Design": [
+      ["What does a foreign key do?", "It links a row to a row in another table", "It makes every value in its column different", "It encrypts the rows of a table", "It sorts a table by its first column"],
+      ["A user can like many posts, and a post can have many likes. How do you store this?", "In a separate table with user_id and post_id", "In a list of post ids inside the users table", "In one column of the posts table, with commas", "In a new table for each user"],
+      ["How do you make sure that a user can like the same post only once?", "A unique key on user_id and post_id together", "A unique key on user_id and another one on post_id", "A unique key on user_id alone", "An index on the date of the like"],
+      ["What is the main goal of normalising a schema?", "To store each fact in only one place", "To put all the data in one big table", "To make every query as short as possible", "To use fewer tables than before"],
+      ["The posts table stores author_id and also author_city. Why is this a normalisation problem?", "The city depends on the author, not on the post", "The city is text, and a posts table may store only numbers", "A table may hold only one column about the author", "A post can never belong to an author"]
+    ],
+    "API Design": [
+      ["Which request fits REST for reading the orders of user 42?", "GET /users/42/orders", "POST /getOrders?user=42", "GET /readUserOrders/42", "DELETE /users/42/orders"],
+      ["A client asks the API for a user who does not exist. Which status code should it return?", "404", "200", "401", "500"],
+      ["What is an OpenAPI file?", "A description of an API that tools can read", "A server program that answers the calls of an API", "A list of all APIs that are free to use", "A key that opens a protected API"],
+      ["A client sends the same PUT request twice by mistake. What should happen?", "The second request changes nothing more", "The second request must always return an error", "Two copies of the data are created", "The second request deletes the data"],
+      ["An endpoint could return 50,000 products. What is the best design?", "Return them page by page", "Return them all in one answer", "Return a random ten of them", "Return an error if there are many"]
+    ],
+    "DevOps Integration": [
+      ["What does a linter check in a CI run?", "The code's style and likely mistakes", "The speed of the server when many users are online", "The colours of the web page", "The number of users who are logged in"],
+      ["New code is merged and released but must stay hidden from users until Monday. What do you use?", "A feature flag", "A second repository", "A longer code review", "A new version of Git"],
+      ["What is the /health address of a web app for?", "Letting tools check that the app is working", "Showing the users a page with help and contact details", "Restarting the server each time it is opened", "Storing health data about the staff"],
+      ["The tests pass on your laptop but fail in CI. What is a common reason?", "The code depends on the setup of your own machine", "CI servers cannot run more than ten tests", "A test may pass only once and then fails for ever", "The CI server reads the tests from bottom to top"],
+      ["A new version has just gone live. Which number tells you first that it harms users?", "The share of requests that fail", "The number of lines in the code", "The number of branches in Git", "The number of tests in the project"]
+    ],
+    "Mini Project": [
+      ["Why is the SRS agreed before the detailed design starts?", "The design must answer known requirements", "The SRS must contain all the class diagrams first", "The SRS is needed to install the tools", "The design is only a shorter copy of the SRS"],
+      ["What belongs in the design document and not in the SRS?", "How the modules work together", "What the users want to achieve", "Which rules the business has", "How fast a page must open"],
+      ["You have little time for the whole project. What should you build first?", "One small feature that works from end to end", "All the screens, but with no logic behind them", "The full database, but with no way to use it", "The help pages for all the planned features"],
+      ["A requirement changes after half of the code is written. What must you update?", "The SRS, the design, the code and the tests", "Only the code, as it is what the users see", "Only the tests, as they would fail otherwise", "Only the SRS, as the code will follow later"],
+      ["What is a \"definition of done\" for?", "Agreeing when a task is really finished", "Listing the tasks that nobody wants to do", "Deciding who gets the next free task", "Telling customers what the product costs"]
+    ],
+    "Final Project": [
+      ["What is user acceptance testing?", "Real users check that the product meets their needs", "Testers send thousands of requests to see if it breaks", "Developers check each function by itself", "A tool checks the style of the code"],
+      ["After a bug fix, you run the old tests again to see that nothing else broke. What is this called?", "Regression testing", "Load testing", "Usability testing", "Penetration testing"],
+      ["What should the release notes tell the users?", "What is new and what was fixed", "Which tools the team used for testing", "How many hours each developer worked", "How the database tables are connected"],
+      ["You know about one small bug, and the release is tomorrow. What is the professional way?", "List it as a known issue, with a way around it", "Release it and wait until somebody complains", "Delete the test that shows the bug", "Tell the users that their browser is wrong"],
+      ["A customer asks how to reset a password in your product. Which document should answer this?", "The user manual", "The SRS", "The design document", "The test report"]
+    ],
+    "Distributed Systems": [
+      ["Why put a distributed cache in front of a database?", "Data that is read often comes back faster", "Data is safe for ever, so no backup is needed", "The database can then be switched off", "The data then needs no access rules"],
+      ["An LRU cache holds 2 items. You put A, put B, read A and then put C. Which item is removed?", "B", "A", "C", "None of them"],
+      ["Why do distributed caches use consistent hashing and not hash(key) mod number of servers?", "Adding a server then moves far fewer keys", "Every server then holds a copy of all the keys", "The keys are then encrypted on the way", "The cache then never needs more servers"],
+      ["A cached price must never be older than 60 seconds. What do you set?", "A TTL of 60 seconds", "A cache size of 60 items", "A group of 60 cache servers", "A backup every 60 seconds"],
+      ["A network fault cuts the link between two data nodes. According to CAP, what must you choose between?", "Consistency and availability", "Security and consistency", "Availability and price", "Speed and disk space"]
+    ],
+    "Message Queues": [
+      ["Why put the sending of a welcome mail into a queue?", "The user does not have to wait for it", "The mail can then never get lost or fail", "The mail then needs no address of the user", "The mail server is then no longer needed"],
+      ["When should a worker normally acknowledge (ack) a message?", "After the job is done", "Before the job starts", "When the queue is full", "When the server starts"],
+      ["A payment worker may get the same message twice. How do you avoid charging a customer two times?", "Check whether this order was already charged", "Give the worker more memory and a faster CPU", "Put every message into two queues", "Delete the queue after each payment"],
+      ["One message fails again and again. Where should it go so that it does not block the others?", "To a dead-letter queue", "Back to the front of the queue", "To every worker at once", "To the producer's database"],
+      ["50 jobs arrive per second, and one worker finishes 10 jobs per second. How many workers do you need at least?", "5", "4", "10", "40"]
+    ],
+    "Event-Driven Design": [
+      ["Which name describes an event and not a command?", "OrderPlaced", "SendInvoice", "CreateOrder", "UpdateStock"],
+      ["The order service publishes OrderPlaced. How do you best add a new loyalty-points feature?", "Let a new service listen to the event", "Add a call to the new service in the order code", "Copy the order code into the new service", "Ask the order service for news every second"],
+      ["What does eventual consistency mean?", "All parts show the same data, but after some time", "All parts show the same data at every single moment", "Some parts never get the new data", "The data is compared once at the end of the year"],
+      ["A service saves an order but crashes before it publishes the event. Which pattern prevents this loss?", "Outbox pattern", "Circuit breaker pattern", "Sidecar pattern", "Singleton pattern"],
+      ["Which step of an online shop should stay a direct call and not become an event?", "Checking the password at login", "Adding points after a purchase", "Updating the monthly sales report", "Sending the order mail"]
+    ],
+    "API Gateway": [
+      ["What is the main role of an API gateway?", "It is the single door to many services", "It is a database that all the services share", "It is a tool that writes the code of services", "It is a server that only stores log files"],
+      ["A client sends too many requests and hits the rate limit. Which status code should it get?", "429", "404", "201", "301"],
+      ["Why check the login tokens in the gateway?", "Bad calls stop before they reach a service", "Users then never have to log in to the app", "Every service can then be open to the public", "The tokens then stay valid for ever"],
+      ["A rate limiter holds up to 10 tokens and gets 2 per second. Each request uses one. It is empty now. How many can pass after 3 seconds?", "6", "3", "5", "10"],
+      ["All traffic goes through one gateway server. What is the risk?", "If it fails, no service can be reached", "The clients need a new address for each service", "The services can no longer use a database", "Every response is sent two times"]
+    ],
+    "Code Review Practice": [
+      ["Which review comment is the most helpful?", "This query runs once per user; one join is enough", "This file is really not good, please improve it", "I would never have written the code like this", "Why do you always make the same mistakes here?"],
+      ["A review shows: for (let i = 0; i <= list.length; i++) use(list[i]); What is wrong?", "It reads one item past the end", "It stops before the last item is read", "It skips the first item", "It never stops running"],
+      ["Which point should a tool check, so that reviewers can look at more important things?", "The spaces and brackets in the code", "Whether the code solves the right problem", "Whether the design fits the system", "The risk for the data of the users"],
+      ["A pull request changes 2,000 lines in 40 files. What is the best request to the author?", "Split it into smaller changes", "Merge it now and review it next month", "Remove the comments to make it shorter", "Put all the changes into one file"],
+      ["What should each finding in a written review report contain?", "Where it is, how serious it is and a fix", "The name of the person who is to blame", "The number of lines that the author wrote", "The full code of the whole project"]
+    ],
+    "Technical Debt": [
+      ["What is technical debt?", "Extra work in the future, caused by a quick solution", "Money that a company still owes for its software", "Old computers that have to be replaced soon", "Features that a customer has not paid for"],
+      ["Which of these is an example of technical debt?", "The same price rule copied into six files", "A dark mode that customers would like to have", "A server that costs more than last year", "A new team-mate who must learn the code"],
+      ["You have time to clean up only one place. Which one brings the most?", "Messy code that the team changes every day", "Messy code that nobody has touched for years", "The file with the oldest date in Git", "A messy script that will be deleted next month"],
+      ["A workaround costs the team 3 hours each week. A real fix takes 24 hours. After how many weeks has it paid off?", "8", "3", "21", "72"],
+      ["How should a team keep track of its technical debt?", "As items in the backlog, with effect and cost", "As notes that say TODO, spread over the whole code", "In the memory of the most experienced developer", "In a chat, when somebody is angry about the code"]
+    ],
+    "Observability": [
+      ["What does a distributed trace show?", "The path of one request through all services", "The messages that one server has written", "The number of requests in one hour", "The names of all the servers you rent"],
+      ["You want to find all log lines of one request across five services. What must the services do?", "Log the same trace ID", "Use the same file name", "Write at the same second", "Run on the same computer"],
+      ["A request takes 900 ms: login check 100 ms, database 650 ms, page 150 ms. What do you look at first?", "The database", "The login check", "The page", "All three parts equally"],
+      ["Which of these is a structured log entry?", "{\"level\":\"error\",\"order\":17,\"msg\":\"failed\"}", "Order number 17 failed again, please have a look", "ERROR!!! something is wrong with order 17", "17 failed, see the mail from yesterday"],
+      ["Which log level fits a message that is useful only while you search for a bug?", "DEBUG", "ERROR", "FATAL", "WARN"]
+    ],
+    "Chaos Engineering": [
+      ["What is the goal of chaos engineering?", "To find weak points before they cause an outage", "To destroy old systems, so that new ones are built", "To make the code harder to read for others", "To remove servers that nobody needs"],
+      ["What does Chaos Monkey do?", "It shuts down servers at random", "It sends random clicks to a web page", "It deletes random lines of code", "It changes passwords at random"],
+      ["What should you write down before you start a chaos experiment?", "The normal state and what you expect to happen", "The names of all customers who are online", "The price of a completely new system", "The names of those who will be blamed"],
+      ["How do you keep your first chaos experiment safe?", "Affect a small part and have a way to stop", "Run it on all the servers at once, to save time", "Run it at the busiest hour of the day", "Tell nobody, so that the test is real"],
+      ["One database node is stopped in a test, and the whole shop goes down. What is the right next step?", "Fix the weakness and run the test again", "Stop all such tests, as they only do harm", "Keep the result secret from the team", "Blame the person who stopped the node"]
+    ],
+    "SRE Basics": [
+      ["What is the difference between an SLI and an SLO?", "An SLI is what you measure, an SLO is the target", "An SLI is the target, an SLO is what you measure", "An SLI is for servers, an SLO is for employees", "An SLI is a contract, an SLO is a bill"],
+      ["The SLO is 99.9% successful requests. Out of 1,000,000 requests, how many may fail?", "1,000", "100", "10,000", "99,900"],
+      ["The error budget is used up long before the end of the month. What should the team do?", "Pause risky releases and work on reliability", "Release more features to please the users", "Stop measuring until the next month begins", "Lower the SLO each time it is missed"],
+      ["Which SLI says most about what the users of a web shop feel?", "The share of pages that load within one second", "The number of changes that developers make per day", "The CPU load of one server", "The free space on the disk"],
+      ["Why is an SLO of 100% usually a bad idea?", "It leaves no room for any change or fault", "It is reached so easily that nobody works for it", "It can be measured only once a year", "It makes the servers use more memory"]
+    ],
+    "Architecture Review": [
+      ["What should you collect first when you review an existing system?", "Its goals and a picture of how it is built", "A list of the newest tools on the market", "A finished plan for a completely new system", "The names of all the former developers"],
+      ["What is a single point of failure?", "One part that can stop the whole system", "One small error that users see only once", "One test that fails in each run", "One developer who makes many mistakes"],
+      ["What does an architecture decision record (ADR) keep?", "What was chosen, why, and what follows from it", "The minutes of all the meetings that the team had", "The code of the most important class", "The results of all the unit tests"],
+      ["You propose to split the system into services. What must the review document also say about this?", "Its cost and risks as well as its benefits", "Only its benefits, so that it is accepted", "The names of companies that did the same", "The day on which all the old code is deleted"],
+      ["Orders are slow. Which evidence is best for your review document?", "Measured times for each step of an order", "The opinion of an experienced developer", "The number of classes in the code", "An article about slow systems"]
+    ],
+    "Capstone Planning": [
+      ["What does multi-tenant mean for a SaaS product?", "Many customers share one system, each with its own data", "Every customer gets a separate copy of the whole system", "Many developers share one computer", "One customer uses many products"],
+      ["Why keep login sessions in a shared store and not in the memory of one server?", "Then any server can answer any request", "Then each user always gets the same server", "Then users never have to log in", "Then no server needs any memory"],
+      ["In a multi-tenant database, a query forgets the filter on tenant_id. What can happen?", "One customer sees another customer's data", "The query stops with a syntax error", "The query returns no rows at all", "All the customers are logged out"],
+      ["You expect 864,000 requests a day, spread evenly. A day has 86,400 seconds. How many requests is that per second?", "10", "100", "36", "24"],
+      ["Which part of the design should you try out first with a small prototype?", "The part you are least sure about", "The part you have built many times", "The part that needs the fewest files", "The part that users will never see"]
+    ],
+    "Final Capstone": [
+      ["In the test pyramid, which tests should there be most of?", "Unit tests", "Browser tests", "Manual tests", "Load tests"],
+      ["Where should the documentation live so that it stays up to date?", "In the repo, changed together with the code", "In a printed folder that is updated once a year", "In an old e-mail to the whole team", "On the laptop of one developer"],
+      ["Which diagram shows the order of the calls between the parts during one login?", "A sequence diagram", "An ER diagram", "A class diagram", "A deployment diagram"],
+      ["How do you find out whether the system can take 500 users at the same time?", "Run a load test with 500 virtual users", "Run all the unit tests 500 times", "Ask 500 people for their opinion", "Add 500 test users to the database"],
+      ["A requirement in the SRS has no test at all. What does this mean before the release?", "Nobody has shown yet that it works", "It works, as no test has failed", "It is not important and can be left out", "It must be deleted from the SRS at once"]
+    ],
+    "Fundamentals + Requirements": [
+      ["What is the difference between the product backlog and the sprint backlog?", "The first lists all planned work, the second only this sprint's", "The first lists only this sprint's work, the second all planned work", "The first is for the testers, the second for the developers", "The first lists the bugs, the second lists the meetings"],
+      ["Which sentence is a well-formed user story?", "As a student, I want reminders so that I miss no deadline", "The system uses a nightly job that writes reminders to a table", "Build the reminder feature before Friday evening", "The reminder table shall have four columns"],
+      ["What do acceptance criteria tell the team?", "When a story counts as finished and correct", "How many hours a story may take", "Who is allowed to work on a story", "Which language the code is written in"],
+      ["Two departments want opposite things from the same screen. What should the analyst do?", "Bring them together and agree on one requirement", "Write both wishes into the SRS unchanged", "Pick the wish that is easier to code", "Leave the conflict for the testers to find"],
+      ["A 10-day sprint began with 40 points of work. After 5 days, 30 points are still open. What does the burndown chart show?", "The team is behind an even pace", "The team is ahead of an even pace", "The team is exactly on an even pace", "The team has added 30 new points"]
+    ],
+    "System Design + Patterns": [
+      ["You want to add caching around the link storage class without changing that class. Which pattern fits?", "Decorator", "Observer", "Factory", "Singleton"],
+      ["Each click on a short link must be counted, but the redirect must stay fast. What do you do?", "Put the click in a queue and count it later", "Save the click in the database first, then redirect", "Show the user a page with the number of clicks", "Count only the clicks of the first user"],
+      ["One web server can no longer handle all requests. What does horizontal scaling mean here?", "Adding more servers behind a load balancer", "Giving the same server a faster processor", "Moving the server to a faster disk", "Splitting the code into more files"],
+      ["Some short links expire after a date. Where must the system check this?", "At every redirect, before the user is sent on", "Only at the moment when the short link is created", "Only in the browser of the visitor", "Only in the yearly clean-up of the database"],
+      ["Which object in a URL shortener is a sensible Singleton?", "The pool of database connections", "The object for each short link", "The object for each visitor", "The object for each single click"]
+    ],
+    "Clean Code + Version Control": [
+      ["You clean up old code and also add a feature. How should you commit this?", "In separate commits, one for each purpose", "In one commit, as it was done on one day", "Only the feature, and leave out the clean-up", "Without a message, as clean code needs none"],
+      ["Which commit message is best?", "Fix login error for empty passwords", "Changed some things in a few files today", "Final version, please do not touch it", "Work from Monday, Tuesday and Wednesday"],
+      ["A function has five if blocks, one inside the other. What is a clean way to make it flat?", "Return early when a check fails", "Put the five ifs on one long line", "Add a comment after each bracket", "Copy the function five times"],
+      ["What does the single responsibility principle say about a class?", "It should have only one reason to change", "It should be written by only one person", "It should have only one method", "It should have only one object"],
+      ["Your branch has ten tiny commits such as \"typo\". How do you tidy them up before the review?", "Combine them with an interactive rebase", "Merge main into the branch until they are gone", "Delete the branch and write the code again", "Give the branch a new name"]
+    ],
+    "Testing + DB Design": [
+      ["Why should automatic tests use their own database and not the live one?", "Tests change and delete data", "Live databases cannot be read by code", "Live data is wrong most of the time", "Tests run only on empty databases"],
+      ["Each test adds rows, and then the next test fails. How do you fix this?", "Undo each test's changes after it has run", "Always run the tests in the same fixed order", "Delete the tests that fail most often", "Add more rows before each of the tests"],
+      ["comments.post_id is a foreign key. What should a test expect for a comment on post 999, which does not exist?", "The database refuses the new comment", "The database creates post 999 by itself", "The comment is saved without any post", "The whole comments table is deleted"],
+      ["In an ER diagram, one user writes many posts. In which table does the foreign key go?", "In the posts table", "In the users table", "In both tables", "In a new third table"],
+      ["order_items has the key (order_id, product_id) and also stores product_name. What is the design mistake?", "The name depends on only one part of the key", "A primary key may never be made of two columns", "A table with two ids may not store any text", "An order may contain only one product"]
+    ],
+    "API Design + DevOps": [
+      ["How can a CI pipeline make good use of the OpenAPI file?", "Check that the real API still matches it", "Run the real API without any server code", "Count how many users call the API", "Choose a password for the API"],
+      ["Which change to an API breaks the clients that use it now?", "Renaming a field in the response", "Adding a new endpoint next to the old ones", "Adding a new optional query parameter", "Making the answers arrive faster"],
+      ["How do PUT and PATCH differ?", "PUT replaces the whole item, PATCH changes a part", "PUT changes a part, PATCH replaces the whole item", "PUT creates an item, PATCH deletes an item", "PUT sends text, PATCH sends only numbers"],
+      ["After a deployment, the share of 5xx answers rises from 0.1% to 6%. What does this point to?", "A fault on the server side", "Clients who send wrong data", "Users who forgot their password", "A client without internet"],
+      ["POST /users has created a new user. Which status code is the best answer?", "201", "204", "302", "400"]
+    ],
+    "Mini + Final Project": [
+      ["Verification and validation ask two questions. Which are they, in this order?", "Is it built right? Is it the right product?", "Is it the right product? Is it built right?", "Is it ready in time? Does it cost too much?", "Is it easy to use? Is it easy to change?"],
+      ["What is a minimum viable product (MVP)?", "The smallest version that is useful to real users", "The final version that has every feature from the SRS", "A drawing of the screens without any code", "The cheapest server that can run the app"],
+      ["An old page that almost nobody opens crashes completely. How would you usually rate this bug?", "High severity, low priority", "Low severity, high priority", "High severity, high priority", "Low severity, low priority"],
+      ["The project has 10 days left, but the open work needs 15 days. What is the best step?", "Agree with the customer on what to leave out", "Skip the tests, so that every feature gets finished", "Say nothing and deliver five days late", "Leave out the parts that are hard, without telling anyone"],
+      ["What should the customer receive at the handover, besides the running product?", "The code, the documents and the access details", "Only a short film that shows how the product looks", "The private chats of the development team", "A list of all the bugs, even the fixed ones"]
+    ],
+    "Design + Patterns": [
+      ["What do low coupling and high cohesion mean for modules?", "Few links between modules, one clear job inside each", "Many links between modules, and many mixed jobs in each", "Few modules, each with as much code as possible", "Many modules that all use the same variables"],
+      ["What should every arrow in a system design diagram have?", "A label that says what is sent or called", "A colour that is not used by any other arrow", "A number that shows how long it is", "The name of the person who drew it"],
+      ["Why can a Singleton make unit tests hard?", "Its state stays and affects the next test", "It is created again for every single test", "It cannot have any methods of its own", "It can be used only in one file"],
+      ["A beginner puts three design patterns into a 20-line program. What is the likely result?", "More code to read, with no real gain", "A faster program with fewer files", "A program that cannot have any bugs", "A program that needs no tests"],
+      ["In the Observer pattern, a subject runs: subscribe(mail); subscribe(sms); unsubscribe(mail); notify(); Who is told?", "Only sms", "Only mail", "First mail, then sms", "Nobody"]
+    ],
+    "Testing + Clean Code": [
+      ["Which test name is the clearest?", "returnsZeroForEmptyCart", "testCartFunctionNumber1", "newTestForTheShopProject", "checkThatItWorksWell"],
+      ["During the refactor step of TDD, one test turns red. What has happened?", "The behaviour was changed by mistake", "The test is too old and can be deleted", "The code has become cleaner", "The next feature is finished"],
+      ["Test B passes only if test A has run before it. What is the problem?", "The tests depend on each other", "The tests have too few comments", "The tests check too many values", "The tests run too fast"],
+      ["A 90-line function reads a file, checks it and prints a report. What is the best refactoring?", "Split it into three functions with clear names", "Add a comment above each of the 90 lines", "Put the 90 lines into 45 longer lines", "Give the function the name doEverything"],
+      ["A JUnit test has the line assertEquals(5, add(2, 3)); What is the 5?", "The expected result", "The actual result", "The number of tests", "The time limit in seconds"]
+    ],
+    "Final Mini Project": [
+      ["What should a new developer find at the start of the README?", "What the project does and how to run it", "The complete list of requirements from the SRS", "The code of the main class", "The marks that the team received"],
+      ["The team agreed on five tables and built them, but the design document still shows three. What do you do?", "Bring the document up to date", "Remove two tables from the database", "Leave it, as only the code counts", "Take the document out of the project"],
+      ["Your app needs a secret API key. What should the repository contain?", "An example file with an empty value for it", "The real key, in a file with a hidden name", "The real key, but only in the test code", "The real key, but only in the README"],
+      ["Every module passes its own tests, but the app fails when they are joined. Which tests were missing?", "Integration tests", "Performance tests", "Unit tests", "Style checks"],
+      ["In which state should the main branch be when you hand in the project?", "It builds, and all tests pass", "It has the newest code, even if it is broken", "It has half of the features commented out", "It is empty, as the code is on other branches"]
+    ]
+  }
+}
