@@ -1,0 +1,228 @@
+{
+  "Venture Capital": {
+    "VC Fundamentals": [
+      ["What does a venture capital fund usually get in return for the money it puts into a startup?", "A share of the company", "Fixed interest every month", "A guaranteed yearly dividend", "Full repayment after a year"],
+      ["Who provides most of the money in a typical venture capital fund?", "Limited partners, such as pension funds", "General partners, from their own savings", "Banks, through yearly loans to the fund", "Founders, from the sales of their startups"],
+      ["Many startups in a venture capital fund fail. Why can the fund still do well?", "A few big winners can cover the losses", "Each startup pays the fund monthly interest", "Insurance pays back all the money that is lost", "Failed startups must pay the money back"],
+      ["Which business fits venture capital best?", "A software startup that can grow very fast", "A family restaurant that wants to stay small", "A shop that needs a loan for new furniture", "A consultant who wants a steady income"],
+      ["A startup took only equity money from a VC. It closed with an empty bank account. What do the founders normally owe the VC?", "Nothing, as the money was not a loan", "Half the money, as the risk was shared", "All the money, but without interest", "All the money, plus bank interest"]
+    ],
+    "Startup Lifecycle": [
+      ["What does product-market fit mean?", "Many customers want the product and keep using it", "The product has passed all its technical tests", "The product is sold in shops in every large city", "The product costs less than any rival product"],
+      ["What is the main purpose of a minimum viable product (MVP)?", "To test the idea with real users at low cost", "To offer every planned feature from day one", "To show investors a polished final design", "To avoid talking to users before the launch"],
+      ["Which order of funding stages is the usual one?", "Pre-seed, seed, Series A, Series B", "Seed, pre-seed, Series B, Series A", "Series A, seed, Series B, pre-seed", "Series A, Series B, pre-seed, seed"],
+      ["A startup sells well in one city and now needs money to enter ten more. Which stage is it in?", "Growth stage", "Ideation stage", "Prototype stage", "Exit stage"],
+      ["A startup hires 50 salespeople before it knows if customers want its product. What is this mistake called?", "Premature scaling", "Bootstrapping", "Vertical integration", "Pivoting"]
+    ],
+    "Business Models": [
+      ["Where does most of the revenue of a typical SaaS company come from?", "Regular subscription fees from customers", "A one-time price for each software licence", "A commission on goods that other people sell", "Adverts shown to people who visit its website"],
+      ["In a marketplace business, what is the take rate?", "The share of each sale that the platform keeps", "The price that a seller sets for each product", "The number of buyers who visit the platform", "The time the platform needs to deliver an order"],
+      ["Sellers on a marketplace sold goods worth Rs 50 lakh. The platform keeps 10% of sales. What is its own revenue?", "Rs 5 lakh", "Rs 45 lakh", "Rs 50 lakh", "Rs 55 lakh"],
+      ["An app costs nothing for basic use, and users pay for extra features. Which business model is this?", "Freemium", "Franchise", "Marketplace", "Licensing"],
+      ["On a new marketplace, buyers wait for more sellers and sellers wait for more buyers. What is this problem called?", "The chicken-and-egg problem", "The principal-agent problem", "The free-rider problem", "The last-mile problem"]
+    ],
+    "Market Sizing": [
+      ["What does TAM (total addressable market) tell you?", "Yearly sales if every possible customer bought", "Yearly sales expected from the first customers", "Yearly sales that the startup made last year", "Yearly sales that one large rival has today"],
+      ["Which figure shows the part of a market that a startup can realistically win in its first years?", "SOM", "TAM", "SAM", "CAC"],
+      ["An app teaches maths in Hindi to Class 10 students. Which market is its SAM?", "Maths teaching in Hindi for all Class 10 students", "Maths teaching in all languages for every class", "Maths teaching in Hindi for 500 students this year", "Teaching of every subject to Class 10 students"],
+      ["There are 2,000 schools, and each would pay Rs 50,000 a year for your software. How large is this market per year?", "Rs 10 crore", "Rs 1 crore", "Rs 25 crore", "Rs 100 crore"],
+      ["A founder says: \"The market is Rs 10,000 crore, and we need only 1% of it.\" What is the main weakness?", "It does not show how they will win customers", "It uses a market that is too small to build on", "It should plan to win the whole market at once", "It gives the market size in rupees, not dollars"]
+    ],
+    "Deal Sourcing": [
+      ["What does \"deal flow\" mean for a VC fund?", "The stream of startups it can invest in", "The cash it pays out to its own investors", "The steps a startup takes to go public", "The daily sales of the startups it owns"],
+      ["Why do VCs like a startup that comes through a founder they already funded?", "A person they trust knows the team", "The startup needs no due diligence", "The startup must accept a lower price", "The founder guarantees the investment"],
+      ["You contact a promising founder before she has asked anyone for money. What kind of sourcing is this?", "Outbound sourcing", "Inbound sourcing", "Syndicate sourcing", "Follow-on sourcing"],
+      ["Your fund backs only seed-stage health startups. A Series C logistics company applies. What do you do?", "Decline, as it is outside your criteria", "Start legal due diligence on the company", "Offer half of the money it asked for", "Send it to the investment committee"],
+      ["An analyst does full due diligence on every startup that applies. What is the mistake?", "A quick screen should remove poor fits first", "Due diligence should start after investing", "Startups should do their own due diligence", "Founders should choose what gets checked"]
+    ],
+    "Competitive Analysis": [
+      ["What is an indirect competitor?", "A company that meets the same need in another way", "A company that sells the same product for less", "A company that supplies parts to the startup", "A company that has left the market for good"],
+      ["In investing, what is a \"moat\"?", "An advantage that rivals find hard to copy", "A price cut that pushes rivals out of business", "A store of cash that is kept for bad months", "A legal fight between two similar companies"],
+      ["A founder says, \"We have no competitors.\" What should you do next?", "Find out how customers solve the problem today", "Accept it, because a new idea has no rivals", "Reject the startup without any more checks", "Raise the valuation, as the whole market is free"],
+      ["You compare a startup with five rivals in a table. What makes the comparison fair?", "The same criteria are used for every company", "The startup is always placed in the first row", "The weak points of the rivals are listed first", "Each rival is judged on its own best feature"],
+      ["Customers stay because moving to a rival would mean losing five years of records. Which advantage is this?", "High switching costs", "Low acquisition costs", "Economies of scale", "Network effects"]
+    ],
+    "Valuation Methods": [
+      ["What does the DCF method use to value a company?", "Its future cash flows, in today's money", "Its past profits, added up over the years", "The price paid for a similar company", "The cost of its buildings and machines"],
+      ["Which startup is the Berkus method made for?", "One that has no revenue yet", "One that pays regular dividends", "One that is listed on an exchange", "One that has ten years of profits"],
+      ["Similar companies are valued at 5 times yearly revenue. A startup has revenue of Rs 4 crore a year. What is its estimated value?", "Rs 20 crore", "Rs 9 crore", "Rs 25 crore", "Rs 1.25 crore"],
+      ["In a DCF, you raise the discount rate and change nothing else. What happens to the value?", "It falls", "It rises", "It stays the same", "It becomes zero"],
+      ["Why is a DCF hard to trust for a startup that is one year old?", "Its future income is mostly guesswork", "The law allows a DCF only for listed companies", "A DCF ignores all the money it will earn later", "A DCF works only for companies with a loan"]
+    ],
+    "Due Diligence": [
+      ["What is due diligence?", "Checking a startup's facts before investing", "Paying a startup in parts after the deal", "Training the founders to manage a company", "Setting the share price just before an IPO"],
+      ["A freelancer wrote the startup's app, and there is no written agreement. What is the main legal risk?", "The startup may not own the code", "The app may be slow on old phones", "The app may not be sold in other cities", "The freelancer may become a co-founder"],
+      ["Which question belongs to technical due diligence?", "Can the system handle many more users?", "Does the startup own its brand name?", "How many customers renewed last year?", "Have the founders signed their contracts?"],
+      ["You want to know if customers really like the product. What is the best check?", "Talk to several customers you choose yourself", "Read the customer quotes in the pitch deck", "Ask the founders how happy their customers are", "Count the followers of the startup's page"],
+      ["The pitch deck shows sales of Rs 40 lakh, but the bank statements show Rs 15 lakh. What do you do first?", "Ask the founders to explain the gap", "Use the average of the two numbers", "Trust the deck, as it is more recent", "Invest, but at a slightly lower price"]
+    ],
+    "Term Sheets": [
+      ["What best describes a VC term sheet?", "A mostly non-binding outline of the planned deal", "A final contract that transfers the shares at once", "A bank document that proves the money was paid", "A list of the startup's customers and their payments"],
+      ["An investor paid Rs 5 crore for 20%, with a 1x non-participating preference. The startup sells for Rs 10 crore. What does the investor get?", "Rs 5 crore", "Rs 2 crore", "Rs 7 crore", "Rs 10 crore"],
+      ["What does an anti-dilution clause protect an investor against?", "A later round at a lower share price", "A fall in the startup's monthly sales", "A founder who leaves in the first year", "A new rival that copies the product"],
+      ["One of two founders leaves after six months. Which clause stops her from keeping all her shares?", "Vesting schedule", "Tag-along right", "Pro rata right", "Liquidation preference"],
+      ["What does a pro rata right let an investor do?", "Join later rounds to keep its ownership level", "Sell its shares back to the startup at any time", "Choose the next chief executive on its own", "Take back its money if sales fall below plan"]
+    ],
+    "Portfolio Strategy": [
+      ["What are follow-on reserves in a VC fund?", "Money kept to invest again in its best startups", "Money kept to pay the yearly costs of the office", "Fees that startups pay to stay in the portfolio", "Profits that are waiting to be paid to investors"],
+      ["A fund has Rs 100 crore to invest. It uses half of it for first cheques of Rs 2 crore each. How many startups can it back?", "25", "50", "100", "20"],
+      ["Compared with late-stage deals, what is usually true of seed-stage deals?", "Higher risk and a lower entry valuation", "Lower risk and a higher entry valuation", "Higher risk and a higher entry valuation", "Lower risk and a lower entry valuation"],
+      ["Your fund promised its investors seed deals in health. A partner wants a late-stage gaming deal. What is the problem?", "It moves away from the agreed strategy", "It lowers the fees that the fund may charge", "It needs the approval of the health startups", "Late-stage deals carry the highest risk"],
+      ["A fund puts 60% of its money into one startup. What is the main danger?", "One failure could ruin the whole fund", "The fund would hold too many small stakes", "The startup would have to repay it like a loan", "The fund could no longer charge a yearly fee"]
+    ],
+    "Exit Strategies": [
+      ["What does \"exit\" mean for a VC investor?", "Selling its shares to turn them into cash", "Closing the startup and ending all its work", "Leaving the board but keeping every share", "Refusing to join the next funding round"],
+      ["What happens in an IPO?", "The public can buy the company's shares for the first time", "One large company buys all the shares of a smaller one", "The company buys back its shares from early investors", "The founders sell the company to its own employees"],
+      ["Fund A sells its startup shares to Fund B in a secondary sale. Who receives the money?", "Fund A", "Fund B", "The startup", "The founders"],
+      ["A big company buys a small startup mainly to get its engineers. What is this called?", "Acqui-hire", "Share buyback", "Reverse merger", "Management buyout"],
+      ["After an IPO, early investors cannot sell their shares for some months. What is this time called?", "Lock-up period", "Vesting period", "Notice period", "Grace period"]
+    ],
+    "Investment Committee Sim": [
+      ["What is the main job of a VC fund's investment committee?", "To decide which deals the fund makes", "To run the daily work of each startup", "To find customers for the new startups", "To collect money from the fund's investors"],
+      ["What is your investment thesis for a deal?", "The main reasons to expect a strong return", "The list of papers the startup must hand over", "The legal contract that all the investors sign", "The history of the startup's past rounds"],
+      ["A committee member says your market is too small. What is the best answer?", "Show how you worked out the market size", "Say that every market grows in the end", "Say that the founders gave you the number", "Move to the next slide to save time"],
+      ["You do not know the answer to a member's question. What should you do?", "Say so, and send the facts later", "Give your best guess as a fact", "Say that the question is not important", "Answer a different question instead"],
+      ["Your pitch to the committee lists only strong points. Why is this a mistake?", "Hidden risks make the members trust you less", "Members may vote only on the weak points", "Strong points should be shown after the vote", "The startup must present its own strong points"]
+    ],
+    "Advanced Deal Analysis": [
+      ["What does an LTV/CAC ratio below 1 tell you?", "A customer costs more to win than it brings in", "Each customer stays for less than one year", "The startup loses one customer every month", "Each customer buys less than one product"],
+      ["A startup has Rs 60 lakh in the bank and spends Rs 5 lakh more than it earns each month. How long is its runway?", "12 months", "6 months", "10 months", "24 months"],
+      ["A pitch deck proudly shows 5 lakh app downloads. What should you ask for next?", "The number of users active each month", "The number of people who saw its adverts", "The number of downloads planned next year", "The number of followers on social media"],
+      ["A deck shows 300% growth but gives no rupee figures. Why is this a warning sign?", "The growth may start from a very small base", "Growth of over 100% must be a typing error", "Percentages are used only by listed companies", "Growth must be shown in dollars, not percent"],
+      ["You analyse an old pitch deck of a startup that is famous today. How do you judge it fairly?", "Use only what was known at that time", "Start from what the company is worth now", "Assume that all its claims were true", "Compare it only with startups that failed"]
+    ],
+    "Cap Table Modelling": [
+      ["What does a cap table show?", "Who owns how much of a company", "How much cash a company has left", "Which customers pay a company the most", "What a company plans to sell next year"],
+      ["What does \"fully diluted\" ownership count?", "All shares, plus options and convertibles", "All shares, but no employee stock options", "The shares that were sold in the last round", "The shares that the founders still hold"],
+      ["A VC invests Rs 2 crore at a pre-money valuation of Rs 8 crore. What share of the company does it get?", "20%", "25%", "10%", "80%"],
+      ["A founder owns 100%. New shares give Series A investors 20%, and later give Series B investors 10%. What does she own now?", "72%", "70%", "80%", "30%"],
+      ["An option pool is created before a new investor comes in, as part of the pre-money. Who is diluted by the pool?", "Only the existing shareholders", "Only the new investor", "Old and new shareholders equally", "Nobody, as options are not shares"]
+    ],
+    "Fund Economics": [
+      ["What is the yearly management fee of a VC fund mainly for?", "Paying staff and other running costs", "Rewarding the managers for high profits", "Returning cash to the limited partners", "Buying more shares in the best startups"],
+      ["What is carried interest?", "The managers' share of the fund's profits", "The yearly interest on a loan to a startup", "The fee that LPs pay for joining a fund", "The dividend that a startup pays to a VC"],
+      ["LPs paid in Rs 100 crore. They have received Rs 50 crore, and the shares still held are worth Rs 150 crore. What is the TVPI?", "2.0x", "1.5x", "0.5x", "3.0x"],
+      ["A fund has a TVPI of 2.5x and a DPI of 0.2x. What does this mean for its LPs?", "Most of the value is still only on paper", "Most of the value has been paid in cash", "The fund has lost most of their money", "The fund has stopped charging them fees"],
+      ["A fund of Rs 100 crore grows to Rs 200 crore. The carry rate is 20%, and there is no hurdle. How much is the carry?", "Rs 20 crore", "Rs 40 crore", "Rs 80 crore", "Rs 100 crore"]
+    ],
+    "Portfolio Management": [
+      ["A SaaS company starts the month with 200 customers, and 10 of them leave. What is its monthly churn rate?", "5%", "10%", "20%", "2%"],
+      ["What is a startup's net burn for a month?", "Cash spent minus cash received", "Cash raised minus cash in the bank", "Total sales minus the tax paid", "Total cash spent on marketing"],
+      ["A portfolio company has cash for only four months and no new round planned. What should the VC do first?", "Work out a rescue plan with the founders", "Wait for the company's next yearly report", "Sell its shares without telling the founders", "Ask the company to hire more salespeople"],
+      ["What should a monthly KPI report compare the actual numbers with?", "The plan and the past months", "The best month of the past year", "The numbers of a famous company", "The goals of the other startups"],
+      ["A VC partner sits on a startup's board. Which action goes beyond this role?", "Giving daily orders to the startup's staff", "Voting on the startup's yearly budget", "Asking why sales were below the plan", "Approving the terms of a new funding round"]
+    ],
+    "Real Startup Pitch": [
+      ["What should the opening of a startup pitch make clear?", "The problem and who has it", "The full education of each founder", "The tax details of the company", "The technical design of the product"],
+      ["Which \"ask\" is the strongest?", "Rs 2 crore to reach 500 clients in 18 months", "As much money as possible, to grow quickly", "Rs 2 crore, because our rival raised the same", "Some money for marketing and other needs"],
+      ["What should the team slide of a pitch prove?", "The founders are able to solve this problem", "The founders have been friends for many years", "The company has more staff than its rivals", "The team works longer hours than other teams"],
+      ["A startup keeps Rs 200 from each order after direct costs. Fixed costs are Rs 2 lakh a month. How many orders a month does it need to break even?", "1,000", "100", "2,000", "10,000"],
+      ["Which slide is the best proof that people want the product?", "Paying customers growing every month", "Many likes on the product's launch post", "A survey in which friends liked the idea", "An award from a college design contest"]
+    ],
+    "Cross-Domain: Fintech": [
+      ["Which of these is an example of embedded finance?", "A shopping app that offers its users loans", "A bank that opens a branch in a village", "A website that compares home loan rates", "A company that lists on a stock exchange"],
+      ["In India, which regulator's rules matter most for an app that offers loans?", "RBI", "SEBI", "IRDAI", "TRAI"],
+      ["Why does a fintech company do KYC checks on new customers?", "To confirm who they are and limit fraud", "To find out which products they like most", "To decide how much tax they have to pay", "To sell their personal data to other firms"],
+      ["A lending startup doubles its loans every year. Which number best shows if this growth is healthy?", "The share of loans not repaid on time", "The total amount lent since the launch", "The number of people who asked for a loan", "The number of loan offers sent by message"],
+      ["A startup sells software that helps banks follow rules and spot illegal payments. Which fintech area is this?", "Regtech", "Insurtech", "Wealthtech", "Lendtech"]
+    ],
+    "LP Reporting": [
+      ["A startup in the fund raised money at a higher price, but the fund sold no shares. How should the gain be reported?", "As an unrealised gain", "As a realised gain", "As cash returned to LPs", "As income from fees"],
+      ["One company in the portfolio has closed. What should the LP report do?", "State the loss and explain what happened", "Leave it out until the fund has good news", "Show it at the old value for one more year", "Mention it only if an investor asks"],
+      ["Which figure shows what LPs really earn after fees and carry?", "Net IRR", "Gross IRR", "Gross TVPI", "Revenue growth"],
+      ["Two funds both return 3 times the money, one in 5 years and the other in 10 years. What is true?", "The 5-year fund has the higher IRR", "The 10-year fund has the higher IRR", "The 5-year fund has the higher TVPI", "Both funds have the same IRR"],
+      ["What is a capital call?", "A request to LPs to send money they promised", "A demand that a startup repay its investors", "A vote by LPs to replace the fund's managers", "A meeting where the fund shows its results"]
+    ],
+    "Emerging Markets VC": [
+      ["A US fund owns shares of an Indian startup. Their rupee price stays the same, but the rupee falls against the dollar. What happens?", "The shares are worth less in dollars", "The shares are worth more in dollars", "The dollar value does not change", "The startup must pay the difference"],
+      ["A founder copies a US shopping app for rural India with no changes. What is the main mistake?", "Ignoring how local customers pay and buy", "Choosing a market with too many people", "Using an idea that exists somewhere else", "Selling to people outside large cities"],
+      ["In a new market, many people pay by phone without ever owning a credit card. What is this called?", "Leapfrogging", "Localisation", "Arbitrage", "Dilution"],
+      ["Each customer in a market spends very little. What does a startup need to build a large business there?", "Many users and very low costs", "High prices that only a few can pay", "A large office in every small town", "Products for the richest families"],
+      ["A foreign fund has no team in Southeast Asia but wants to invest there. What is a sensible first step?", "Join deals with a trusted local partner", "Buy the largest company it can find", "Use the same terms and prices as at home", "Wait until the region has no more risk"]
+    ],
+    "Capstone Planning": [
+      ["Which of these is the clearest investment thesis?", "Seed-stage farm software for India", "Strong teams in any growing market", "Startups that can give a high return", "The best ideas at a fair price"],
+      ["What should you decide before you build the fund's financial model?", "The sector, region and stage", "The design of the final slides", "The exact exit price of each startup", "The names of future board members"],
+      ["A fund of Rs 100 crore takes a fee of 2% of its size every year for ten years. How much is left to invest?", "Rs 80 crore", "Rs 98 crore", "Rs 90 crore", "Rs 20 crore"],
+      ["Why do most VC funds have a fixed life of about ten years?", "Startups need many years to grow and exit", "The shares of a startup expire after ten years", "Founders must repay their loans in that time", "Managers can charge a fee only once in that time"],
+      ["What is the hurdle rate of a fund?", "The return LPs must get before carry is paid", "The largest loss that the managers may make", "The highest price the fund may pay for shares", "The time LPs must wait before they can vote"]
+    ],
+    "Capstone Execution": [
+      ["Where should the assumptions of a financial model go?", "On one sheet that the formulas refer to", "Inside each formula, typed in as numbers", "On the last slide of the presentation", "In an email to the person who reads it"],
+      ["What does a sensitivity analysis show?", "How results move when one input changes", "How many errors the formulas contain", "How the panel feels about the thesis", "How fast the spreadsheet can calculate"],
+      ["Ownership in your finished cap table adds up to 104%. What do you do?", "Find the wrong formula before you use it", "Add a note that the numbers were rounded", "Take 4% away from the founders' share", "Keep it, as new shares are often added"],
+      ["A startup's revenue is Rs 10 lakh this year and doubles every year. What should your model show three years from now?", "Rs 80 lakh", "Rs 60 lakh", "Rs 30 lakh", "Rs 160 lakh"],
+      ["Your model uses a market growth rate of 15%. What must the document say about it?", "Where this number comes from", "That this number can never change", "Who typed it into the spreadsheet", "How many cells use this number"]
+    ],
+    "Capstone Review": [
+      ["How should you open the presentation of your thesis to the panel?", "With your recommendation and main reasons", "With the full history of venture capital", "With every table from your financial model", "With the formulas behind your cap table"],
+      ["A panel member shows that one input in your model is wrong. What do you do after the session?", "Fix it and recheck the results it affects", "Fix that cell and leave all the other pages", "Keep it, as the panel has already seen it", "Remove the model from the final document"],
+      ["Two panel members give opposite advice about your exit plan. What is the best way forward?", "Weigh both against the evidence, then choose", "Follow the member who has the higher position", "Write both plans and let the reader choose", "Ignore both, as they cancel each other out"],
+      ["A panel member asks, \"What would make you change your mind?\" What is she testing?", "If you know your weakest assumption", "If you can speak without your notes", "If you remember all of your numbers", "If you agree with everything she says"],
+      ["Before the review, you read only articles that support your thesis. Which error is this?", "Confirmation bias", "Sunk cost fallacy", "Survivorship bias", "Herd behaviour"]
+    ],
+    "Final Capstone": [
+      ["When is it best to write the executive summary of the document?", "Last, once the other parts are done", "First, before any research is done", "Halfway, once the deck is designed", "Never, because the deck replaces it"],
+      ["The deck says the round is Rs 5 crore, but the fund model uses Rs 4 crore. What must you do before release?", "Find the correct figure and use it in both", "Take the average, Rs 4.5 crore, for both", "Remove the fund model from the document", "Add a note that a deck is never exact"],
+      ["LPs pay in Rs 100 crore. Rs 20 crore goes to fees, and the rest grows to Rs 240 crore. What is the multiple on paid-in capital before carry?", "2.4x", "3.0x", "2.0x", "1.4x"],
+      ["Where should the long calculations behind your valuation go?", "In an appendix named in the main text", "In the executive summary at the start", "In the pitch deck, on several slides", "In a private file that you do not mention"],
+      ["The fund model must show the money from each exit. Which figure does it take from the cap table?", "The fund's ownership at that time", "The names of all the other investors", "The date of the first funding round", "The price of the startup's product"]
+    ],
+    "VC Fundamentals + Lifecycle": [
+      ["How is an angel investor different from a VC fund?", "An angel invests their own money", "An angel lends money at a fixed rate", "An angel always invests after the IPO", "An angel buys only whole companies"],
+      ["What does it mean to \"bootstrap\" a startup?", "To grow it without outside investors", "To sell it soon after it is started", "To restart it after it has failed", "To move it to a cheaper country"],
+      ["Why do VCs usually invest in several rounds instead of giving all the money at once?", "They can stop if the goals are not met", "A startup may hold only a little cash by law", "Each new round makes the earlier one invalid", "Founders get a higher salary in each round"],
+      ["A team's diet app fails, but users love its shopping list. The team now builds only the list. What is this called?", "A pivot", "A spin-off", "A buyout", "A down round"],
+      ["A startup is spending its first funding, but its product earns nothing yet. What is this risky time called?", "Valley of death", "Lock-up period", "Growth stage", "Cooling-off period"]
+    ],
+    "Business Models + Market Sizing": [
+      ["A SaaS startup has 100 customers who each pay Rs 2,000 a month. What is its ARR (annual recurring revenue)?", "Rs 24 lakh", "Rs 2 lakh", "Rs 12 lakh", "Rs 20 lakh"],
+      ["Students pay tutors Rs 100 crore a year. A tutoring platform would keep 15%. What is its TAM, counted as its own revenue?", "Rs 15 crore", "Rs 100 crore", "Rs 85 crore", "Rs 115 crore"],
+      ["Which statement about TAM, SAM and SOM is always true?", "SOM is never larger than SAM", "SAM is always larger than TAM", "SOM is always half of the TAM", "TAM is never larger than SAM"],
+      ["A social app is free for its users and earns from adverts. Who is its paying customer?", "The brand that wants to be seen", "The person who uses it every day", "The store where it is downloaded", "The network that carries its data"],
+      ["You count the possible customers and multiply by a yearly price. What is this way of sizing a market called?", "Bottom-up", "Top-down", "Pro rata", "Run rate"]
+    ],
+    "Deal Sourcing + Competitor": [
+      ["What is \"proprietary\" deal flow?", "Deals that few other funds have seen", "Deals that are posted on a public website", "Deals that a court has already approved", "Deals that are paid for with a bank loan"],
+      ["What does a positioning map show?", "Where rivals stand on two key factors", "Where the offices of the rivals are", "How much each rival paid its investors", "When each rival launched its product"],
+      ["While studying a startup, you find a smaller rival that fits your fund's criteria better. What do you do?", "Add it to your pipeline for screening", "Ignore it, as you found it by accident", "Invest in both now, so that one must win", "Tell the first startup to buy the rival"],
+      ["Your fund owns part of a food delivery startup. A direct rival asks the fund for money. What is the main concern?", "A conflict of interest", "A longer lock-up period", "A higher management fee", "A loss of carried interest"],
+      ["Your fund screened 500 startups, met 50 and invested in 5. What share of the screened startups got money?", "1%", "10%", "5%", "0.1%"]
+    ],
+    "Valuation + Due Diligence": [
+      ["At a discount rate of 10%, what is Rs 110 received one year from now worth today?", "Rs 100", "Rs 99", "Rs 110", "Rs 121"],
+      ["A startup reports Rs 5 crore of revenue, but Rs 1 crore was a one-time grant. What is it worth at 4 times regular revenue?", "Rs 16 crore", "Rs 20 crore", "Rs 24 crore", "Rs 9 crore"],
+      ["In a DCF, what is the terminal value?", "The value of the years after the forecast", "The price at which the startup must be sold", "The cash in the bank on the last day", "The value lost when a startup closes"],
+      ["Due diligence shows that one customer pays 70% of a startup's revenue. How should this change your valuation?", "Lower it, as the risk is higher", "Raise it, as the customer is loyal", "Keep it, as total revenue is the same", "Raise it, as selling costs are lower"],
+      ["What is a data room in due diligence?", "A shared place for the company's documents", "A server room where the company's app runs", "A meeting where the final price is agreed", "A report on the company's online visitors"]
+    ],
+    "Term Sheets + Portfolio": [
+      ["What does a drag-along clause do?", "Lets the majority make everyone join a sale", "Lets one small investor block any sale", "Lets founders sell before all the others", "Lets an investor buy more shares later"],
+      ["A startup signs a term sheet with a no-shop clause. What may it not do for the agreed time?", "Look for offers from other investors", "Discuss the deal with its own lawyers", "Sell its products to new customers", "Hire new people for its main office"],
+      ["When a startup is sold, what does \"participating\" preferred stock let the investor do?", "Take its money back, then share in the rest", "Take its money back or its share, but not both", "Share the sale price only after the founders", "Vote on the price, but receive nothing first"],
+      ["Your term sheets give the fund pro rata rights, but it has no reserves left. What happens in the next rounds?", "The fund's ownership shrinks", "The fund's ownership grows", "The rights buy shares for free", "The startups lend it the money"],
+      ["A fund of Rs 100 crore owns 10% of a startup when it is sold. What sale price would pay back the whole fund?", "Rs 1,000 crore", "Rs 100 crore", "Rs 110 crore", "Rs 10 crore"]
+    ],
+    "Exit + Investment Committee": [
+      ["A buyer pays for a startup with its own shares instead of cash. What is the extra risk for the VC?", "The payment may lose value later", "The VC may have to pay the buyer's debts", "The buyer may ask for cash later", "The startup may have to return it"],
+      ["A committee member's brother owns part of the startup under review. What should the member do?", "Tell the others and stay out of the vote", "Vote in favour, as he knows the startup well", "Say nothing until the deal is completed", "Ask the brother to present the startup"],
+      ["What is a \"pre-mortem\" before an investment decision?", "Imagining the deal failed and asking why", "Checking the health records of the founders", "Voting before the startup has presented", "Writing off the money before it is paid"],
+      ["A deal has a 10% chance of returning 30 times the money and a 90% chance of returning nothing. What is the expected multiple?", "3x", "30x", "27x", "10x"],
+      ["The committee asks how the fund will get out of the deal. What is the best reply?", "Likely buyers and similar past sales", "The price that the founders hope for", "The date when the fund was started", "The names of its largest customers"]
+    ],
+    "Market + Deal Analysis": [
+      ["What is a market map of a sector?", "A chart of its startups, grouped by type", "A list of the cities where customers live", "A graph of share prices over ten years", "A plan for launching a product in steps"],
+      ["Two reports give very different sizes for the same market. What should you do?", "Check what each one counts, then do your own sum", "Take the larger one, as investors like big markets", "Take the newer one without reading the method", "Use the average of the two and move on"],
+      ["A founder asks for Rs 2 crore in return for 10% of the company. Which post-money valuation does this imply?", "Rs 20 crore", "Rs 18 crore", "Rs 22 crore", "Rs 12 crore"],
+      ["You want to meet farm-tech startups before other investors do. Which source is the most useful?", "Incubators at agriculture colleges", "A ranking of the largest food companies", "News about farm startups that listed", "Reports on companies that were sold"],
+      ["To meet your return target, a startup needs yearly sales of Rs 100 crore. Its SAM is Rs 120 crore. What does this show?", "It would need an unrealistic market share", "The target is safe, as the SAM is larger", "The SAM should be added to the target", "It has already won most of the market"]
+    ],
+    "Final Investment Memo": [
+      ["What should the first lines of a one-page investment memo state?", "The recommendation and the amount", "The history of the fund's partners", "The list of documents you have read", "The personal story of each founder"],
+      ["The founder says churn is 2%, but you have not checked it. How do you write this in the memo?", "As the founder's claim, not yet verified", "As a fact, because the founder knows best", "As 4%, to be on the safe side", "Not at all, because it may be wrong"],
+      ["You invest at a post-money valuation of Rs 20 crore and want 10 times your money. With no later dilution, what exit value do you need?", "Rs 200 crore", "Rs 20 crore", "Rs 100 crore", "Rs 30 crore"],
+      ["How should a one-page memo deal with risks?", "Name the biggest ones and how to reduce them", "List every possible risk in small print", "Say that they will be studied after the deal", "Leave them out, as there is no space"],
+      ["Your memo is three pages long, but the limit is one. What should you cut first?", "Facts that do not affect the decision", "The size of the market that it serves", "The price and the terms of the deal", "The reasons why the startup can win"]
+    ]
+  }
+}

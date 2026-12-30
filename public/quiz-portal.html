@@ -107,7 +107,7 @@
     padding: 14px 18px; background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.1); border-radius: 10px;
     cursor: pointer; font-family: inherit; font-size: 14px; color: #c8baa0;
-    text-align: left; transition: all 0.15s;
+    text-align: left; transition: all 0.15s; overflow-wrap: anywhere;
   }
   .option-btn:hover:not(:disabled) { background: rgba(212,175,55,0.06); border-color: rgba(212,175,55,0.3); color: #f0e6c8; }
   .option-btn.selected { background: rgba(212,175,55,0.1); border-color: rgba(212,175,55,0.5); color: #D4AF37; }
@@ -227,7 +227,7 @@
       <div>• Score 3/5 or more to pass</div>
       <div>• Do not switch tabs (3 violations = auto-submit)</div>
       <div>• Keep camera active throughout</div>
-      <div>• 🪙 50 coins for passing (first attempt)</div>
+      <div>• 🪙 The lesson's coins for passing, plus 50 on the first try (25 on a retry)</div>
     </div>
     <div id="quizLoadingInfo" style="margin-top:14px;font-size:12px;color:#6a7a94;">Loading quiz questions…</div>
     <button id="startQuizBtn" class="btn-primary" onclick="startQuiz()" disabled>

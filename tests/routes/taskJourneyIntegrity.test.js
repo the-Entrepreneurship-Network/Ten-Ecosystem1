@@ -69,7 +69,7 @@ jest.mock('../../models/new/DomainTask', () => ({
 jest.mock('../../models/new/QuizQuestion', () => ({
     find: (f) => mockQ(mockState.quiz.filter((x) => f._id.$in.includes(idOf(x._id))
         && (f.domain === undefined || x.domain === f.domain) && (f.week_number === undefined || x.week_number === f.week_number))),
-    aggregate: async () => []
+    aggregate: async ([{ $match }]) => mockState.quiz.filter((x) => x.domain === $match.domain && x.week_number === $match.week_number)
 }));
 jest.mock('../../models/DailyJobPost', () => ({
     create: async (doc) => {
@@ -93,8 +93,12 @@ jest.mock('../../services/v2/coinService', () => ({
     getBalance: async () => ({ totalCoins: mockBook.total, rupeeValue: (mockBook.total * 0.5).toFixed(2) })
 }));
 jest.mock('../../services/v2/taskEngine', () => ({
-    approveTask: jest.fn(async () => ({ approved: true, coinsAwarded: 0 })),
-    tryUnlockNextWeek: jest.fn(async () => ({ unlocked: 1 }))
+    approveTask: jest.fn(async (student, progressId) => {
+        const row = mockState.progress.find((p) => idOf(p._id) === idOf(progressId));
+        if (row && row.status === 'approved') return { error: 'already_approved' };
+        if (row) row.status = 'approved';
+        return { approved: true, coinsAwarded: 0, unlock: { unlocked: 1 } };
+    })
 }));
 jest.mock('../../services/v2/careerAi', () => ({ ask: jest.fn(async () => ({ result: null, from: 'off' })) }));
 jest.mock('../../middleware/tenurePaymentGate', () => ({ requireTenurePaid: (req, res, next) => next() }));
@@ -124,6 +128,7 @@ jest.mock('../../middleware/sessionAuth', () => ({
 const DomainTask = require('../../models/new/DomainTask');
 const taskEngine = require('../../services/v2/taskEngine');
 const careerAi = require('../../services/v2/careerAi');
+const { questionsFor } = require('../../services/v2/lessonQuiz');
 
 const COINS = { QUIZ_PASSED_FIRST: 50, QUIZ_PASSED_RETRY: 25, DJP_1_2_PLATFORMS: 5, DJP_3_5_PLATFORMS: 10, DJP_6_PLUS_PLATFORMS: 15 };
 function ledger() {
@@ -158,8 +163,8 @@ beforeEach(() => {
     mockState.session = { student: { employeeId: me.employeeId } };
     mockState.students = [me, peer];
     mockState.tasks = [
-        { _id: T1, domain: 'Web Development', durationType: '1month', weekNumber: 1, taskTitle: 'Landing page' },
-        { _id: T2, domain: 'Web Development', durationType: '1month', weekNumber: 2, taskTitle: 'Portfolio' },
+        { _id: T1, domain: 'Web Development', durationType: '1month', weekNumber: 1, taskTitle: 'HTML Foundations' },
+        { _id: T2, domain: 'Web Development', durationType: '1month', weekNumber: 2, taskTitle: 'CSS Styling' },
         { _id: TX, domain: 'Python Development', durationType: '1month', weekNumber: 1, taskTitle: 'Calculator' }
     ];
     mockState.progress = [
@@ -171,23 +176,46 @@ beforeEach(() => {
     mockState.posts = [];
     DomainTask.updateOne.mockClear();
     taskEngine.approveTask.mockClear();
-    taskEngine.tryUnlockNextWeek.mockClear();
     careerAi.ask.mockClear();
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
 });
 afterEach(() => jest.restoreAllMocks());
 
-/* The Web Development week-1 fallback bank's answers, in order (routes/v2/studentPortal.js). */
-const right = [0, 1, 2, 3, 4].map((i) => ({ id: `builtin:${i}` }));
-function answersFor(bank) { return right.map((a, i) => ({ id: a.id, selected: bank[i] })); }
-let WEB_W1;
-beforeAll(() => {
-    // Read the answer key from the router's own fallback bank, so the test marks what the page would.
-    const src = require('fs').readFileSync(require('path').join(__dirname, '../../routes/v2/studentPortal.js'), 'utf8');
-    const block = src.slice(src.indexOf('"Web Development": {', src.indexOf('const QUIZ_FALLBACK_BANK')));
-    WEB_W1 = [...block.slice(0, block.indexOf('\n        ]')).matchAll(/answer: (\d)/g)].map((m) => Number(m[1]));
-    if (WEB_W1.length !== 5) throw new Error('could not read the Web Development week 1 answers');
+/* What the page sends for the first Web Development lesson: `picked` in the order the quiz serves its questions. */
+const answersFor = (picked) => picked.map((selected, i) => ({ id: `builtin:${i}`, selected }));
+const WEB_W1 = questionsFor({ domain: 'Web Development', taskTitle: 'HTML Foundations' }).map((q) => q.answer);
+
+describe('POST /api/v2/student/generate-quiz', () => {
+    const post = (body) => request(app()).post('/api/v2/student/generate-quiz').send(body);
+
+    it('asks the lesson\'s own five questions, without the answers', async () => {
+        const [one, two] = await Promise.all([T1, T2].map(async (taskId) => (await post({ taskId, domain: 'Python Development', weekNumber: 1 })).body.questions));
+        expect(one.map((q) => q.question)).toEqual(questionsFor(mockState.tasks[0]).map((q) => q.question));
+        expect([one.length, two.length]).toEqual([5, 5]);
+        expect(two.filter((q) => one.some((o) => o.question === q.question))).toEqual([]);
+        for (const q of [...one, ...two]) expect(Object.keys(q).sort()).toEqual(['id', 'options', 'question']);
+    });
+
+    it('a lesson without its own gets the question bank\'s, which is marked too; four are not a quiz', async () => {
+        mockState.tasks[0].taskTitle = 'A lesson nobody wrote questions for';
+        mockState.quiz = [1, 2, 3, 4].map((n) => ({
+            _id: String(n).repeat(24), domain: 'Web Development', week_number: 1,
+            question_text: `Question ${n}`, options: { A: 'a', B: 'b', C: 'c', D: 'd' }, correct_answer: 'C'
+        }));
+        expect((await post({ taskId: T1 })).body.questions).toEqual([]);
+
+        mockState.quiz.push(Object.assign({}, mockState.quiz[0], { _id: '5'.repeat(24) }));
+        const { questions } = (await post({ taskId: T1 })).body;
+        expect(questions).toHaveLength(5);
+        const marked = await request(app()).post('/api/v2/student/quiz-result')
+            .send({ taskId: T1, answers: questions.map((q) => ({ id: q.id, selected: 2 })) });
+        expect(marked.body).toMatchObject({ success: true, score: 5, passed: true });
+    });
+
+    it('needs a lesson', async () => {
+        for (const taskId of [undefined, 'not-an-id', 'b'.repeat(24)]) expect((await post({ taskId })).status).toBe(404);
+    });
 });
 
 describe('POST /api/v2/student/quiz-result', () => {
@@ -197,12 +225,11 @@ describe('POST /api/v2/student/quiz-result', () => {
         const r = await post({ taskId: T1, domain: 'Web Development', weekNumber: 1, answers: answersFor(WEB_W1) });
         expect(r.body).toMatchObject({ success: true, score: 5, total: 5, passed: true, awarded: 50 });
         expect(mockState.progress[0]).toMatchObject({ status: 'approved', quiz_passed: true, quiz_attempts: 1 });
-        expect(taskEngine.tryUnlockNextWeek).toHaveBeenCalledTimes(1);
+        expect(r.body.unlock).toEqual({ unlocked: 1 });
 
         const again = await post({ taskId: T1, domain: 'Web Development', weekNumber: 1, answers: answersFor(WEB_W1) });
-        expect(again.body).toMatchObject({ success: true, passed: true, awarded: 0 });
+        expect(again.body).toMatchObject({ success: true, passed: true, awarded: 0, unlock: null });
         expect(mockBook.total).toBe(50);
-        expect(taskEngine.tryUnlockNextWeek).toHaveBeenCalledTimes(1);
         expect(mockBook.calls.map((c) => c.refKey)).toEqual([`quiz:${T1}`, `quiz:${T1}`]);
     });
 
@@ -229,10 +256,14 @@ describe('POST /api/v2/student/quiz-result', () => {
         expect(mockState.progress[0].status).toBe('available');
     });
 
-    it('the bank is the student\'s own domain or the task\'s, and the week is the task\'s', async () => {
-        // Asking for another domain's bank (every generic answer is 1) marks against the task's own.
-        const r = await post({ taskId: T1, domain: 'Some Unlisted Domain', weekNumber: 9, answers: answersFor([1, 1, 1, 1, 1]) });
-        expect(r.body.score).toBe(WEB_W1.filter((a) => a === 1).length);
+    it('marks against the task\'s own questions, whatever course or week the request names', async () => {
+        const r = await post({ taskId: T1, domain: 'Python Development', weekNumber: 9, answers: answersFor(WEB_W1) });
+        expect(r.body).toMatchObject({ score: 5, passed: true });
+    });
+
+    it('counts an answer only under the id the quiz served', async () => {
+        const r = await post({ taskId: T1, answers: ['0', '00', '0x', ' 0', '7'].map((n) => ({ id: 'builtin:' + n, selected: WEB_W1[0] })) });
+        expect(r.body).toMatchObject({ score: 1, total: 5, passed: false });
     });
 });
 

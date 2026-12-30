@@ -1,0 +1,214 @@
+{
+  "Web Development": {
+    "HTML Foundations": [
+      ["Which element marks the central content that is unique to one page?", "<main>", "<header>", "<aside>", "<footer>"],
+      ["What is the <head> of an HTML page for?", "Page information such as the title and CSS links", "The logo and menu that appear at the top of the page", "The largest heading that visitors see on the page", "The first section of text under the menu"],
+      ["The contact section has id=\"contact\". Which link jumps to it on the same page?", "<a href=\"#contact\">Contact</a>", "<a href=\"contact\">Contact</a>", "<a href=\".contact\">Contact</a>", "<a id=\"contact\">Contact</a>"],
+      ["Which pair connects the label to its input, so that a click on the label selects the field?", "<label for=\"email\"> with <input id=\"email\">", "<label id=\"email\"> with <input for=\"email\">", "<label name=\"email\"> with <input name=\"email\">", "<label class=\"email\"> with <input class=\"email\">"],
+      ["Which line of HTML is nested correctly?", "<p>I build <strong>websites</strong></p>", "<p>I build <strong>websites</p></strong>", "<p>I build <strong>websites<strong></p>", "<strong><p>I build </strong>websites</p>"]
+    ],
+    "CSS Styling": [
+      ["What does align-items: center do in a flex row?", "Centres the items from top to bottom", "Centres the items from left to right", "Centres the text inside each item", "Gives all items the same width"],
+      ["How do you use a custom property named --brand as a text colour?", "color: var(--brand);", "color: --brand;", "color: $brand;", "color: prop(--brand);"],
+      ["A box has display: grid. Which line gives it three columns of equal width?", "grid-template-columns: repeat(3, 1fr);", "grid-template-rows: repeat(3, minmax(0, 1fr));", "grid-column: 1 / span 3;", "column-count: 3;"],
+      ["What is the main difference between Flexbox and Grid?", "Flexbox handles one direction, Grid handles rows and columns", "Flexbox is meant for text, Grid is meant for images only", "Flexbox works on phones only, Grid works on wide screens only", "Flexbox sets the colours of boxes, Grid sets their size"],
+      ["A 900px flex row with no gap has three short items, each with flex: 1. How wide is each item?", "300px", "900px", "450px", "100px"]
+    ],
+    "JavaScript Basics": [
+      ["What is the difference between let and const?", "A let variable can get a new value later, a const cannot", "A const variable can get a new value later, a let cannot", "A let variable holds only numbers, a const holds only text", "A const variable works in every file, a let only in one"],
+      ["What does the expression 5 === \"5\" give?", "false", "true", "undefined", "an error"],
+      ["What does [1, 2, 3].map(n => n * 2) return?", "[2, 4, 6]", "[1, 4, 9]", "[1, 2, 3, 2]", "12"],
+      ["A message must appear once, 3 seconds after the page loads. Which call does this?", "setTimeout(showMessage, 3000)", "setTimeout(showMessage, 3)", "setInterval(showMessage, 3000)", "setTimeout(showMessage(), 3000)"],
+      ["You call function greet() { console.log(\"Hi\"); }. What value does the call return?", "undefined", "\"Hi\"", "null", "true"]
+    ],
+    "DOM + Events": [
+      ["What is the DOM?", "The browser's tree of objects that represents the page", "The file on the server in which the HTML code is saved", "The part of the browser that stores cookies for the page", "The JavaScript library that is used to build web pages"],
+      ["tasks is an array of objects. Which line saves it so that it can be read back?", "localStorage.setItem(\"tasks\", JSON.stringify(tasks))", "localStorage.setItem(\"tasks\", JSON.parse(tasks))", "localStorage.setItem(\"tasks\", tasks)", "localStorage.getItem(\"tasks\", JSON.stringify(tasks))"],
+      ["Pressing Enter in the task form reloads the page. What should the submit handler call?", "event.preventDefault()", "event.stopPropagation()", "form.reset()", "location.reload()"],
+      ["Tasks are added later, but the Delete button of each new task must work too. What do you do?", "Put one listener on the list and check event.target", "Put a listener on each button at the time the page loads", "Put the listener on the form that adds the tasks", "Give each new button the same id as the first one"],
+      ["Five elements have the class task. What does document.querySelector(\".task\") give?", "The first of the five elements", "A list of all five elements", "The last of the five elements", "null, because it found more than one"]
+    ],
+    "Responsive Design": [
+      ["When does the CSS inside @media (max-width: 600px) apply?", "When the viewport is 600px wide or less", "When the viewport is 600px wide or more", "Only when the viewport is exactly 600px wide", "When the page content is 600px tall or less"],
+      ["A phone shows your page very small and zoomed out, like on a desktop. What is missing in the <head>?", "The viewport meta tag", "The charset meta tag", "The description meta tag", "The robots meta tag"],
+      ["What does a mobile-first style sheet look like?", "Base rules fit small screens, min-width queries add more", "Base rules fit wide screens, max-width queries shrink them", "Phones get their own HTML files with separate rules", "All sizes are written in px to suit one phone model"],
+      ["A wide photo makes the phone page scroll sideways. Which rule fixes this?", "img { max-width: 100%; height: auto; }", "img { min-width: 100%; height: auto; }", "img { width: 100vh; height: auto; }", "img { position: absolute; height: auto; }"],
+      ["The root font size is 16px. How large is font-size: 1.5rem?", "24px", "17.5px", "15px", "32px"]
+    ],
+    "Deployment": [
+      ["Which of these can you host on GitHub Pages?", "A portfolio made of HTML, CSS and JavaScript files", "A blog that runs PHP code for each visitor", "An Express server that answers login and sign-up calls", "A MySQL database that stores contact messages"],
+      ["Which file does GitHub Pages show when someone opens the root address of your site?", "index.html", "home.html", "main.html", "start.html"],
+      ["What is the job of DNS when you use a custom domain?", "It connects the domain name to the right server", "It encrypts the pages that the domain sends to visitors", "It stores the HTML files that belong to the domain", "It checks that the site has no broken links before each visit"],
+      ["Which DNS record makes www.asha.com an alias of asha.github.io?", "CNAME record", "AAAA record", "MX record", "TXT record"],
+      ["The code uses images/me.jpg, but the file is images/Me.JPG. It works on Windows, not on GitHub Pages. Why?", "File names on GitHub Pages are case-sensitive", "GitHub Pages shows only PNG and SVG files", "Images must be in the same folder as index.html", "Images load only after a custom domain is set"]
+    ],
+    "React Basics": [
+      ["What are props in React?", "Values that a parent passes to its child", "Values that a component changes with a setter function", "CSS rules that belong to one component only", "HTML tags that a component puts on the page"],
+      ["What happens when you call the setter from useState with a new value?", "React renders the component again with that value", "React reloads the whole page with that value", "The variable changes at once, but nothing is rendered", "React saves the value in the browser's localStorage"],
+      ["You wrote a component named card and used <card />, but it does not show. Why?", "Component names must start with a capital letter", "Component names must end with the word Component", "A component needs at least one prop to be shown", "A component must be written as a class to be shown"],
+      ["Why does each item in a list made with map() need a key?", "So React knows which items were added, moved or removed", "So the browser can sort the items in alphabetical order", "So the user can pick an item with the keyboard", "So CSS can give each item its own colour and size"],
+      ["A Card must show whatever you put between <Card> and </Card>. What do you render inside it?", "props.children", "props.content", "props.inside", "props.innerHTML"]
+    ],
+    "React Hooks": [
+      ["The weather must load at the start and when city changes, but at no other time. Which line is right?", "useEffect(() => { load(city); }, [city])", "useEffect(() => { load(city); }, [])", "useEffect(() => { load(city); })", "useEffect([city], () => { load(city); })"],
+      ["Three components need the same useState and useEffect code. What do you write?", "A custom hook, for example useWeather()", "A base class that the three components extend", "A wrapper <div> that runs the code for all three", "A CSS module that all three components import"],
+      ["Why is if (open) { useState(0); } a mistake in a component?", "Hooks must run in the same order on every render", "useState must always be given an empty string first", "State may be created only inside useEffect", "A component may call useState only one time"],
+      ["An effect starts setInterval. How do you stop the timer when the component is removed?", "Return a cleanup function that calls clearInterval", "Call clearInterval on the last line of the effect", "Set the state to null on the last line of the effect", "Add the timer to the dependency array of the effect"],
+      ["What is 20 in const [temp, setTemp] = useState(20)?", "The value of temp on the first render", "The largest value that temp may have", "The value of temp after every render", "The time in seconds until temp is reset"]
+    ],
+    "React Router": [
+      ["Why do you use <Link to=\"/about\"> rather than <a href=\"/about\"> inside a React Router app?", "It changes the page without a full reload", "It opens the page in a new browser tab", "It makes the link visible to logged-in users only", "It loads the page from the server each time"],
+      ["What does a protected route do?", "It checks the login before it shows the page", "It hides the address of the page from the user", "It encrypts the data that the page loads", "It saves a copy of the page for offline use"],
+      ["The route is path=\"/users/:id\". How does the page read the id?", "useParams()", "useNavigate()", "useState()", "useContext()"],
+      ["The login was correct. Which hook lets your code send the user to /dashboard?", "useNavigate", "useLocation", "useParams", "useEffect"],
+      ["Which path shows a \"page not found\" page for every address that has no route?", "path=\"*\"", "path=\"/\"", "path=\"404\"", "path=\"#\""]
+    ],
+    "API Integration": [
+      ["fetch() gets a 404 answer from the server. What happens?", "The promise resolves and response.ok is false", "The promise rejects and the catch block runs", "fetch repeats the request until it succeeds", "The promise never finishes and the page waits"],
+      ["What does await response.json() give you?", "The body of the answer as JavaScript data", "The headers of the answer as plain text", "The status code of the answer as a number", "A new request that asks for a JSON file"],
+      ["The page crashes with \"Cannot read properties of undefined (reading 'map')\". What is the usual cause?", "The list is used before the data has arrived", "The API sent more items than map() is able to show", "The items in the list were given no key", "The API address uses https instead of http"],
+      ["A component keeps loading and error in state. Which values are right after a request has failed?", "loading is false, error has a message", "loading is still true, error has a message", "loading is still true, error is empty", "loading is false, error is empty"],
+      ["A GET request must ask the API for films named Lagaan. Where does the name usually go?", "In the query string, such as ?title=Lagaan", "In the request body, such as { title: \"Lagaan\" }", "In a cookie that the browser sends with the call", "In the status code of the request"]
+    ],
+    "Mini Project": [
+      ["A search box and a results list are siblings, and both need the search text. Where should the state live?", "In their closest shared parent component", "In the search box, with a copy in the list", "In the list, with a copy in the search box", "In the browser's cookies for both of them"],
+      ["You have movies and searchText in state. What is the best way to get the filtered list?", "Work it out from both during each render", "Keep it in a third state that you update by hand", "Filter the list once and delete the other movies", "Save it in localStorage after each key press"],
+      ["A page needs three API calls that do not depend on each other. How do you load them fastest?", "Start all three together with Promise.all", "Await the first, then the second, then the third", "Put each call inside the then of the one before", "Wait one second between each of the three calls"],
+      ["A user filters products by \"red\" and wants to send that view to a friend as a link. Where do you keep the filter?", "In the URL, for example ?color=red", "In a useState variable of the page", "In the localStorage of the browser", "In a context around the whole app"],
+      ["You type fast in a search box, and the results of an earlier word sometimes replace the right ones. What fixes this?", "Ignore the old answer when a new request starts", "Show a spinner until the user has stopped typing", "Give each result in the list its own key value", "Save all answers in state and show them together"]
+    ],
+    "Final Project": [
+      ["What does npm run build make for a React app?", "Small files that are ready for the live site", "A local server that reloads the page when you save", "A list of all the errors that users have seen", "A new GitHub repository for the project"],
+      ["The home page of your live React app works, but refreshing /about shows 404. What is missing?", "A rule that sends every path to index.html", "An about.html file in the src folder", "A second domain name for the /about page", "A <Link> on the home page that points to /about"],
+      ["Your GitHub repository is connected to Vercel. What happens when you push to the main branch?", "Vercel builds and publishes the new version", "Vercel waits until you upload the files yourself", "Vercel sends the changes back to your laptop", "Vercel deletes the old project and makes a new one"],
+      ["Vercel makes a preview link for each pull request. What is it for?", "Checking the change before it goes live", "Sending the change to all users at once", "Keeping a backup of the old live site", "Showing the code to people without GitHub"],
+      ["The API address is different on your laptop and on the live site. Where should the app read it?", "From an environment variable", "From an if statement in each component", "From a constant in the main file", "From the user's localStorage"]
+    ],
+    "TypeScript": [
+      ["What does TypeScript add to JavaScript?", "Type checks before the code runs", "Type checks while users run the site", "A faster engine for running the code", "A way to write CSS inside functions"],
+      ["An interface has the line email?: string. What does the question mark after email say?", "The property may be left out", "The property may hold any type", "The property cannot be changed", "The property is still being loaded"],
+      ["Which type allows only the words idle, loading and error?", "\"idle\" | \"loading\" | \"error\"", "\"idle\" & \"loading\" & \"error\"", "[\"idle\", \"loading\", \"error\"]", "string"],
+      ["A Button takes a text and a click function that returns nothing. Which props type fits?", "{ label: string; onClick: () => void }", "{ label: string; onClick: void }", "{ label: text; onClick: function }", "{ label: () => string; onClick: string }"],
+      ["Why should you avoid giving everything the type any?", "TypeScript then stops checking those values", "The program then runs more slowly in the browser", "The values then turn into text when they are used", "The code then works only in one browser"]
+    ],
+    "Next.js": [
+      ["What happens in server-side rendering?", "The server builds the page's HTML and sends it", "The server sends an empty page and a script", "The browser builds all of the HTML by itself", "The browser saves the page for offline reading"],
+      ["In the App Router, which file makes the page at /blog?", "app/blog/page.js", "app/blog.html", "app/blog/index.js", "pages/blog/app.js"],
+      ["One file must show every post, such as /blog/my-trip and /blog/my-dog. What is the folder called?", "app/blog/[slug]", "app/blog/:slug", "app/blog/{slug}", "app/blog/*slug"],
+      ["A component in the app folder uses useState, and Next.js reports an error. What is missing?", "The line \"use client\" at the top of its file", "The line \"use server\" at the top of its file", "The word async before the component's name", "An import of the component in layout.js"],
+      ["In the App Router, what is layout.js for?", "Shared parts of several pages, such as the menu", "The styles that are used on the home page only", "The list of all the addresses that the site has", "The data that must be loaded before the site is built"]
+    ],
+    "State Management": [
+      ["Which problem does a global store solve?", "Passing props through components that do not use them", "Loading large images too slowly on pages with many pictures", "Writing the same CSS rules again and again in many components", "Sending the same form to the server more than once"],
+      ["In Redux, what does a reducer do?", "Makes the next state from the old one and an action", "Makes a copy of the new state and saves it in the database", "Makes the state smaller by removing values that nobody uses", "Makes one small store out of two larger stores"],
+      ["Which state should stay in the component and not go into the global store?", "Whether one dropdown menu is open", "The user who is logged in", "The items in the shopping cart", "The language that the user chose for the site"],
+      ["What does createSlice in Redux Toolkit give you?", "A reducer together with its action creators", "A store together with a database for its data", "A component together with its own style sheet", "A route together with the page that it opens"],
+      ["In Zustand, why write useStore(s => s.count) and not take the whole store?", "The component then ignores changes of other values", "The count is then saved when the page is closed", "The other components then cannot read the count", "The store then keeps only count and drops the rest"]
+    ],
+    "Performance": [
+      ["What does code splitting do?", "Breaks the JavaScript into parts that load when needed", "Removes the spaces and comments from the JavaScript", "Moves the JavaScript from the browser to the server", "Puts all of the JavaScript files together in one large file"],
+      ["What does loading=\"lazy\" on an image do?", "Loads it only when the user scrolls near it", "Loads it in lower quality on slow phones", "Loads it before the other parts of the page", "Loads it once and keeps it in localStorage"],
+      ["Which code loads the Chart component only when it is first shown?", "const Chart = lazy(() => import(\"./Chart\"))", "import Chart from \"./Chart\"", "const Chart = useMemo(() => \"./Chart\")", "const Chart = useEffect(() => import(\"./Chart\"), [])"],
+      ["The file app.3f9a.js may be cached for one year. Why is this safe?", "Its name changes whenever its content changes", "Browsers ask the server for a new copy every hour", "JavaScript files never change after the first release", "The cache is emptied each time the user logs out"],
+      ["What does Largest Contentful Paint (LCP) measure?", "How soon the biggest visible item appears", "How much the page moves while it is loading", "How fast the page answers the first click", "How large the biggest JavaScript file of the page is"]
+    ],
+    "Testing": [
+      ["What does an end-to-end test check?", "A full user task in the running app", "One small function on its own, with fixed input values", "The style of the code, such as spaces and names", "The number of users that the server can handle"],
+      ["Which Playwright locator finds the button the way a user does?", "page.getByRole(\"button\", { name: \"Log in\" })", "page.locator(\"div > div:nth-child(3) > button\")", "page.locator(\"#btn-42\")", "page.locator(\".css-1x2y3z\")"],
+      ["A test uses a fixed wait of 5 seconds and still fails at times. What is the better way?", "Wait with expect until the element is visible", "A longer fixed wait, such as 10 seconds before each check", "A page reload before each check in the test", "A second copy of the same test after the first"],
+      ["What is a flaky test?", "One that sometimes fails, though the code is the same", "One that fails each time because the code is wrong", "One that takes many minutes to reach the end", "One that checks only the colours of the page"],
+      ["Test B uses the account that test A created. What is wrong with this?", "Test B fails when it runs alone or before test A", "Test B runs twice, because test A starts it again", "Test A becomes slower each time test B is run", "Test A and test B cannot be in the same folder"]
+    ],
+    "Accessibility": [
+      ["Under which WCAG principle do captions for a video fall?", "Perceivable", "Operable", "Understandable", "Robust"],
+      ["What is the lowest contrast that WCAG level AA allows for normal body text?", "4.5 to 1", "3 to 1", "7 to 1", "2 to 1"],
+      ["A <div onclick=\"save()\"> is used as a button. Who cannot use it?", "People who work with the keyboard only", "People who work with a mouse only", "People who use a phone with a touch screen", "People who use a very wide screen"],
+      ["What alt text should a purely decorative image have?", "An empty one: alt=\"\"", "The name of the image file", "The word \"decoration\"", "No alt attribute at all"],
+      ["A form marks a wrong field only with a red border. What is the problem?", "Users who cannot see red get no message", "The border makes the field smaller to click", "Browsers do not allow red borders on inputs", "The form is then sent without any data"]
+    ],
+    "Web Security": [
+      ["What happens in an XSS attack?", "An attacker's script runs in another user's browser", "An attacker reads the database through a login form", "An attacker floods the server with many requests", "An attacker guesses a password by trying many words"],
+      ["What does a Content-Security-Policy header tell the browser?", "Which sources the page may load scripts from", "Which users may log in to the page and edit it", "How long the page and its files may stay in the cache", "How the password must be encrypted"],
+      ["The page on app.com calls api.com, and the browser blocks the answer because of CORS. Where is the fix?", "On api.com, which must allow app.com in a header", "On app.com, which must add a header to its request", "In the browser settings of every user of the page", "In the HTML, with a <meta> tag that names api.com"],
+      ["You show comments typed by users in plain JavaScript. Which is the safe way?", "element.textContent = comment", "element.innerHTML = comment", "element.insertAdjacentHTML(\"beforeend\", comment)", "document.write(comment)"],
+      ["What does HttpOnly on a login cookie do?", "Scripts on the page cannot read the cookie", "The cookie is sent over http but not https", "The cookie is deleted when the tab is closed", "Other sites can read the cookie, but not change it"]
+    ],
+    "PWA": [
+      ["What is a service worker?", "A background script that can answer page requests", "A cloud server that stores the user's data and sends emails", "A library that turns a website into an Android app", "A part of the page that draws the loading animation"],
+      ["What is the web app manifest for?", "The name, icon and start page used when the app is installed", "The list of all files that the browser must keep in its cache", "The list of users who may install the app on a phone", "The rules for what the app shows when it has no network"],
+      ["What does the \"cache first\" strategy do?", "Looks in the cache, and asks the network only if needed", "Asks the network, and looks in the cache only if needed", "Looks in the cache and never asks the network", "Asks the network each time and never uses the cache"],
+      ["Your live site cannot register a service worker, but it works on localhost. What is the likely reason?", "The live site does not use HTTPS", "The live site has more than one page", "The live site is not in an app store", "The live site uses a custom domain"],
+      ["You released a new version, but returning users still see the old one. What is the likely cause?", "The service worker still serves the old cached files", "The manifest file still has the icon of the old version", "The users have not allowed notifications from the site", "The new version works only in a private window"]
+    ],
+    "Web3 Basics": [
+      ["What does a crypto wallet such as MetaMask really hold?", "The private keys that control your accounts", "The coins themselves, saved as files on the disk", "A full copy of the whole blockchain", "The bank details of each person whom you have paid"],
+      ["What does a page ask for when it calls eth_requestAccounts?", "Permission to see the user's account address", "Permission to move any of the coins out of the account", "The private key and the password of the account", "The user's full name and phone number"],
+      ["In ethers.js, how does a signer differ from a provider?", "A signer can approve transactions, a provider only reads", "A signer only reads the chain, a provider sends coins", "A signer works offline, a provider works on phones", "A signer is only for test networks, a provider for real ones"],
+      ["A site asks you to type your 12-word recovery phrase to connect. What do you do?", "Refuse, because only a thief asks for it", "Type it, because every connection needs it", "Type only the first six words, to stay safe", "Type it, but change the password afterwards"],
+      ["1 ether is 10^18 wei. A balance shows 5 x 10^17 wei. How much ether is that?", "0.5", "5", "0.05", "50"]
+    ],
+    "Animation": [
+      ["What does <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}> do?", "Fades the box in", "Fades the box out", "Slides the box in from the left", "Makes the box grow"],
+      ["In Framer Motion, what is AnimatePresence for?", "Playing an exit animation before an element is removed", "Playing two animations on one element at the same time", "Starting an animation when the user hovers an element", "Repeating an animation until the page is closed"],
+      ["Which prop starts the animation when scrolling brings the element onto the screen?", "whileInView", "whileHover", "whileTap", "whileFocus"],
+      ["Which CSS properties are the cheapest to animate smoothly?", "transform and opacity", "width and height", "font-size and line-height", "margin and padding"],
+      ["Some visitors feel dizzy when pages move. Which user setting should your site respect?", "prefers-reduced-motion", "prefers-color-scheme", "prefers-contrast", "prefers-reduced-transparency"]
+    ],
+    "Capstone Planning": [
+      ["Which sentence is a requirement that you can test?", "A user can reset the password by email", "The app should be very easy for users to use", "The pages should look modern and friendly to every user", "The app must feel fast on every page"],
+      ["What belongs in the MVP, the first version of the app?", "The few features that the app cannot work without", "All the features that the app may need one day", "The features that are the most fun to build", "The login page and nothing else until it is perfect"],
+      ["One customer has many orders. How do you store this link in SQL tables?", "Each order row keeps the id of its customer", "Each customer row keeps a list of order ids", "Each order gets a table of its own", "Each customer name is copied into a file"],
+      ["Why should you deploy the empty project before you write its features?", "To find problems with build and hosting early", "To let users test features that do not exist yet", "To avoid writing tests later in the project", "To make the finished app load more quickly"],
+      ["What does it mean to scaffold a project?", "To set up its folders, tools and base files", "To write all of its features without a plan", "To copy the finished app to a second server", "To draw the final design of each page"]
+    ],
+    "Final Capstone": [
+      ["Users cannot log in since today's release, and you do not know why yet. What is the best first step?", "Go back to the last version that worked", "Read all of the code while the site stays broken", "Delete the user accounts and start again", "Wait until more users report the problem"],
+      ["The live app crashes in some users' browsers, but you never hear about it. What do you add?", "A tracking tool that sends each error to you", "More console.log lines in the code of the live app", "A larger server with more memory", "A second copy of the app on another domain"],
+      ["One widget crashes and the whole React page turns white. What keeps the rest of the page visible?", "An error boundary around the widget", "A loading spinner inside the widget", "A unique key on the widget", "A second <div> around the widget"],
+      ["Why test the result of npm run build, and not only the app from npm run dev?", "The built app can act differently from the dev app", "The dev app cannot be opened in a second browser", "The built app shows clearer error messages", "The dev app is deleted from the laptop after each build"],
+      ["What must the documentation of an API route contain, so that others can use it?", "Its path, its input and a sample answer", "Its source code and the names of its tests", "Its author and the date of its release", "Its path and the password of the database"]
+    ],
+    "HTML + CSS": [
+      ["A box has width: 200px, padding: 20px, border: 5px solid and default box-sizing. How wide is it, border included?", "250px", "200px", "225px", "245px"],
+      ["The CSS has .note { color: blue } and later p { color: red }. What colour is <p class=\"note\">?", "Blue, because a class is stronger than a tag name", "Red, because the rule that comes later always wins", "Red, because a tag name is stronger than a class", "Black, because the two rules cancel each other"],
+      ["Which line in the <head> loads the file style.css?", "<link rel=\"stylesheet\" href=\"style.css\">", "<script type=\"text/css\" src=\"style.css\"></script>", "<style src=\"style.css\"></style>", "<a href=\"style.css\">Style</a>"],
+      ["What do the columns look like with grid-template-columns: 200px 1fr?", "One is 200px wide, the other takes the rest", "Both are 200px wide, with a 1px line between", "One is 200px wide, the other is 1px wide", "Both share the width in two equal halves"],
+      ["Which element suits one blog post that makes sense on its own?", "<article>", "<aside>", "<nav>", "<blockquote>"]
+    ],
+    "JavaScript + DOM": [
+      ["An <input> contains 5. What does input.value + 2 give?", "\"52\"", "7", "\"7\"", "NaN"],
+      ["On the first visit nothing is saved yet. Which line gives an empty list, and not null or an error?", "JSON.parse(localStorage.getItem(\"tasks\")) || []", "JSON.parse(localStorage.getItem(\"tasks\") || [])", "JSON.stringify(localStorage.getItem(\"tasks\"))", "localStorage.getItem(\"tasks\", [])"],
+      ["id holds the id of the deleted task. Which line gives the list without this task?", "tasks.filter(t => t.id !== id)", "tasks.filter(t => t.id === id)", "tasks.map(t => t.id !== id)", "tasks.find(t => t.id !== id)"],
+      ["An element has no class. What do two calls of el.classList.toggle(\"done\") do?", "The first adds the class, the second removes it", "Both add the class, so it is there twice", "The first adds the class, the second gives an error", "Both do nothing, because the class is missing"],
+      ["A script in the <head> runs document.querySelector(\"#list\") and gets null, but the list exists. Why?", "The browser has not read the list yet", "querySelector finds only classes, not ids", "The list must be empty when the script starts", "Scripts in the <head> cannot use the document"]
+    ],
+    "Responsive + Deploy": [
+      ["Which rule fits as many 250px cards in a row as the screen allows?", "grid-template-columns: repeat(auto-fit, minmax(250px, 1fr))", "grid-template-rows: repeat(auto-fit, minmax(250px, 1fr))", "grid-template-columns: repeat(3, minmax(250px, 1fr))", "grid-template-columns: repeat(250px, minmax(auto-fit, 1fr))"],
+      ["What does font-size: clamp(1rem, 4vw, 2rem) do?", "Grows with the screen, but stays between 1rem and 2rem", "Jumps from 1rem to 2rem when the screen is 4vw wide", "Uses 1rem on phones, 4vw on tablets and 2rem on laptops", "Stays at 4vw until the user zooms in to 2rem"],
+      ["A menu opens only with :hover. Why is this a problem on phones?", "Touch screens have no mouse to hold over the menu", "Phone browsers skip all CSS rules that are meant for menus", "The menu can open only in landscape mode", ":hover works only inside a media query"],
+      ["The site is at asha.github.io/portfolio, and src=\"/img/me.jpg\" does not load. Why?", "The path starts at the domain, not at /portfolio", "The path must start with the letter of the drive", "GitHub Pages does not serve files from folders", "The portfolio needs its own domain for pictures"],
+      ["You deployed new CSS, but your browser still shows the old style. What is the usual reason?", "The browser uses its cached copy of the file", "GitHub Pages ignores CSS after the first deploy", "The HTML file must be renamed after each deploy", "The browser needs a second <link> tag for new CSS"]
+    ],
+    "React Basics + Hooks": [
+      ["A click handler calls setCount(count + 1) three times. count was 0. What does the page show after the click?", "1", "3", "0", "2"],
+      ["items is an array in state. Which line adds an item in the right way?", "setItems([...items, item])", "items.push(item)", "setItems(items.push(item))", "setItems(items + item)"],
+      ["Your hook useCounter() keeps a count with useState. Two components call it. Do they share the count?", "No, each call has its own state", "Yes, a hook keeps one state for the whole app", "Yes, but only when they have the same parent", "No, the second call gives an error"],
+      ["A component must return two <p> elements without an extra <div>. What do you write?", "<><p>A</p><p>B</p></>", "<p>A</p><p>B</p>", "<p>A</p> + <p>B</p>", "(<p>A</p>, <p>B</p>)"],
+      ["<input value={city} /> does not let the user type. What is missing?", "An onChange that updates city", "A key with the name of the city", "A useEffect that loads the city", "A type=\"text\" on the input"]
+    ],
+    "React Router + API": [
+      ["A visitor without a login opens /account. What does the protected route return to send them to the login page?", "<Navigate to=\"/login\" />", "<Link to=\"/login\">Log in</Link>", "<Outlet />", "<Route path=\"/login\" />"],
+      ["Why is a protected route in React not enough to keep private data safe?", "The API can be called without the React app", "React shows protected pages to search engines", "The route works only while the user is offline", "The router keeps the password in the address bar"],
+      ["In nested routes, what does <Outlet /> mark in the parent?", "The place where the child page is shown", "The link that leads back to the parent page", "The end of the list of routes in the file", "The page that is shown when no route matches"],
+      ["The address changes from /posts/7 to /posts/8, but post 7 stays on the page. What is the likely cause?", "The effect does not list the id in its dependencies", "The API can send only one post to each user", "The route must be added to the router once for each post", "The <Link> must be replaced by a button"],
+      ["The API answers 401 for /me. What should the React app do?", "Send the user to the login page", "Show that the page does not exist", "Repeat the call until it works", "Show an empty profile page"]
+    ],
+    "Final Mini Project": [
+      ["Why is node_modules not pushed to GitHub?", "npm install creates it again from package.json", "It holds secret keys that npm gives to each user", "GitHub accepts only HTML, CSS and JavaScript files", "It is needed only while Vercel builds the app"],
+      ["Which of these belongs in the README of your React app?", "The live link and the commands to run it", "A copy of the code of every component", "The password of your Vercel account", "The full text of package-lock.json"],
+      ["You pushed a secret key to a public repository and deleted it in the next commit. Is it safe now?", "No, the history still has it, so replace it", "Yes, because deleting it removes it from all old commits", "Yes, if the new commit has a clear message", "No, but only the owner can read old commits"],
+      ["The built React app contains VITE_API_KEY. Who can read its value?", "Anyone who opens the site's JavaScript files", "Only the owner of the Vercel account", "Only users who have an account and are logged in", "Nobody, because the build encrypts it"],
+      ["Which commit message tells a reader the most?", "Show an error when the weather API fails", "Fix some things in the weather page code", "Final version of the project, really final", "Update App.jsx and other files again"]
+    ]
+  }
+}

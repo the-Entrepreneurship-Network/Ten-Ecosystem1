@@ -1,0 +1,221 @@
+{
+  "Flutter Development": {
+    "Flutter Setup": [
+      ["What does the command flutter doctor do?", "Checks whether the needed tools are installed", "Repairs errors in the Dart code of your app", "Updates all packages to their newest versions", "Removes old builds to free space on the disk"],
+      ["What is the widget tree?", "The way widgets are nested inside each other", "The list of all widgets that Flutter offers", "The folder where the widget files are kept", "The order in which the screens are opened"],
+      ["What does hot reload do?", "Shows code changes and keeps the app's state", "Restarts the phone and opens the app again", "Builds a release version of the app for the store", "Clears all app data and starts from the beginning"],
+      ["What does runApp(MyApp()) do?", "Makes MyApp the root widget on the screen", "Installs MyApp on the phone from the app store", "Builds MyApp as an .apk file for the store", "Opens MyApp in a second window"],
+      ["You want to run the app, but Flutter finds no device. What do you do?", "Start an emulator or connect a phone", "Delete the android folder first", "Run flutter pub get once more", "Rename main.dart to app.dart"]
+    ],
+    "Widgets": [
+      ["Why is ListView.builder better than a Column for 1,000 contacts?", "It creates only the rows near the screen", "It sorts the contacts by name for you", "It saves the contacts on the phone", "It draws all the rows before the page opens"],
+      ["When do you need a StatefulWidget?", "When its own data changes while it is on screen", "When the widget shows text that never changes", "When the widget has more than one child", "When the widget is the first one in the app"],
+      ["What is a Container often used for?", "Adding padding, size or colour around a child", "Placing several children on top of each other", "Loading data from the internet for a child", "Opening a new screen when it is tapped"],
+      ["What does a Scaffold give a screen?", "The basic frame, such as app bar, body and drawer", "The colours and fonts of the whole app", "The connection between the app and its server", "The scroll bar on the right side of a list"],
+      ["A Container has both color: and decoration:, and Flutter shows an error. How do you fix it?", "Move the colour into the BoxDecoration", "Put it inside a second Container", "Remove the child of the Container", "Write the colour as a text string"]
+    ],
+    "Layouts": [
+      ["In a Column, in which direction does mainAxisAlignment move the children?", "Up and down", "Left and right", "From corner to corner", "Forwards and backwards"],
+      ["Yellow and black stripes appear at the right edge of a Row. What do they mean?", "The children are wider than the space in the Row", "The Row is still waiting for its children to load", "The Row has no children that can be shown", "The colours of the Row have not been set"],
+      ["What does Expanded do for a child of a Row?", "Lets it take the free space", "Lets it overlap the other children", "Makes it as small as its own content", "Makes it scroll when its content is too long"],
+      ["You want a red number to overlap the corner of a bell icon. Which widget do you use?", "Stack", "Row", "Column", "Wrap"],
+      ["A Row is 300 wide and has two Expanded children with flex: 2 and flex: 1. How wide is the first?", "200", "150", "100", "300"]
+    ],
+    "Navigation": [
+      ["How does the Navigator keep the screens of an app?", "As a stack, where the newest screen is on top", "As a list that is sorted by the screen names", "As a table that is saved on the phone's disk", "As a circle, where the last one opens the first"],
+      ["Which line opens the route '/details'?", "Navigator.pushNamed(context, '/details')", "Navigator.push(context, '/details')", "Navigator.pop(context, '/details')", "MaterialPageRoute(context, '/details')"],
+      ["How does the details screen read the arguments that were sent with pushNamed?", "ModalRoute.of(context)!.settings.arguments", "Navigator.of(context).arguments", "MediaQuery.of(context).settings.arguments", "Scaffold.of(context).settings.arguments"],
+      ["After login, the back button must not return to the login screen. Which line do you use?", "Navigator.pushReplacementNamed(context, '/home')", "Navigator.pushNamed(context, '/home')", "Navigator.pop(context, '/home')", "Navigator.restorablePushNamed(context, '/home')"],
+      ["Screen B must give a chosen colour back to screen A. How?", "B pops with the colour, and A awaits the push", "B pushes a second copy of A on top of itself", "B writes the colour into the route name of A", "B calls canPop with the colour as argument"]
+    ],
+    "State Management": [
+      ["The cart class extends ChangeNotifier. What does notifyListeners() do in it?", "Makes the widgets that use the cart rebuild", "Sends a push notification to the user's phone", "Saves the cart in the local database", "Asks the server for the newest prices"],
+      ["The product page and the cart page need the cart model. Where do you put ChangeNotifierProvider?", "Above both pages in the widget tree", "Inside the product page only", "Inside each button that adds an item", "In the pubspec.yaml file"],
+      ["What is the difference between context.watch and context.read?", "watch rebuilds the widget on changes, read does not", "read rebuilds the widget on changes, watch does not", "watch is for text values, read is for numbers", "watch works in debug mode, read in release mode"],
+      ["Why wrap only the total price text in a Consumer?", "Then only that text rebuilds when the cart changes", "Then the price is saved when the app closes", "Then the text can be read by all other screens", "Then the number is turned into text for you"],
+      ["What is the safest way to have the right cart total at all times?", "A getter that adds up the items each time", "A number that every page changes by itself", "A text that the user can correct", "A value that is set once at the start"]
+    ],
+    "API Integration": [
+      ["An API call finishes once, later. Which widget can show a spinner first and then the result?", "FutureBuilder", "AnimatedBuilder", "LayoutBuilder", "ListView.builder"],
+      ["What does jsonDecode(response.body) give you?", "Dart maps and lists made from the text", "A widget that shows the text", "The status code of the answer", "A file with the JSON text on the phone"],
+      ["Why do you write a Post.fromJson() constructor?", "To turn a JSON map into a Post", "To send a Post to the server without JSON", "To check that the server is online", "To show a Post on the screen as a Card"],
+      ["The server answers with 500, and your app crashes in jsonDecode. What should you check first?", "That response.statusCode is 200", "That response.headers is empty", "That the list has an itemCount", "That Post has a toJson() method"],
+      ["FutureBuilder gets future: fetchPosts() inside build(). Why is this a mistake?", "Each rebuild sends the request again", "build() can be called only one time", "fetchPosts() cannot return a list", "FutureBuilder works only with streams"]
+    ],
+    "Firebase": [
+      ["How does Cloud Firestore organise data?", "In documents inside collections", "In tables with rows that are linked by foreign keys", "In folders that contain text files", "In one large list that is sorted by date"],
+      ["Which call must finish in main() before the app uses Auth or Firestore?", "Firebase.initializeApp()", "FirebaseAuth.instance.signOut()", "openDatabase('notes.db')", "Navigator.pushNamed()"],
+      ["The note list must change on the screen as soon as Firestore changes. What do you use?", "snapshots() with a StreamBuilder", "get() called once inside initState()", "set() with a ListView", "delete() with a Timer"],
+      ["How do you make sure that each user can read only their own notes?", "With security rules that compare the user id", "With a where filter in the Flutter code", "With a secret name for the collection", "With a hidden button in the app"],
+      ["What does FirebaseAuth's authStateChanges() give you?", "A stream that tells when a user signs in or out", "A ready form with the fields for email and password", "A list of all the users who have an account", "A token that stops the user from logging out"]
+    ],
+    "Animations": [
+      ["A picture should fly from the list to the details screen. What must the two Hero widgets share?", "The same tag", "The same parent", "The same height", "The same colour"],
+      ["A box should change its size smoothly when a value changes. What is the simplest widget?", "AnimatedContainer", "AnimatedOpacity", "FractionallySizedBox", "SizedBox"],
+      ["What does a Tween define?", "The start value and the end value", "The two screens of a Hero animation", "The time when an animation is repeated", "The number of frames shown each second"],
+      ["You created an AnimationController in initState(). What must you do when the widget goes away?", "Call its dispose() method", "Call its forward() method", "Set its duration to zero", "Create a second controller"],
+      ["What is a micro-animation?", "A small movement that answers a user's action", "An animation that plays on small phones only", "A short video that plays when the app opens", "A page change that takes several seconds"]
+    ],
+    "Local Storage": [
+      ["Which data fits SharedPreferences best?", "Whether dark mode is on", "All orders with their items and prices", "A photo album with 500 pictures", "The chat history of all friends"],
+      ["When does the onCreate function of openDatabase run?", "Once, when the database file does not exist yet", "Every time, right after the app opens the database", "Each time when a new row is saved", "Once, just before the app is deleted"],
+      ["The next release of your app needs one more column. How do you change the database of existing users?", "Raise the version and add the column in onUpgrade", "Add the column to the CREATE TABLE in onCreate", "Tell users to delete the app and install it again", "Write the new column into SharedPreferences"],
+      ["Why write where: 'id = ?', whereArgs: [id] and not put the id into the text?", "It protects against SQL injection", "It sorts the table rows by their id", "It makes the table smaller", "It lets two users share one id"],
+      ["The app must find all tasks due today among 5,000 saved tasks. Which storage suits this?", "SQLite, because it can query by date", "SharedPreferences, because it holds pairs", "A text file, because it is easy to read", "A Dart list, because it stays after a restart"]
+    ],
+    "Push Notifications": [
+      ["What is an FCM registration token?", "An address of one app installation on one device", "A password that the user types to log in", "A key that the server uses to read the database", "A number that counts the sent messages"],
+      ["The app is open when a Firebase message arrives, and no banner appears on Android. What do you do?", "Listen to onMessage and show a local notification", "Listen to onTokenRefresh and restart the app", "Send the same message again with more text", "Ask the user to close the app before each new message"],
+      ["What kind of function must the background message handler be?", "A top-level function outside every class", "A method inside the State of the home page", "A build() method that returns a widget", "An onPressed function of a button"],
+      ["What must the app do before it can show notifications on iOS?", "Ask the user for permission", "Ask Apple for each message", "Save each message in SQLite", "Open the settings by itself"],
+      ["All users who follow cricket should get one message. What is the easiest way in FCM?", "Let them all subscribe to one topic", "Copy each user's token into a list and send by hand", "Put the message into the next app update", "Write the message into the widget tree"]
+    ],
+    "Mini Project": [
+      ["The network is slow, but users want to see something at once. What should the app do?", "Show local data first, then update it from the API", "Show a white screen until the API has answered", "Ask the user to come back when the network is fast", "Show the login screen again until the API answers"],
+      ["Where should the code for HTTP calls and SQLite queries go?", "In a repository class, apart from the widgets", "In the onPressed function of each button", "In the build() method of each screen", "In the main() function before runApp()"],
+      ["Where is a login token stored most safely on the phone?", "In the iOS Keychain or the Android Keystore", "In SharedPreferences, saved as plain text", "In a constant in the Dart code", "In the assets folder of the app"],
+      ["After await, the user may have left the screen. What do you check before you use context?", "if (!mounted) return;", "if (context == null) return;", "if (!visible) return;", "if (loading) return;"],
+      ["User A logs out and user B logs in on the same phone, and B sees A's notes. What was forgotten?", "To delete A's local data at logout", "To send B's notes to the server", "To encrypt B's password at login", "To check the network at login"]
+    ],
+    "Final Project": [
+      ["Which command builds the file that you upload to Google Play for a new app?", "flutter build appbundle", "flutter build apk --debug", "flutter run --release", "flutter build web"],
+      ["Why do you sign a release with your own upload key?", "To prove that updates come from you", "To make the app start more quickly", "To hide the app from other developers", "To make the app free for all users"],
+      ["pubspec.yaml has version: 1.2.0+5. What is the 5?", "The build number of this upload", "The number of screens that the app contains", "The lowest Android version that can run the app", "The number of testers who have the app"],
+      ["What is TestFlight?", "Apple's service for sharing beta versions", "Apple's tool for writing Dart code on a Mac", "Google's page for reading the reviews that users wrote", "Flutter's command for running unit tests"],
+      ["Which file should stay out of your public GitHub repository?", "The keystore that signs your Android app", "The pubspec.yaml with the list of packages", "The main.dart with the start of the app", "The README with the screenshots"]
+    ],
+    "Advanced State": [
+      ["What must be around the whole app before Riverpod works?", "ProviderScope", "MaterialApp", "MultiProvider", "StatefulWidget"],
+      ["What is an advantage of Riverpod over the Provider package?", "State can be read without a BuildContext", "State is saved in Firestore by itself", "Widgets no longer need a build() method", "The app needs no packages in pubspec.yaml"],
+      ["Which widget gives its build method the ref object?", "ConsumerWidget", "StatelessWidget", "InheritedWidget", "SingleChildScrollView"],
+      ["A widget watches a FutureProvider. What does it get?", "An AsyncValue with data, loading or error", "A value that stays null until the call ends", "A Stream that never sends an error", "A new widget for each API call"],
+      ["The state should be dropped when no screen uses it any more. What do you add to the provider?", "autoDispose", "family", "keepAlive", "overrideWith"]
+    ],
+    "Bloc Pattern": [
+      ["In the BLoC pattern, what goes into the bloc and what comes out?", "Events go in, states come out", "States go in, events come out", "Widgets go in, events come out", "Events go in, widgets come out"],
+      ["How does a Cubit differ from a Bloc?", "A Cubit has methods, a Bloc has events", "A Cubit is for web apps, a Bloc is for phones", "A Cubit has no state, a Bloc has one", "A Cubit holds one widget, a Bloc holds many"],
+      ["A SnackBar must appear once when the login fails. Which widget suits this?", "BlocListener", "BlocBuilder", "BlocProvider", "RepositoryProvider"],
+      ["The bloc adds an item to the same list object and emits it, but the screen does not change. Why?", "The new state is equal to the old one", "Lists can be shown only by a StatefulWidget", "A bloc can emit only numbers and text", "The event must be sent two times"],
+      ["Why is code with BLoC easy to test?", "The logic is outside the widgets", "The bloc has no logic that can fail", "The widgets contain all the rules", "The tests are written by the package"]
+    ],
+    "Platform Channels": [
+      ["What is a platform channel for?", "Calling native Kotlin or Swift code from Dart", "Passing data between two Flutter screens", "Loading JSON data from a web server", "Sending push messages to other phones"],
+      ["What must be exactly the same in Dart and in the native code?", "The name of the channel", "The name of the source file", "The names of the variables", "The name of the home widget"],
+      ["The light sensor sends new values all the time. Which channel type fits best?", "EventChannel", "MethodChannel", "BasicMessageChannel", "OptionalMethodChannel"],
+      ["Dart calls a method that the native side has not implemented. Which exception do you get?", "MissingPluginException", "PlatformException", "FormatException", "TimeoutException"],
+      ["You changed the Kotlin code, but hot reload does not show the change. What do you do?", "Stop the app and build it again", "Press hot reload several times", "Delete the Dart code of the channel", "Restart the phone and wait"]
+    ],
+    "Custom Paint": [
+      ["In which method of a CustomPainter do you draw?", "paint(Canvas canvas, Size size)", "build(BuildContext context)", "draw(Canvas canvas, BuildContext context)", "shouldRepaint(oldDelegate)"],
+      ["What does shouldRepaint decide?", "Whether the painter must draw again", "Whether the app must be restarted", "Which colour is used for the lines", "How thick the lines of the chart are"],
+      ["You wrote a class that extends CustomPainter. How do you show it on the screen?", "Give it to a CustomPaint widget as painter", "Return the CustomPainter from build()", "List the CustomPainter in pubspec.yaml", "Call its paint() method in main()"],
+      ["What does PaintingStyle.stroke draw?", "Only the outline of a shape", "The whole shape filled with colour", "Only the shadow of a shape", "The shape with a picture inside"],
+      ["A bar chart is 200 px high for values 0 to 100, and y = 0 is at the top. What is y at the top of the bar for 25?", "150", "50", "25", "175"]
+    ],
+    "Offline First": [
+      ["What does offline-first mean?", "The app works with local data and syncs later", "The app downloads all data before each start", "The app works only when there is no network", "The app shows an error page without a network"],
+      ["What is Hive?", "A light key-value database for Dart", "A cloud service that sends push messages", "A widget for long scrolling lists", "A tool that finds slow frames"],
+      ["The user edits notes without a network. What should the app do with the changes?", "Queue them and send them later", "Keep them in memory only, until the app closes", "Send them again and again without a pause", "Refuse them until the network is back"],
+      ["The same note was changed offline on two phones. What does your sync logic need?", "A rule for which change wins", "A faster connection on both phones", "A second Hive box for each phone", "A shorter time between two syncs"],
+      ["The phone shows Wi-Fi, but the sync still fails. What is a likely reason?", "The Wi-Fi has no working internet connection", "Hive closes its boxes while the Wi-Fi is on", "Sync works only with mobile data", "The app needs a second package for Wi-Fi"]
+    ],
+    "Flutter Web": [
+      ["How can your Dart code find out that it runs in a browser?", "With the constant kIsWeb", "With Platform.isAndroid", "With the file index.html", "With a MediaQuery height"],
+      ["The app reads an API on Android, but the same call fails in Chrome. What is the likely reason?", "The API does not allow other origins (CORS)", "The http package works only on Android and iOS", "Chrome cannot read answers in JSON", "Chrome needs its own version of the API"],
+      ["Which command creates the files that you upload to a web host?", "flutter build web", "flutter run -d chrome", "flutter create web", "flutter pub get"],
+      ["On a wide browser window, your phone layout looks stretched. What do you do?", "Limit the width or show more columns", "Ask users to make the browser window smaller", "Make all texts three times larger", "Lock the app in portrait mode"],
+      ["Why is code that uses File from dart:io a problem on the web?", "A browser does not give apps free access to files", "A browser can open only files that end in .dart", "Flutter Web has no way to show any pictures", "Files from dart:io are too large for a browser"]
+    ],
+    "Desktop": [
+      ["You send a friend only the .exe from the Windows release folder, and it does not start. Why?", "The DLL and data files next to it are missing", "The friend must first install Flutter and Dart", "The friend must first install Android Studio", "An .exe runs only on the PC that has built it"],
+      ["Your project has only android and ios folders. How do you add Windows support?", "flutter create --platforms=windows .", "flutter install --platforms=windows .", "flutter build windows --add", "flutter pub add windows"],
+      ["The macOS app cannot load data from the internet, but the Android app can. What is missing?", "The network client entitlement", "The google-services.json file", "The INTERNET line in AndroidManifest.xml", "A longer timeout in the http call"],
+      ["Users of your desktop app expect Ctrl+S to save. Which widgets help you with this?", "Shortcuts and Actions", "GestureDetector and InkWell", "Stack and Positioned", "Drawer and AppBar"],
+      ["A plugin works on Android, but the Windows build fails with it. What do you check first?", "Whether the plugin supports Windows on pub.dev", "Whether the Windows PC has the Play Store installed", "Whether the app asks for all its permissions", "Whether the Android build still works"]
+    ],
+    "Performance": [
+      ["What is jank?", "Visible stutter when frames are drawn too late", "A crash that closes the app without a message", "A file that makes the app bigger than needed", "A delay before the server sends its answer"],
+      ["A phone shows 60 frames per second. About how much time is there for one frame?", "16 milliseconds", "60 milliseconds", "6 milliseconds", "160 milliseconds"],
+      ["You open DevTools to find slow frames. How should the app run?", "In profile mode, on a real phone", "In debug mode, on a real phone", "In debug mode, on an emulator", "In release mode, on an emulator"],
+      ["Reading a 10 MB JSON text freezes the screen for a second. What do you do?", "Decode it in another isolate with compute()", "Decode it in the build() method of the screen", "Add async to the function that decodes it", "Put await in front of jsonDecode()"],
+      ["Why do you put const before widgets that never change?", "Flutter then skips their rebuild", "Flutter then keeps them on the disk of the phone", "Flutter then loads them from the internet", "Flutter can then change them more often"]
+    ],
+    "Testing": [
+      ["Which kind of test runs the whole app on a device, from login to logout?", "Integration test", "Unit test", "Widget test", "Golden test"],
+      ["What does tester.pump() do in a widget test?", "Builds a new frame, so that changes appear", "Fills all the text fields with test data", "Sends a request to the test server", "Closes the app after the test"],
+      ["After a tap, the text \"Empty\" must be gone. What do you expect?", "expect(find.text('Empty'), findsNothing)", "expect(find.text('Empty'), findsOneWidget)", "expect(find.text('Gone'), findsWidgets)", "expect(find.byIcon('Empty'), isTrue)"],
+      ["pumpAndSettle() times out on a page with an endless spinner. Why?", "It waits until all animations end", "The test has no expect line at the end", "The spinner can be tested only on a real iOS device", "The page needs a second pumpAndSettle()"],
+      ["How do you test a widget that loads data, without calling the real API?", "Give it a fake repository with fixed data", "Remove the code that loads data from the widget", "Run the test while the phone is offline", "Wait ten seconds before the first check"]
+    ],
+    "CI/CD": [
+      ["What does Fastlane do?", "Runs the build, signing and upload steps for you", "Makes the app's animations run more smoothly", "Writes the missing tests for your widgets", "Shows the crashes that users had in your app"],
+      ["What is a lane in Fastlane?", "A named list of steps to run", "A folder that holds the finished app files", "A group of testers who get the app first", "A branch in Git that is used for releases"],
+      ["The GitHub runner needs your keystore to sign the app. How does it get it?", "From an encrypted GitHub secret", "From a public folder of the repository", "From a comment in the workflow file", "From the phone of the last tester"],
+      ["What should the pipeline run to catch errors before it uploads?", "flutter analyze and flutter test", "flutter clean and flutter doctor", "flutter upgrade and flutter create", "flutter devices and flutter logs"],
+      ["Your workflow must also build the iOS app. Which runner does this job need?", "A macOS runner, because Xcode runs only there", "A Linux runner, because it starts faster", "A Windows runner, because it has Visual Studio", "Any runner, because Flutter is the same on all"]
+    ],
+    "Capstone Planning": [
+      ["Which drawing shows the path from one screen to the next?", "A user flow", "A widget tree", "A class diagram", "A database schema"],
+      ["What should you check before you add a package from pub.dev to your plan?", "That it supports your platforms and is maintained", "That it still has its first version number", "That it was made by a single developer", "That it replaces all your other packages"],
+      ["Which of these is a non-functional requirement?", "The home screen opens in under two seconds", "The user can log in with email and password", "The user can delete a saved note", "The app shows a map of nearby shops"],
+      ["The app will use the camera and the location. What belongs in the plan?", "Why and when you ask for each permission", "Which phones have the best camera", "How to use both without asking the user", "How to ask for all permissions at the start"],
+      ["The plan has a list \"Out of scope\". What does it contain?", "Features that will not be in this version", "Features that must be finished first", "Bugs that testers found in the app", "Screens that only the owner of the app can open"]
+    ],
+    "Final Capstone": [
+      ["The web build is hosted at example.com/app/ and shows a white page. Which option did you forget?", "--base-href /app/", "--build-name /app/", "--web-port 8080", "--release"],
+      ["Google Play lets you give an update to 10% of users first. Why do that?", "To find bugs before everyone has it", "To pass the review of the store more quickly", "To send the update to paying users only", "To keep the old version on Android tablets"],
+      ["What can you not change after the app is published on Google Play?", "Its application ID", "Its short description", "Its screenshots", "Its version name"],
+      ["Some users' phones close the app suddenly, but yours does not. How do you find the line of code?", "With crash reports from Crashlytics", "With flutter doctor on your own laptop", "With hot reload on your own phone", "With the star ratings in the store"],
+      ["What do you declare in the Data safety form of Google Play?", "Which user data the app collects and shares", "Where the data files lie in the assets folder", "Which packages load the data of the app", "How many tests the app has passed"]
+    ],
+    "Setup + Widgets + Layouts": [
+      ["You added a package to pubspec.yaml by hand. Which command downloads it?", "flutter pub get", "flutter doctor", "flutter clean", "flutter devices"],
+      ["A ListView directly inside a Column gives an \"unbounded height\" error. How do you fix it?", "Wrap the ListView in an Expanded widget", "Add mainAxisAlignment: center to the Column", "Wrap the Column in a second Column", "Remove the children from the ListView"],
+      ["The title is hidden behind the phone's camera notch. Which widget solves this?", "SafeArea", "Positioned", "Center", "Spacer"],
+      ["The picture lies in the project folder, but Image.asset cannot load it. What is missing?", "An entry under assets in pubspec.yaml", "An assets folder on the phone's SD card", "An import of the picture in main.dart", "A const before Image.asset"],
+      ["On a wide tablet you want two columns, on a phone one. Which widget tells you the available width?", "LayoutBuilder", "FractionallySizedBox", "AspectRatio", "SizedBox"]
+    ],
+    "Navigation + State": [
+      ["Where do you list the named routes of an app?", "In the routes map of MaterialApp", "In the routes section of pubspec.yaml", "In the build() method of each screen", "In the AndroidManifest.xml file"],
+      ["The app needs a cart, a user and a theme model. How do you provide all three in a clean way?", "With one MultiProvider above MaterialApp", "With a global variable for each of the models", "With three copies of MaterialApp", "With one provider in each button"],
+      ["The cart page opens with push, but it says ProviderNotFoundException. What is the likely cause?", "The provider sits inside the first page only", "The cart has no items when the page is opened", "The cart page was given the wrong route name", "The provider is created before runApp() is called"],
+      ["After payment, all screens except the first should close. Which call does this?", "Navigator.popUntil(context, (r) => r.isFirst)", "Navigator.pop(context, (r) => r.isFirst)", "Navigator.pushReplacementNamed(context, '/')", "Navigator.pushNamed(context, '/', arguments: 'first')"],
+      ["Why is the item list in a cart model private, with methods such as add() and remove()?", "So that each change also calls notifyListeners()", "So that the app can hold more items without a crash", "So that the list is hidden from the user", "So that Dart can sort the items by price"]
+    ],
+    "API + Firebase": [
+      ["What does await do in front of an API call in Dart?", "Waits for the result without freezing the screen", "Stops the whole app until the answer arrives", "Repeats the call until the answer arrives", "Runs the call on the server of Firebase"],
+      ["How does collection.add(data) differ from doc(id).set(data) in Firestore?", "add makes up the id, set uses the id you give", "add keeps old data, set deletes the collection", "add needs a login, set works for guests", "add is for text, set is for numbers"],
+      ["A Firebase login fails, and the app should show a fitting message. Where does it find the reason?", "In the FirebaseAuthException that it catches", "In the password that SharedPreferences has saved", "In the user's document in Cloud Firestore", "In the next event of authStateChanges()"],
+      ["The API works in debug mode, but the release build on Android gets no data. What is often missing?", "The INTERNET permission in the main manifest", "The google-services.json file inside the lib folder", "A signing key in the pubspec.yaml file", "An await in front of runApp()"],
+      ["The REST API sometimes never answers, and the spinner turns forever. What do you add?", "A timeout on the call and an error message", "A second call each time the first one waits", "A FutureBuilder without an error case", "A larger spinner with the word Loading"]
+    ],
+    "Animations + Local Storage": [
+      ["What does Curves.easeIn do to an animation?", "It starts slowly and then gets faster", "It starts fast and then gets slower", "It runs at the same speed all the time", "It runs backwards after the end"],
+      ["The app must save 500 notes in SQLite at once. What is the fastest way?", "Put the inserts into one batch or transaction", "Save the notes in SharedPreferences first", "Open the database again for each note", "Run one insert per second with a Timer"],
+      ["The user swipes a note away with Dismissible. What must your code do in onDismissed?", "Delete the note in the database and the list", "Start a Hero animation that opens the next screen", "Save the note once more with a new id", "Call notifyListeners() on the animation"],
+      ["AnimatedSwitcher does not animate when a Text changes from \"1\" to \"2\". What is the fix?", "Give each Text a different key", "Give each Text a larger font size", "Put the AnimatedSwitcher into a ListView", "Set the duration of the switcher to zero"],
+      ["With sqflite, how do you store done: true in a table?", "As the number 1 in an INTEGER column", "As the Dart value true in a BOOL column", "As a Dart object in a JSON column", "As a Checkbox widget in a BLOB column"]
+    ],
+    "Push Notifications + Mini": [
+      ["The app was in the background, and the user taps the notification. Which one reports this?", "onMessageOpenedApp", "onMessage", "onTokenRefresh", "onBackgroundMessage"],
+      ["A notification about order 17 must open the page of that order. What do you send with it?", "The order id in the message data", "The names of all widgets on the order page", "The full Dart code of the order page", "A screenshot of the order page"],
+      ["The FCM token of a device can change. What should the app do then?", "Send the new token to your server", "Ask the user to type the new token", "Delete the app and install it again", "Go on using the old token"],
+      ["Where may the private key that sends FCM messages be kept?", "On your server only", "In the Flutter code", "In SharedPreferences", "In the pubspec.yaml"],
+      ["The user has turned off notifications in the phone settings. What should the app do?", "Keep working and show the news inside the app", "Ask for the permission again at every tap", "Close itself until they are turned on", "Turn them on again without asking"]
+    ],
+    "Flutter Basics": [
+      ["What does the build() method of a widget return?", "The widget tree for that part of the screen", "An .apk file that you can install on a phone", "A number that shows the build version", "A list of the errors in the code"],
+      ["What does setState() do?", "Tells Flutter to build the widget again", "Sends the new value to all other widgets", "Saves the value on the phone's disk", "Opens the next screen of the app"],
+      ["You want 20 pixels of empty space between two texts in a Column. What do you put between them?", "SizedBox(height: 20)", "SizedBox(width: 20)", "Divider(thickness: 20)", "Text('20')"],
+      ["An ElevatedButton has onPressed: null. How does it behave?", "It is disabled and ignores taps", "It closes the app when it is pressed", "It is hidden and takes up no space", "It works, but it prints a warning"],
+      ["Which widget lets the user type a name?", "TextField", "Text", "SelectableText", "Tooltip"]
+    ],
+    "Final Mini Project": [
+      ["Which of these do you need to upload an app to TestFlight?", "An Apple Developer Program membership", "A Google Play Console account", "A website with a custom domain", "A Firebase project that has the paid plan"],
+      ["iOS closes the app as soon as it opens the camera. What is missing?", "A camera usage text in Info.plist", "A camera line in AndroidManifest.xml", "A camera icon in the assets folder", "A camera route in MaterialApp"],
+      ["Which file connects the iOS app with your Firebase project?", "GoogleService-Info.plist", "google-services.json", "AndroidManifest.xml", "analysis_options.yaml"],
+      ["Why should you try the release build on a real device before you upload it?", "Some errors do not show up in debug mode", "The release build works only on emulators", "The store deletes apps that were never opened", "Debug mode cannot connect to Firebase"],
+      ["Which value links your Xcode project to the app in App Store Connect?", "The bundle ID", "The Flutter version", "The Apple ID of a tester", "The Firebase project name"]
+    ]
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "Data Science": {
+    "Python for DS": [
+      ["What is true of a normal NumPy array but not of a Python list?", "All its items have the same data type", "Its items can be changed after it is made", "Its items can be read by their index", "It can hold more than one text value"],
+      ["a = np.array([1, 2, 3]) and b = np.array([10, 20, 30]). What is a + b?", "[11 22 33]", "[1 2 3 10 20 30]", "66", "An error, as + works only on numbers"],
+      ["df has 100 rows and 5 columns. What does df.shape return?", "(100, 5)", "(5, 100)", "500", "105"],
+      ["Which code gives the first row of df by its position?", "df.iloc[0]", "df[0]", "df.columns[0]", "df.loc['first']"],
+      ["You have just loaded a CSV file. Which call shows the type and the non-null count of each column?", "df.info()", "df.head()", "df.describe()", "df.value_counts()"]
+    ],
+    "Data Cleaning": [
+      ["What does df.isnull().sum() show?", "The number of missing values in each column", "The number of rows that appear two times", "The sum of all the values in each column", "The number of zeros in each column"],
+      ["A price column holds text such as '1,200'. What must you do before you take its mean?", "Remove the commas and convert it to numbers", "Delete each row in which the price has a comma", "Fill the column with the median price", "Sort the column from low to high"],
+      ["A column of ages has the value 250. What is the best way to treat it?", "Check the source, then correct or remove it", "Change it to 25, as a zero was surely added", "Replace the whole column with its mean", "Keep it, as data must never be changed"],
+      ["Q1 is 10 and Q3 is 20. By the 1.5 × IQR rule, which value is an outlier?", "40", "30", "25", "5"],
+      ["A salary column has some gaps and a few very high values. What is the best single value to fill the gaps?", "The median", "The mean", "The maximum", "Zero"]
+    ],
+    "EDA": [
+      ["What is the main goal of exploratory data analysis (EDA)?", "To understand the data before you build a model", "To compare the accuracy of several trained models", "To put the trained model on a server", "To collect new data from the users"],
+      ["Price and sales have a correlation of -0.9. What does this mean?", "When the price goes up, sales tend to go down", "When the price goes up, sales tend to go up", "Price and sales have almost no link", "Price is the cause of 90% of the sales"],
+      ["Ice cream sales and drowning cases rise in the same months. What is the best explanation?", "Hot weather raises both of them", "Ice cream makes swimming dangerous", "Drowning cases raise ice cream sales", "The two columns were mixed up"],
+      ["Which sentence is an insight and not just a description of a chart?", "Orders peak on Saturday, so add staff that day", "The blue bars show the number of orders per day", "The chart has the days on the x-axis", "The highest bar is the one for Saturday"],
+      ["Income data is skewed to the right. How do the mean and the median usually compare?", "The mean is higher than the median", "The mean is lower than the median", "The mean is the same as the median", "The mean is half of the median"]
+    ],
+    "Visualisation": [
+      ["Which chart shows best how monthly sales changed over three years?", "Line chart", "Pie chart", "Histogram", "Box plot"],
+      ["What does a scatter plot show?", "How two numeric variables are related", "How one numeric variable is spread", "How a total is divided into its parts", "How often each category appears"],
+      ["The y-axis of a bar chart starts at 95, not at 0. What is the risk?", "Small differences look very large", "Large differences look very small", "The bars are drawn in the wrong order", "The data behind the chart changes"],
+      ["A pie chart has 15 thin slices that nobody can compare. What is the better choice?", "A bar chart sorted by size", "A pie chart with a 3D effect", "A pie chart with brighter colours", "A line chart through the 15 values"],
+      ["What does hue='gender' do in a Seaborn plot?", "It gives each gender its own colour", "It removes the rows without a gender", "It draws one figure for each gender", "It sorts the x-axis by gender"]
+    ],
+    "Statistics": [
+      ["What do inferential statistics do?", "They use a sample to learn about a population", "They describe a data set with its mean and range", "They show the data of a sample in charts", "They collect data from each person in a population"],
+      ["What is the median of 3, 9, 4, 20, 5?", "5", "4", "8.2", "9"],
+      ["A test gives p = 0.03 and your significance level is 0.05. What do you do?", "Reject the null hypothesis", "Accept the null hypothesis as proven", "Say that the null hypothesis is 3% true", "Repeat the test until p is above 0.05"],
+      ["What does the standard deviation measure?", "How far the values usually are from the mean", "How far the highest value is from the lowest", "How often the most common value appears", "How many values are above the average"],
+      ["You want to know if two groups of students differ in their average marks. Which test fits?", "t-test", "Chi-square test", "Correlation test", "Normality test"]
+    ],
+    "ML Fundamentals": [
+      ["What does supervised learning need?", "Examples with known answers", "Examples without any answers", "A reward after each action", "A person who checks each prediction"],
+      ["A model is price = 2000 × area + 50000. What price does it predict for an area of 100?", "250000", "200000", "205000", "52100"],
+      ["How does linear regression choose the best line?", "It makes the sum of squared errors smallest", "It draws the line through as many points as possible", "It joins the first point to the last point", "It makes the slope of the line largest"],
+      ["Which of these is a regression task?", "Predicting the monthly rent of a flat", "Deciding if a photo shows a cat or a dog", "Sorting emails into spam and normal", "Grouping shoppers by their habits"],
+      ["A model is tested on the same rows it was trained on. What is the problem?", "The score looks better than it will be on new data", "The score is lower than the model really deserves", "The model learns the rows again and its weights change", "The model cannot give a score at all"]
+    ],
+    "Classification": [
+      ["How does a decision tree classify a new row?", "It asks one question after another until it reaches a leaf", "It measures the distance to each row in the training data", "It adds up all the features and compares the sum with zero", "It lets each feature vote once with equal weight"],
+      ["What are the support vectors of an SVM?", "The training points closest to the boundary", "The training points farthest from the boundary", "The average points of each class", "The points that the model gets wrong"],
+      ["A tree with no depth limit has 100% training accuracy but is weak on new data. What do you do?", "Allow fewer levels in the tree", "Let the tree grow more levels", "Train it again on the same rows", "Remove the new data from the test"],
+      ["No straight line can separate two classes. What can an SVM use?", "A kernel such as RBF", "A smaller training set", "A higher accuracy score", "A second test set"],
+      ["A bank must explain each loan decision in simple rules. Which model fits better, a decision tree or an SVM?", "The tree, as its path can be read as rules", "The SVM, as its support vectors can be read as rules", "The SVM, as its accuracy is always higher", "The tree, as it never makes a mistake"]
+    ],
+    "Model Evaluation": [
+      ["In 5-fold cross-validation, how often is each row used for testing?", "Once", "Four times", "Five times", "Never"],
+      ["In a disease test, who is a false negative?", "A sick person who is predicted healthy", "A healthy person who is predicted sick", "A healthy person who is predicted healthy", "A sick person who is predicted sick"],
+      ["What does an AUC of 0.5 tell you about a model?", "It is no better than random guessing", "It was trained on half of the data", "It is right in all cases", "It is wrong in almost all cases"],
+      ["TP = 40, FP = 10, FN = 20. What is the precision?", "0.80", "0.67", "0.57", "0.50"],
+      ["What does a ROC curve compare at different thresholds?", "True positive rate and false positive rate", "Training accuracy and test accuracy", "Precision and the number of rows", "Training time and model size"]
+    ],
+    "Feature Engineering": [
+      ["What are the components that PCA creates?", "New features that combine the old ones", "The old features that fit the target best", "The rows with no missing values", "The groups of similar rows"],
+      ["How does a filter method select features?", "It ranks each feature by a statistic, without a model", "It trains a model with each possible group of features", "It lets a model set weak coefficients to zero", "It keeps the features that come first in the table"],
+      ["Why do you standardise the features before PCA?", "A feature with large numbers would dominate the result", "PCA accepts only values between 0 and 1", "The number of rows must match the number of features", "Missing values are filled in by the scaling"],
+      ["A table has height in cm and height in inches. What should you do?", "Keep one of them, as both say the same", "Keep both, as more features always help", "Delete both, as they do not agree", "Add them up to get a new feature"],
+      ["The first three PCA components explain 60%, 25% and 10% of the variance. What is the smallest number of components that keeps 80%?", "2", "1", "3", "4"]
+    ],
+    "NLP Basics": [
+      ["What does tokenization do with a text?", "It splits the text into words or smaller parts", "It removes very common words such as 'the' and 'is'", "It changes each word to its base form", "It marks the text as positive or negative"],
+      ["Which words get a high TF-IDF weight in a document?", "Words frequent here but rare in other documents", "Words frequent here and in all other documents", "Words rare here but frequent in other documents", "Words that are the longest in this document"],
+      ["What is the difference between stemming and lemmatization?", "Stemming cuts off endings, lemmatization finds the dictionary form", "Stemming finds the dictionary form, lemmatization cuts off endings", "Stemming splits sentences, lemmatization splits words", "Stemming removes stop words, lemmatization removes numbers"],
+      ["Which tweet is hardest for a model that only counts positive and negative words?", "Great, my train is late again", "I love this phone and its camera", "The food was terrible", "This is the worst app"],
+      ["You remove all stop words, and 'not' is one of them. What can go wrong in sentiment analysis?", "'not good' is read as 'good'", "'good' is read as 'not good'", "All the tweets become neutral", "The tweets become longer"]
+    ],
+    "Mini Project": [
+      ["What should you read first in a Kaggle competition?", "The goal and the metric used for scoring", "The notebook of the team in first place", "The settings of the largest model", "The list of all Python libraries"],
+      ["What is a baseline model for?", "To set a simple score that better models must beat", "To replace the test set when there are too few rows", "To reach the best score in the competition", "To check the labels of the test set"],
+      ["What is data leakage in machine learning?", "The model sees facts it will not have in real use", "Private data is shared with others by mistake", "Some rows are lost when the data is saved", "The model forgets the first rows it has seen"],
+      ["What does a scikit-learn Pipeline do?", "It joins the data steps and the model in one object", "It trains many models and picks the best one", "It copies new data from a database each night", "It splits one large model over several computers"],
+      ["The cleaned data has 200 fewer rows than the raw file. What must your documentation say?", "Which rows were removed and why", "Who made the mistake in the raw file", "How long the cleaning code needed", "Which library was used for the cleaning"]
+    ],
+    "Final Project": [
+      ["What is Streamlit used for?", "Turning a Python script into a web app", "Storing and sharing large tables in the cloud", "Training neural networks on a GPU", "Tracking the runs of an experiment"],
+      ["Why do you save the trained model to a file, for example with joblib?", "The app can load it without training again", "The app can train it again for each visitor", "The model becomes more accurate", "The model can then be opened in Excel"],
+      ["What should come first in a data science report for managers?", "The main findings and the advice", "The steps used to clean each column", "The full code of the model", "The settings of each experiment"],
+      ["What happens by default when a user moves a slider in a Streamlit app?", "The script runs again from top to bottom", "Only the line with the slider runs again", "The app opens in a new browser tab", "The model file is deleted and saved again"],
+      ["The model was trained on scaled inputs. What must the app do with the values a user enters?", "Scale them with the scaler from the training", "Fit a new scaler on the values of this user", "Pass them to the model as they are", "Round them to whole numbers"]
+    ],
+    "Deep Learning Intro": [
+      ["What is one epoch?", "One pass through all the training data", "One update of the weights after a batch", "One layer of the network", "One run on the test data"],
+      ["What happens if a network has no activation functions in its hidden layers?", "It can learn only linear relations", "It learns faster and makes fewer mistakes", "It cannot read the input data", "It needs no output layer"],
+      ["Each image belongs to exactly one of 10 classes. Which output layer fits?", "10 units with softmax", "10 units with ReLU", "1 unit with sigmoid", "1 unit with softmax"],
+      ["The training loss falls, but the validation loss starts to rise. What do you do?", "Stop the training early", "Train for many more epochs", "Add more layers to the network", "Remove the validation set"],
+      ["A dense layer has 4 inputs and 3 neurons, each with a bias. How many parameters does it have?", "15", "12", "7", "16"]
+    ],
+    "Computer Vision": [
+      ["What do the filters in a convolution layer learn?", "To detect small patterns such as edges", "To store the label of each image", "To change the size of the input images", "To remove images of poor quality"],
+      ["A 32 × 32 feature map passes through 2 × 2 max pooling with stride 2. What is its new size?", "16 × 16", "30 × 30", "64 × 64", "8 × 8"],
+      ["A CIFAR-10 image has the shape 32 × 32 × 3. What does the 3 stand for?", "The colour channels", "The number of classes", "The size of the filter", "The images in one batch"],
+      ["Which change to the training images would harm a model that must tell a 6 from a 9?", "Turning the image by 180 degrees", "Moving the image by two pixels", "Making the image a little brighter", "Adding a little noise to the image"],
+      ["Why does a CNN need fewer weights than a dense network on the same image?", "The same filter is used across the whole image", "Each pixel is connected to every neuron", "Only the middle part of the image is used", "The weights are deleted after each epoch"]
+    ],
+    "Time Series": [
+      ["How do you split stock prices into training and test data?", "Train on the earlier days, test on the later days", "Train on the later days, test on the earlier days", "Choose the test days at random from all years", "Use the odd days for training, the even days for testing"],
+      ["What can an LSTM do better than a simple RNN?", "Remember information over long sequences", "Process all the time steps at the same moment", "Work without scaling the input values", "Learn from data that has no time order"],
+      ["An LSTM uses a window of 60 days to predict the next day. What does one input sample contain?", "The prices of the last 60 days", "The price of the day 60 days ago", "The prices of 60 companies on one day", "The prices of the next 60 days"],
+      ["Electricity use goes up every summer. What is this pattern called?", "Seasonality", "Trend", "Noise", "Stationarity"],
+      ["The forecast \"tomorrow equals today\" is as accurate as your LSTM. What does this tell you?", "The LSTM adds nothing to a naive forecast", "The LSTM is good enough to trade with real money", "The price will stay the same from now on", "The test data was used in the training"]
+    ],
+    "Recommendation Systems": [
+      ["What does collaborative filtering use to recommend films?", "The ratings that many users have given", "The actors and the story of each film", "The age and city of each user", "The date when each film came out"],
+      ["What is the cold-start problem?", "New users have no ratings to learn from", "The app is slow in its first minute", "Old films get more ratings than new ones", "Users stop rating after some weeks"],
+      ["Why is the table of users and film ratings mostly empty?", "Each user rates only a few of the films", "Films with low ratings are left out of the table", "Most ratings are deleted after a month", "Only one user can rate each film"],
+      ["Asha and Ravi rate films almost the same. Ravi loves a film that Asha has not seen. What follows?", "The system recommends this film to Asha", "The system recommends this film to Ravi", "The system hides this film from Asha", "The system lowers Ravi's rating of it"],
+      ["Two users' rating vectors have a cosine similarity of 1. What does this mean?", "The vectors point in the same direction", "The vectors have no film in common", "The users have opposite tastes in films", "The users gave 1 star to all their films"]
+    ],
+    "MLOps Basics": [
+      ["What does MLflow Tracking store for each run?", "Its parameters, metrics and files", "Its users, passwords and roles", "Its rows, columns and labels", "Its servers, ports and costs"],
+      ["In MLflow, how do a parameter and a metric differ?", "You set a parameter, but you measure a metric", "You measure a parameter, but you set a metric", "A parameter is a number, but a metric is a text", "A parameter is for training, a metric for cleaning"],
+      ["What is a model registry for?", "To manage model versions and show which one is live", "To clean the data before the model is trained", "To split the training of one model over several computers", "To draw charts of the raw data for the team"],
+      ["You logged 30 runs and need the one with the lowest RMSE. What do you do?", "Sort the runs by RMSE in the MLflow UI", "Take the run that was logged last", "Train all 30 models one more time", "Open 30 notebooks and compare them by eye"],
+      ["Nobody can rebuild the model that was trained six months ago. What was most likely not recorded?", "The versions of the code and the data", "The number of minutes the training took", "The names of the people in the team", "The size of the model file"]
+    ],
+    "Model Deployment": [
+      ["What does a POST /predict endpoint usually take and give back?", "It takes feature values and gives back a prediction", "It takes a prediction and gives back feature values", "It takes training data and gives back a new model", "It takes a model file and gives back its accuracy"],
+      ["What is a Pydantic model used for in FastAPI?", "To check the type of each input field", "To store all the predictions in a database", "To train the model on new data", "To split requests between servers"],
+      ["When should the API load the trained model from disk?", "Once, when the app starts", "Again for every request", "Each time a user logs in", "Only after the first error"],
+      ["A field is declared as float, but the client sends the text abc. What does FastAPI do by default?", "It returns a 422 error and names the field", "It changes the value to 0.0 and goes on", "It passes the text on to the model", "It stops the server with an exception"],
+      ["Customers change their habits, and the live model slowly gets worse. What is this called?", "Drift", "Leakage", "Cold start", "Regularisation"]
+    ],
+    "Big Data Intro": [
+      ["How can PySpark process data that is too large for pandas?", "It splits the data and works on the parts in parallel", "It loads the whole file into the memory of one process", "It deletes rows until the data fits into memory", "It changes all numbers into short text"],
+      ["When does Spark really run a transformation such as filter()?", "When an action such as count() is called", "As soon as the line with filter() is read", "When the data file is opened", "When the Spark session is closed"],
+      ["Why can collect() crash on a very large Spark DataFrame?", "It brings all the rows to the driver's memory", "It writes all the rows to the disk two times", "It sends all the rows to each worker", "It sorts all the rows before it returns them"],
+      ["Which operation usually makes Spark move rows between partitions?", "groupBy()", "filter()", "select()", "withColumn()"],
+      ["Your CSV file has 2 MB and you have one laptop. Which choice is most sensible?", "pandas, as the data easily fits into memory", "PySpark, as it is faster for any size of data", "PySpark, as pandas cannot read CSV files", "pandas, as it runs on many computers at once"]
+    ],
+    "AutoML": [
+      ["What does an AutoML tool do for you?", "It tries many models and settings and ranks them", "It finds the business problem that you should solve", "It collects the data that the model needs", "It explains the results to your customers"],
+      ["What does the leaderboard of H2O AutoML show?", "The trained models, ordered by a metric", "The columns, ordered by missing values", "The users, ordered by their number of runs", "The rows, ordered by their error"],
+      ["You compare H2O and Auto-sklearn on one dataset. What makes the comparison fair?", "The same split, metric and time limit for both", "The same split, but a different metric for each", "The same metric, but each tool picks its test rows", "The same time limit, but other features for each"],
+      ["What is still your job when you use AutoML?", "Defining the target and checking the data", "Setting the weights of each model by hand", "Choosing each split of each tree yourself", "Calculating the metric of each model on paper"],
+      ["What is a stacked ensemble?", "A model that learns from the outputs of other models", "A single decision tree with a very large depth", "A list of models that all have the same score", "A copy of the best model with more features"]
+    ],
+    "Explainable AI": [
+      ["What does a SHAP value tell you about one prediction?", "How much a feature pushed it up or down", "How sure the model is that it is right", "How many rows have the same prediction", "How long the model needed to make it"],
+      ["The average prediction is 0.5 and this prediction is 0.7. What do its SHAP values add up to?", "0.2", "0.5", "0.7", "1.2"],
+      ["How do a global and a local explanation differ?", "Global covers the whole model, local one prediction", "Global covers one prediction, local the whole model", "Global is for images, local is for tables", "Global uses test data, local uses training data"],
+      ["A manager asks why a loan was refused. What is the best answer from your SHAP results?", "The two or three factors that mattered most", "The full table with the SHAP values of all features", "The formula behind the Shapley values", "The accuracy of the model on test data"],
+      ["SHAP shows that umbrella sales push the rain forecast up. What can you conclude?", "The model uses umbrella sales as a signal", "More umbrella sales would make it rain more often", "The rain forecast is always right", "The umbrella data must be wrong"]
+    ],
+    "Data Pipeline": [
+      ["What do the letters ETL stand for?", "Extract, Transform, Load", "Evaluate, Transfer, Launch", "Explore, Train, Launch", "Extract, Test, Learn"],
+      ["What is a DAG in Airflow?", "A set of tasks with a fixed order and no loops", "A table that stores the results of all the tasks", "A server on which the tasks are executed", "A log file that shows which tasks failed"],
+      ["In Airflow, what does extract >> transform mean?", "transform runs after extract has succeeded", "transform runs before extract starts", "extract and transform run at the same time", "extract sends its log file to transform"],
+      ["A load task fails because the database is down for one minute. What should the pipeline do?", "Try the task again after a short wait", "Skip the task and mark the run as done", "Delete the data that was extracted", "Start a second pipeline next to it"],
+      ["A daily load was run two times and now each row is there twice. Which property was missing?", "Idempotence", "Parallelism", "Encryption", "Compression"]
+    ],
+    "Capstone Planning": [
+      ["What should the plan of a data science product define first?", "The question to answer and the measure of success", "The model type and the number of its layers", "The colours and the chart types of the dashboard", "The cloud server and its amount of memory"],
+      ["The client wants to lose fewer customers. Which ML task fits this goal?", "Predict which customers are likely to leave", "Predict which products will sell out next week", "Group the customers by the city they live in", "Find the words that customers use most often"],
+      ["Which risk should you check in the first week of the project?", "If the needed data exists and may be used", "If the final slides are ready for the client", "If the model can be made more accurate", "If the dashboard works on old browsers"],
+      ["What belongs in the architecture part of the plan?", "How data moves from the source to the dashboard", "How the team shares the work and reports each week", "How the model will be sold to other clients", "How the final accuracy was reached"],
+      ["The dashboard must show new numbers every morning at 8. What does this decide?", "How often the data pipeline must run", "How many features the model must have", "Which metric the model is scored with", "Which chart type the dashboard uses"]
+    ],
+    "Final Capstone": [
+      ["In a finished product, what does the dashboard call when it needs a new prediction?", "The REST API that serves the model", "The notebook that trained the model", "The script that cleans the raw data", "The file with the test results"],
+      ["What belongs in a model card?", "The purpose, data, metrics and limits of the model", "The address and login data of the model server", "The names and emails of all the users", "The code of the dashboard and its charts"],
+      ["Another team will call your prediction API. What do they need most from your documentation?", "The URL, the input fields and an example reply", "The charts that you made during the data analysis", "The training time and the loss of each model", "The names of the columns that you did not use"],
+      ["The prediction API is down. What should the dashboard do?", "Show a clear message and the last good data", "Show zero for each prediction until it is back", "Show random values until it is back", "Show an empty page with no text"],
+      ["Before release, you send one record through data, model, API and dashboard. Which test is this?", "End-to-end test", "Unit test", "A/B test", "Load test"]
+    ],
+    "Python for DS + Cleaning": [
+      ["m = np.array([[1, 2], [3, 4]]). What does m.sum(axis=0) give?", "[4 6]", "[3 7]", "[5 5]", "10"],
+      ["A city column has 'Delhi', 'delhi' and ' Delhi '. What do you do before you group by city?", "Remove extra spaces and use one letter case", "Give each of the three spellings its own number", "Drop all the rows with these three values", "Fill the column with the most common city"],
+      ["Which call removes repeated rows from df?", "df.drop_duplicates()", "df.dropna()", "df.nunique()", "df.drop('repeated')"],
+      ["A column is empty in 95% of the rows and is not needed for your question. What do you do?", "Drop the column", "Drop each row where it is empty", "Fill it with the mean", "Fill it with zeros"],
+      ["Two tables share the column customer_id. How do you join them on it?", "pd.merge(a, b, on='customer_id')", "pd.concat([a, b], axis=0)", "a.groupby('customer_id').sum(b)", "a + b['customer_id']"]
+    ],
+    "EDA + Visualisation": [
+      ["You want to see at one glance which of 8 numeric columns move together. Which chart fits best?", "A heatmap of the correlations", "A pie chart of the column means", "A histogram of the first column", "A line chart of the row numbers"],
+      ["You compare the salaries of five departments and want to see medians and outliers. Which chart fits best?", "A box plot for each department", "A pie chart of the five totals", "A line chart through the five means", "A stacked bar of the five totals"],
+      ["What should a reader see first on a good dashboard?", "The few key numbers that matter most", "The full table with the raw data", "The settings used for each chart", "The names of the data columns"],
+      ["A histogram of 5,000 values has only 3 bars, so its shape is hidden. What do you change?", "Use more bins", "Use brighter colours", "Use fewer values", "Use a longer title"],
+      ["Two datasets have the same mean and the same correlation but look different in a plot. What do you learn?", "Plot the data, as summary numbers can hide a lot", "Trust the mean, as plots are often wrong", "Merge the datasets, as they are the same", "Use the median, as it makes the plots equal"]
+    ],
+    "Statistics + ML Basics": [
+      ["A 95% confidence interval for the average spend is 480 to 520. What is a good reading of it?", "The true average is likely between 480 and 520", "95% of the customers spend between 480 and 520", "The average is 500 for 95% of the customers", "5% of the values in the data are wrong"],
+      ["What is a Type I error?", "Rejecting a null hypothesis that is true", "Keeping a null hypothesis that is false", "Choosing a sample that is too small", "Using a test for the wrong kind of data"],
+      ["In a house price model, the coefficient of bedrooms is 5000. What does this mean?", "One more bedroom adds 5000 if all else is the same", "A house without bedrooms costs 5000", "The average house price is 5000 per bedroom", "The model has seen 5000 bedrooms in the data"],
+      ["What is a residual in regression?", "The actual value minus the predicted value", "The predicted value minus the average value", "The slope of the line minus its intercept", "The part of the data kept for testing"],
+      ["Marks are normally distributed with mean 60 and standard deviation 10. What share is between 50 and 70?", "About 68%", "About 95%", "About 50%", "About 99.7%"]
+    ],
+    "Classification + Evaluation": [
+      ["What does a decision tree look for when it splits the data?", "Groups that contain mostly one class", "Groups with an equal number of rows", "Groups with all classes equally mixed", "Groups without any missing values"],
+      ["Missing a fraud case is much worse than a false alarm. Which metric matters most?", "Recall", "Precision", "Accuracy", "Specificity"],
+      ["You lower the decision threshold from 0.5 to 0.3. What can happen to recall?", "It can only rise or stay the same", "It can only fall or stay the same", "It always becomes equal to precision", "It does not depend on the threshold"],
+      ["TP = 30, TN = 55, FP = 5, FN = 10. What is the accuracy?", "85%", "75%", "55%", "30%"],
+      ["Where on a ROC plot would a perfect classifier be?", "In the top left corner", "In the top right corner", "In the bottom left corner", "On the diagonal line"]
+    ],
+    "Feature Engineering + NLP": [
+      ["A city column has no natural order. How do you prepare it for a linear model?", "With one-hot encoding", "With the numbers 1, 2, 3 and so on", "With the length of each city name", "With the raw city names as text"],
+      ["What can Lasso (L1) regularisation do to weak features?", "Set their coefficients to exactly zero", "Combine them into one strong feature", "Remove their rows from the data", "Give them a larger coefficient"],
+      ["What does a bag-of-words model ignore?", "The order of the words", "The number of times a word occurs", "The words that occur only once", "The words that are not in English"],
+      ["You select features by their correlation with the target. Which feature do you drop first?", "The one with a correlation of 0.02", "The one with a correlation of -0.85", "The one with a correlation of -0.40", "The one with a correlation of 0.30"],
+      ["Tweets contain links and user names such as @ravi. What do you do before you train a sentiment model?", "Remove them, as they say little about feeling", "Keep only them, as each of them is unique", "Translate them into positive words", "Use them as the labels of the tweets"]
+    ],
+    "ML Basics": [
+      ["Two predictions have errors of 1 and 7. What is the RMSE?", "5", "4", "25", "8"],
+      ["What does an R² of 0.80 mean?", "80% of the variation in the target is explained", "80% of the predictions are exactly right", "80% of the rows were used for the training", "80% of the features are useful for the model"],
+      ["A model predicts house prices in rupees. What is the unit of its RMSE?", "Rupees", "Rupees squared", "Percent", "It has no unit"],
+      ["On the same test set, model 1 has an RMSE of 12 and model 2 has 9. Which is better?", "Model 2, as its typical error is smaller", "Model 1, as its score is higher", "Model 1, as it explains more of the variation", "Neither, as RMSE cannot be compared"],
+      ["The R² on the test set is negative. What does this tell you?", "Predicting the mean would be better than the model", "The slope of the line is negative", "The target falls when the feature rises", "The data contains negative values"]
+    ]
+  }
+}

@@ -1,0 +1,242 @@
+{
+  "Java Development": {
+    "Java Basics": [
+      ["What is the value of 7 / 2 in Java when both numbers are int?", "3", "3.5", "4", "1"],
+      ["Which class reads numbers from the keyboard with nextInt()?", "Scanner", "Random", "Integer", "Math"],
+      ["Which line creates a value that cannot be changed later?", "final int MAX = 10;", "static int MAX = 10;", "const int MAX = 10;", "public int MAX = 10;"],
+      ["What does the JVM do?", "It runs the bytecode of a compiled program", "It turns .java files into .class files", "It turns .class files into .java files", "It finds spelling mistakes in the source code"],
+      ["What does System.out.println(\"Sum: \" + 5 + 3) print?", "Sum: 53", "Sum: 8", "Sum: 5 + 3", "8"]
+    ],
+    "Control Flow": [
+      ["In a switch, case '+': has no break at its end. What happens when the user enters '+'?", "The code of the next case runs too", "The switch starts again from the top", "Only the default branch runs", "The program does not compile"],
+      ["When does the default branch of a switch run?", "When no case matches the value", "Each time, after the matching case", "When the value is zero or empty", "Each time, before the first case"],
+      ["The menu of a calculator must appear at least once before the choice is checked. Which loop fits best?", "do-while", "while", "for", "for-each"],
+      ["A calculator divides the int 8 by the int 0. What happens?", "Java throws an ArithmeticException", "The result is 0", "The result is Infinity", "The program does not compile"],
+      ["How many times does the body of for (int i = 1; i < 5; i++) run?", "4", "5", "6", "3"]
+    ],
+    "OOP": [
+      ["What is a constructor in Java?", "Code that runs when a new object is created", "Code that runs when an object is no longer used", "A class from which no object can be made", "A method that returns the name of the class"],
+      ["Why is the balance field of BankAccount usually private?", "Only the class itself can then change it directly", "All the accounts in the bank then share one balance", "No code at all can then change it", "The balance then needs less memory"],
+      ["Which keyword makes SavingsAccount a child class of Account?", "extends", "implements", "inherits", "super"],
+      ["SavingsAccount must set the fields that belong to its parent Account. Which call does its constructor use?", "super(...)", "this(...)", "parent(...)", "new Account(...)"],
+      ["a and b are two different Account objects. a.deposit(500) is called. What happens to the balance of b?", "Nothing, as each object has its own balance", "It goes up by 500, as both have the same class", "It goes down by 500", "It becomes the same as the balance of a"]
+    ],
+    "Collections": [
+      ["What can an ArrayList do that a normal array cannot?", "Grow when you add more items", "Hold items of the type String", "Give you an item by its index", "Keep its items in a fixed order"],
+      ["You often look up the stock by product code. Which collection fits best?", "A HashMap with the code as the key", "An ArrayList with all the codes", "A HashSet with all the stock numbers", "A LinkedList with the newest code first"],
+      ["map.put(\"pen\", 10) is followed by map.put(\"pen\", 25). What does map.get(\"pen\") return?", "25", "10", "35", "[10, 25]"],
+      ["An ArrayList has 3 items. What does list.get(3) do?", "It throws an IndexOutOfBoundsException", "It returns the third item, as counting starts at 1", "It returns null", "It adds an empty fourth item"],
+      ["You remove items from an ArrayList inside a for-each loop over it. What usually happens?", "A ConcurrentModificationException is thrown", "All the other items in the list are removed as well", "The items are removed without a problem", "The code does not compile"]
+    ],
+    "File Handling": [
+      ["What is a finally block for?", "Code that runs with or without an exception", "Code that runs only after an exception", "Code that runs only if there is no exception", "Code that runs when the computer is turned off"],
+      ["Why open a file in the brackets of try (...) in Java?", "The file is then closed automatically", "The file is then created if it is missing", "The file can then be read by two threads", "The file is then read without exceptions"],
+      ["new FileWriter(\"students.txt\") opens a file that already has records. What happens to them?", "They are erased when the file is opened", "They stay, and new text goes after them", "They stay, and new text goes before them", "They are moved to a second file as a backup"],
+      ["What does readLine() of BufferedReader return at the end of the file?", "null", "An empty string", "-1", "false"],
+      ["IOException is a checked exception. What does that mean?", "The compiler makes you catch or declare it", "The JVM fixes the problem and runs the line again", "The program ignores it and goes on", "It can happen only while you test the program"]
+    ],
+    "JDBC": [
+      ["What is JDBC?", "A Java API for working with databases", "A database server that runs inside the JVM", "A tool that draws database tables", "A compiler for SQL statements"],
+      ["A search uses text that the user typed. Which object protects you from SQL injection?", "PreparedStatement", "Statement", "ResultSet", "DriverManager"],
+      ["What does executeUpdate() return after a DELETE?", "The number of deleted rows", "A ResultSet with the deleted rows", "The id of the deleted row", "The number of rows that are left"],
+      ["How do you read all rows of a ResultSet rs?", "while (rs.next()) { ... }", "for (Row r : rs) { ... }", "while (rs.hasNext()) { ... }", "rs.get(0), rs.get(1) and so on"],
+      ["The app says: No suitable driver found for jdbc:mysql://localhost/shop. What is the likely cause?", "The MySQL driver JAR is not on the classpath", "The driver was given the wrong MySQL password", "The shop database has no tables yet", "The SQL query has a spelling mistake in it"]
+    ],
+    "Mini Project 1": [
+      ["Which set of classes is a good start for a library system?", "Book, Member, Loan", "Title, Author, Year", "Add, Search, Delete", "Menu, Scanner, String"],
+      ["A member wants to borrow a book. What must the code check before it saves the loan?", "That no one else has the book now", "That the title is in capital letters", "That the book was returned late before", "That the list of books is sorted"],
+      ["The user deletes a book that is still on loan. What is the best behaviour?", "Refuse and say that the book is on loan", "Delete the book and leave the loan as it is", "Delete the book and the member's record", "Delete all the books of the same author"],
+      ["The user types abc at the menu, and nextInt() crashes the program. What is the best fix?", "Catch the exception and ask again", "Catch the exception and end the program", "Catch the exception and choose option 1", "Put the nextInt() call in the main method"],
+      ["nextInt() is followed by nextLine(), and nextLine() returns an empty string. Why?", "The Enter key after the number was still waiting", "The Scanner was closed as soon as it had the number", "nextLine() can read only numbers", "The user has to press Enter two times"]
+    ],
+    "Spring Boot": [
+      ["What does @RestController tell Spring about a class?", "It answers web requests with data", "It stores objects in the database", "It starts the whole application", "It holds the settings of the app"],
+      ["A method should answer when a browser opens /hello. Which annotation does it need?", "@GetMapping(\"/hello\")", "@PostMapping(\"/hello\")", "@RequestBody(\"/hello\")", "@Autowired(\"/hello\")"],
+      ["Spring Boot has an embedded web server. What does this mean for you?", "The JAR runs on its own, with no server to install", "You must install a Tomcat server before the first start", "You can run the app only inside the IDE", "You need a second app to show the pages"],
+      ["The app does not start: Port 8080 was already in use. What do you do?", "Stop the other program or set another port", "Wait some minutes until the port is free by itself", "Install the JDK again and start the app", "Delete the pom.xml and build again"],
+      ["A client calls /hello?name=Asha. Which annotation reads the name?", "@RequestParam", "@PathVariable", "@RequestBody", "@RequestHeader"]
+    ],
+    "Spring CRUD": [
+      ["What does @Entity on a Java class mean?", "Its objects are stored as rows of a table", "Its methods answer the requests of the clients", "Its methods run before each test", "Its objects are kept only in memory"],
+      ["What do you get when your interface extends JpaRepository?", "Ready methods such as save() and findById()", "Ready web pages to show and edit your tables", "Ready login rules for all your users", "Ready tests for all your controllers"],
+      ["In Spring Data, what does findById(9) return if there is no such row?", "An empty Optional", "null", "A new entity with the id 9", "The first row of the table"],
+      ["In a controller, service and repository design, where do the business rules belong?", "In the service", "In the controller", "In the repository", "In application.properties"],
+      ["Where do you normally set the MySQL URL and user for a Spring Boot app?", "In application.properties", "In pom.xml", "In the @Entity class", "In the @RestController class"]
+    ],
+    "Auth + Testing": [
+      ["How do authentication and authorization differ?", "The first checks who you are, the second what you may do", "The first checks what you may do, the second who you are", "The first is for users, the second is for servers", "The first uses passwords, the second uses cookies"],
+      ["How does a client usually send a JWT to a protected endpoint?", "In the Authorization header as a Bearer token", "In the body of each request, next to the password", "In the last part of the URL path", "In the status code of the request"],
+      ["In Postman you call a protected endpoint without a token. What should a correct API return?", "401 Unauthorized", "200 OK with an empty list", "404 Not Found", "500 Internal Server Error"],
+      ["How should user passwords be stored in the database?", "As a salted hash, for example with BCrypt", "As Base64 text, so that nobody can read them", "As plain text in a hidden column", "As part of each user's JWT"],
+      ["You want to use the login token in 20 Postman requests without copying it each time. What do you do?", "Save it in an environment variable", "Save it in the name of each request", "Turn off security while you test", "Send the login request 20 times by hand"]
+    ],
+    "Mini Project 2": [
+      ["GET /employees/12 returns the password hash too. What is the better design?", "Return a DTO without that field", "Return the hash in capital letters", "Return the whole object as plain text", "Rename the field in the database"],
+      ["Two employees must never have the same email. What is the safest way to ensure this?", "A unique constraint on the email column", "A note in the web form that asks for a new email", "A search for repeats once a month", "A longer column for the email"],
+      ["The company has 20,000 employees. How should GET /employees answer?", "With one page of results at a time", "With all employees in one long list", "With an error, as there are too many", "With the newest employee only"],
+      ["All staff may view employees, but only HR may delete them. What do you use?", "Access rules based on roles", "A second database for HR", "A longer token for HR", "A delete URL that only HR knows"],
+      ["PUT /employees/40 should change employee 40, but it adds a new row. What is the likely bug?", "The id was not set on the object before save()", "The PUT request was sent two times by Postman", "The id column is the primary key of the table", "The token belongs to another employee"]
+    ],
+    "Final Project": [
+      ["What does a Swagger (OpenAPI) page give to the users of your API?", "A list of endpoints with their inputs and outputs", "A list of all the users who have called the API", "A copy of the tables in the database", "A report of the failed unit tests"],
+      ["Which Maven command builds the runnable JAR of a Spring Boot app?", "mvn package", "mvn clean", "mvn compile", "mvn test"],
+      ["The app needs other settings in production than on your laptop. What does Spring Boot offer for this?", "Profiles such as application-prod.properties", "Annotations that change the code for each server", "A second main class for each server", "An if statement in each controller"],
+      ["What is an endpoint such as /actuator/health for?", "The host can check if the app is running", "The developers can change the settings of the app", "The users can see their personal data", "The tests can read the source code"],
+      ["After the deploy, MySQL answers: Access denied for user 'app'. What do you check first?", "The database login that is set for the app", "The spelling of the table names in the SQL", "The version of the JDK on your laptop", "The port on which the web server listens"]
+    ],
+    "Advanced OOP": [
+      ["When is the Builder pattern most useful?", "When an object has many optional fields", "When only one object may exist", "When many objects must react to a change", "When an old class needs a new interface"],
+      ["What does an Abstract Factory create?", "Families of objects that belong together", "One shared object that the whole program uses", "Exact copies of an existing object", "One object in many small steps"],
+      ["A folder can hold files and other folders, and each has getSize(). Which pattern fits?", "Composite", "Builder", "Singleton", "Abstract Factory"],
+      ["What must size() return so that builder.size(10).cheese(true).build() works?", "The builder", "The finished pizza", "The number 10", "Nothing (void)"],
+      ["In the Composite pattern, what do a single item and a group have in common?", "They implement the same interface", "They have the same number of children", "They are created by the same factory", "They are stored in the same array"]
+    ],
+    "Multithreading": [
+      ["Two threads withdraw money at the same time and the balance ends up wrong. What is this called?", "Race condition", "Deadlock", "Memory leak", "Starvation"],
+      ["What does synchronized do on a withdraw() method?", "Only one thread at a time can run it on an account", "Each thread gets its own copy of the account", "The method runs in a new thread each time", "The method runs faster with more threads"],
+      ["You call t.run() on a Thread object and not t.start(). What happens?", "The code runs in the current thread", "The code runs in a new thread as usual", "The code does not run at all", "The code runs in two threads"],
+      ["You have 1,000 short tasks. What is better than creating 1,000 threads?", "A thread pool with a few threads", "A longer sleep in each thread", "A higher priority for each thread", "A synchronized block around all tasks"],
+      ["Two threads move money between accounts A and B in opposite directions. How do you avoid a deadlock?", "Always lock the two accounts in the same order", "Always lock the paying account before the other one", "Lock both accounts twice before the transfer", "Start both threads with a higher priority"]
+    ],
+    "Microservices Intro": [
+      ["What is a main benefit of microservices over a monolith?", "Each service can be released on its own", "The whole system shares one database and one release", "All the code is kept in one project", "No calls over the network are needed"],
+      ["The order service needs a user's address, which the user service owns. How should it get it?", "Call the API of the user service", "Read the tables of the user service directly", "Keep the user code in both services", "Ask the user to enter it for each order"],
+      ["Where is a good place to split an online shop into services?", "Between business areas such as orders and users", "Between layers such as controllers and repositories", "Between files that have more than 500 lines", "Between the old code and the new code"],
+      ["The user service does not answer for some seconds. What should the order service do?", "Stop waiting after a timeout and use a fallback", "Send the same request again and again without a pause", "Wait without a limit until the answer comes", "Stop itself so that no orders are lost"],
+      ["What is an API gateway in a microservice system?", "The single entry point for the clients", "The tool that builds and tests all the services", "The database that all services share", "The log file of all the requests"]
+    ],
+    "Kafka Basics": [
+      ["What is a topic in Kafka?", "A named log that messages are written to", "A group of programs that read the same messages", "A server that stores the messages", "A program that sends the messages"],
+      ["Why send order events through Kafka and not by a direct REST call to the email service?", "Orders still work when the email service is down", "The order service gets its answer from the email service sooner", "Emails are sent before the order is saved", "The email service no longer needs any code"],
+      ["What does the offset of a consumer show?", "How far it has read in a partition", "How many messages it has deleted", "How long it waits between messages", "How many partitions the topic has"],
+      ["A topic has 2 partitions, and 2 consumers in one group read it. How is the work shared?", "Each consumer reads one partition", "Each consumer reads both partitions", "One consumer reads, the other one waits", "One consumer reads, the other one deletes"],
+      ["The events of one customer must be read in the sequence in which they were sent. What do you do?", "Use the customer id as the message key", "Use a new topic for each of the events", "Use more partitions for the topic", "Use one more consumer for each customer"]
+    ],
+    "Unit Testing": [
+      ["What does when(repo.count()).thenReturn(5L) do in a Mockito test?", "It sets the answer that the mock gives", "It checks that count() was called 5 times", "It reads the count from the real database", "It runs count() after a wait of 5 seconds"],
+      ["What does verify(repo).save(emp) check?", "That save() was called with emp", "That emp is now in the database", "That save() returned true", "That emp has no empty fields"],
+      ["How often does JUnit 5 run a method with @BeforeEach in a class with four tests?", "Four times, once before each test", "Once, before the first test", "Once, after the last test", "Eight times, before and after each test"],
+      ["A service must refuse a negative salary with an IllegalArgumentException. Which JUnit 5 method checks this?", "assertThrows()", "assertNull()", "assertFalse()", "assertNotEquals()"],
+      ["Your tests reach 100% line coverage. What does this prove?", "Each line ran in a test, but bugs can remain", "Each line is correct, so there are no bugs", "Each test has at least one assertion", "Each method was tested with all possible inputs"]
+    ],
+    "Security": [
+      ["What does OAuth2 allow?", "An app gets limited access without your password", "An app keeps your password safely on its own server", "An app can work without any login at all", "An app can encrypt the data on your disk"],
+      ["In Login with Google, which OAuth2 role does your Spring Boot app have?", "Client", "Resource owner", "Authorization server", "Resource server"],
+      ["Someone changes the role inside a JWT from USER to ADMIN. How does the server notice?", "The signature no longer matches", "The token has become too long", "The password in the token is wrong", "The token is missing from the database"],
+      ["What is a refresh token for?", "To get a new access token without a new login", "To make an access token valid for ever", "To change the password after some time", "To give a user more rights than before"],
+      ["Where in a Spring app does Spring Security check a request?", "In filters that run before the controller", "In the repository, after the SQL query", "In the browser, before the request is sent", "In the main method, when the app starts"]
+    ],
+    "Docker": [
+      ["What is a Dockerfile?", "A text file with the steps to build an image", "A file in which a container saves its logs and data", "A running copy of an image", "A list of the containers that are running"],
+      ["In Docker Compose the app uses jdbc:mysql://localhost:3306/shop and fails. What should replace localhost?", "The service name of the MySQL container", "The address 127.0.0.1 of the same container", "The service name of the app itself", "The name of the database in MySQL"],
+      ["The app container starts before MySQL is ready and stops with an error. What helps?", "A health check on MySQL that the app waits for", "A depends_on line without any condition for MySQL", "A larger image for the app container", "A second port for the MySQL container"],
+      ["What does a multi-stage Docker build give you for a Java app?", "A small final image without Maven and source code", "Two containers that run the app side by side", "One image for testing and one for each developer", "A faster start of the MySQL database"],
+      ["MySQL data must survive when the container is deleted and created again. What do you use?", "A named volume", "A larger image", "A fixed container name", "A restart policy"]
+    ],
+    "Kubernetes": [
+      ["What is a Pod in Kubernetes?", "The smallest unit that runs your containers", "A machine that belongs to the cluster", "A file that describes the whole cluster", "A place where passwords are stored"],
+      ["A Deployment asks for 3 replicas, and someone deletes one Pod. What does Kubernetes do?", "It starts a new Pod to have 3 again", "It waits until you start a new Pod", "It lowers the number of replicas to 2", "It stops the other two Pods as well"],
+      ["Pods are replaced often and get new IP addresses. What gives clients one stable address?", "A Service", "A Secret", "A ConfigMap", "A Namespace"],
+      ["Which Kubernetes object should hold the database password of the app?", "Secret", "ConfigMap", "Deployment", "Service"],
+      ["The app needs 40 seconds to start. What keeps requests away from the Pod until then?", "A readiness probe", "A liveness probe", "A second replica", "A rolling update"]
+    ],
+    "CI/CD": [
+      ["One unit test fails in the pipeline. What should happen next?", "The pipeline stops before the deploy step", "The pipeline deploys and sends a warning", "The pipeline deletes the test and goes on", "The pipeline deploys only the other classes"],
+      ["A workflow has the line on: push. When does it run?", "After new commits arrive on GitHub", "After each local commit on your laptop", "After someone opens an issue", "At a fixed time each night"],
+      ["The deploy step needs the server password. Where should it come from?", "From the GitHub Actions secrets", "From the workflow file itself", "From the README of the repository", "From a comment in the pull request"],
+      ["How does continuous delivery differ from continuous deployment?", "A person still approves the release to production", "The code is released without any tests at all", "The tests are run by hand on a second server", "The build runs on a laptop, not on a server"],
+      ["Why do you cache the Maven dependencies in a pipeline?", "Later builds do not have to download them again", "They are then always updated to the newest version", "Later builds can skip all the tests", "The JAR file becomes much smaller"]
+    ],
+    "Performance": [
+      ["What is the N+1 query problem?", "One query for a list, then one more for each item", "One query that is sent again each time it fails", "One query that returns one row too many", "One query that joins more than one table"],
+      ["How do you find N+1 problems in a Spring Boot app?", "Turn on the SQL log and count the queries", "Look for long methods in the controllers", "Compare the size of the JAR file with an old one", "Count the tables in the MySQL database"],
+      ["In JPA, how do you load orders together with their customers in one step?", "With JOIN FETCH in the query", "With a for loop over the orders", "With @Transactional on the method", "With a second repository"],
+      ["Which data is the best choice for a Redis cache?", "A product list that is read often and changes rarely", "An account balance that changes with each payment", "A log entry that is written once and never read", "A password that a user has just typed"],
+      ["A price was changed in MySQL, but the app with Redis still shows the old one. What was forgotten?", "To remove the old value from the cache", "To add an index on the price column of the table", "To open a new database connection", "To log in again with a new token"]
+    ],
+    "System Design": [
+      ["Why is a Twitter-like system called read-heavy?", "Users view posts far more often than they write them", "Users write posts far more often than they view them", "Users read long posts more often than short ones", "Users read their own posts more than other posts"],
+      ["What does fan-out on write mean in a social media backend?", "A new post is added to each follower's feed at once", "A feed is put together only when a user opens it", "A new post is saved in several backup files", "A feed shows the posts with the most likes first"],
+      ["Why is fan-out on write hard for a user with 50 million followers?", "Each post needs a huge number of inserts", "Each post is too long for the feed table", "The followers cannot be counted in one query", "The user can no longer delete a post"],
+      ["Where should the photos of the posts be stored?", "In object storage, with only the link in the database", "In the posts table of the database, as one very long text", "In the memory of the web server", "In the cache, with no other copy"],
+      ["One day has 86,400 seconds. How many posts per second are 8,640,000 posts a day, on average?", "100", "10", "1,000", "6,000"]
+    ],
+    "Final Capstone": [
+      ["An unexpected error happens in the live API. What should the client get?", "A short message with a suitable status code", "The full stack trace, so that the client can fix it", "Status 200 with an empty body", "The SQL query that has failed"],
+      ["What are Flyway and Liquibase used for in a Java project?", "Versioned changes to the database schema", "Asynchronous messages between two or more services", "Automatic tests of the REST endpoints", "Passwords for the live environment"],
+      ["500 virtual users call the API at the same time before the release. Which test is this?", "Load test", "Unit test", "Smoke test", "Mutation test"],
+      ["How does a rolling update avoid downtime?", "Old instances are replaced one after another", "All instances are stopped and started at once", "The users are asked to come back later", "The new version runs only at night"],
+      ["The documents must explain why you chose MySQL and not MongoDB. What do you write?", "An architecture decision record", "A reference page for the endpoints", "A guide for the installation", "A list of changes per release"]
+    ],
+    "Basics + Control Flow": [
+      ["What is the value of (int) 9.8 in Java?", "9", "10", "9.8", "8"],
+      ["int i = 5; System.out.println(i++); What is printed?", "5", "6", "4", "7"],
+      ["int total; total = total + 5; is written in a method. What happens?", "The code does not compile", "total becomes 5", "total becomes 0", "A NullPointerException is thrown"],
+      ["A calculator should run until the user enters 0. Which line is right?", "while (choice != 0)", "while (choice == 0)", "while (choice = 0)", "while (choice > 9)"],
+      ["A switch must treat the values 6 and 7 in the same way. What do you write?", "case 6: case 7:", "case 6 && 7:", "case 6 to 7:", "case 6 + 7:"]
+    ],
+    "OOP + Collections": [
+      ["Account a = new SavingsAccount(); Both classes have interest(). Which one does a.interest() run?", "The one in SavingsAccount", "The one in Account", "First Account, then SavingsAccount", "Neither, as the code does not compile"],
+      ["What must a concrete class do when it extends an abstract class?", "Write a body for each abstract method", "Copy all the fields of the parent class", "Become abstract as well", "Be the only child of this parent"],
+      ["You add \"pen\" two times to an empty HashSet. What is its size?", "1", "2", "0", "3"],
+      ["You use your own Product class as the key of a HashMap. Which methods should Product override?", "equals() and hashCode()", "toString() and clone()", "get() and put()", "compare() and sort()"],
+      ["A Bank class must hold many Account objects. What is the right design?", "A field in Bank with a list of accounts", "A Bank class that extends the Account class", "A static balance in Bank for all the accounts", "An Account class that extends the Bank class"]
+    ],
+    "File Handling + JDBC": [
+      ["In ps.setString(1, name), what does the 1 mean?", "The first ? in the SQL text", "The first row of the table", "The first letter of the name", "The number of rows to change"],
+      ["What does conn.setAutoCommit(false) let you do?", "Save or undo several statements together", "Run several statements without a connection", "Save each statement as soon as it runs", "Read rows without writing a query"],
+      ["catch (Exception e) is written before catch (IOException e). What happens?", "The code does not compile", "The second block handles IOExceptions", "Both blocks run one after the other", "The program ends without a message"],
+      ["A catch block is left empty. Why is this a mistake?", "The error happens, but nobody finds out", "The error is thrown again by the next line", "The code does not compile", "The finally block is skipped"],
+      ["A file has lines such as 12,Asha,85. What do you do with each line before you insert it in MySQL?", "Split it at the commas into three values", "Put it into the name column as one text", "Remove the commas and save one long text", "Turn it into one number with parseInt()"]
+    ],
+    "Mini Project 1 + Spring": [
+      ["You turn the console library into a REST API. Which part of the old code is no longer needed?", "The Scanner that reads the menu choice", "The Book class with its fields", "The check that a book is not on loan", "The code that saves the books"],
+      ["A @RestController method returns a Book object. What does the client get by default?", "The book's data as JSON", "The Book.class file", "A line such as Book@1b6d35", "An HTML page about the book"],
+      ["The console app keeps its books in an ArrayList. What happens to them when the program ends?", "They are lost if they were not saved elsewhere", "They are written to a file by the JVM at the end", "They stay in memory for the next start", "They are sent to the Spring Boot app"],
+      ["The menu option Add book becomes a REST endpoint. Which mapping fits best?", "@PostMapping(\"/books\")", "@GetMapping(\"/books/add\")", "@DeleteMapping(\"/books\")", "@GetMapping(\"/addBook\")"],
+      ["What is the quickest way to try your first GET endpoint on your laptop?", "Open its URL in the browser", "Deploy the app to a cloud server", "Write a console menu for it", "Print the URL in the console"]
+    ],
+    "Spring CRUD + Auth": [
+      ["In PUT /employees/5, how does the method get the 5 and the new data?", "With @PathVariable and @RequestBody", "With @RequestParam and @Autowired", "With @Entity and @Id", "With @GetMapping and @Valid"],
+      ["What does @Valid do on the body of a POST request?", "It applies rules such as @NotBlank to the fields", "It checks that the user's JWT has not expired yet", "It saves the body in the database", "It changes wrong values to default values"],
+      ["In an employee API with JWT, which request must work without a token?", "POST /login", "GET /employees", "PUT /employees/5", "DELETE /employees/5"],
+      ["Only ADMIN may delete. A user with a valid token but no ADMIN role calls DELETE /employees/5. Which status fits?", "403 Forbidden", "401 Unauthorized", "404 Not Found", "204 No Content"],
+      ["What does it mean that a JWT-based API is stateless?", "The server keeps no login session between requests", "The server keeps the login session in its memory", "The client needs no token after the first request", "The database is not needed for the app data"]
+    ],
+    "Mini Project 2 + Final": [
+      ["What is the best first milestone for the employee API?", "One endpoint that works from request to database", "All the tables, without any endpoint so far", "A load test with a million requests", "The final user guide with screenshots"],
+      ["Employee records must be kept for an audit after they are deleted in the app. What do you do?", "Mark the row as inactive", "Delete the row and note its id", "Set all fields of the row to null", "Delete the row at night, not by day"],
+      ["Why should the live app not use the MySQL root user?", "A stolen password would then open all databases", "The root user can open only one connection at a time", "The root user cannot run SELECT queries", "The root user is slower than other users"],
+      ["After each restart of the live API the employees table is empty. Which setting is the likely cause?", "spring.jpa.hibernate.ddl-auto=create", "spring.jpa.show-sql=true", "spring.application.name=employees", "server.port=8080"],
+      ["The README only says: run the app. What must you add so that others can start it?", "The Java version, database setup and run command", "The full list of classes with their public methods", "The history of all the commits in the project", "The reasons why you chose Spring Boot"]
+    ],
+    "Java Basics + OOP": [
+      ["String a and String b hold the same text. Which test is true in every case?", "a.equals(b)", "a == b", "a != b", "a.length() > b.length()"],
+      ["What does the word \"this\" refer to in a method of a class?", "The object the method was called on", "The class that the method belongs to", "The parent of the current class", "The last object that was created"],
+      ["Account has static int count. What does static mean here?", "All the accounts share one count", "The value of count cannot change", "Each account has its own count", "Only Account can read the count"],
+      ["What are overloaded methods?", "Methods with the same name but different parameters", "Methods of a child class that replace parent methods", "Methods with too many lines of code", "Methods that call themselves"],
+      ["Account acc = null; acc.deposit(100); What happens at run time?", "A NullPointerException is thrown", "A new account with 100 is created", "The deposit is saved for later", "Nothing, the line is skipped"]
+    ],
+    "Collections + File I/O": [
+      ["Which map keeps its keys in sorted order?", "TreeMap", "HashMap", "LinkedHashMap", "ConcurrentHashMap"],
+      ["The HashMap stock has no key \"pen\". What does stock.getOrDefault(\"pen\", 0) return?", "0", "null", "\"pen\"", "An exception"],
+      ["How do you go through all keys and values of a HashMap?", "Loop over map.entrySet()", "Loop over map.indexOf()", "Loop over map.toArray()", "Loop over map.getAll()"],
+      ["The inventory file has the line pen,10. What does Integer.parseInt(line.split(\",\")[1]) return?", "10", "pen", "1", "An exception"],
+      ["The inventory is saved only when the program ends normally. What is the risk?", "A crash loses all the changes", "The file is saved in the wrong order", "The same item is saved two times", "The HashMap becomes read-only"]
+    ],
+    "Spring Boot Intro": [
+      ["What is a Spring Boot starter, such as spring-boot-starter-data-jpa?", "A set of libraries that are added together", "A class that starts the application", "A script that starts the server at boot", "A page that shows that the app has started"],
+      ["Your only mapping is @GetMapping(\"/book\"). What do you get when you open /books?", "A 404 Not Found error", "The same answer as for /book", "A 500 Internal Server Error", "An empty page with status 200"],
+      ["What does auto-configuration in Spring Boot do?", "It sets up beans based on the libraries it finds", "It writes the controllers based on your tables", "It updates all the libraries to new versions", "It changes the settings while the app runs"],
+      ["Why should a controller be in the package of the main class or below it?", "By default Spring looks for components only there", "Java allows only one package in each project", "The port number is set for each package", "Only this package can use annotations"],
+      ["What does dependency injection mean in Spring?", "Spring creates an object and passes it to the class", "A class creates each object it needs with new", "Maven downloads a library for the project", "A class inherits the methods of another class"]
+    ],
+    "Final Mini Project": [
+      ["Which folder of a Maven project should not be pushed to GitHub?", "target", "src", "src/test", "src/main/resources"],
+      ["What does Javadoc create?", "Web pages from the comments in the code", "Comments from the names of the methods", "Tests from the comments in the code", "A README from the list of commits"],
+      ["application.properties holds the real database password. What do you do before you publish the repo?", "Read it from an environment variable instead", "Encode it as Base64 text in the same file", "Write it in the README and not in the file", "Change the file name to application.txt"],
+      ["What does git clone do for someone who visits your repo?", "It copies the project with its full history", "It copies only the files of the last commit", "It sends their changes to your project", "It creates a second repo in your account"],
+      ["A visitor wants to try your API in two minutes. What helps most in the README?", "Example requests with their responses", "A class diagram with all the methods", "A description of your career goals", "A link to the Java download page"]
+    ]
+  }
+}

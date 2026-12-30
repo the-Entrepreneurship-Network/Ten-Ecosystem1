@@ -1,0 +1,207 @@
+{
+  "MERN Stack Development": {
+    "MongoDB": [
+      ["How does MongoDB store its data?", "As JSON-like documents in collections", "As rows in tables with fixed columns", "As text files with one line per record", "As pages that are linked to each other"],
+      ["Which filter finds all users who are 18 or older?", "{ age: { $gte: 18 } }", "{ age: { $gt: 18 } }", "{ age: { $lte: 18 } }", "{ age: 18 }"],
+      ["What is true about the _id field?", "Each document has its own, and no two are the same", "It counts from 1 and shows how many documents there are", "It is added only when you create an index yourself", "It holds the name of the user who saved the document"],
+      ["In the MongoDB shell, updateOne({ name: \"Asha\" }, { age: 21 }) gives an error. What is missing?", "The $set operator around { age: 21 }", "The $match operator around { name: \"Asha\" }", "The word await in front of updateOne", "The _id field inside { age: 21 }"],
+      ["Your code reached Atlas from college, but at home the connection fails. What do you check first?", "Whether your new IP address is allowed in Atlas", "Whether the collection in Atlas has more than one document", "Whether Compass is installed on the same laptop", "Whether all documents have exactly the same fields"]
+    ],
+    "Express.js": [
+      ["What is middleware in Express?", "A function that runs between the request and the answer", "A small database that sits between the client and the server", "A file that lists all the packages that the project needs", "A page that is shown while the server is starting"],
+      ["The client posts JSON, but req.body is undefined. Which line is missing?", "app.use(express.json())", "app.use(express.static(\"public\"))", "app.get(\"/json\", handler)", "res.json(req.body)"],
+      ["Which request deletes the task with id 7 in a REST API?", "DELETE /tasks/7", "GET /tasks/7/delete", "POST /tasks/delete/7", "DELETE /tasks"],
+      ["Which status code tells the client that a new item was created?", "201", "200", "204", "304"],
+      ["Your middleware logs each request, and then the page keeps loading forever. What did you forget?", "To call next()", "To call res.log()", "To import the router", "To restart the browser"]
+    ],
+    "React Foundations": [
+      ["What does the browser get in place of your JSX?", "Plain JavaScript function calls", "An HTML file per component", "JSON data with the tags inside", "CSS rules with the same names"],
+      ["A button inside a child must change the count kept in the parent. How do you do it?", "The parent passes a function that the child calls", "The child changes the count through props.count", "The child declares its own count with the same name", "The parent reads the count from the child every second"],
+      ["The code {items.length && <List />} shows 0 when the list is empty. What is the right fix?", "{items.length > 0 && <List />}", "{items.length == 0 && <List />}", "{items.length || <List />}", "{items && items.length && <List />}"],
+      ["What is the difference between state and props?", "State is owned by the component, props come from its parent", "Props are owned by the component, state comes from its parent", "State is for numbers only, props are for text and images", "State is kept on the server, props are kept in the browser"],
+      ["What is a good reason to split a page into small components?", "Each part can be reused and tested on its own", "The browser then downloads less HTML", "Each component then gets its own database", "The page then needs no state or props at all"]
+    ],
+    "Backend API": [
+      ["What is a Mongoose schema?", "The fields and types that a document should have", "A copy of the whole database in memory", "A list of all the routes that the API can answer", "A password that protects the Atlas cluster"],
+      ["The handler runs const tasks = Task.find(); res.json(tasks); and fails. What is missing?", "await in front of Task.find()", "return in front of res.json()", "new in front of Task.find()", "JSON.parse around the tasks"],
+      ["A client asks for a task id that does not exist. What should the API answer?", "404 with a short message", "200 with an empty page", "500 with the error details", "201 with a new empty task"],
+      ["How does PATCH differ from PUT?", "PATCH changes some fields, PUT replaces the whole item", "PATCH creates a new item in the list, PUT deletes an old one", "PATCH reads one item, PUT reads all items of the collection", "PATCH is for images, PUT is for text and numbers"],
+      ["Where should the Atlas connection string with its password be kept?", "In an .env file that is not pushed to Git", "In a constant at the top of server.js", "In the README, so that others can run it", "In the React code, where the form needs it"]
+    ],
+    "Full Stack Connect": [
+      ["Where does Axios put the JSON that the server sent?", "response.data", "response.body", "response.json", "response.text"],
+      ["React runs on localhost:5173, Express on localhost:5000 without CORS settings. Why does the browser block the call?", "A different port counts as a different origin", "Two local servers cannot run at the same time", "Port 5000 is closed for all HTTP requests", "Axios can send calls to live domains only"],
+      ["Axios gets a 500 answer from Express. What happens in your code?", "The promise rejects, so .catch() runs", "The promise resolves, so .then() runs", "Axios sends the same request again", "The React page reloads by itself"],
+      ["Why create one Axios instance with a baseURL?", "The server address is written in one place only", "All requests are then sent at the same moment", "The server then needs no routes of its own", "The answers are then saved in the browser"],
+      ["A slow save makes users click the button twice, and two posts are stored. What do you do in React?", "Disable the button during the request", "Reload the page as soon as the button is clicked", "Show a success message before the answer", "Send the request only after a second click"]
+    ],
+    "Authentication": [
+      ["How should passwords be stored in the database?", "As a salted hash, such as bcrypt", "As plain text in a private collection", "As Base64 text, so that nobody can read them", "As a JWT that is signed with a secret"],
+      ["What are the three parts of a JWT?", "Header, payload and signature", "Name, password and email", "Key, value and expiry date", "Request, response and secret key"],
+      ["Why must you not put a password into the payload of a JWT?", "Anyone who has the token can read the payload", "The payload can hold only numbers and dates", "The payload is deleted when the user logs in", "The server cannot read the payload of a token"],
+      ["The server verifies a JWT. What does it check?", "The signature and the expiry time", "The user's password and email", "The IP address and the browser", "How many times it was used"],
+      ["How does React usually send the token to a protected route?", "In the header Authorization: Bearer <token>", "In the address of the route, such as /profile/<token>", "In the body of every GET request as plain text", "In the status code that comes with the request"]
+    ],
+    "State Management": [
+      ["What does a Context Provider do?", "Gives a value to all the components inside it", "Gives each component its own copy of the state", "Saves the state in MongoDB after each change", "Sends the state to the server with each request"],
+      ["Which hook reads a value from the Redux store?", "useSelector", "useDispatch", "useReducer", "useEffect"],
+      ["How do you change the state in a Redux store?", "Dispatch an action that a reducer handles", "Assign a new value to store.state directly", "Call setState on the component that reads it", "Send a PUT request with the new state"],
+      ["In a Redux Toolkit slice, state.items.push(item) is allowed. Why?", "Immer turns the change into a new state object", "Arrays are the only type that may be changed", "Redux copies the whole page after each push", "The push runs on the server, not in the store"],
+      ["user and theme share one Context value. The theme changes often. What is the effect?", "Components that read only user render again too", "Components that read only user lose their value", "The theme changes only after the page reloads", "The provider must be placed inside every page"]
+    ],
+    "File Uploads": [
+      ["What does Multer do in an Express app?", "Reads files from multipart form data", "Makes large pictures smaller before they are sent", "Sends files to other users by email", "Checks each uploaded file for viruses"],
+      ["How does React send a chosen image to the API?", "It appends the file to a FormData object and posts it", "It puts the file into JSON.stringify and posts it", "It adds the file's name to the address of a GET call", "It saves the file in localStorage, where Express reads it"],
+      ["The server uses upload.single(\"photo\"). What must be equal to \"photo\"?", "The field name that the form uses for the file", "The name of the file on the user's computer", "The name of the folder where files are saved", "The name of the collection in MongoDB"],
+      ["Why do you set a file type filter and a size limit?", "To keep out dangerous and very large files", "To make every upload finish at the same time", "To give each saved file a name that is easy to read", "To let Express store the files in MongoDB"],
+      ["Uploaded pictures are kept in a folder. What do you save in the user's document in MongoDB?", "The path or URL of the picture", "The whole picture as Base64 text", "The name the file had on the user's laptop", "The type of the file, such as image/png"]
+    ],
+    "Real-time Features": [
+      ["How does a WebSocket differ from a normal HTTP request?", "It stays open, and both sides can send at any time", "It closes after each answer, which saves memory", "It can carry pictures, but it cannot carry text", "It works only inside one local network"],
+      ["The client runs socket.emit(\"order\", data). How does the server receive it?", "socket.on(\"order\", (data) => ...)", "socket.emit(\"order\", (data) => ...)", "app.get(\"/order\", (req, res) => ...)", "socket.get(\"order\", (data) => ...)"],
+      ["What is the difference between io.emit and socket.broadcast.emit?", "io.emit also reaches the sender, broadcast does not", "io.emit reaches one user, broadcast reaches two", "io.emit sends text, broadcast sends only files", "io.emit needs a login, broadcast works without"],
+      ["Each chat message appears twice after you leave the React page and come back. What did you forget?", "To remove the old listener when the page closes", "To give each message a date before sending it", "To save each message in MongoDB before it is sent", "To add a key to the text box of the chat"],
+      ["A notification must reach only the user with id 42, who has two tabs open. What is a good way?", "Put that user's sockets in one room and emit to it", "Emit to everyone and hide it in the other browsers", "Ask the user to close one of the two tabs first", "Store it in MongoDB until the user logs in again"]
+    ],
+    "Testing": [
+      ["What does React Testing Library want your tests to check?", "What the user sees and does on the screen", "Which state variables the component uses", "How many lines of code each component has", "Which CSS classes each element has"],
+      ["What is Supertest used for?", "Sending requests to an Express app in a test", "Clicking the buttons of a React component", "Measuring how fast the database answers", "Checking the types in TypeScript files"],
+      ["A name appears on the screen only after a fetch. Which query waits for it?", "screen.findByText(\"Asha\")", "screen.getByText(\"Asha\")", "screen.queryByText(\"Asha\")", "screen.getAllByText(\"Asha\")"],
+      ["test(\"adds\", () => { add(2, 3) === 5; }) passes even when add is broken. Why?", "It has no expect, so nothing is checked", "It uses ===, which Jest always sees as true", "It has no name, so Jest skips it", "It needs await before the call of add"],
+      ["A component test must not call the real API. What do you do?", "Mock the call, so it returns fixed data", "Skip the test when there is no internet", "Delete the API call from the component", "Wait five seconds before the first check"]
+    ],
+    "Mini Project": [
+      ["You start a blog platform. What do you design first, because the API and the pages both depend on it?", "The data model of users, posts and comments", "The home page with its colours and fonts", "The login form with its error messages", "The servers on which the blog will run"],
+      ["A post in your blog can get thousands of comments. How do you store them?", "In their own collection, each with its post id", "In one long array inside the document of the blog post", "In one text field, separated by commas", "In a new database for each blog post"],
+      ["A user wants to edit a post. What must the API check before it saves the change?", "That the user id in the token is the post's author", "That the Edit button was visible in React", "That the user has written at least one post", "That the post id in the address is a number"],
+      ["The blog shows 10 posts per page. Which call gets page 3?", "Post.find().skip(20).limit(10)", "Post.find().skip(30).limit(10)", "Post.find().skip(3).limit(10)", "Post.find().skip(10).limit(30)"],
+      ["A post stores only the author's id. What does populate(\"author\") do?", "Puts the author's document in place of the id", "Adds the post to the author's list of posts", "Creates a new author when the id is not found", "Sends the author an email about the new post"]
+    ],
+    "Final Project": [
+      ["Why does the server listen on process.env.PORT on Railway?", "The host sets the port in this variable", "Port 5000 may be used only by paid customers", "The port must be secret, so that nobody can attack it", "React needs the same port as the Express server"],
+      ["You change VITE_API_URL in Vercel, but the live site still calls the old address. What do you do?", "Deploy again, because the value is set at build time", "Restart the Express server, because it holds the value", "Clear the database, because it keeps the old address", "Wait one day, because variables change at midnight"],
+      ["The live site calls http://localhost:5000. It works on your laptop, but not for your friends. Why?", "On their devices localhost means their own device", "Their browsers do not allow calls to port 5000", "Localhost works only for the first visitor", "Your laptop must be on when they open the site"],
+      ["Where do you set JWT_SECRET for the live API?", "In the variables of the Railway service", "In the variables of the Vercel frontend", "In the README of the GitHub repository", "In the first line of server.js"],
+      ["Why should the live server start with node server.js and not with nodemon?", "nodemon only helps while you edit the code", "nodemon cannot run files that use Express", "nodemon sends the source code to other users", "nodemon works only on Windows laptops"]
+    ],
+    "TypeScript MERN": [
+      ["req.body has the type NewUser, but a client sends age: \"abc\". What does TypeScript do while the server runs?", "Nothing; you must check the input yourself", "It answers the request with status 400", "It changes \"abc\" into the number 0", "It stops the server with a type error"],
+      ["What does useState<User | null>(null) say about the value?", "It is null now and can hold a User later", "It is a User now and can never be null", "It holds a User and a null in an array", "It can hold any type that React knows"],
+      ["The API and the React app need the same type Post. What is the best way to do this?", "Put the type in one shared file that both import", "Write the type twice, once in each project", "Use the type any in the React app", "Send the type with each answer of the API"],
+      ["user has the type User | null. Which code reads user.name without a type error?", "if (user) { show(user.name) }", "if (user.name) { show(user) }", "show(user.name as string)", "show(user.name ?? \"none\")"],
+      ["An async function loads all users from MongoDB. What is its return type?", "Promise<User[]>", "User[]", "Promise<User>", "Array<Promise<User>>"]
+    ],
+    "GraphQL": [
+      ["How does a GraphQL query differ from a normal REST call?", "The client chooses which fields it gets", "The server decides which fields the client gets", "The client must download the whole database", "The server sends HTML and not data"],
+      ["What does a resolver do?", "Gets the data for a field of the schema", "Draws the data on the React page", "Checks the spelling of the query", "Closes the database after each query"],
+      ["Which kind of operation do you write to add a new comment?", "mutation", "query", "subscription", "fragment"],
+      ["In the schema, what does the ! in title: String! mean?", "The title is never null", "The title must be unique", "The title is written in capitals", "The title cannot be changed"],
+      ["A query loads 50 posts in one call, and the author resolver then calls the database once per post. How many calls in total?", "51", "50", "1", "100"]
+    ],
+    "Microservices": [
+      ["What is a microservice?", "A small app with one job that is deployed alone", "A small function inside one large Express server", "A small copy of the whole app for test users", "A small screen that is made for mobile phones"],
+      ["Which split into two services makes the most sense for a shop?", "One for users and login, one for orders", "One for GET routes, one for POST routes", "One for controllers, one for models", "One for the first 100 users, one for the rest"],
+      ["What does an API gateway do?", "Sends each request to the right service", "Stores the data of all services", "Writes the code for new services", "Joins all services into one program"],
+      ["The order service needs a user's name. What should it do?", "Ask the user service through its API", "Read the user service's database directly", "Import the User model from the other service", "Keep the code of both services in one file"],
+      ["The user service is down, and the order service waits for it forever. What should you add?", "A timeout and a clear error or fallback answer", "A second database for the order service", "A loop that repeats the call without a pause", "More memory for the order service"]
+    ],
+    "Redis Caching": [
+      ["What makes reads from Redis so fast?", "It keeps its data in memory", "It keeps its data in the browser", "It writes its data to a faster disk", "It needs no network connection"],
+      ["The key is not in Redis. What does the API do next in the cache-aside pattern?", "Reads MongoDB, saves the result in Redis, answers", "Answers with 404, as the data does not exist", "Waits until another user has stored the key", "Stores an empty value in Redis and answers"],
+      ["What happens when the TTL of a Redis key has passed?", "Redis deletes the key by itself", "Redis asks MongoDB for a new value", "Redis locks the key for all users", "Redis copies the key to the disk"],
+      ["An admin changes a price in MongoDB, but the site still shows the old one. What did the code forget?", "To delete the price from the cache", "To connect to Redis a second time", "To read the price from MongoDB twice", "To add an index for the price in MongoDB"],
+      ["The API gets 1,000 requests, and 90% are answered from Redis. How many reach MongoDB?", "100", "900", "90", "10"]
+    ],
+    "WebSockets": [
+      ["What is a room in Socket.io?", "A group of sockets that you can send a message to", "A page where the user types the chat messages", "A collection that stores the chat messages", "A socket that is used by one chat only"],
+      ["Which line sends a message to everyone in the room \"java\", the sender included?", "io.to(\"java\").emit(\"message\", text)", "socket.to(\"java\").emit(\"message\", text)", "io.emit(\"java\", text)", "socket.emit(\"java\", text)"],
+      ["Users who join the chat cannot see yesterday's messages. What should the server do?", "Save the messages and send them to new users", "Keep the sockets of all users open for a day", "Send each new message two times to every room", "Put all users of the chat into one large room"],
+      ["How should the server know which user is behind a new socket connection?", "It checks a token that the client sends", "It trusts the user name that is in each message", "It takes the name from the address of the chat page", "It uses the IP address as the user name"],
+      ["You run the chat on two servers, and users on different servers miss each other's messages. What do you add?", "The Redis adapter, which connects them", "A second room with the same name on each server", "A longer reconnection time on every client", "A React context that holds all the messages"]
+    ],
+    "Docker": [
+      ["What is the difference between an image and a container?", "An image is the template, a container is a running copy", "An image holds pictures, a container holds the code", "An image is running, a container is its saved backup", "An image is for React, a container is for Express"],
+      ["In docker-compose the database service is named mongo. Which address does the API use?", "mongodb://mongo:27017/shop", "mongodb://localhost:27017/shop", "http://mongo:27017/shop", "mongodb://docker:27017/shop"],
+      ["After docker compose down and up, all data in MongoDB is gone. What was missing?", "A named volume for the database folder", "A second container that runs the same MongoDB", "A port for the database folder", "A newer image of MongoDB"],
+      ["Why does a Dockerfile copy package.json and install before it copies the rest of the code?", "Code changes then do not repeat the install", "npm can install packages only in an empty folder", "The code would be deleted by npm install", "The image would otherwise contain two servers"],
+      ["The compose file has ports: \"8080:3000\". Which address do you open on your laptop?", "http://localhost:8080", "http://localhost:3000", "http://container:8080", "http://8080:3000"]
+    ],
+    "CI/CD": [
+      ["What does continuous integration mean?", "Each push is built and tested automatically", "Each push is merged into main without tests", "Each developer tests the app by hand", "The app is released once, at the end"],
+      ["Where does GitHub Actions look for the workflow file?", ".github/workflows", ".git/workflows", "actions/workflows", "node_modules/.github"],
+      ["Which order of steps is right for a deploy pipeline?", "Install, test, build, deploy", "Deploy, install, build, test", "Build, deploy, install, test", "Test, deploy, install, build"],
+      ["The deploy step needs a token for Railway. How does the workflow get it?", "From an encrypted GitHub secret", "From a plain text line at the top of the workflow file", "From a comment in the pull request", "From the README of the repository"],
+      ["The deploy job has needs: test, and the test job fails. What happens?", "The deploy job is skipped", "The deploy job runs first", "The deploy job runs without tests", "The test job runs until it passes"]
+    ],
+    "Rate Limiting": [
+      ["What does rate limiting do?", "Allows each client a fixed number of calls per minute", "Allows each answer to be only a few lines long", "Allows only a fixed number of user accounts", "Allows the server to answer each call more quickly"],
+      ["What does Helmet do in an Express app?", "Sets security headers on the answers", "Encrypts the passwords that users send", "Blocks users who send too many requests", "Removes scripts from the body of a request"],
+      ["Which status code means \"Too Many Requests\"?", "429", "403", "408", "503"],
+      ["A login body contains { \"password\": { \"$gt\": \"\" } }. What kind of attack is this?", "NoSQL injection", "Cross-site scripting", "A brute force attack", "A denial of service"],
+      ["The API runs behind a proxy, and all users are blocked together after 100 calls. Why?", "The limiter sees the proxy's IP for every user", "The proxy sends every request two times", "The limiter counts answers, not requests", "The proxy allows only one user at a time"]
+    ],
+    "Search": [
+      ["What must you create in Atlas before full-text queries return results?", "An index on the fields to be searched", "A copy of the collection in Redis", "A list of all the words that users may type", "A view that joins all the collections"],
+      ["In an aggregation pipeline, where does the $search stage go?", "First, before all other stages", "Last, after the results are sorted", "Directly after the $match stage", "Anywhere, the order has no effect"],
+      ["A user types \"moblie\" and still finds \"mobile\". Which search feature does this?", "Fuzzy matching", "Phrase matching", "Exact matching", "A range filter"],
+      ["The search box sends a request for every key press. What do you add in React?", "A debounce that waits until typing stops", "A useEffect without a dependency array", "A loading spinner next to the search box", "A key on each of the search results"],
+      ["Why is full-text search better than a $regex for finding articles by words?", "It uses an index and puts the best matches first", "It changes the articles so that words are shorter", "It works without any connection to the database", "It returns the articles in the order they were saved"]
+    ],
+    "Capstone Planning": [
+      ["In a SaaS product, what is a tenant?", "A customer company whose data is kept apart", "A server that is rented from a cloud company", "A developer who works on the backend", "A free user who has not paid yet"],
+      ["All customers share one MongoDB. How do you keep their data apart?", "Store a tenantId in each document and filter by it", "Store each customer's data in the React state", "Sort the documents by the name of the customer", "Hide other customers' rows with CSS in React"],
+      ["What does a wireframe show?", "Where the parts of each screen go", "How the client, the server and the database are connected", "Which fields each MongoDB document contains", "How much time each developer needs for a task"],
+      ["What should you know first when you design a MongoDB schema?", "Which data the screens read and write together", "Which Node.js version the server will use", "How many collections Atlas allows for one app", "How to spread each record over many tables"],
+      ["Which of these is a complete user story?", "As a manager, I want to invite staff so they can help", "The API has a POST route that creates invitations", "Invite page: blue button, two fields, one table", "The team will build the invite page before the reports page"]
+    ],
+    "Final Capstone": [
+      ["A logged-in user changes the id in the address and sees another company's invoice. What is missing in the API?", "A check that this user may see the invoice", "A check that the user is logged in before reading", "A longer invoice id that is more difficult to guess", "A rule in React that hides the id from the address bar"],
+      ["Invoices are filtered by company and sorted by date, and this gets slower each month. What do you add?", "A compound index on these two fields", "A second copy of these two fields", "A limit of one query for each user", "A page that shows all the invoices"],
+      ["How do you know that a database backup is really good?", "Restore it on a test server and check the data", "Check that its file is larger than the one before it", "Look at its file name and its date", "Make a second backup directly after it"],
+      ["Signup takes 6 seconds, because the server waits until the welcome email is sent. What is the best change?", "Answer at once and let a background job send it", "Ask the user to wait and show a longer animation", "Send the email from the React code in the browser", "Send the email before the form is filled in"],
+      ["What should never be written to the server logs?", "Passwords and tokens", "Status codes and routes", "Times of the requests", "Names of failed jobs"]
+    ],
+    "MongoDB + Express": [
+      ["What is MongoDB Compass?", "A desktop app to view and edit the data", "A cloud service that hosts the database", "A library that defines schemas in Node.js", "A command that starts the Express server"],
+      ["The client calls /users?city=Pune. How does the Express route read Pune?", "req.query.city", "req.params.city", "req.body.city", "req.headers.city"],
+      ["Someone runs db.users.deleteMany({}). What is deleted?", "Every document in users", "Only the first document", "Only documents without fields", "Nothing, as the filter is empty"],
+      ["app.get(\"/users/:id\") stands above app.get(\"/users/top\"). What happens with GET /users/top?", "The first route answers, with id set to \"top\"", "The second route answers, as it fits better", "Both routes answer, first :id and then top", "Express stops, because the routes are in conflict"],
+      ["Which projection in find() gives only the names, without the _id?", "{ name: 1, _id: 0 }", "{ name: 1 }", "{ name: 0, _id: 1 }", "{ _id: 0 }"]
+    ],
+    "React + Full Stack": [
+      ["What does a dev proxy for /api in Vite do?", "Forwards /api calls to the Express server", "Saves the answers of /api in the browser", "Creates the /api routes without Express", "Hides the /api calls from the Network tab"],
+      ["A new post is saved in MongoDB, but the list shows it only after a refresh. What does the React code forget?", "To add the returned post to the state", "To give each post in the list a key", "To send the post to the API a second time", "To write a <label> for the title field"],
+      ["The list on the page stays empty. Where do you see what the API really sent?", "In the Network tab of the browser's developer tools", "In the Elements tab of the browser's developer tools", "In the package.json file of the backend", "In the source code of the React component"],
+      ["A Card must work for users, posts and products. What should the Card component do?", "Show the title and text from its props", "Load the users from the API by itself", "Check which page it is on with many if statements", "Keep a fixed copy of all the data inside"],
+      ["In the catch block of an Axios call, error.response is undefined. What does this usually mean?", "No answer came back from the server", "The server answered with status 200", "The JSON had no field named response", "The call was a GET and not a POST"]
+    ],
+    "Auth + State": [
+      ["What is the difference between 401 and 403?", "401: not logged in. 403: logged in but not allowed", "401: logged in but not allowed. 403: not logged in", "401: page not found. 403: server has crashed", "401: wrong address. 403: the request is too large"],
+      ["Which line protects the profile route with the middleware auth?", "app.get(\"/profile\", auth, getProfile)", "app.get(\"/profile\", getProfile, auth)", "app.get(auth, \"/profile\", getProfile)", "app.get(\"/profile/auth\", getProfile)"],
+      ["createAsyncThunk runs a login call. Which three actions can it dispatch?", "pending, fulfilled and rejected", "requested, received and refused", "loading, loaded and cancelled", "started, finished and repeated"],
+      ["The user logs in and refreshes the page, and the Redux store is empty. Why?", "The store lives only in the page's memory", "The server empties the store each time somebody logs in", "The store can hold data for one minute only", "The token was saved in the wrong reducer"],
+      ["What is a refresh token for?", "Getting a new access token without a new login", "Loading the page again when the data is old", "Changing a password that was forgotten", "Making the access token valid for ever"]
+    ],
+    "File Upload + Socket": [
+      ["In a chat app, what is the usual way to share a photo?", "Upload it over HTTP, then emit its URL to the room", "Turn the file into text and emit it in each message", "Put it in the query string of the chat page", "Save it in the Redux store of the sender"],
+      ["Uploads are saved on the server's own disk and are gone after each new deploy. What is the fix?", "Store the files in a cloud storage service", "Keep the files in the node_modules folder", "Give every file a shorter name before saving", "Raise the file size limit in Multer"],
+      ["Socket.io is attached to server = http.createServer(app), but you call app.listen(5000). What is the result?", "Express works, but the sockets do not", "The sockets work, but Express does not", "Both work, because app and server share the same port", "Both fail, because the port is used twice"],
+      ["Others should see \"Asha is typing\". What should the server do with this event?", "Send it to the room and not save it", "Save it in MongoDB and send it later", "Send it back to Asha's socket only", "Write it to a file with Multer"],
+      ["Two users upload photo.jpg to the same folder. How do you keep both files?", "Save each file under a unique name", "Compress both files before saving", "Refuse the second file with an error", "Set a smaller size limit for uploads"]
+    ],
+    "Testing + Mini Project": [
+      ["Which database should the API tests of your blog use?", "A separate test database that is cleaned each time", "The live database, because its posts are real", "The live database, but only at night", "No database, because tests cannot read data"],
+      ["A Supertest test calls POST /posts without a token. What should it expect?", "Status 401 and no new post in the database", "Status 201 and a new post in the database", "Status 404 and an empty list of posts", "Status 500 and a message from MongoDB"],
+      ["In a component test, the form's onSubmit is jest.fn(). What can you check after the click on Post?", "That it was called with the typed text", "That the new post is stored in MongoDB", "That the list shows the post after a reload", "That the API has answered with 201"],
+      ["The report says 100% test coverage. What does this prove?", "Each line ran in a test; bugs can remain", "The app has no bugs left and is ready for release", "Every user has tried all parts of the app", "All tests are finished in less than a second"],
+      ["A blog post is deleted. What should the API do with its comments?", "Delete them as well, as they belong to the post", "Move them to the profile page of the author", "Keep them and show them under the next post", "Give them the id of the newest post"]
+    ],
+    "Final Mini Project": [
+      ["One repository has the folders client and server. What must you set for the frontend on Vercel?", "client as the root directory", "server as the root directory", "client as the name of the branch", "server as the name of the domain"],
+      ["What is .env.example for?", "It lists the needed variables without real values", "It stores the real values that the live server uses", "It is read by Express when .env is missing", "It is a test that checks the variables"],
+      ["express is listed in devDependencies. What happens when the host installs only production packages?", "The server cannot start, as express is missing", "The server starts, but works only in test mode", "Nothing changes, because both lists are installed", "The build is faster, because express is compiled"],
+      ["Why should you test the finished live app in a private browser window?", "It has no saved login or cache from your own work", "It shows the app exactly as a search engine does", "It is the only way to open an https address", "It stops other users from opening the app"],
+      ["The README of your MERN app says only \"npm start\". What else does a new developer need to run it?", "The steps to start the client, the server and MongoDB", "A list of all the packages in package-lock.json", "The full code of the server in one long block", "The names of all the commits in the repository"]
+    ]
+  }
+}
