@@ -155,10 +155,10 @@ star() {
     -d "{\"contribution\":\"{\\\"githubPR\\\":\\\"$1\\\"}\"}" | grep -c '"success":true' || true
 }
 check 'rejects javascript: URL'        0 "$(star 'javascript:alert(1)')"
-check 'rejects github.com look-alike'  0 "$(star 'https://github.com.evil.tld/growth-eng/Ten-Ecosystem1/pull/1')"
+check 'rejects github.com look-alike'  0 "$(star 'https://github.com.evil.tld/the-Entrepreneurship-Network/Ten-Ecosystem1/pull/1')"
 check 'rejects a different repo'       0 "$(star 'https://github.com/someone/else/pull/1')"
-check 'rejects a non-PR repo URL'      0 "$(star 'https://github.com/growth-eng/Ten-Ecosystem1')"
-check 'accepts a valid official PR'    1 "$(star 'https://github.com/growth-eng/Ten-Ecosystem1/pull/42')"
+check 'rejects a non-PR repo URL'      0 "$(star 'https://github.com/the-Entrepreneurship-Network/Ten-Ecosystem1')"
+check 'accepts a valid official PR'    1 "$(star 'https://github.com/the-Entrepreneurship-Network/Ten-Ecosystem1/pull/42')"
 
 # ─────────────────────────────────────────────────────────────────────────────
 printf '\n\033[1mTotal: %d passed, %d failed, %d skipped\033[0m\n' "$pass" "$fail" "$skipped"
