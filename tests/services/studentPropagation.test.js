@@ -22,7 +22,14 @@ jest.mock('../../services/v2/taskEngine', () => ({
   resyncTasksForStudent: jest.fn().mockResolvedValue({ added: 8, removed: 0, preserved: 0, inScope: 12 })
 }));
 
+// So does the recount of the stored attendance figure.
+jest.mock('../../utils/attendanceUtils', () => ({
+  ...jest.requireActual('../../utils/attendanceUtils'),
+  recomputeAndSaveAttendance: jest.fn().mockResolvedValue(0)
+}));
+
 const taskEngine = require('../../services/v2/taskEngine');
+const { recomputeAndSaveAttendance } = require('../../utils/attendanceUtils');
 
 const {
   normalizeCorePatch,
@@ -34,6 +41,7 @@ const { TENURE_DAYS } = require('../../utils/tenure');
 
 beforeEach(() => {
   taskEngine.resyncTasksForStudent.mockClear();
+  recomputeAndSaveAttendance.mockClear();
   taskEngine.resyncTasksForStudent.mockResolvedValue({ added: 8, removed: 0, preserved: 0, inScope: 12 });
 });
 
@@ -120,7 +128,47 @@ describe('services/studentPropagation', () => {
     });
   });
 
+  // The admin portal's start date is internshipStartDate; attendance counts
+  // from joiningDate.
+  describe('normalizeCorePatch — a new start date', () => {
+    const onFile = { createdAt: new Date('2026-12-02T06:00:00Z'), joiningDate: '2026-12-02', tenure: '45 Days' };
+    const joinedAfter = (internshipStartDate, more) =>
+      normalizeCorePatch({ internshipStartDate }, { ...onFile, ...more }).patch.joiningDate;
+
+    it('takes joiningDate with it', () => {
+      expect(joinedAfter('2026-12-30')).toBe('2026-12-30');
+    });
+
+    it('takes it back again when the first date was a mistake', () => {
+      expect(joinedAfter('2026-12-10', { joiningDate: '2026-12-30' })).toBe('2026-12-10');
+    });
+
+    it('never to before the account was made', () => {
+      expect(joinedAfter('2026-11-10')).toBe('2026-12-02');
+      expect(joinedAfter('2026-11-10', { joinerType: 'whatsapp', joiningDate: '2026-12-30' })).toBe('2026-12-02');
+    });
+
+    it('leaves joiningDate alone when no start date is given, or when it is given too', () => {
+      expect(normalizeCorePatch({ tenure: '3 Months' }, onFile).patch).not.toHaveProperty('joiningDate');
+      expect(normalizeCorePatch({ internshipStartDate: '2026-12-30', joiningDate: '2026-12-15' }, onFile).patch.joiningDate).toBe('2026-12-15');
+    });
+
+    it('refuses what is not a date', () => {
+      expect(normalizeCorePatch({ internshipStartDate: 'soon' }, onFile)).toEqual({ patch: null, error: 'That start date is not a date.' });
+    });
+  });
+
   describe('propagateStudentChange', () => {
+    it('counts the stored attendance figure again when the start or the plan moves, not for a new domain', async () => {
+      const student = { _id: 'x', employeeId: 'TEN/WEB/1', tenure: '45 Days', domain: 'Data Science', joiningDate: '2026-12-30' };
+      const change = (before) => propagateStudentChange({ student, before, notify: false });
+      await change({ domain: 'Web Development' });
+      expect(recomputeAndSaveAttendance).not.toHaveBeenCalled();
+      await change({ joiningDate: '2026-12-02' });
+      await change({ tenure: '1 Week' });
+      expect(recomputeAndSaveAttendance.mock.calls.map((c) => c[2])).toEqual(['TEN/WEB/1', 'TEN/WEB/1']);
+    });
+
     it('does nothing when no coupled field changed', async () => {
       const student = { _id: 'x', employeeId: 'TEN/WEB/1', tenure: '1 Month', domain: 'Web Development' };
       const report = await propagateStudentChange({

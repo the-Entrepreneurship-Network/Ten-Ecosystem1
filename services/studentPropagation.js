@@ -14,7 +14,8 @@
  *                          the student belongs to, which coordinator sees them,
  *                          and the domain leaderboard
  *   joiningDate /
- *   internshipStartDate  → internshipEndDate and every attendance calculation
+ *   internshipStartDate  → internshipEndDate and every attendance calculation;
+ *                          a new internshipStartDate takes joiningDate with it
  *
  * Before this module, each write path decided for itself how much of that to
  * update. The admin panel did it thoroughly; the HR portal's PUT /students/:id
@@ -32,6 +33,8 @@
  */
 
 const Student   = require("../models/Student");
+const Attendance = require("../models/Attendance");
+const { recomputeAndSaveAttendance } = require("../utils/attendanceUtils");
 const taskEngine = require("./v2/taskEngine");
 const certFile  = require("./certificateFile");
 const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require("../utils/tenure");
@@ -98,6 +101,21 @@ function normalizeCorePatch(patch, existing) {
   const { values: out, error } = validateCoreValues(patch);
   if (error) return { patch: null, error };
 
+  // Attendance, performance and the day the internship is over count from
+  // joiningDate. The admin portal moved internshipStartDate alone, so a student
+  // given a fresh start kept every missed day of the old one. joiningDate never
+  // goes to before the account: a WhatsApp joiner is credited for those days,
+  // and nobody else could have marked them.
+  if (out.internshipStartDate) {
+    const start = new Date(out.internshipStartDate);
+    if (Number.isNaN(start.getTime())) return { patch: null, error: "That start date is not a date." };
+    out.internshipStartDate = start;
+    if (out.joiningDate === undefined) {
+      const made = new Date((existing && existing.createdAt) || 0);
+      out.joiningDate = new Date(Math.max(start, made)).toISOString().slice(0, 10);
+    }
+  }
+
   // Whenever the tenure or the start date moves, the end date follows.
   const tenureMoved = out.tenure !== undefined;
   const startMoved  = out.joiningDate !== undefined || out.internshipStartDate !== undefined;
@@ -155,14 +173,20 @@ async function propagateStudentChange({ student, before = {}, actor = "system", 
     }
   }
 
-  // 2. An already-issued offer letter states the old domain/tenure in its PDF.
+  // 2. The attendance figure stored on the student, which HR's lists show. It
+  //    is counted from the start date, up to the end of the plan.
+  if (student.employeeId && report.changed.some((field) => field !== "domain")) {
+    await recomputeAndSaveAttendance(Student, Attendance, student.employeeId);
+  }
+
+  // 3. An already-issued offer letter states the old domain/tenure in its PDF.
   //    Nothing can rewrite a generated PDF in place, so surface it instead of
   //    letting the record and the document quietly disagree.
   if (tenureChanged || domainChanged) {
     report.offerLetterStale = certFile.isIssued(student, 'OFFER');
   }
 
-  // 3. Tell the student. A tenure or domain change alters what they owe and
+  // 4. Tell the student. A tenure or domain change alters what they owe and
   //    what they see; finding out by noticing new weeks appear is not good
   //    enough.
   if (notify && student.employeeId) {

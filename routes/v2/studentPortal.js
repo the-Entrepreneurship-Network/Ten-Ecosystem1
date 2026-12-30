@@ -273,11 +273,11 @@ router.get("/student/me", requireStudent, async (req, res) => {
             }
         }
 
-        // Live attendance recomputation
+        // Live attendance recomputation, from the student's own record as on
+        // every other page. Given a date and a plan alone, it left out the days
+        // credited to a WhatsApp joiner, and saved that lower figure below.
         const attendanceRecords = await Attendance.find({ employeeId: me.employeeId });
-        const startDate = me.internshipStartDate || me.joiningDate || me.createdAt;
-        const tenure = me.tenure || '1month';
-        const attResult = calculateAttendancePercentage(attendanceRecords, startDate, tenure);
+        const attResult = calculateAttendancePercentage(attendanceRecords, me);
 
         const currentPct = typeof attResult === 'object' ? attResult.percentage : attResult;
         const daysPresent = typeof attResult === 'object' ? attResult.daysPresent : 0;
@@ -469,8 +469,16 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
         // picked would silently undo the whole step.
         const effectiveJoinerType = joinerType || student.joinerType;
 
+        // A start our team moved to after the account was made (admin portal)
+        // stays: a date picked here would put back the days it took away. Once
+        // HR has reopened these questions, the student's answer counts again.
+        const { toDateKey } = require("../../utils/attendanceUtils");
+        const madeOn = toDateKey(student.createdAt);
+        const startIsSet = !!student.internshipStartDate && !(student.onboardingResets || []).length
+            && toDateKey(student.internshipStartDate) > madeOn;
+
         if (effectiveJoinerType === "whatsapp") {
-            if (joiningDate) {
+            if (joiningDate && !startIsSet) {
                 const startDate = new Date(joiningDate);
                 if (!isNaN(startDate.getTime())) {
                     /*
@@ -501,7 +509,9 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
                     updates.internshipStartDate = startDate;
 
                     // Keep a portal-registration date to measure that gap from.
-                    if (!student.joiningDate) {
+                    // One moved to after the account was made would credit days
+                    // on which they had the portal and marked nothing.
+                    if (!student.joiningDate || toDateKey(student.joiningDate) > madeOn) {
                         updates.joiningDate = (student.createdAt || new Date()).toISOString().slice(0, 10);
                     }
 
@@ -634,7 +644,9 @@ router.post("/student/complete-onboarding", requireStudent, async (req, res) => 
                  * A number and its explanation now travel as one thing, so no
                  * version of the page can separate them.
                  */
-                const say = (() => {
+                const say = (startIsSet
+                    ? `Our team has set your start date to ${toDateKey(student.internshipStartDate).split("-").reverse().join("/")}, so it stays. `
+                    : '') + (() => {
                     if (updates.preportalCreditNeedsReview) {
                         return 'That start date is far enough back that it would cover your whole attendance '
                              + 'requirement on its own, so HR will confirm it before those days are counted. '

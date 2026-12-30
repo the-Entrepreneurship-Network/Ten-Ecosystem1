@@ -210,6 +210,17 @@ describe('utils/attendanceUtils', () => {
       expect(summary.percentage).toBeLessThanOrEqual(100);
     });
 
+    // The admin portal can move a start to after the account was made.
+    it('leaves out the days marked before a start that was moved, and only then', () => {
+      const records = ['02', '03', '04', '13', '14'].map((d) => present(`2026-07-${d}`));
+      const moved = student({ joiningDate: '2026-07-13', internshipStartDate: '2026-07-13' });
+      const summary = getAttendanceSummary(records, moved);
+      expect([summary.daysPresent, summary.workingDaysElapsed]).toEqual([2, 3]);
+      // Attendance does not count from this start date, so nothing is left out.
+      expect(getAttendanceSummary(records, student({ internshipStartDate: '2026-07-13' })).daysPresent).toBe(5);
+      expect(getAttendanceSummary(records, student()).daysPresent).toBe(5);
+    });
+
     it('returns a safe zeroed summary when there is no start date', () => {
       const summary = getAttendanceSummary([], { tenure: '45 Days' });
       expect(summary.percentage).toBe(0);
