@@ -215,9 +215,9 @@ a{color:inherit;}
 <header class="hero">
   <p class="eyebrow mono">Every track we run</p>
   <h1><span>Pick</span> <span>your</span> <span>domain.</span></h1>
-  <p>Each one is a complete journey — six weekly modules, a video that unlocks its quiz,
+  <p>Each one is a complete journey — modules with a video that unlocks its quiz,
      real assignments and a final project, coins for everything you finish, and a
-     certificate anyone can verify. Open a domain to see its weeks.</p>
+     certificate anyone can verify. Open a domain to see its modules.</p>
   <div class="count"><b id="count">—</b><span class="mono">Domains open now</span></div>
 </header>
 
@@ -249,7 +249,7 @@ a{color:inherit;}
         <h4>I'm ready to intern</h4>
         <p>Register as an intern and start the weekly journey in this domain.</p>
         <ul>
-          <li>Six weekly modules, quizzes and a final project</li>
+          <li>Modules, quizzes and a final project</li>
           <li>Attendance, coins and a coordinator</li>
           <li>Offer letter, and a certificate anyone can verify</li>
         </ul>
@@ -311,7 +311,7 @@ function render(domains){
     var weeks = d.weeks || [];
     var body = weeks.length
       ? '<ol>' + weeks.map(function(w, wi){
-          return '<li><b>W' + (wi + 1) + '</b><span>' + esc(w) + '</span></li>';
+          return '<li><b>' + (wi + 1) + '</b><span>' + esc(w) + '</span></li>';
         }).join('') + '</ol>'
       : '<ol><li><span>The week-by-week plan for this domain is published when you start it.</span></li></ol>';
 
@@ -319,7 +319,7 @@ function render(domains){
       '<span class="chev">&rsaquo;</span>' +
       '<p class="code mono">' + esc(d.code || "TEN") + '</p>' +
       '<h2 style="color:hsl(' + hueOf(d.name) + ',72%,72%)">' + esc(d.name) + '</h2>' +
-      '<p class="meta"><em>' + (weeks.length || 6) + ' modules</em> &middot; quizzes &middot; projects &middot; certificate</p>' +
+      '<p class="meta"><em>' + (weeks.length || 8) + ' modules</em> &middot; quizzes &middot; projects &middot; certificate</p>' +
       '<div class="weeks">' + body +
         '<button class="go" type="button" data-start="' + esc(d.name) + '">Start this journey &rarr;</button>' +
         (d.slug ? '<a class="more" href="/internships/' + esc(d.slug) + '">All about this internship &rarr;</a>' : '') +

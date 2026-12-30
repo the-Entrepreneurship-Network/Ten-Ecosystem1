@@ -1,10 +1,11 @@
 'use strict';
 
 /**
- * The videos in the lessons. On 29 December 2026 YouTube no longer played the
- * video of 318 of the 896 lessons, and changing the list in
- * seeds/domainTasks.seed.js would have reached no student: the seeder never
- * touches a lesson that is already in the database.
+ * The lessons in the database follow the lesson list. On 29 December 2026
+ * YouTube no longer played the video of 229 of the 644 lessons, and changing
+ * the list in seeds/domainTasks.seed.js would have reached no student: the
+ * seeder never touches a lesson that is already in the database, and nobody
+ * had run it for the lessons that were new.
  *
  * On a real database: CI runs MongoDB 5 for this; on a computer without one
  * those checks have nothing to run on.
@@ -20,7 +21,7 @@ mongoose.set('bufferCommands', false);   // before the models load, as in server
 const DomainTask = require('../../models/new/DomainTask');
 const { httpFetch } = require('../../services/v2/httpFetch');
 const { ALL_TASKS, deriveTrackWeeks } = require('../../seeds/domainTasks.seed');
-const { applyLessonVideos, checkLessonVideos } = require('../../services/v2/lessonVideos');
+const { applyLessonList, checkLessonVideos } = require('../../services/v2/lessonVideos');
 
 const read = (rel) => fs.readFileSync(path.join(__dirname, '../..', rel), 'utf8');
 const rowOf = ({ domain, durationType, weekNumber, taskTitle }, videoUrl, more) =>
@@ -59,11 +60,12 @@ describe('the list', () => {
     });
 });
 
-describe('applyLessonVideos', () => {
+describe('applyLessonList', () => {
     const [first, second] = ALL_TASKS;
-    const derived = deriveTrackWeeks(ALL_TASKS).find((t) => t.durationType === '1week');
+    const list = ALL_TASKS.concat(deriveTrackWeeks(ALL_TASKS));
+    const derived = list.find((t) => t.durationType === '1week');
 
-    it('puts the list\'s video in a lesson that has another, and changes nothing else', async () => {
+    it('puts the list\'s video in a lesson that has another, and changes nothing else in it', async () => {
         if (!up) return;
         const log = jest.spyOn(console, 'log').mockImplementation(() => {});
         await DomainTask.collection.insertMany([
@@ -75,29 +77,53 @@ describe('applyLessonVideos', () => {
         ]);
         const before = await DomainTask.find({}).sort('_id').lean();
 
-        await applyLessonVideos();
+        await applyLessonList();
 
-        const after = await DomainTask.find({}).sort('_id').lean();
+        const after = await DomainTask.find({ _id: { $in: before.map((t) => t._id) } }).sort('_id').lean();
         expect(after.map((t) => t.videoUrl)).toEqual([first.videoUrl, derived.videoUrl, second.videoUrl, 'https://youtu.be/bbbbbbbbbbb', 'https://youtu.be/ccccccccccc']);
         const rest = (rows) => rows.map(({ videoUrl, updatedAt, ...t }) => t);
         expect(rest(after)).toEqual(rest(before));
-        expect(log.mock.calls).toEqual([['[lessons] 2 lesson(s) got the video the list names. Replaced: https://youtu.be/aaaaaaaaaaa']]);
+        expect(log.mock.calls[1]).toEqual(['[lessons] 2 lesson(s) got the video the list names. Replaced: https://youtu.be/aaaaaaaaaaa']);
 
         // Every restart does it again: nothing left to write.
         const write = jest.spyOn(DomainTask, 'bulkWrite');
-        await applyLessonVideos();
+        const add = jest.spyOn(DomainTask, 'insertMany');
+        await applyLessonList();
         expect(write).not.toHaveBeenCalled();
+        expect(add).not.toHaveBeenCalled();
+    });
+
+    it('adds every lesson the database lacks, for students who register from now on', async () => {
+        if (!up) return;
+        const log = jest.spyOn(console, 'log').mockImplementation(() => {});
+        await DomainTask.collection.insertMany([rowOf(first, first.videoUrl), rowOf(second, second.videoUrl)]);
+        const start = new Date();
+
+        await applyLessonList();
+
+        const rows = await DomainTask.find({}).lean();
+        const text = (t) => [t.domain, t.durationType, t.weekNumber, t.taskTitle, t.videoUrl, t.coinReward].join('|');
+        expect(rows).toHaveLength(list.length);
+        expect(rows.filter((t) => t.forStudentsFrom >= start).map(text).sort()).toEqual(list.slice(2).map(text).sort());
+        expect(rows.filter((t) => !t.forStudentsFrom)).toHaveLength(2);      // those that were there stay everyone's
+        expect(log.mock.calls).toEqual([[`[lessons] ${list.length - 2} of ${list.length - 2} missing lesson(s) added, for students who register from now on.`]]);
+    });
+
+    it('leaves an empty library to the seeder, whose lessons are everyone\'s', async () => {
+        if (!up) return;
+        await applyLessonList();
+        expect(await DomainTask.countDocuments()).toBe(0);
     });
 
     it('a database that fails is logged, and the server goes on', async () => {
         const log = jest.spyOn(console, 'error').mockImplementation(() => {});
         jest.spyOn(DomainTask, 'find').mockImplementation(() => { throw new Error('no primary'); });
-        await applyLessonVideos();
-        expect(log.mock.calls).toEqual([['[lessons] the videos were not brought up to date: no primary']]);
+        await applyLessonList();
+        expect(log.mock.calls).toEqual([['[lessons] the lessons were not brought up to date: no primary']]);
     });
 
     it('server.js runs it once the connection is open', () => {
-        expect(read('server.js')).toContain("mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonVideos);");
+        expect(read('server.js')).toContain("mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonList);");
     });
 });
 

@@ -1,5 +1,6 @@
 // NEW FEATURE: Quiz System
 const mongoose = require("mongoose");
+const { DURATION_TYPES } = require("../../utils/tenure");
 
 // NEW FEATURE: QuizQuestion model (per-task question bank)
 const QuizQuestionSchema = new mongoose.Schema({
@@ -18,7 +19,7 @@ const QuizQuestionSchema = new mongoose.Schema({
     },
     duration_type: {
         type: String,
-        enum: ["45days", "1month", "3months", "6months"]
+        enum: DURATION_TYPES
     },
     question_text: {
         type: String,

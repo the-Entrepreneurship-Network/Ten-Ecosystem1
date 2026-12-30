@@ -119,6 +119,14 @@ function getTenureLabel(tenure) {
   return TENURE_LABELS[toDurationType(tenure)];
 }
 
+/**
+ * What one step of the Task Journey is called: a week, or a lesson when the
+ * plan has more of them than it has weeks (1 Week has four).
+ */
+function stepWord(steps, tenure) {
+  return steps * 7 > getTenureDays(tenure) ? 'Lesson' : 'Week';
+}
+
 /** Is this a recognised tenure? */
 function isValidTenure(tenure) {
   return normalizeTenure(tenure) !== null;
@@ -152,6 +160,7 @@ module.exports = {
   toDurationType,
   getTenureDays,
   getTenureLabel,
+  stepWord,
   isValidTenure,
   getInternshipEndDate
 };

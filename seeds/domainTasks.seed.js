@@ -6,55 +6,31 @@ const DomainTask = require("../models/new/DomainTask");
 const MONGODB_URI = process.env.MONGODB_URI;
 
 /*
- * The two shortest tenures had no work in them at all.
+ * How many lessons each of the four short plans has. A plan that lasts longer
+ * has more of them: 4, 6, 8, 10, then 12 on 3 Months and 24 on 6 Months.
  *
- * A student can pick 1 week or 15 days, but this file only ever described
- * 1month, 45days, 3months and 6months. routes/v2/studentPortal.js looks tasks
- * up with `DomainTask.find({ domain, durationType })`, so those students got an
- * empty list: they registered, opened the dashboard, and there was nothing to
- * do. Meanwhile the free 6-month track has 24 tasks — so the shorter tracks,
- * which are the paid ones, offered less work than the long free one. That is
- * backwards for a product whose whole promise is "earn it, then claim it".
+ * Nothing was written for 1 Week and 15 Days, four lessons for 1 Month and six
+ * for 45 Days. The rest come from the 3 Months course, which goes from easy to
+ * expert, so a change to that course changes the short plans too.
  *
- * Rather than invent 140 new tasks, the short tracks are cut from the front of
- * the 3-month ladder, which is already ordered easy → expert. A one-week intern
- * gets the first four weeks of real Python (or Java, or Data Science), not four
- * newly-written filler exercises. It also stays in step: edit the 3-month track
- * and the short ones follow.
+ * In a library that is already in use, an added lesson is for new students
+ * only: see forStudentsFrom in models/new/DomainTask.js.
  */
 const TRACK_WEEKS = { '1week': 4, '15days': 6, '1month': 8, '45days': 10 };
 
-/*
- * 1month and 45days already have hand-written tracks of 4 and 6 weeks. The
- * seeder upserts with $setOnInsert, so those rows are kept exactly as written
- * and only the weeks beyond them are filled in from the 3-month ladder. That
- * makes the ladder rise with what a student pays for — 4, 6, 8, 10, 12, 24 —
- * instead of a 1-week and a 1-month internship both handing out four tasks.
- */
-
-/** @returns {object[]} the derived rows, ready to seed alongside ALL_TASKS. */
+/** @returns {object[]} the lessons to add to the written ones in `tasks`. */
 function deriveTrackWeeks(tasks) {
-    const byDomain = new Map();
-    for (const task of tasks) {
-        if (task.durationType !== '3months') continue;
-        if (!byDomain.has(task.domain)) byDomain.set(task.domain, []);
-        byDomain.get(task.domain).push(task);
-    }
-
-    // Weeks somebody already wrote by hand. $setOnInsert would keep them anyway,
-    // but emitting a derived duplicate means a wasted database round-trip per row
-    // and a "tasks processed" count that overstates the work.
-    const written = new Set(tasks.map((t) => t.durationType + '|' + t.domain + '|' + t.weekNumber));
-
     const derived = [];
-    for (const [domain, rows] of byDomain) {
-        rows.sort((a, b) => a.weekNumber - b.weekNumber);
-        for (const durationType of Object.keys(TRACK_WEEKS)) {
-            rows.slice(0, TRACK_WEEKS[durationType]).forEach((task, i) => {
-                const weekNumber = i + 1;
-                if (written.has(durationType + '|' + domain + '|' + weekNumber)) return;
-                derived.push(Object.assign({}, task, { durationType, weekNumber }));
-            });
+    for (const domain of new Set(tasks.map((t) => t.domain))) {
+        const plan = (durationType) => tasks.filter((t) => t.domain === domain && t.durationType === durationType)
+            .sort((a, b) => a.weekNumber - b.weekNumber);
+        for (const [durationType, lessons] of Object.entries(TRACK_WEEKS)) {
+            // The written lessons stay first. The course goes on where they stop,
+            // without a lesson the plan already has: "Docker" is in both.
+            const written = plan(durationType).map((t) => t.taskTitle);
+            plan('3months').slice(written.length).filter((t) => !written.includes(t.taskTitle))
+                .slice(0, lessons - written.length)
+                .forEach((t, i) => derived.push(Object.assign({}, t, { durationType, weekNumber: written.length + i + 1 })));
         }
     }
     return derived;
@@ -842,16 +818,16 @@ async function seed() {
   let skipped  = 0;
   let errors   = 0;
 
-  // $setOnInsert means an existing row is never overwritten, so seeding the
-  // derived short tracks cannot disturb a student who is already part-way
-  // through a longer one.
+  // $setOnInsert never overwrites a lesson that is there, and one added to a
+  // library in use is for new students only, so no student's plan changes.
+  const added = (await DomainTask.exists({})) ? { forStudentsFrom: new Date() } : {};
   const TO_SEED = ALL_TASKS.concat(deriveTrackWeeks(ALL_TASKS));
 
   for (const task of TO_SEED) {
     try {
       await DomainTask.findOneAndUpdate(
         { domain: task.domain, durationType: task.durationType, weekNumber: task.weekNumber },
-        { $setOnInsert: task },
+        { $setOnInsert: Object.assign({}, task, added) },
         { upsert: true, new: false }
       );
       inserted++;

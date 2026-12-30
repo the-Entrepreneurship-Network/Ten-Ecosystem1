@@ -227,7 +227,7 @@ function mount(session, { failUnanswered = false } = {}) {
     jest.doMock('../../models/new/AssistantPaymentRef', () => refs);
     jest.doMock('../../models/new/DomainTask', () => ({
         distinct: async () => [],
-        find: () => ({ sort: () => ({ lean: async () => [] }) }),
+        find: () => ({ lean: async () => [] }),
         estimatedDocumentCount: async () => 0
     }));
     jest.doMock('../../models/SystemKnowledge', () => ({ find: () => ({ lean: async () => [] }) }));

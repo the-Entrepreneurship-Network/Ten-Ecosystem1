@@ -161,7 +161,7 @@ describe('Thursdays and Sundays', () => {
         mockState.students = [student('TEN/WEB/1001'), student('TEN/WEB/1002')];
         mockState.signIns = [{ _id: 'TEN/WEB/1001', at: daysBefore(THURSDAY, 1) }, { _id: 'TEN/WEB/1002', at: daysBefore(THURSDAY, 1) }];
         mockState.progress['TEN/WEB/1001'] = {
-            total: 6, approved: 3, week: 2,
+            total: 6, approved: 3, week: 2, weeks: 3,
             current: [{ title: 'Build the API', status: 'available' }, { title: 'Write tests', status: 'submitted' }],
             approvedAt: [daysBefore(SUNDAY, 2), daysBefore(SUNDAY, 10)]
         };
@@ -177,6 +177,15 @@ describe('Thursdays and Sundays', () => {
         expect(note.$locals.skipEmail).toBe(true);
         await jobs.runReminders(THURSDAY);
         expect(mockState.notes.filter((n) => n.title.startsWith('Week 2'))).toHaveLength(1);
+    });
+
+    it('a plan with more lessons than weeks speaks of lessons, and the last one opens nothing more', async () => {
+        Object.assign(mockState.students[0], { tenure: '15 Days', startDate: daysBefore(THURSDAY, 5), joiningDate: daysBefore(THURSDAY, 5) });
+        mockState.progress['TEN/WEB/1001'] = { total: 6, approved: 5, week: 6, weeks: 6, current: [{ title: 'Deploy it', status: 'available' }], approvedAt: [] };
+        await jobs.runReminders(THURSDAY);
+        const note = mockState.notes.find((n) => n.title.startsWith('Lesson'));
+        expect(note.title).toBe('Lesson 6: 1 task left');
+        expect(note.message).toBe('Still to do in Lesson 6: "Deploy it". Finish them and pass each task\'s quiz. Questions? Message your coordinator in Messages.');
     });
 
     it('on Sunday, the week in one line: tasks approved this week, attendance, what is next', async () => {

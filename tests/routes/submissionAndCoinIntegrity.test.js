@@ -128,9 +128,7 @@ describe('a later hand-in\'s rejection does not reopen an approved task (reviewS
         function Notification() { this.save = async () => {}; }
         const noop = async () => {};
         const modules = {
-            './models/new/DomainTask': { findOne: async () => ({ _id: 't1' }) },
-            './models/new/StudentTaskProgress': { findOne: async () => progress },
-            './services/v2/taskEngine': { approveTask }
+            './services/v2/taskEngine': { approveTask, openLessonNamed: async () => progress }
         };
         const reviewSubmission = liftFunction('reviewSubmission', {
             Submission: {
