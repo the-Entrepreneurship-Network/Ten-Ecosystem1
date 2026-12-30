@@ -13,9 +13,9 @@
  * 30-day intern.
  */
 
-jest.mock('../../models/new/StudentTaskProgress', () => ({
-  countDocuments: jest.fn()
-}));
+// The lessons on the student's Task Journey (tests/routes/domainChange.test.js).
+let mockLessons = { total: 0, approved: 0 };
+jest.mock('../../services/v2/taskEngine', () => ({ lessonCounts: async () => mockLessons }));
 // What the attendance register adds up to today. The counting itself runs on a
 // real database in tests/routes/completionLetterRule.test.js.
 let mockCounted = 0;
@@ -29,19 +29,14 @@ jest.mock('../../utils/attendanceUtils', () => ({
 let mockPerformance = 0;
 jest.mock('../../services/performance', () => ({ measurePerformance: async () => ({ score: mockPerformance }) }));
 
-const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
 const { evaluate, evaluateOne, THRESHOLDS } = require('../../services/certificateEligibility');
 
 /** total tasks, approved tasks */
 function withTasks(total, approved) {
-  StudentTaskProgress.countDocuments.mockImplementation((q) =>
-    Promise.resolve(q && q.status === 'approved' ? approved : total));
+  mockLessons = { total, approved };
 }
 
-beforeEach(() => {
-  StudentTaskProgress.countDocuments.mockReset();
-  withTasks(0, 0);
-});
+beforeEach(() => withTasks(0, 0));
 
 /**
  * A student whose internship ended on 31 January 2026. `attendancePercentage` is

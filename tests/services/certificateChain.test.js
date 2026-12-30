@@ -96,10 +96,8 @@ jest.mock('../../models/Notification', () => ({
         if (mockDb.fail.notice) { mockDb.fail.notice -= 1; throw new Error('database unavailable'); }
     }
 }));
-jest.mock('../../models/new/StudentTaskProgress', () => ({
-    countDocuments: async () => 0,
-    findOne: async () => null
-}));
+jest.mock('../../models/new/StudentTaskProgress', () => ({ findOne: async () => null }));
+jest.mock('../../services/v2/taskEngine', () => ({ lessonCounts: async () => ({ total: 0, approved: 0 }) }));
 jest.mock('../../utils/mailer', () => {
     const actual = jest.requireActual('../../utils/mailer');
     return {

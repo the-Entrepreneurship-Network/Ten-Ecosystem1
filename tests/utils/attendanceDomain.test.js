@@ -167,6 +167,12 @@ describe('recordMatchesDomain', () => {
     expect(recordMatchesDomain(row('Data Science'), 'Web Development', dualOneRecord)).toBe(false);
   });
 
+  it('counts the days of a domain HR took them out of with the one they are in now', () => {
+    const days = [row('Python Development'), row('Data Science')];
+    expect(filterByDomain(days, 'Web Development', dualOneRecord)).toEqual([days[0]]);
+    expect(filterByDomain(days, 'Data Science', dualOneRecord)).toEqual([days[1]]);
+  });
+
   it('is false for a missing record', () => {
     expect(recordMatchesDomain(null, 'Web Development', dualOneRecord)).toBe(false);
   });

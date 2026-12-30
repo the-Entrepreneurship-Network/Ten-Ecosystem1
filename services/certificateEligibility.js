@@ -23,7 +23,7 @@
  */
 
 const Attendance          = require("../models/Attendance");
-const StudentTaskProgress = require("../models/new/StudentTaskProgress");
+const { lessonCounts }    = require("./v2/taskEngine");
 const { getAttendanceSummary } = require("../utils/attendanceUtils");
 const { measurePerformance }   = require("./performance");
 const { datesFor }        = require("./certificateDates");
@@ -34,15 +34,12 @@ const THRESHOLDS = {
 };
 
 /**
- * How much of the assigned task journey is approved, as a percentage.
+ * How much of the task journey the student sees is approved, as a percentage.
  * Used as a fallback signal for "completed" when the flag was never set.
  */
-async function taskCompletionPercent(studentId) {
+async function taskCompletionPercent(student) {
     try {
-        const [total, approved] = await Promise.all([
-            StudentTaskProgress.countDocuments({ studentId }),
-            StudentTaskProgress.countDocuments({ studentId, status: "approved" })
-        ]);
+        const { total, approved } = await lessonCounts(student);
         if (!total) return 0;
         return Math.round((approved / total) * 100);
     } catch (err) {
@@ -76,7 +73,7 @@ async function evaluate(student) {
         return { LOC: blocked, LOR: blocked, STAR: blocked, measured: {} };
     }
 
-    const taskPercent  = await taskCompletionPercent(student._id);
+    const taskPercent  = await taskCompletionPercent(student);
     // Counted now, not the number stored on the student. That one is refreshed
     // when they open the dashboard, so someone who came on the first day and
     // never again still had 100%.

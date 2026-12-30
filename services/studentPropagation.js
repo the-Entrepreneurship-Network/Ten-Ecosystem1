@@ -10,9 +10,11 @@
  *   tenure               → v2DurationType, internshipEndDate, how many weeks of
  *                          tasks the Task Journey shows, the attendance day
  *                          target, and what the offer letter claims
- *   domain               → which DomainTask set is assigned, which chat room
+ *   domain, domains      → which DomainTask set is assigned, which chat room
  *                          the student belongs to, which coordinator sees them,
- *                          and the domain leaderboard
+ *                          and the domain leaderboard. `domains` is the list
+ *                          the student's own pages show, `domain` the one of it
+ *                          they are in now
  *   joiningDate /
  *   internshipStartDate  → internshipEndDate and every attendance calculation;
  *                          a new internshipStartDate takes joiningDate with it
@@ -41,7 +43,7 @@ const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require("../ut
 const { normalizeDomain } = require("../config/domains");
 
 /** Fields whose change has consequences elsewhere in the product. */
-const COUPLED_FIELDS = ["tenure", "domain", "joiningDate", "internshipStartDate"];
+const COUPLED_FIELDS = ["tenure", "domain", "domains", "joiningDate", "internshipStartDate"];
 
 function sameValue(a, b) {
   if (a instanceof Date || b instanceof Date) {
@@ -83,6 +85,10 @@ function validateCoreValues(patch) {
     out.domain = canonical;
   }
 
+  // "" is no second domain. HR picks one from the same list, so a name that is
+  // not on it can only be the student's own, from an older record: they keep it.
+  if (out.secondDomain) out.secondDomain = normalizeDomain(out.secondDomain) || undefined;
+
   if (out.tenure !== undefined) {
     const durationType = normalizeTenure(out.tenure);
     if (!durationType) {
@@ -97,9 +103,40 @@ function validateCoreValues(patch) {
   return { values: out, error: null };
 }
 
+/**
+ * The student's list of domains after an edit, or null when it stays as it is.
+ *
+ * Their dashboard shows this list. The edit used to move `domain` alone, so a
+ * student HR had moved went on seeing the old domain, and a second one could
+ * not be taken away.
+ *
+ * @param {string} domain    the one they are in after the edit
+ * @param {string} [second]  their other one, "" for none. Not given (the admin
+ *                           portal does not ask): they keep the one they have
+ * @param {object} student   as on file
+ */
+function domainsAfter(domain, second, student) {
+  const had = [...((student && student.domains) || [])];
+  if (second === undefined && had.length > 1) {
+    // Moved to that other one, they keep the one they were in.
+    second = had.filter((d) => d !== domain && d !== student.domain).pop() || student.domain;
+  }
+  const list = [...new Set([domain, second])].filter(Boolean);
+  if (list.length === had.length && list.every((d) => had.includes(d))) return null;
+  // Without a list (an older account, or one of two linked ones) their pages
+  // go by `domain` and `linkedDomains`.
+  return had.length || list.length > 1 ? list : null;
+}
+
 function normalizeCorePatch(patch, existing) {
-  const { values: out, error } = validateCoreValues(patch);
+  const { values, error } = validateCoreValues(patch);
   if (error) return { patch: null, error };
+  const { secondDomain, ...out } = values;
+
+  if (out.domain !== undefined || secondDomain !== undefined) {
+    const list = domainsAfter(out.domain || (existing && existing.domain), secondDomain, existing);
+    if (list) out.domains = list;
+  }
 
   // Attendance, performance and the day the internship is over count from
   // joiningDate. The admin portal moved internshipStartDate alone, so a student
@@ -161,10 +198,11 @@ async function propagateStudentChange({ student, before = {}, actor = "system", 
 
   const tenureChanged = report.changed.includes("tenure");
   const domainChanged = report.changed.includes("domain");
+  const domainsChanged = report.changed.includes("domains");
 
   // 1. The Task Journey. This is the one HR reported: the record said 3 Months
   //    and the journey still showed the 1-Month set.
-  if (tenureChanged || domainChanged) {
+  if (tenureChanged || domainChanged || domainsChanged) {
     try {
       report.tasks = await taskEngine.resyncTasksForStudent(student);
     } catch (err) {
@@ -175,7 +213,7 @@ async function propagateStudentChange({ student, before = {}, actor = "system", 
 
   // 2. The attendance figure stored on the student, which HR's lists show. It
   //    is counted from the start date, up to the end of the plan.
-  if (student.employeeId && report.changed.some((field) => field !== "domain")) {
+  if (student.employeeId && report.changed.some((field) => !field.startsWith("domain"))) {
     await recomputeAndSaveAttendance(Student, Attendance, student.employeeId);
   }
 
@@ -211,6 +249,11 @@ async function notifyStudent(student, report, actor) {
   const parts = [];
   if (report.changed.includes("tenure")) parts.push(`your internship duration is now ${student.tenure}`);
   if (report.changed.includes("domain")) parts.push(`your domain is now ${student.domain}`);
+  if (report.changed.includes("domains")) {
+    const second = student.domains.find((d) => d !== student.domain);
+    if (second) parts.push(`your second domain is ${second}`);
+    else if (!report.changed.includes("domain")) parts.push(`your only domain is now ${student.domain}`);
+  }
   if (report.changed.includes("joiningDate") || report.changed.includes("internshipStartDate")) {
     parts.push("your internship start date was updated");
   }
@@ -266,10 +309,30 @@ async function updateStudentAndPropagate({ studentId, patch, actor = "system", n
   return { student, report, error: null, notFound: false, applied: normalized, before };
 }
 
+/**
+ * Students HR moved before their list followed the edit still see the old
+ * domain. Their list is put right at start-up; there is nobody left after the
+ * first time.
+ */
+async function repairDomainLists() {
+  try {
+    const listed = await Student.find({ "domains.0": { $exists: true } }).select("domain domains").lean();
+    const moved = listed.filter((s) => s.domain && !s.domains.includes(s.domain));
+    for (const s of moved) {
+      await Student.updateOne({ _id: s._id, domain: s.domain },
+        { $set: { domains: domainsAfter(s.domain, undefined, s) } });
+    }
+    if (moved.length) console.log(`[domains] ${moved.length} student(s) HR had moved still had their old domain on the dashboard: put right.`);
+  } catch (err) {
+    console.error("[domains] the lists could not be checked:", err.message);
+  }
+}
+
 module.exports = {
   COUPLED_FIELDS,
   validateCoreValues,
   normalizeCorePatch,
   propagateStudentChange,
-  updateStudentAndPropagate
+  updateStudentAndPropagate,
+  repairDomainLists
 };

@@ -97,6 +97,39 @@ describe('services/studentPropagation', () => {
       expect(patch).toBeNull();
       expect(error).toMatch(/Unknown domain/);
     });
+
+    // The student's dashboard shows `domains`. Moving `domain` alone left it on
+    // the old one, and nobody could take a second one away.
+    const [PY, WEB, HR] = ['Python Development', 'Web Development', 'HR'];
+    it.each([
+      // HR's window sends both. "" is "None".
+      ['moves a student of one domain',                 [PY, [PY]],      { domain: WEB, secondDomain: '' },  [WEB]],
+      ['gives a second one',                            [PY, [PY]],      { domain: PY, secondDomain: WEB },  [PY, WEB]],
+      ['takes the second one away',                     [PY, [PY, WEB]], { domain: PY, secondDomain: '' },   [PY]],
+      ['takes the first one away',                      [PY, [PY, WEB]], { domain: WEB, secondDomain: '' },  [WEB]],
+      ['replaces both by one',                          [PY, [PY, WEB]], { domain: HR, secondDomain: '' },   [HR]],
+      ['the same one twice is one',                     [PY, [PY]],      { domain: WEB, secondDomain: WEB }, [WEB]],
+      ['the other one of theirs: the list stays',       [PY, [PY, WEB]], { domain: WEB, secondDomain: PY },  undefined],
+      ['nothing new: the list stays',                   [WEB, [PY, WEB]], { domain: WEB, secondDomain: PY }, undefined],
+      // The admin portal has no field for the second one.
+      ['admin moves a student of one domain',           [PY, [PY]],      { domain: WEB },                    [WEB]],
+      ['admin moves one of two: the other one stays',   [WEB, [PY, WEB]], { domain: HR },                    [HR, PY]],
+      ['admin picks the other one: both stay',          [PY, [PY, WEB]], { domain: WEB },                    undefined],
+      // Moved before the list followed.
+      ['an old list is put right by the next save',     [WEB, [PY]],     { domain: WEB, secondDomain: '' },  [WEB]],
+      // A name from before the list of domains was fixed: HR's window sends it back.
+      ['an old name of theirs is no reason to refuse',  [PY, [PY, 'Blockchain']], { domain: PY, secondDomain: 'Blockchain' }, undefined],
+      ['and it stays when HR moves the first one',      [PY, [PY, 'Blockchain']], { domain: WEB, secondDomain: 'Blockchain' }, [WEB, 'Blockchain']],
+      // An older account, and one of two linked accounts, have no list.
+      ['no list, and one domain: still none',           [PY, []],        { domain: WEB, secondDomain: '' },  undefined],
+      ['no list, and now two',                          [PY, []],        { domain: PY, secondDomain: WEB },  [PY, WEB]],
+      ['an edit of something else leaves it alone',     [PY, [PY, WEB]], { whatsapp: '9000000000' },         undefined]
+    ])('%s', (_name, [domain, domains], asked, list) => {
+      const { patch, error } = normalizeCorePatch(asked, { domain, domains });
+      expect(error).toBeNull();
+      expect(patch.domains).toEqual(list);
+      expect(patch).not.toHaveProperty('secondDomain');
+    });
   });
 
   describe('normalizeCorePatch — internshipEndDate', () => {
@@ -257,7 +290,7 @@ describe('services/studentPropagation', () => {
       // If a field is added here, docs/data-propagation.md must describe what
       // it drives — that is the whole point of the list being explicit.
       expect(COUPLED_FIELDS).toEqual(
-        expect.arrayContaining(['tenure', 'domain', 'joiningDate', 'internshipStartDate'])
+        expect.arrayContaining(['tenure', 'domain', 'domains', 'joiningDate', 'internshipStartDate'])
       );
     });
   });

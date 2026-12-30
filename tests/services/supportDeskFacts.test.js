@@ -11,9 +11,7 @@ function load({ student = {}, doc = null, payments = [], total = 0, approved = 0
     const Student = { findOne: jest.fn(async (q) => (typeof q.email === 'string' ? (q.email === 'asha@gmail.com' ? student : null) : student)) };
     jest.doMock('../../models/Student', () => Student);
     jest.doMock('../../models/new/StudentDocument', () => ({ findOne: jest.fn(async () => doc) }));
-    jest.doMock('../../models/new/StudentTaskProgress', () => ({
-        countDocuments: jest.fn(async (q) => (q.status === 'approved' ? approved : total))
-    }));
+    jest.doMock('../../services/v2/taskEngine', () => ({ lessonCounts: async () => ({ total, approved }) }));
     jest.doMock('../../models/Payment', () => ({ find: () => ({ sort: () => ({ limit: async () => payments }) }) }));
     return Object.assign({ Student }, require('../../services/supportDesk/facts'));
 }

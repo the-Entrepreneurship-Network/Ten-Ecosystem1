@@ -29,6 +29,10 @@ Every write path that touches one of these fields must go through
 | | which coordinator sees the student | computed on read |
 | | domain leaderboard membership | computed on read |
 | | the domain printed on the offer letter | **frozen in a generated PDF** |
+| | `domains`, the list their dashboard shows | **stored** |
+| | which lessons the letters count: those of this domain and the current plan (`taskEngine.lessonCounts`) | computed on read |
+| `domains` | a second domain, which HR's Edit sends as `secondDomain` (`""` for none). A caller that does not send it keeps the one they have | **stored** |
+| | which other `DomainTask` set they keep, once they have opened it | **stored** as `StudentTaskProgress` rows |
 | `joiningDate` / `internshipStartDate` | `internshipEndDate` | **stored** |
 | | `joiningDate` itself, when `internshipStartDate` moves: attendance counts from it. Never to before the account was made | **stored** |
 | | every attendance calculation | computed on read |
@@ -113,6 +117,8 @@ is not — but **never destroys work**:
   `coinsAwarded`, no quiz attempt.
 - Kept and counted in `preserved`: anything else. Shortening a tenure never
   deletes an approved submission or the coins earned for it.
+- A student of two domains keeps the lessons of both. The one they have not
+  opened yet gets its lessons when they do.
 - If the domain has no task catalogue seeded yet, nothing is removed. Missing
   seed data must not empty a student's journey.
 

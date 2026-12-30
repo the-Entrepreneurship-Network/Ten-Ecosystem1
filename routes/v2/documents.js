@@ -10,7 +10,7 @@ const fs                  = require("fs");
 const nodemailer          = require("nodemailer");
 const Student             = require("../../models/Student");
 const StudentDocument     = require("../../models/new/StudentDocument");
-const StudentTaskProgress = require("../../models/new/StudentTaskProgress");
+const { lessonCounts }    = require("../../services/v2/taskEngine");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
 const { generateLORPDF } = require("../../services/v2/lorService");
 const { overrideFor, datesFor, nameFor, durationTextFor } = require("../../services/certificateDates");
@@ -129,9 +129,8 @@ function createTransporter() {
  */
 async function tryAutoGenerateLOC(student) {
     try {
-        const tasks = { studentId: student._id };
-        if (!(await StudentTaskProgress.exists(tasks))) return;
-        if (await StudentTaskProgress.exists({ ...tasks, status: { $ne: "approved" } })) return;
+        const { total, approved } = await lessonCounts(student);
+        if (!total || approved < total) return;
         await require("./certificates").sendCompletionLetter(student);
     } catch (err) {
         console.error("[DOCS] LOC auto-generation error:", err.message);
@@ -665,11 +664,8 @@ router.post("/admin/documents/generate-lor/:studentId", requireHR, async (req, r
 
         const { force } = req.body;
 
-        const [totalCount, approvedCount] = await Promise.all([
-            StudentTaskProgress.countDocuments({ studentId: student._id }),
-            StudentTaskProgress.countDocuments({ studentId: student._id, status: "approved" })
-        ]);
-        const completionPercent = totalCount > 0 ? Math.round((approvedCount / totalCount) * 100) : 0;
+        const { total, approved } = await lessonCounts(student);
+        const completionPercent = total > 0 ? Math.round((approved / total) * 100) : 0;
         if (completionPercent < 50 && !force) {
             return res.json({
                 success: false,
