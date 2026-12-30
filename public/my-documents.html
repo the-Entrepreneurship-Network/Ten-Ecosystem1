@@ -788,7 +788,7 @@ async function submitStarContribNew() {
       confirmButtonColor: '#d97706'
     });
   } else {
-    alert(resData.error || 'Submission failed');
+    alert(resData.message || resData.error || 'Submission failed');
   }
   
   loadMyCertificates(); // refresh

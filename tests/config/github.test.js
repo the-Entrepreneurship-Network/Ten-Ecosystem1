@@ -12,6 +12,16 @@ describe('config/github', () => {
     expect(OFFICIAL_REPO_URL).toBe('https://github.com/the-Entrepreneurship-Network/Ten-Ecosystem1/');
   });
 
+  // The repo moved, the server's .env kept its old name, and the form refused every correct pull request.
+  it('takes no address from the server settings', () => {
+    process.env.GITHUB_OFFICIAL_REPO = 'growth-eng/Ten-Ecosystem1';
+    try {
+      jest.isolateModules(() => expect(require('../../config/github').OFFICIAL_REPO_SLUG).toBe(OFFICIAL_REPO_SLUG));
+    } finally {
+      delete process.env.GITHUB_OFFICIAL_REPO;
+    }
+  });
+
   describe('validateOfficialPullRequestUrl', () => {
     it('accepts a well-formed pull request against the official repo', () => {
       const result = validateOfficialPullRequestUrl('https://github.com/the-Entrepreneurship-Network/Ten-Ecosystem1/pull/42');

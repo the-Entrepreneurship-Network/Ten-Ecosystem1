@@ -9,13 +9,13 @@
  * no server-side check at all, so the displayed target and the accepted target
  * could — and did — drift apart.
  *
- * Override with GITHUB_OFFICIAL_REPO ("owner/name") if the repo is ever moved.
+ * Not a server setting any more: the repo moved, the server's .env kept its old
+ * name, and the form refused every correct pull request. If it moves again,
+ * change it here.
  */
 
-const DEFAULT_REPO = 'the-Entrepreneurship-Network/Ten-Ecosystem1';
-
-const configured = String(process.env.GITHUB_OFFICIAL_REPO || DEFAULT_REPO).trim();
-const [OFFICIAL_REPO_OWNER, OFFICIAL_REPO_NAME] = configured.split('/');
+const OFFICIAL_REPO_OWNER = 'the-Entrepreneurship-Network';
+const OFFICIAL_REPO_NAME = 'Ten-Ecosystem1';
 
 const OFFICIAL_REPO_SLUG = `${OFFICIAL_REPO_OWNER}/${OFFICIAL_REPO_NAME}`;
 const OFFICIAL_REPO_URL = `https://github.com/${OFFICIAL_REPO_SLUG}/`;

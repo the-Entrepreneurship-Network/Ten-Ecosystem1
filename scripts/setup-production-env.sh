@@ -281,9 +281,6 @@ ENABLE_CODE_RUNNER=false
 # table, password hashes included.
 LOCAL_DB_DIR=.data/local_db
 
-# ── Star Performer contribution repository ───────────────────────────────────
-GITHUB_OFFICIAL_REPO=growth-eng/Ten-Ecosystem1
-
 # ── Rate limits ──────────────────────────────────────────────────────────────
 # These are the names server.js actually reads. RATE_LOGIN_* / RATE_REGISTER_*
 # / RATE_API_* are not read by anything and were silently ignored.
