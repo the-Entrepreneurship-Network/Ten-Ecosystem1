@@ -115,6 +115,10 @@ const SENSITIVE = new RegExp('\\b(?:' + [
     'fines|fine amount|(?:pay|paid|paying) (?:the |a |my )?fine|(?:attendance|lor|loc) fine|penalt(?:y|ies)',
     'wrong name|name (?:is )?wrong|name correction|correct(?:ion)? (?:in |of )?my name|spelling (?:mistake|error)|misspelt|misspelled',
     'change (?:my |the )?(?:domain|plan|tenure)|switch (?:my |the )?(?:domain|plan)',
+    // The same request in other words: dropping one of two domains, or being put in one they did not pick.
+    'remove (?:my |me from (?:the |my )?)[a-z /&-]{0,30}domain|domain assignment' +
+        '|assigned (?:to |in )?(?:two|2|both|multiple|another|other) domains?' +
+        '|(?:only|exclusively) in (?:the |my )?[a-z /&-]{0,30}domain',
     'end date|extend (?:my )?internship|internship extension',
     "(?:not|never|(?:didn|haven|hasn)['’]?t|yet to)\\b[^.?!\\n]{0,20}\\b(?:rec(?:ei|ie)v\\w*|get|got|credit\\w*|paid)\\b[^.?!\\n]{0,25}\\bstipend" +
         '|stipend\\b[^.?!\\n]{0,25}\\b(?:not|never|nahi|nhi|yet to)\\b[^.?!\\n]{0,15}\\b(?:rec(?:ei|ie)v\\w*|credit\\w*|paid|mil[ae]|aay[ai]|arrived|came)' +
