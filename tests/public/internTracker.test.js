@@ -37,6 +37,18 @@ describe('the tracker', () => {
     expect(rows.map((r) => r.status)).toEqual(['completed', 'expiring', 'active', 'unknown']);
   });
 
+  it('knows where a plan counted in days ends, from the real start of a WhatsApp joiner', () => {
+    const ends = T._merge([
+      { _id: 'e', tenure: '45 Days', joiningDate: '2026-11-30' },
+      { _id: 'f', tenure: '15 Days', joiningDate: '2026-12-26' },
+      { _id: 'g', tenure: '45 Days', joiningDate: '2026-12-18', internshipStartDate: '2026-11-21T00:00:00.000Z' }
+    ], {}).map((r) => r.endDate.toISOString().slice(0, 10));
+    expect(ends).toEqual(['2027-01-14', '2027-01-10', '2027-01-05']);
+    // The list the tracker reads has to carry that start.
+    const server = fs.readFileSync(path.join(root, 'server.js'), 'utf8');
+    expect(server.slice(server.indexOf('app.get("/hr/students"')).split('\n').slice(0, 8).join()).toMatch(/\.select\('[^']*\binternshipStartDate\b/);
+  });
+
   it('marks notifications on only for interns the server says have them on', () => {
     expect(rows.map((r) => r.notifications_on)).toEqual([true, false, false, false]);
   });
@@ -59,15 +71,16 @@ describe('one copy for both portals', () => {
   const hr = fs.readFileSync(path.join(root, 'public/hr-portal.html'), 'utf8');
   const admin = fs.readFileSync(path.join(root, 'public/ten-admin.html'), 'utf8');
   const api = fs.readFileSync(path.join(root, 'routes/v2/hr.js'), 'utf8');
+  const TAG = /<script src="\/js\/intern-tracker\.js\?v=\d+"><\/script>/; // kept for a week by the browser: a new version, a new number
 
   it('is loaded by the HR portal, which no longer keeps its own', () => {
-    expect(hr).toContain('<script src="/js/intern-tracker.js"></script>');
+    expect(hr).toMatch(TAG);
     expect(hr).toMatch(/TenTracker\.mount\(document\.getElementById\('trackerHost'\)/);
     expect(hr).not.toMatch(/function parseTenureEndDate|function renderTracker/);
   });
 
   it('is in the admin portal too', () => {
-    expect(admin).toContain('<script src="/js/intern-tracker.js"></script>');
+    expect(admin).toMatch(TAG);
     expect(admin).toContain('<div class="section" id="section-tracker">');
     expect(admin).toMatch(/if \(name === 'tracker'\) TenTracker\.mount\(/);
   });

@@ -78,6 +78,8 @@ const attendanceDomain = require("./utils/attendanceDomain");
 // every domain. See utils/staffScope.js.
 const staffScope = require("./utils/staffScope");
 const tenureUtils = require("./utils/tenure");
+const { isInternshipComplete } = require("./utils/internshipStatus");
+const { derivedEnd } = require("./services/certificateDates");
 const { istNow, istDateKey } = require("./utils/dateKey");
 const tenurePaymentConfig = require("./config/tenurePayment");
 // Keeps the rest of the product in step when a student's core fields change.
@@ -5441,7 +5443,7 @@ try{
     if(!isHRSession(req)){
         return res.status(401).json({ message:"Unauthorized" });
     }
-    const students = await Student.find().select('firstName lastName email whatsapp domain domains collegeName college employeeId tenure joiningDate createdAt joinerType employeeIdOverride deactivated deactivatedAt').sort({ createdAt:-1 }).lean();
+    const students = await Student.find().select('firstName lastName email whatsapp domain domains collegeName college employeeId tenure joiningDate internshipStartDate createdAt joinerType employeeIdOverride deactivated deactivatedAt').sort({ createdAt:-1 }).lean();
     res.json({ success:true, students });
 }catch(error){ res.status(500).json({ message:"Error fetching students" }); }
 });
@@ -6044,20 +6046,6 @@ try{
     const studentSessionToken = "ten_sess_" + require("crypto").randomBytes(24).toString("hex");
     req.session.sessionToken = studentSessionToken;
 
-    // Internship end date (used by student dashboard profile modal)
-    // tenure values in this app are "1 Month" | "3 Months" | "6 Months".
-    let computedEndDate = null;
-    if(student.joiningDate){
-        const jd = new Date(student.joiningDate);
-        if(!isNaN(jd.getTime())){
-            const t = String(student.tenure || "").toLowerCase();
-            const days = t.includes("6") ? 180 : t.includes("3") ? 90 : 30;
-            const end = new Date(jd);
-            end.setDate(end.getDate() + days);
-            computedEndDate = end;
-        }
-    }
-
     // Fetch and auto-heal linked domains
     const emailLc = String(student.email || "").trim().toLowerCase();
     let computedLinked = student.linkedDomains || [];
@@ -6105,8 +6093,8 @@ try{
             joiningDate: student.joiningDate,
 
             // Dashboard uses `internshipEnd` / `endDate` for the Internship End field
-            internshipEnd: computedEndDate ? computedEndDate.toISOString() : null,
-            endDate: computedEndDate ? computedEndDate.toISOString() : null,
+            internshipEnd: derivedEnd(student),
+            endDate: derivedEnd(student),
 
             linkedDomains: computedLinked,
 
@@ -8311,9 +8299,7 @@ async function recomputeBadgesFor(employeeId){
         }
 
         // Tenure-based milestones
-        const tenureDays = (student.tenure || "").includes("6") ? 180
-                         : (student.tenure || "").includes("3") ? 90
-                         : 30;
+        const tenureDays = getTenureTotalDays(student.tenure);
         if(student.joiningDate){
             const j = new Date(student.joiningDate);
             const elapsed = (new Date() - j) / (1000*60*60*24);
@@ -8355,14 +8341,11 @@ async function bumpStreakAndMilestones(student){
         if((stats.combinedPct || 0) >= 50 && !student.milestones.reached50Attendance) student.milestones.reached50Attendance = today;
         if((stats.combinedPct || 0) >= 75 && !student.milestones.reached75Attendance) student.milestones.reached75Attendance = today;
 
-        // Internship completed: today >= joining + tenureDays
-        if(student.joiningDate && !student.milestones.internshipCompleted){
-            const tenureDays = (student.tenure || "").includes("6") ? 180
-                             : (student.tenure || "").includes("3") ? 90
-                             : 30;
-            const j = new Date(student.joiningDate);
-            const end = new Date(j); end.setDate(end.getDate() + tenureDays);
-            if(today >= end) student.milestones.internshipCompleted = today;
+        // Internship completed, and taken back while it is still running: 45 Days
+        // was marked after 30, and HR can extend a plan.
+        if(student.joiningDate){
+            student.milestones.internshipCompleted = isInternshipComplete(student)
+                ? (student.milestones.internshipCompleted || today) : undefined;
         }
 
         try {
@@ -8593,20 +8576,12 @@ app.get("/students/:employeeId/timeline", async(req,res)=>{
     try{
         const s = await Student.findOne({ employeeId: decodeURIComponent(req.params.employeeId) });
         if(!s) return res.status(404).json({ success:false });
-        const tenureDays = (s.tenure || "").includes("6") ? 180
-                         : (s.tenure || "").includes("3") ? 90
-                         : 30;
-        let endDate = null;
-        if(s.joiningDate){
-            const j = new Date(s.joiningDate);
-            const end = new Date(j); end.setDate(end.getDate() + tenureDays);
-            endDate = end.toISOString().slice(0,10);
-        }
+        const end = derivedEnd(s);
         res.json({
             success:true,
             joiningDate: s.joiningDate || null,
             tenure: s.tenure || "",
-            endDate,
+            endDate: end ? end.toISOString().slice(0,10) : null,
             registrationDate: s.createdAt,
             milestones: s.milestones || {},
             certificateApprovedByCoordinator: !!s.certificateApprovedByCoordinator,

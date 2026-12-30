@@ -5,6 +5,7 @@ const express      = require("express");
 const router       = express.Router();
 const Student      = require("../../models/Student");
 const { isInternshipComplete } = require("../../utils/internshipStatus");
+const { derivedStart, derivedEnd } = require("../../services/certificateDates");
 const { typedEmployeeId, moveEmployeeIdRecords, checkOwnEmployeeIdChange } = require("../../utils/employeeId");
 
 const {
@@ -260,19 +261,11 @@ router.get("/student/me", requireStudent, async (req, res) => {
             }
         }
 
-        const { calculateAttendancePercentage, getTenureDays } = require("../../utils/attendanceUtils");
+        const { calculateAttendancePercentage } = require("../../utils/attendanceUtils");
         const Attendance = require("../../models/Attendance");
 
-        // Compute internship end date using getTenureDays helper
-        let meEndDate = null;
-        if (me.joiningDate) {
-            const jd = new Date(me.joiningDate);
-            if (!isNaN(jd.getTime())) {
-                const days = getTenureDays(me.tenure || "1month");
-                const end = new Date(jd); end.setDate(end.getDate() + days);
-                meEndDate = end.toISOString();
-            }
-        }
+        // The end date their letters print, so the two never disagree.
+        const meEndDate = derivedEnd(me);
 
         // Live attendance recomputation, from the student's own record as on
         // every other page. Given a date and a plan alone, it left out the days
@@ -1216,8 +1209,8 @@ router.get("/student/status", requireStudent, async (req, res) => {
          * up a second endpoint describing the internship this one already
          * describes, the three fields it was missing live here.
          */
-        startDate:          student.joiningDate || null,
-        endDate:            student.internshipEndDate || null,
+        startDate:          derivedStart(student),
+        endDate:            derivedEnd(student),
         internshipComplete: isInternshipComplete(student)
     };
 

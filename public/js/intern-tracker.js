@@ -65,8 +65,8 @@
         if (rm) return new Date(parseInt(rm[6]), parseInt(rm[5]) - 1, parseInt(rm[4]));
         var mm = tenure.match(/(\d+)\s*month/i);
         if (mm && joiningDate) { var j = new Date(joiningDate); if (!isNaN(j)) { var e = new Date(j); e.setMonth(e.getMonth() + parseInt(mm[1])); return e; } }
-        var wm = tenure.match(/(\d+)\s*week/i);
-        if (wm && joiningDate) { var j2 = new Date(joiningDate); if (!isNaN(j2)) { var e2 = new Date(j2); e2.setDate(e2.getDate() + parseInt(wm[1]) * 7); return e2; } }
+        var wm = tenure.match(/(\d+)\s*(week|day)/i);
+        if (wm && joiningDate) { var j2 = new Date(joiningDate); if (!isNaN(j2)) { var e2 = new Date(j2); e2.setDate(e2.getDate() + parseInt(wm[1]) * (/w/i.test(wm[2]) ? 7 : 1)); return e2; } }
         return null;
     }
     /* Also from hr-portal.html: where today falls against that end. */
@@ -85,7 +85,7 @@
         var map = {};
         (tracker.students || []).forEach(function (t) { map[String(t.student_id)] = t; });
         return (students || []).map(function (s) {
-            var endDate = parseTenureEndDate(s.tenure, s.joiningDate), st = getStudentStatus(endDate), v = map[String(s._id)] || {};
+            var endDate = parseTenureEndDate(s.tenure, s.internshipStartDate || s.joiningDate), st = getStudentStatus(endDate), v = map[String(s._id)] || {};
             var row = {};
             for (var k in s) row[k] = s[k];
             row.endDate = endDate; row.status = st.status; row.daysLeft = st.daysLeft;
