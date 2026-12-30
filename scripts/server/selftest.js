@@ -233,6 +233,20 @@ async function main() {
             + (newestRead ? `; newest letter ${at(newestRead.issuedAt)}` : '')
             + (wrong.length ? '\n' + wrong.map((w) => `      ${w.employeeId}  prints ${w.printed}, plan is ${w.expected}  (${at(w.issuedAt)})`).join('\n') : '');
     });
+    // Until 30 December 2026 the admin portal moved a start date without the day
+    // attendance counts from. Saving the same date again puts that right
+    // (services/studentPropagation.js). Reports and never fails.
+    await check('start dates', async () => {
+        const { getEffectiveStartDate } = require(path.join(ROOT, 'utils/attendanceUtils'));
+        const day = (d) => new Date(d).toISOString().slice(0, 10);
+        const moved = await require(path.join(ROOT, 'models/Student')).find({ internshipStartDate: { $ne: null } })
+            .select('employeeId joinerType joiningDate internshipStartDate internshipEndDate createdAt').lean();
+        const behind = moved.filter((s) => day(s.internshipStartDate) > day(getEffectiveStartDate(s)));
+        return `${behind.length} student(s) with a start date from the admin portal that attendance does not count from`
+            + (behind.length ? ': save the same date again there (Students, Tenure)' : '')
+            + behind.slice(0, 50).map((s) => `\n      ${s.employeeId}  starts ${day(s.internshipStartDate)}, attendance counts from ${day(getEffectiveStartDate(s))}`
+                + (s.internshipEndDate ? `, ends ${day(s.internshipEndDate)}` : '')).join('') + (behind.length > 50 ? '\n      …' : '');
+    });
     await mongoose.disconnect().catch(() => {});
 
     const failed = results.filter((r) => !r.ok);

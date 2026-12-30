@@ -30,7 +30,9 @@ Every write path that touches one of these fields must go through
 | | domain leaderboard membership | computed on read |
 | | the domain printed on the offer letter | **frozen in a generated PDF** |
 | `joiningDate` / `internshipStartDate` | `internshipEndDate` | **stored** |
+| | `joiningDate` itself, when `internshipStartDate` moves: attendance counts from it. Never to before the account was made | **stored** |
 | | every attendance calculation | computed on read |
+| | `attendancePercentage`, `calculatedAttendance` (HR's lists); a new `tenure` moves them too | **stored**, counted again |
 
 The **stored** rows are where bugs live. Computed-on-read state fixes itself the
 next time someone loads the page; stored state does not.

@@ -34,7 +34,10 @@ jest.mock('../../models/Student', () => {
     };
 });
 jest.mock('../../models/AuditLog', () => ({ create: async (e) => e }));
-jest.mock('../../services/studentPropagation', () => ({ propagateStudentChange: async () => ({ tasks: 'unchanged' }) }));
+jest.mock('../../services/studentPropagation', () => ({
+    ...jest.requireActual('../../services/studentPropagation'),
+    propagateStudentChange: async () => ({ tasks: 'unchanged' })
+}));
 jest.mock('node-cron', () => ({ schedule: () => ({ stop() {} }) }));
 
 const mongoose = require('mongoose');

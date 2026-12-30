@@ -5,10 +5,9 @@ const rateLimit = require('express-rate-limit');
 const { requireAdminAPI, verifyAdminCredentials, ADMIN_USERNAME } = require('../middleware/adminAuth');
 const { rotateSession } = require('../middleware/sessionRevalidate');
 const { broadcastNotification } = require('../utils/sseHub');
-const { normalizeDomain } = require('../config/domains');
-const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require('../utils/tenure');
+const { normalizeTenure } = require('../utils/tenure');
 const { isEmployeeIdAvailable } = require('../utils/employeeId');
-const { propagateStudentChange } = require('../services/studentPropagation');
+const { normalizeCorePatch, propagateStudentChange } = require('../services/studentPropagation');
 // A student record as staff may see it: never the password hash, a legacy
 // cleartext copy, or a reset or session token.
 const { staffStudentView } = require('../utils/studentPrivateFields');
@@ -671,45 +670,24 @@ router.put('/students/:id', requireAdminAPI, async (req, res) => {
     const existing = await Student.findById(req.params.id);
     if (!existing) return res.status(404).json({ error: 'Student not found' });
 
-    const update = {};
+    const asked = {};
     for (const key of ADMIN_EDITABLE_FIELDS) {
-      if (req.body[key] !== undefined) update[key] = req.body[key];
+      if (req.body[key] !== undefined) asked[key] = req.body[key];
     }
-    if (!Object.keys(update).length) {
+    if (!Object.keys(asked).length) {
       return res.status(400).json({ error: 'No editable fields supplied' });
     }
 
-    // Domain must be one we recognise, so it cannot drift out of the enum the
-    // task engine and employee-ID generator rely on.
-    if (update.domain !== undefined) {
-      const domain = normalizeDomain(update.domain);
-      if (!domain) return res.status(400).json({ error: `Unknown domain: ${update.domain}` });
-      update.domain = domain;
-    }
-
-    // Tenure must be real, and v2DurationType must follow it — the two drifting
-    // apart is the root of the section 6.1 mismatch.
-    if (update.tenure !== undefined) {
-      const durationType = normalizeTenure(update.tenure);
-      if (!durationType) return res.status(400).json({ error: `Unknown tenure: ${update.tenure}` });
-      update.tenure = getTenureLabel(durationType);
-      update.v2DurationType = durationType;
-    }
+    // Domain and tenure must be real values, and what follows from them and
+    // from the start date is set with them (services/studentPropagation.js),
+    // as in HR's edit.
+    const { patch: update, error } = normalizeCorePatch(asked, existing);
+    if (error) return res.status(400).json({ error });
 
     // Employee IDs are unique (section 1.3).
     if (update.employeeId !== undefined && update.employeeId !== existing.employeeId) {
       const availability = await isEmployeeIdAvailable(update.employeeId, existing._id);
       if (!availability.available) return res.status(409).json({ error: availability.reason });
-    }
-
-    // Keep the end date consistent whenever the tenure or start date moves.
-    const effectiveTenure = update.tenure !== undefined ? update.tenure : existing.tenure;
-    const effectiveStart = update.internshipStartDate || update.joiningDate
-      || existing.internshipStartDate || existing.joiningDate;
-    if ((update.tenure !== undefined || update.joiningDate !== undefined || update.internshipStartDate !== undefined)
-        && effectiveStart && effectiveTenure) {
-      const end = getInternshipEndDate(effectiveStart, effectiveTenure);
-      if (end) update.internshipEndDate = end;
     }
 
     // Snapshot only the fields being changed, so the log is readable.
@@ -718,10 +696,8 @@ router.put('/students/:id', requireAdminAPI, async (req, res) => {
 
     const student = await Student.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
 
-    // This route already derived v2DurationType and internshipEndDate, but the
-    // Task Journey was left untouched — task rows are assigned once at
-    // enrolment and never revisited, so a tenure or domain change here did not
-    // reach the student's actual task list.
+    // Task rows are assigned once at enrolment, so a tenure or domain change
+    // has to be carried to the student's actual task list.
     const propagation = await propagateStudentChange({
       student,
       before: { tenure: existing.tenure, domain: existing.domain,
@@ -770,32 +746,19 @@ router.post('/students/:id/extend-tenure', requireAdminAPI, async (req, res) => 
   try {
     const { tenure, internshipStartDate } = req.body || {};
 
-    const durationType = normalizeTenure(tenure);
-    if (!durationType) {
+    if (!normalizeTenure(tenure)) {
       return res.status(400).json({ error: 'Please choose a valid tenure (1 Week, 15 Days, 1 Month, 45 Days, 3 Months or 6 Months).' });
     }
 
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ error: 'Student not found' });
 
-    const startDate = internshipStartDate
-      || student.internshipStartDate
-      || student.joiningDate
-      || student.createdAt;
-    const endDate = getInternshipEndDate(startDate, durationType);
+    const { patch: update, error } = normalizeCorePatch(
+      internshipStartDate ? { tenure, internshipStartDate } : { tenure }, student);
+    if (error) return res.status(400).json({ error });
 
-    const oldState = {
-      tenure: student.tenure,
-      v2DurationType: student.v2DurationType,
-      internshipStartDate: student.internshipStartDate,
-      internshipEndDate: student.internshipEndDate
-    };
-    const update = {
-      tenure: getTenureLabel(durationType),
-      v2DurationType: durationType,
-      internshipEndDate: endDate
-    };
-    if (internshipStartDate) update.internshipStartDate = new Date(internshipStartDate);
+    const oldState = {};
+    for (const key of Object.keys(update)) oldState[key] = student[key];
 
     const updated = await Student.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
 
@@ -804,7 +767,7 @@ router.post('/students/:id/extend-tenure', requireAdminAPI, async (req, res) => 
     // weeks of the 1-Month plan.
     const propagation = await propagateStudentChange({
       student: updated,
-      before: { tenure: oldState.tenure, internshipStartDate: oldState.internshipStartDate },
+      before: oldState,
       actor: req.session.adminUser?.username || 'admin'
     });
 
@@ -825,7 +788,7 @@ router.post('/students/:id/extend-tenure', requireAdminAPI, async (req, res) => 
       propagated: propagation,
       previousTenure: oldState.tenure,
       newTenure: update.tenure,
-      internshipEndDate: endDate,
+      internshipEndDate: update.internshipEndDate,
       offerLetterNeedsRegeneration: hasIssuedOffer,
       offerLetterMessage: hasIssuedOffer
         ? "This student's offer letter states the previous duration. Regenerate it so the two agree."

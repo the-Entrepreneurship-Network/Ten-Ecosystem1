@@ -353,6 +353,18 @@ function getPreportalCreditedDays(student) {
 }
 
 /**
+ * The rows on or after the start attendance counts from. The admin portal can
+ * move a start to after the account was made; a day marked before it stays on
+ * record, but it is not a day of this internship.
+ */
+function sinceStart(attendanceRecords, student) {
+  const rows = (attendanceRecords || []).filter(Boolean);
+  const from = student && student.internshipStartDate && toDateKey(student.internshipStartDate);
+  if (!from || from !== toDateKey(getEffectiveStartDate(student))) return rows;
+  return rows.filter((r) => (r.dateKey || toDateKey(r.date) || '') >= from);
+}
+
+/**
  * Unique dates on which the student was present, from Attendance rows.
  * A day counts once whether it was marked by the student, the coordinator, or
  * both.
@@ -400,7 +412,7 @@ function getAttendanceSummary(attendanceRecords, student) {
   const workingDaysElapsed = getElapsedWorkingDays(startDate, tenure);
 
   const preportalCreditedDays = getPreportalCreditedDays(student);
-  const trackedDaysPresent = countPresentDays(attendanceRecords);
+  const trackedDaysPresent = countPresentDays(sinceStart(attendanceRecords, student));
 
   // Credited pre-portal days can never exceed the elapsed window they sit in.
   const daysPresent = Math.min(workingDaysElapsed, trackedDaysPresent + preportalCreditedDays);
@@ -612,6 +624,7 @@ module.exports = {
   getTotalWorkingDaysForTenure,
   getElapsedWorkingDays,
   getPreportalCreditedDays,
+  sinceStart,
   countPresentDays,
   getAttendanceSummary,
   buildAttendanceHistory,

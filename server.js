@@ -6808,7 +6808,7 @@ async function computeAttendanceStats(employeeId, joiningDate, domain){
     // blank row to the student's primary domain instead of discarding it, and
     // does nothing at all for a single-domain student.
     const allRecords = await Attendance.find({ employeeId });
-    const records = attendanceDomain.filterByDomain(allRecords, domain, student);
+    const records = attendanceUtils.sinceStart(attendanceDomain.filterByDomain(allRecords, domain, student), student);
 
     const self   = records.filter(r => r.markedBy === "self");
     const coord  = records.filter(r => r.markedBy === "coordinator");
