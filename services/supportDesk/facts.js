@@ -15,7 +15,7 @@
  */
 const Student = require('../../models/Student');
 const StudentDocument = require('../../models/new/StudentDocument');
-const StudentTaskProgress = require('../../models/new/StudentTaskProgress');
+const { lessonCounts } = require('../v2/taskEngine');
 const Payment = require('../../models/Payment');
 const { PORTAL_URL, COMPLAINTS_EMAIL } = require('../../utils/mailer');
 const { getFeeFor, isExempt, allPurposesFor } = require('../../config/tenurePayment');
@@ -183,10 +183,9 @@ async function valuesFor(student) {
     const basics = { firstName: firstNameOf(student), employeeId: student.employeeId || '', domain: student.domain || '' };
     try {
         const fee = getFeeFor(student);
-        const [doc, total, approved, feeStatus] = await Promise.all([
+        const [doc, { total, approved }, feeStatus] = await Promise.all([
             StudentDocument.findOne({ studentId: student._id }),
-            StudentTaskProgress.countDocuments({ studentId: student._id }),
-            StudentTaskProgress.countDocuments({ studentId: student._id, status: 'approved' }),
+            lessonCounts(student),
             feeLine(student, fee)
         ]);
         const selection = selectionLine(doc, student, fee);

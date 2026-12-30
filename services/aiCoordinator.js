@@ -19,7 +19,6 @@
 const mongoose = require('mongoose');
 const Coordinator = require('../models/Coordinator');
 const Attendance = require('../models/Attendance');
-const StudentTaskProgress = require('../models/new/StudentTaskProgress');
 const DomainTask = require('../models/new/DomainTask');
 const InterviewSetting = require('../models/InterviewSetting');
 const AiCoordinatorLog = require('../models/AiCoordinatorLog');
@@ -29,6 +28,7 @@ const { getAttendanceSummary } = require('../utils/attendanceUtils');
 const { filterByDomain } = require('../utils/attendanceDomain');
 const { istDateKey } = require('../utils/dateKey');
 const { stepWord } = require('../utils/tenure');
+const { journeyOf } = require('./v2/taskEngine');
 
 const NAME = 'TEN AI Coordinator';
 /*
@@ -74,8 +74,7 @@ const STATUS_LABEL = {
  * approved. A locked task belongs to a week that has not opened yet.
  */
 async function progressOf(student) {
-    const rows = await StudentTaskProgress.find({ studentId: student._id })
-        .select('taskId status quiz_passed coordinatorFeedback approvedAt').lean();
+    const { rows } = await journeyOf(student);
     if (!rows.length) return { total: 0, approved: 0, week: null, weeks: 0, current: [], approvedAt: [] };
     const tasks = await DomainTask.find({ _id: { $in: rows.map((r) => r.taskId) } })
         .select('taskTitle weekNumber').lean();

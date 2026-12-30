@@ -3142,6 +3142,7 @@ try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Data
 
 mongoose.connection.once('open', require('./services/uniqueIndexes'));
 mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonList);
+mongoose.connection.once('open', require('./services/studentPropagation').repairDomainLists);
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");
@@ -5440,7 +5441,7 @@ try{
     if(!isHRSession(req)){
         return res.status(401).json({ message:"Unauthorized" });
     }
-    const students = await Student.find().select('firstName lastName email whatsapp domain collegeName college employeeId tenure joiningDate createdAt joinerType employeeIdOverride deactivated deactivatedAt').sort({ createdAt:-1 }).lean();
+    const students = await Student.find().select('firstName lastName email whatsapp domain domains collegeName college employeeId tenure joiningDate createdAt joinerType employeeIdOverride deactivated deactivatedAt').sort({ createdAt:-1 }).lean();
     res.json({ success:true, students });
 }catch(error){ res.status(500).json({ message:"Error fetching students" }); }
 });
@@ -5897,7 +5898,7 @@ app.get("/students", requireAdminAPI, async(req,res)=>{
 // or overwrite a password hash.
 const LEGACY_STUDENT_EDITABLE_FIELDS = [
     "firstName", "lastName", "name", "email", "whatsapp",
-    "domain", "tenure", "joiningDate", "collegeName", "college", "gender"
+    "domain", "secondDomain", "tenure", "joiningDate", "collegeName", "college", "gender"
 ];
 
 app.put("/students/:id", requireHROrAdminAPI, async(req,res)=>{
@@ -6095,7 +6096,8 @@ try{
             collegeName: getStudentCollege(student),
 
             employeeId: student.employeeId,
-            domain: student.domains?.[0] || student.domain,
+            // The one they are in now, which need not be the first of the list.
+            domain: student.domain || student.domains?.[0],
             domains: student.domains || [student.domain],
             tenure: student.tenure,
 

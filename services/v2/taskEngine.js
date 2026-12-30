@@ -9,6 +9,7 @@ const adaptive             = require("./adaptiveTasks");
 // Tenure parsing is shared — see utils/tenure.js. This was one of six
 // independent copies of the mapping, and they disagreed with each other.
 const { toDurationType, stepWord } = require("../../utils/tenure");
+const { studentDomains }   = require("../../utils/attendanceDomain");
 
 function tenureToDurationType(tenure) {
     return toDurationType(tenure);
@@ -169,9 +170,19 @@ async function resyncTasksForStudent(student) {
     // seed data, so leave everything alone.
     if (!tasks.length) return empty;
 
-    const { assigned } = await assignTasksForStudent(student);
-
+    let { assigned } = await assignTasksForStudent(student);
     const inScopeIds = tasks.map(t => String(t._id));
+
+    // A student of two domains switches between them, so the lessons of the
+    // other one are theirs too. Those are given out when they first open it.
+    for (const name of studentDomains(student).slice(1)) {
+        const { _id, createdAt, tenure, v2DurationType } = student;
+        const other = { _id, createdAt, tenure, v2DurationType, domain: name };
+        if (!(await journeyOf(other)).rows.length) continue;
+        assigned += (await assignTasksForStudent(other)).assigned;
+        inScopeIds.push(...(await resolveTaskScope(other)).tasks.map(t => String(t._id)));
+    }
+
     const existing = await StudentTaskProgress.find({ studentId: student._id }).lean();
     const outOfScope = existing.filter(p => !inScopeIds.includes(String(p.taskId)));
 
@@ -296,20 +307,43 @@ async function approveTask(student, progressId, coordinatorId, feedback) {
 }
 
 /**
- * Get all tasks for a student, grouped by week, with their status.
+ * Which lessons are on the student's Task Journey: the course of the domain
+ * they are in now, the plan, and the rows they have there. Rows left from
+ * another domain, or from a plan HR has changed since, are not among them.
  */
-async function getStudentTasks(student) {
+async function journeyOf(student) {
     const domain = courseOf(student);
 
     const domainTasks = await DomainTask.find({ domain }).select("_id durationType").lean();
     const taskIds = domainTasks.map(t => t._id);
     const planOf = new Map(domainTasks.map(t => [String(t._id), t.durationType]));
-    const held = (await StudentTaskProgress.find({ studentId: student._id, taskId: { $in: taskIds } }).select("taskId").lean())
-        .map(p => planOf.get(String(p.taskId)));
+    const rows = await StudentTaskProgress.find({ studentId: student._id, taskId: { $in: taskIds } }).select("taskId status coordinatorFeedback approvedAt").lean();
+    const held = rows.map(p => planOf.get(String(p.taskId)));
 
     // The student's own plan, unless every lesson they hold is from another one.
     const own = resolveStudentDuration(student);
     const track = !held.length || held.includes(own) ? own : held[0];
+
+    return { domain, taskIds, own, track, rows: rows.filter(p => planOf.get(String(p.taskId)) === track) };
+}
+
+/**
+ * How many lessons the student has on their Task Journey, and how many are
+ * approved. The letters go by this, so it has to be what the student sees.
+ */
+async function lessonCounts(student) {
+    const journey = await journeyOf(student);
+    // No course goes by the name on this record: all they have, then.
+    const rows = journey.taskIds.length ? journey.rows
+        : await StudentTaskProgress.find({ studentId: student._id }).select("status").lean();
+    return { total: rows.length, approved: rows.filter(p => p.status === "approved").length };
+}
+
+/**
+ * Get all tasks for a student, grouped by week, with their status.
+ */
+async function getStudentTasks(student) {
+    const { domain, taskIds, own, track } = await journeyOf(student);
     // 1 Week and 15 Days students from before those plans had lessons of their
     // own: the first of the 1 Month plan are theirs, the rest of it is not.
     const borrowed = track === "1month" && !!LEGACY_SHORT_WEEKS[own];
@@ -433,4 +467,4 @@ async function openLessonNamed(student, title) {
     return rows.find(p => p.status !== "approved") || rows[0] || null;
 }
 
-module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tasksForTrack, lessonsFor, openLessonNamed, tryUnlockNextWeek, approveTask, taskApprovalRefKey, getStudentTasks, tenureToDurationType, resolveStudentDuration };
+module.exports = { assignTasksForStudent, resyncTasksForStudent, resolveTaskScope, tasksForTrack, lessonsFor, openLessonNamed, tryUnlockNextWeek, approveTask, taskApprovalRefKey, getStudentTasks, journeyOf, lessonCounts, tenureToDurationType, resolveStudentDuration };

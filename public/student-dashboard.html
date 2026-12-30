@@ -2474,6 +2474,10 @@ if(!student){
         if (s.internshipEnd) stored.internshipEnd = s.internshipEnd;
         if (s.endDate)      stored.endDate      = s.endDate;
         if (s.domains)      stored.domains      = s.domains;
+        // HR can move them to another domain while they are signed in. Not when
+        // the page is showing the other one of two linked accounts.
+        var moved = s.domain && s.domain !== stored.domain && s.employeeId === stored.employeeId;
+        if (moved) stored.domain = s.domain;
         if (s.linkedDomains) stored.linkedDomains = s.linkedDomains;
         if (s.onboardingPopupSeen !== undefined) stored.onboardingPopupSeen = s.onboardingPopupSeen;
         if (s.joinerTypeSelected !== undefined) stored.joinerTypeSelected = s.joinerTypeSelected;
@@ -2483,6 +2487,8 @@ if(!student){
         if (s.hasSeenOnboarding !== undefined) stored.hasSeenOnboarding = s.hasSeenOnboarding;
         localStorage.setItem('student', JSON.stringify(stored));
         student = stored;
+        // Everything below was drawn for the old domain, as after a switch.
+        if (moved) { window.location.reload(); return; }
 
         /*
          * The server has the last word on whether the joining questions have

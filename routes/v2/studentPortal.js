@@ -252,7 +252,8 @@ router.get("/student/me", requireStudent, async (req, res) => {
                     employeeId: s.employeeId
                 }));
                 // If links are stale or count mismatch, push correct linkedDomains to DB
-                if (!currentLinked || currentLinked.length !== updatedLinked.length) {
+                const pairs = (list) => Array.from(list || [], l => l.employeeId + "|" + l.domain).sort().join();
+                if (pairs(currentLinked) !== pairs(updatedLinked)) {
                     await Student.updateMany({ email: { $regex: emailRegex } }, { linkedDomains: updatedLinked });
                     currentLinked = updatedLinked;
                 }

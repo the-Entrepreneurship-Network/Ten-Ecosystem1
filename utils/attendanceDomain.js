@@ -139,8 +139,9 @@ function recordMatchesDomain(record, domain, student) {
 
   const stored = domainKey(record.domain);
   // Rows written before `domain` was populated belong to the primary domain,
-  // which is where every historical write path put the student.
-  if (!stored) return wanted === domainKey(primaryDomain(student));
+  // which is where every historical write path put the student. So do the days
+  // of a domain HR has taken them out of since: they were there.
+  if (!stored || !holdsDomain(student, stored)) return wanted === domainKey(primaryDomain(student));
   return stored === wanted;
 }
 

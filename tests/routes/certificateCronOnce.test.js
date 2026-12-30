@@ -95,7 +95,8 @@ jest.mock('../../models/new/CertificateApplication', () => ({ exists: async () =
 jest.mock('../../models/MailHistory', () => ({ create: async () => ({}) }));
 jest.mock('../../models/Notification', () => ({ notifyStudent: async () => null, create: async () => ({}) }));
 jest.mock('../../models/new/StudentCertificate', () => ({ find: () => mockQuery(() => []) }));
-jest.mock('../../models/new/StudentTaskProgress', () => ({ countDocuments: async () => 0, aggregate: async () => [] }));
+jest.mock('../../models/new/StudentTaskProgress', () => ({ aggregate: async () => [] }));
+jest.mock('../../services/v2/taskEngine', () => ({ lessonCounts: async () => ({ total: 0, approved: 0 }) }));
 jest.mock('../../models/new/PsychologyTrigger', () => ({ find: () => mockQuery(() => []), create: async () => ({}) }));
 jest.mock('../../models/new/StudentDocument', () => {
     function StudentDocument(fields) { Object.assign(this, fields); }

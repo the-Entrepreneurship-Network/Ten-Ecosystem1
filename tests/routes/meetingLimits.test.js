@@ -114,6 +114,7 @@ jest.mock('../../models/AiCoordinatorLog', () => ({
 }));
 jest.mock('../../models/TaskAssignment', () => ({ find: (f) => mockChain(mockDb.assignments.filter((a) => mockWhere(a, f))) }));
 jest.mock('../../models/new/StudentTaskProgress', () => ({ find: () => mockChain([]) }));
+jest.mock('../../services/v2/taskEngine', () => ({ journeyOf: async () => ({ rows: [] }) }));
 jest.mock('../../models/new/DomainTask', () => ({ find: () => mockChain([]) }));
 jest.mock('../../models/Coordinator', () => ({ find: () => mockChain([]), distinct: async () => [] }));
 jest.mock('../../models/Attendance', () => ({ find: () => mockChain([]) }));
