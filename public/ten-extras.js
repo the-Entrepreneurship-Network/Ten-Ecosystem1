@@ -1,6 +1,6 @@
 /* TEN extras — Phase 1 client module
  * Provides:
- *   - TenExtras.injectStudent({ employeeId, domain, name, mountId, internshipEndDate })
+ *   - TenExtras.injectStudent({ employeeId, domain, name, mountId })
  *   - TenExtras.downloadBadge(badgeId, badgeName, badgeIcon, awardedAt)
  *   - TenExtras.loadMarketplace(employeeId, mount)
  */
@@ -2309,16 +2309,17 @@ ctx.fillText("Domain: " + (studentData.domain || "Tech & Product Engineering"), 
 
         const acts = document.getElementById("ten-x-actions");
         if (acts) {
-            const endDate = opts.internshipEndDate || null;
+            // From /api/v2/student/me. Unknown: no date, rather than one a month from today.
+            const endDate = JSON.parse(localStorage.getItem("student") || "{}").internshipEnd || null;
             const gcEnd = googleCalAddRange({
                 title: "TEN Internship Ends — " + (domain || ""),
-                start: endDate || new Date(Date.now() + 30*86400000),
-                end:   endDate || new Date(Date.now() + 30*86400000),
+                start: endDate,
+                end:   endDate,
                 details: "My internship at The Entrepreneurship Network ends today.\\nEmployee ID: " + empId
             });
             const gcDaily = googleCalDailyReminder({
                 title: "Mark TEN Attendance 📋",
-                untilDate: endDate || null,
+                untilDate: endDate,
                 details: "Remember to mark your daily attendance on the TEN portal — https://" + (location.host || "ten.local"),
                 hour: 9
             });

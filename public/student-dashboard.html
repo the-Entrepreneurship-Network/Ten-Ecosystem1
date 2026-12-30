@@ -2471,6 +2471,7 @@ if(!student){
         if (s.college)      stored.college      = s.college;
         if (s.collegeName)  stored.collegeName  = s.collegeName;
         if (s.joiningDate)  stored.joiningDate  = s.joiningDate;
+        if (s.tenure)       stored.tenure       = s.tenure;
         if (s.internshipEnd) stored.internshipEnd = s.internshipEnd;
         if (s.endDate)      stored.endDate      = s.endDate;
         if (s.domains)      stored.domains      = s.domains;
@@ -2489,6 +2490,7 @@ if(!student){
         student = stored;
         // Everything below was drawn for the old domain, as after a switch.
         if (moved) { window.location.reload(); return; }
+        if (typeof populateProfileCard === 'function') populateProfileCard();
 
         /*
          * The server has the last word on whether the joining questions have
@@ -5315,7 +5317,7 @@ startStudentSSE();
 </script>
 
 <!-- ===== Phase 1 extras: streak, badges, timeline, leaderboard, LinkedIn, GCal ===== -->
-<script src="/ten-extras.js?v=20261216_v207"></script>
+<script src="/ten-extras.js?v=20261230_v208"></script>
 <script src="/ten-extras2.js?v=20261212_v49"></script>
 <script src="/session-timeout.js"></script>
 <script>
@@ -5328,23 +5330,11 @@ startStudentSSE();
   }
   if(!window.TenExtras) return;
 
-  var end = null;
-  try {
-    var t = (st.tenure || "").toLowerCase();
-    var days = t.indexOf("6")>=0 ? 180 : t.indexOf("3")>=0 ? 90 : 30;
-    if(st.joiningDate){
-      var d = new Date(st.joiningDate);
-      d.setDate(d.getDate() + days);
-      end = d;
-    }
-  } catch(e) {}
-
   TenExtras.injectStudent({
     employeeId: empId,
     domain: st.domain || "",
     name: st.name || ((st.firstName||"") + " " + (st.lastName||"")).trim() || "TEN Intern",
-    mountId: "ten-extras-mount",
-    internshipEndDate: end
+    mountId: "ten-extras-mount"
   });
   // Session timeout (Feature 15)
   if(window.TenSessionTimeout) TenSessionTimeout.start({ logoutUrl: "/login.html" });
@@ -5731,16 +5721,11 @@ function populateProfileCard() {
   if (id) id.textContent = student.employeeId || '';
   if (ten) ten.textContent = student.tenure || '';
   if (jo) jo.textContent = student.joiningDate ? 'Joined ' + student.joiningDate : '';
-  if (student.joiningDate && student.tenure) {
-    try {
-      var t = (student.tenure || '').toLowerCase();
-      var months = t.includes('6') ? 6 : t.includes('3') ? 3 : 1;
-      var end = new Date(student.joiningDate);
-      end.setMonth(end.getMonth() + months);
-      var today = new Date();
-      var diff = Math.ceil((end - today) / (1000*60*60*24));
-      if (dl) dl.textContent = diff > 0 ? diff + ' days remaining' : 'Internship ended';
-    } catch(e) {}
+  // The server's end date: this page guessed one, and ended 45 Days after a
+  // month. Days after today, as the attendance card counts them.
+  if (dl && student.internshipEnd) {
+    var left = Math.floor((new Date(student.internshipEnd) - Date.now()) / 864e5);
+    dl.textContent = left < 0 ? 'Internship ended' : left + (left === 1 ? ' day' : ' days') + ' remaining';
   }
 }
 
@@ -5855,7 +5840,8 @@ function openProfileModal() {
   var joined = stu.joiningDate || stu.startDate || stu.joinDate || stu.createdAt;
   document.getElementById('pmJoined').textContent = joined ? new Date(joined).toLocaleDateString('en-IN') : '—';
   var end = stu.internshipEnd || stu.endDate;
-  document.getElementById('pmEnd').textContent = end ? new Date(end).toLocaleDateString('en-IN') : '—';
+  // UTC: an end HR saved is the last second of the day, already tomorrow in India.
+  document.getElementById('pmEnd').textContent = end ? new Date(end).toLocaleDateString('en-IN', { timeZone: 'UTC' }) : '—';
   // Passwords are stored only as bcrypt hashes and cannot be read back — not
   // by this page, not by staff, not by anyone. The old "Reveal" button called
   // an unauthenticated endpoint that returned the cleartext password for any

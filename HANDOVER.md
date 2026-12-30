@@ -523,6 +523,11 @@ loads.
   decision changes.
 - **Tenure.** `utils/tenure.js` is the one mapping from "1 Week" … "6 Months"
   to a key, a day count and a label. The task track follows the tenure.
+  The day an internship ends is `derivedEnd` in `services/certificateDates.js`:
+  the end the team saved, else the start (a WhatsApp joiner's real one) plus
+  the plan's days. The letters print it, and the dashboard, its calendar
+  buttons and My Internships show it. Don't guess it from the plan's name: six
+  places did, and ended 45 Days after a month.
 - **Tasks.** Three systems run side by side, so check which one a screen uses
   before changing it:
   1. *Task Journey* (current): `DomainTask` × `StudentTaskProgress`,
@@ -717,8 +722,10 @@ From the sidebar of `hr-portal.html`:
   exactly the interns behind the number, as does "stuck here". The domain
   choice narrows the cards and the list together. The tracker is one script,
   `public/js/intern-tracker.js`, which the admin portal shows too (§7.4), so
-  the two cannot disagree. "Notifications on" means a push subscription under
-  the intern's Employee ID, which the tracker API returns for each intern.
+  the two cannot disagree. It works out the end date itself, from the plan's
+  name and the same start, so it can be a day or two away from the student's.
+  "Notifications on" means a push subscription under the intern's Employee ID,
+  which the tracker API returns for each intern.
 - Documents and certificates: generate, approve applications, review Star
   submissions, correct certificate dates and names (level 3+), decide
   certificate appeals, correct certificates students write about, and keep or
