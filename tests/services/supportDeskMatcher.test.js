@@ -189,6 +189,10 @@ describe('a person answers', () => {
         'what is the criteria for LOR',
         'my name is wrong on the certificate',
         'I want to change my domain from web development to data science',
+        // The same request without the word "change".
+        'kindly remove my data science domain, i want only python',
+        'i am assigned to two domains, remove me from the marketing domain',
+        'there is a mistake in my domain assignment, i want to work only in the java domain',
         'What is the end date of my internship?',
         // Never a robot's call.
         'I want a refund',
@@ -453,4 +457,20 @@ test('a student who filled in a form and still has no Employee ID is told the fo
         expect(answers.map(({ entry }) => entry.key)).toEqual(['employee-id']);
         expect(answers[0].entry.answer).toMatch(/A Google Form does not create an Employee ID/);
     }
+});
+
+// "No saved answer fits" is not enough for these: Gemini then answers, and it
+// cannot change an account. They must be held for a person, as "change my
+// domain" already is.
+test.each([
+    'kindly remove my data science domain, i want only python',
+    'i am assigned to two domains, remove me from the marketing domain',
+    'there is a mistake in my domain assignment, i want to work only in the java domain'
+])('dropping a domain is held for a person: %s', (text) => {
+    expect(match(text, starters).sensitive).toBe(true);
+});
+
+test('a question about domain tasks or groups is still answered', () => {
+    expect(match('how do i open my domain tasks', starters).sensitive).toBe(false);
+    expect(match('i was added to the wrong domain group', starters).sensitive).toBe(false);
 });
