@@ -54,6 +54,12 @@ describe('a role is explained before it is chosen', () => {
     expect(live).toContain('function backToRolesFromIntro()');
   });
 
+  it('the student intro states the recommendation letter rule the portal applies', () => {
+    const { LOC_MIN_ATTENDANCE, LOR_MIN_PERFORMANCE } = require('../../services/certificateEligibility').THRESHOLDS;
+    expect(live.replace(/'\s*\+\s*'/g, '')).toContain('A letter of recommendation needs a finished internship, '
+      + `attendance above ${LOC_MIN_ATTENDANCE}% and performance above ${LOR_MIN_PERFORMANCE}%.`);
+  });
+
   it('every role on the grid has copy to show', () => {
     ['student', 'mentor', 'founder', 'investor', 'contractor', 'coordinator'].forEach((role) => {
       expect(live).toContain(`selectRole('${role}')`);
