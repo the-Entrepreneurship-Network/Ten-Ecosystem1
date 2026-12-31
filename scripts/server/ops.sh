@@ -20,6 +20,9 @@
 #   old-letters the letters the old copy of the portal marked as issued
 #            (scripts/server/oldCopyLetters.js). Read-only. Emailed: it names
 #            students.
+#   students what is saved for each student: domain, plan, dates, and whether
+#            the last offer letter prints the same
+#            (scripts/server/studentRecords.js). Read-only. Emailed, like the logs.
 #   stop-staging stop that old copy, ten-portal-staging, and keep it off
 set -euo pipefail
 APP=ten-portal-production
@@ -59,6 +62,9 @@ case "${1:-}" in
   old-letters)
     node scripts/server/oldCopyLetters.js | node scripts/server/mail-team.js "[server] letters the old copy marked"
     ;;
+  students)
+    node scripts/server/studentRecords.js | node scripts/server/mail-team.js "[server] what is saved for each student"
+    ;;
   stop-staging)
     # delete, not stop: a stopped app is back after "pm2 restart all" or a reboot. Its files stay.
     pm2 delete ten-portal-staging >/dev/null 2>&1 || echo "ten-portal-staging was not on pm2's list."
@@ -69,7 +75,7 @@ case "${1:-}" in
     if grep -q '^ten-portal-staging ' <<<"$left"; then echo "ten-portal-staging is still there." >&2; exit 1; fi
     ;;
   *)
-    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates|old-letters|stop-staging" >&2
+    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates|old-letters|students|stop-staging" >&2
     exit 2
     ;;
 esac

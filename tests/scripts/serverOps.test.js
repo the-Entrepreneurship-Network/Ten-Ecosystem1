@@ -69,7 +69,7 @@ test('the self-test report is emailed; the job log gets only the count', () => {
     expect(r.stdout + r.stderr).not.toContain('ravi.k@gmail.com');
     expect(r.stderr).toContain('self-test: 9 passed, 0 failed');
     expect(fs.readFileSync(path.join(root, '.github/workflows/server-ops.yml'), 'utf8'))
-        .toContain('options: [status, logs, restart, nginx, selftest, duplicates, old-letters, stop-staging]');
+        .toContain('options: [status, logs, restart, nginx, selftest, duplicates, old-letters, students, stop-staging]');
 });
 
 // Loading a model on a connected database makes the model's indexes, and some of those delete old records.
@@ -104,6 +104,20 @@ test('the list of the old copy\'s letters is emailed; the job log says only that
     expect(fs.readFileSync(captured, 'utf8')).toContain('Asha Verma');
     expect(r.stdout + r.stderr).not.toContain('Asha Verma');
     expect(r.stderr).toContain('old letters: done');
+});
+
+test('what is saved for each student is emailed; the job log says only that it ran', () => {
+    stub('node', [
+        'if [ "$1" = "scripts/server/studentRecords.js" ]; then',
+        '  echo "TEN/WEB/1001 | Web Development | 3 Months"',
+        '  echo "students: done" >&2',
+        'else cat > "$CAPTURED"; echo "Emailed to the team inbox."; fi'
+    ].join('\n'));
+    const r = run('students');
+    expect(r.status).toBe(0);
+    expect(fs.readFileSync(captured, 'utf8')).toContain('TEN/WEB/1001');
+    expect(r.stdout + r.stderr).not.toContain('TEN/WEB/1001');
+    expect(r.stderr).toContain('students: done');
 });
 
 /*

@@ -14,10 +14,12 @@ const certDates = require('../../services/certificateDates');
 const certFile = require('../../services/certificateFile');
 const { TENURE_LABELS } = require('../../utils/tenure');
 
-/** The plan a letter prints ("Duration 3 Months", "for a duration of 3 Months"), or null. */
-async function printedPlan(buffer) {
-    const m = String(await pdfText(buffer)).match(/duration(?:\s+of)?\s*:?\s*(\d+\s+(?:Week|Day|Month)s?)/i);
-    return m ? m[1].replace(/\s+/g, ' ') : null;
+/** What a letter prints: the plan ("Duration 3 Months", "for a duration of 3 Months") and the domain, each null if not found. */
+async function printedOn(buffer) {
+    const text = String(await pdfText(buffer));
+    const plan = text.match(/duration(?:\s+of)?\s*:?\s*(\d+\s+(?:Week|Day|Month)s?)/i);
+    const domain = text.match(/^\s*Domain\s*:?\s*(\S.*?)\s*$/m);
+    return { plan: plan && plan[1].replace(/\s+/g, ' '), domain: domain && domain[1] };
 }
 
 /** Makes one letter for each plan and reads it back. Throws on a wrong one. */
@@ -29,7 +31,7 @@ async function checkEveryPlan() {
         const file = path.join(os.tmpdir(), `.selftest-offer-${process.pid}.pdf`);
         try {
             await generateOfferLetterPDF({ studentName: student.name, durationText: certDates.durationTextFor(student) }, file);
-            const printed = await printedPlan(fs.readFileSync(file));
+            const { plan: printed } = await printedOn(fs.readFileSync(file));
             if (printed !== tenure) throw new Error(`a ${tenure} letter prints "${printed}"`);
         } finally {
             fs.rmSync(file, { force: true });
@@ -48,7 +50,7 @@ async function compareIssued(students) {
         const expected = (certDates.overrideFor(s, 'OFFER') || {}).tenure || certDates.durationTextFor(s);
         const pdf = expected && certFile.read(s, 'OFFER');
         if (!pdf) continue;
-        const printed = await printedPlan(pdf).catch(() => null);
+        const { plan: printed } = await printedOn(pdf).catch(() => ({}));
         if (!printed) continue;
         out.read += 1;
         const row = { employeeId: s.employeeId, printed, expected, issuedAt: new Date(s.offerLetterGeneratedAt) };
@@ -58,4 +60,4 @@ async function compareIssued(students) {
     return out;
 }
 
-module.exports = { printedPlan, checkEveryPlan, compareIssued };
+module.exports = { printedOn, checkEveryPlan, compareIssued };
