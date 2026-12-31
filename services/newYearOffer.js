@@ -104,24 +104,53 @@ function firstName(s) {
     return name === name.toUpperCase() || name === name.toLowerCase() ? name[0].toUpperCase() + name.slice(1).toLowerCase() : name;
 }
 
-/** The student behind a typed Employee ID, WhatsApp number or email. */
+/** By the number in an Employee ID, 17271234. It belongs to one student, so the rest of the ID can be missing or mistyped. */
+async function byIdNumber(text) {
+    // Not the short numbers of the first IDs (1005): the end of a mistyped phone number looks the same.
+    const number = (text.replace(/\s+/g, '').match(/\d{6,9}(?=\D*$)/) || [])[0];
+    if (!number) return null;
+    const id = new RegExp('(^|\\D)' + number + '\\s*$');
+    const found = await Student.find({ $or: [{ employeeId: id }, { employeeIdBeforeOverride: id }] }).select(FIELDS).limit(2).lean();
+    return found.length === 1 ? found[0] : null;
+}
+
+/** By WhatsApp number. Numbers are saved the way they were typed: +91 98765 43210, 098765-43210. */
+async function byPhone(text) {
+    const found = await Student.find({ whatsapp: new RegExp([...digits(text)].join('\\D*')), deactivated: { $ne: true } })
+        .select(FIELDS).sort({ createdAt: 1 }).limit(10).lean();
+    // One student in two domains has two records with one email. Anything else is two people.
+    if (new Set(found.map((s) => String(s.email).trim().toLowerCase())).size > 1) {
+        throw new OfferError('several', 'This number is on more than one TEN account. Type your Employee ID or email.', 409);
+    }
+    return found[0] || null;
+}
+
+/**
+ * The student behind a typed Employee ID, WhatsApp number or email. Someone who
+ * is registered must never read here that they are not: each answer says what to
+ * try next, and only a sign-up that stopped half way is sent to register.
+ */
 async function findStudent(typed) {
     const text = String(typed == null ? '' : typed).trim().slice(0, 120);
     if (!text) throw new OfferError('empty', 'Type your Employee ID, WhatsApp number or email.');
+    // Shown after signing up, but saved nowhere: TEN-STU-000123.
+    if (/^TEN[\s/_.-]*STU[\s/_.-]*\d/i.test(text)) {
+        throw new OfferError('member_id', 'That is your Member ID. Type your Employee ID (it looks like TEN/WEB/17270000), your WhatsApp number or your email.');
+    }
     let student = null;
     if (looksLikeEmail(text)) {
-        student = await findStudentByEmail(Student, text);
+        const email = text.replace(/\s+/g, '');
+        student = await findStudentByEmail(Student, email);
+        if (!student && await require('../models/EcosystemUser').exists({ email: email.toLowerCase(), role: 'student' })) {
+            throw new OfferError('unfinished', 'A registration with this email was started but not finished. If you have an Employee ID, type that. If not, register again with this same email and password, and then your gift opens.', 409);
+        }
     } else if (/^[\d\s()+-]+$/.test(text) && text.replace(/\D/g, '').length >= 10) {
-        // Numbers are saved the way they were typed: +91 98765 43210, 098765-43210.
-        const same = await Student.find({ whatsapp: new RegExp([...digits(text)].join('\\D*') + '\\D*$'), deactivated: { $ne: true } })
-            .select(FIELDS).limit(2).lean();
-        if (same.length > 1) throw new OfferError('several', 'This number is on more than one TEN account. Type your Employee ID or email.', 409);
-        student = same[0] || null;
+        student = await byPhone(text);
     } else {
-        student = await findStudentByEmployeeId(Student, text);
+        student = await findStudentByEmployeeId(Student, text) || await byIdNumber(text);
     }
     if (!student || student.deactivated) {
-        throw new OfferError('not_found', 'We could not find you with that. Check it once, or register now and get your gift.', 404);
+        throw new OfferError('not_found', 'We could not find that. Check it for a typing mistake, or try another one: your Employee ID, your WhatsApp number or the email you registered with.', 404);
     }
     return student;
 }

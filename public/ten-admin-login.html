@@ -98,7 +98,7 @@
       });
       const data = await res.json();
       if (data.success) {
-        window.location.href = '/ten-admin';
+        window.location.href = '/ten-admin' + location.hash;   // /ten-admin#new-year opens that section
       } else {
         err.textContent = 'Access denied. Check your credentials.';
         err.style.display = 'block';

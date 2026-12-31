@@ -2225,6 +2225,8 @@ function updateOverrideBadge(n) {
   loadTenurePayments();
   api('/certificate-overrides/count').then(d => { if (d && d.success) updateOverrideBadge(d.unmetCount); });
   updateHackathonBadge();
+  // A link straight to one section: /ten-admin#new-year
+  if (location.hash && document.getElementById('section-' + location.hash.slice(1))) showSection(location.hash.slice(1));
 })();
 </script>
 <script src="/notify-orb.js" defer></script>

@@ -49,7 +49,7 @@ h1{margin-top:8px;font:800 clamp(27px,7.4vw,42px)/1.15 'Playfair Display',Georgi
 .gift{position:relative;display:block;width:200px;height:200px;margin:6px auto 0;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .gift svg{position:relative;width:100%;height:100%;overflow:visible}
 .gift.big{width:min(68vw,280px);height:min(68vw,280px);margin:34px auto 14px}
-.gift .rays{position:absolute;inset:-55%;border-radius:50%;opacity:.35;
+.gift .rays{position:absolute;inset:-55%;border-radius:50%;opacity:.35;pointer-events:none; /* it reaches over the field below: taps must go through */
   background:radial-gradient(circle,rgba(255,233,168,.75),rgba(212,175,55,.22) 38%,transparent 66%)}
 .gift .lid{transform-origin:120px 100px;transform-box:view-box}
 .gift.idle svg{animation:nudge 2.4s ease-in-out infinite}
@@ -131,12 +131,14 @@ input::placeholder{color:#8A90AA;font-weight:500}
   <section class="panel" id="ask" hidden>
     <form id="form" novalidate>
       <label for="who">Employee ID, WhatsApp number or Gmail</label>
-      <input type="text" id="who" name="who" maxlength="120" placeholder="For example TEN/WEB/17270000" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <input type="text" id="who" name="who" maxlength="120" placeholder="TEN/WEB/17270000" autocomplete="off" autocapitalize="off" spellcheck="false">
       <div class="msg" id="askMsg" role="alert" hidden></div>
       <button class="btn" id="find" type="submit">Find my gift</button>
     </form>
-    <p class="or">Not registered yet?</p>
-    <a class="btn line" id="register" href="/register?ref=newyear">Register now and get your gift</a>
+    <div id="newcomer">
+      <p class="or">New to TEN?</p>
+      <a class="btn line" id="register" href="/register?ref=newyear">Register now and get your gift</a>
+    </div>
     <p class="safe">Type what you registered with. This page never asks for a password, an OTP or a payment.</p>
   </section>
 
@@ -249,7 +251,7 @@ input::placeholder{color:#8A90AA;font-weight:500}
     busy = true; id = typed; $('find').disabled = true; $('find').textContent = 'Looking…';
     call('find', {}).then(function (d) {
       busy = false; $('find').disabled = false; $('find').textContent = 'Find my gift';
-      if (!d.success) { id = ''; say($('askMsg'), d.message); return; }
+      if (!d.success) { id = ''; $('newcomer').hidden = false; say($('askMsg'), d.message); return; }
       show(d.gift); $('title').focus({ preventScroll: true }); window.scrollTo({ top: 0, behavior: 'smooth' });
     });
   });
@@ -289,12 +291,18 @@ input::placeholder{color:#8A90AA;font-weight:500}
     });
   });
 
-  $('again').addEventListener('click', function () { $('who').value = ''; ask(); $('who').focus(); });
+  $('again').addEventListener('click', function () { $('who').value = ''; $('newcomer').hidden = false; ask(); $('who').focus(); });
 
-  // Signed in to the portal: no need to type anything. Just registered: their email is filled in.
+  /** What this phone knows of a student who registered or signed in on it before. */
+  function known() {
+    try { return sessionStorage.getItem('lastRegisteredEmail') || (JSON.parse(localStorage.getItem('student') || '{}') || {}).employeeId || ''; } catch (e) { return ''; }
+  }
+
+  // Signed in to the portal: no need to type anything. Registered, but signed out: it is filled in, and nobody asks them to register.
   call('me').then(function (d) {
     if (d.success && d.gift) { show(d.gift); return; }
-    try { $('who').value = sessionStorage.getItem('lastRegisteredEmail') || ''; } catch (e) {}
+    $('who').value = known();
+    $('newcomer').hidden = !!$('who').value;
     ask();
   });
 })();
