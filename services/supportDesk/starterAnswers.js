@@ -1007,6 +1007,28 @@ module.exports = [
             'your link, how the rewards work and how to withdraw them.'
     },
     {
+        key: 'new-year-gift',
+        question: 'How does the New Year 2027 gift work?',
+        examples: [
+            'How do I open my New Year gift box?',
+            'I won the free mentorship in the New Year gift, how do I join the meeting?',
+            'I did not get the meeting link for my New Year mentorship',
+            'When will I get the 20% from the New Year offer?',
+            'The New Year gift link is not opening'
+        ],
+        answer:
+            'Every intern has one New Year gift box at https://virtualinternships.entrepreneurshipnetwork.net/newyear . Type the ' +
+            'Employee ID, WhatsApp number or email you registered with, and open the box. Boxes can be opened until 7 January 2027.\n\n' +
+            'Free mentorship: 50 boxes hold one. Pick your Saturday on the page within 3 days, or the place goes to another ' +
+            'student. The meeting link then comes to your registered email; please look in Spam too. If you sign in to the portal ' +
+            'first, the same page also shows the link.\n\n' +
+            '20% offer: if your box had no mentorship, send a friend the link you see on the page. When they join with it within ' +
+            '5 days and pay for anything at TEN by 31 January 2027, 20% of that money is yours. TEN sends it to your UPI ID 15 days ' +
+            'after the payment, and writes to you for the UPI ID.\n\n' +
+            'Expert Certificate: this one is for every intern. When a friend who joined with your link pays for anything by ' +
+            '31 January 2027, your Expert Certificate is free. It opens when 30% of your course is done.'
+    },
+    {
         key: 'classes-training-sessions',
         question: 'Why are there no classes or training sessions in my internship?',
         examples: [

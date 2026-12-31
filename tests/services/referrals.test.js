@@ -121,6 +121,8 @@ function mockModel(name, uniques = []) {
 jest.mock('../../models/Student', () => mockModel('Student', ['referralCode']));
 jest.mock('../../models/Payment', () => mockModel('Payment'));
 jest.mock('../../models/ReferralReward', () => mockModel('ReferralReward', ['key']));
+// Nobody here opened a New Year box; that offer has its own test, newYearOffer.test.js.
+jest.mock('../../models/NewYearGift', () => ({ findOne: () => ({ lean: async () => null }) }));
 jest.mock('../../models/new/DomainTask', () => mockModel('DomainTask'));
 jest.mock('../../models/new/StudentTaskProgress', () => mockModel('StudentTaskProgress'));
 jest.mock('../../models/new/StudentCoin', () => mockModel('StudentCoin', ['studentId']));

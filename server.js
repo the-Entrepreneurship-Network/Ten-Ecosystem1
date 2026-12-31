@@ -3513,6 +3513,8 @@ app.get("/hr-control-center", (req,res)=>{ res.sendFile(path.join(__dirname,"pub
 app.get("/hr-login", (req,res)=>{ res.sendFile(path.join(__dirname,"public","hr-login.html")); });
 app.get("/register", (req,res)=>{ res.sendFile(path.join(__dirname,"public","register.html")); });
 app.get("/refer", (req,res)=>{ res.sendFile(path.join(__dirname,"public","refer.html")); });
+// The New Year 2027 gift: page and answers. services/newYearOffer.js.
+app.use("/newyear", require("./routes/newYear"));
 
 // ── Phase 2 page routes ─────────────────────────────────────────────────────
 app.get("/registration-success", (req,res)=>{ res.sendFile(path.join(__dirname,"public","registration-success.html")); });
@@ -12357,6 +12359,12 @@ server.listen(PORT, "0.0.0.0", ()=>{
                 require("./services/referrals").startSweep();
             } catch (err) {
                 console.error("[referrals] Failed to start the settle sweep:", err.message);
+            }
+            // The New Year offer: Friday reminders, and places nobody booked.
+            try {
+                require("./services/newYearOffer").startHourly();
+            } catch (err) {
+                console.error("[new-year] Failed to schedule its job:", err.message);
             }
             // The AI Coordinator's reminders and coordinators' summaries.
             // AI_COORDINATOR=off switches these off too.

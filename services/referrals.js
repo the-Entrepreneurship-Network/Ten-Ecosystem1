@@ -25,6 +25,10 @@
  * Signing up earns nothing by itself. A friend with the referrer's email or
  * phone number earns nothing either way. An admin can freeze a referrer: no
  * new rewards while frozen; they are caught up when the freeze is lifted.
+ *
+ * The New Year 2027 offer (services/newYearOffer.js) adds two things for a
+ * student who opened a gift box: 20% on a friend who joined in time, and the
+ * Expert Certificate free once such a friend pays.
  */
 
 const crypto = require('crypto');
@@ -34,6 +38,7 @@ const Payment = require('../models/Payment');
 const ReferralReward = require('../models/ReferralReward');
 const DomainTask = require('../models/new/DomainTask');
 const StudentTaskProgress = require('../models/new/StudentTaskProgress');
+const NewYearGift = require('../models/NewYearGift');
 const coinService = require('./v2/coinService');
 
 const REF_PREFIX = 'stu-';
@@ -188,13 +193,14 @@ async function payCoins(row, label, referrer, friend) {
  */
 async function settle(referrer, friends, now = new Date()) {
     const ids = friends.map((f) => f._id);
-    const [payments, week1, rewards] = await Promise.all([
+    const [payments, week1, rewards, gift] = await Promise.all([
         ids.length
             ? Payment.find({ studentId: { $in: ids }, status: 'success', amount: { $gt: 0 } })
                 .select('_id studentId amount status metadata verifiedAt createdAt').lean()
             : [],
         week1Done(ids),
-        ids.length ? ReferralReward.find({ referrerId: referrer._id, friendId: { $in: ids } }).lean() : []
+        ids.length ? ReferralReward.find({ referrerId: referrer._id, friendId: { $in: ids } }).lean() : [],
+        ids.length ? NewYearGift.findOne({ studentId: referrer._id }).lean() : null
     ]);
 
     const state = friends.map((f) => {
@@ -218,6 +224,7 @@ async function settle(referrer, friends, now = new Date()) {
 
     if (!referrer.referralFrozen) {
         const host = shortName(referrer);
+        const newYear = gift && require('./newYearOffer');
         for (const s of state) {
             if (!s.eligible) continue;
             const who = shortName(s.friend);
@@ -250,11 +257,19 @@ async function settle(referrer, friends, now = new Date()) {
                 const key = 'commission:' + p._id;
                 if (byKey.has(key)) continue;
                 const paidAt = paidAtOf(p);
-                const rate = stageFor(payingAt(paidAt.getTime()), isAmbassador).rate;
+                const stageRate = stageFor(payingAt(paidAt.getTime()), isAmbassador).rate;
+                const offerRate = newYear ? newYear.shareRate(gift, joinedAtOf(s.friend), p.createdAt) : 0;
+                const rate = Math.max(stageRate, offerRate);
                 const made = await createOnce({ ...base, key, kind: 'commission', paymentId: p._id,
                     base: Number(p.amount), rate, amount: Math.round(Number(p.amount) * rate) / 100,
-                    paidAt, availableAt: new Date(paidAt.getTime() + RULES.unlockDays * DAY) });
-                if (made) writes.created += 1;
+                    paidAt, availableAt: new Date(paidAt.getTime() + RULES.unlockDays * DAY),
+                    ...(offerRate > stageRate && { offer: newYear.OFFER.key }) });
+                if (!made) continue;
+                writes.created += 1;
+                if (made.offer) await newYear.announceShare(referrer, who, made);
+            }
+            if (newYear && s.pays.some((p) => newYear.earnsCertificate(gift, joinedAtOf(s.friend), p.createdAt))) {
+                await newYear.giveCertificate(referrer, gift, who);
             }
         }
     }
@@ -339,8 +354,9 @@ async function summarize(student, now = new Date()) {
     const money = (n) => Math.round(n * 100) / 100;
     const commissions = rows.filter((r) => r.kind === 'commission');
     const sum = (list) => money(list.reduce((t, r) => t + (r.amount || 0), 0));
-    const pending = commissions.filter((r) => r.status === 'active' && new Date(r.availableAt) > now);
-    const available = commissions.filter((r) => r.status === 'active' && new Date(r.availableAt) <= now);
+    const owed = commissions.filter((r) => r.status === 'active' && !r.paidOutAt);
+    const pending = owed.filter((r) => new Date(r.availableAt) > now);
+    const available = owed.filter((r) => new Date(r.availableAt) <= now);
     const nameOf = new Map(friends.map((f) => [String(f._id), shortName(f)]));
 
     let referredBy = null;
@@ -360,6 +376,7 @@ async function summarize(student, now = new Date()) {
         earnings: {
             pending: sum(pending),
             available: sum(available),
+            paid: sum(commissions.filter((r) => r.paidOutAt)),
             reversed: sum(commissions.filter((r) => r.status === 'reversed')),
             nextUnlock: pending.length ? new Date(Math.min(...pending.map((r) => new Date(r.availableAt).getTime()))) : null,
             history: commissions.map((r) => ({
@@ -368,7 +385,8 @@ async function summarize(student, now = new Date()) {
                 amount: r.amount,
                 paidAt: r.paidAt,
                 availableAt: r.availableAt,
-                status: r.status === 'reversed' ? 'reversed' : new Date(r.availableAt) > now ? 'pending' : 'available'
+                offer: r.offer || '',
+                status: r.paidOutAt ? 'paid' : r.status === 'reversed' ? 'reversed' : new Date(r.availableAt) > now ? 'pending' : 'available'
             }))
         },
         friends: state
@@ -468,7 +486,7 @@ async function adminOverview(now = new Date()) {
     // ponytail: reads every reward row. Fine for tens of thousands; aggregate
     // in the database when it grows past that.
     const [rows, friends, applications] = await Promise.all([
-        ReferralReward.find({}).select('kind referrerId coins coinsDone amount status availableAt').lean(),
+        ReferralReward.find({}).select('kind referrerId coins coinsDone amount status availableAt paidOutAt').lean(),
         Student.find({ signupRef: /^stu-/ }).select('signupRef').lean(),
         Student.find({ 'ambassador.status': { $in: ['applied', 'approved'] } })
             .select('name employeeId email collegeName ambassador referralFrozen').lean()
@@ -490,7 +508,7 @@ async function adminOverview(now = new Date()) {
         const t = per.get(String(r.referrerId)) || blank();
         if (r.kind === 'paid_coins') t.paying += 1;
         if (r.kind !== 'commission' && r.coinsDone) t.coins += r.coins * 2;     // both students
-        if (r.kind === 'commission') {
+        if (r.kind === 'commission' && !r.paidOutAt) {
             const bucket = r.status === 'reversed' ? 'reversed' : new Date(r.availableAt) > now ? 'pending' : 'available';
             t[bucket] += r.amount;
         }

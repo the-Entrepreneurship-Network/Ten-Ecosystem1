@@ -33,6 +33,10 @@ const referralRewardSchema = new mongoose.Schema({
     amount:      { type: Number, default: 0 },
     paidAt:      { type: Date, default: null },
     availableAt: { type: Date, default: null },
+    // A New Year offer share (services/newYearOffer.js) is paid by hand: when, and by whom.
+    offer:       { type: String },
+    paidOutAt:   { type: Date, default: null },
+    paidOutBy:   { type: String },
 
     status:      { type: String, enum: ['active', 'reversed'], default: 'active' },
     reversedAt:  { type: Date, default: null }

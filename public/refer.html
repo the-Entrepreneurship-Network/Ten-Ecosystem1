@@ -283,6 +283,7 @@ h2{font-size:17px;font-weight:800;margin-bottom:12px;text-wrap:balance}
     var e = D.earnings, r = D.rules;
     var rows = e.history.map(function (h) {
       var pill = h.status === 'reversed' ? '<span class="pill off">Reversed</span>'
+        : h.status === 'paid' ? '<span class="pill ok">Paid to your UPI ID</span>'
         : h.status === 'pending' ? '<span class="pill wait">Unlocks ' + day(h.availableAt) + '</span>'
         : '<span class="pill ok">Available</span>';
       return '<tr><td>' + esc(h.friend) + '<div class="sub" style="font-size:12px">' + day(h.paidAt) + '</div></td>' +
@@ -290,7 +291,7 @@ h2{font-size:17px;font-weight:800;margin-bottom:12px;text-wrap:balance}
     }).join('');
     return '<section class="card" aria-labelledby="h-earn">' +
       '<div class="eyebrow">Your earnings</div>' +
-      '<h2 id="h-earn">' + rupees(e.pending + e.available) + ' earned</h2>' +
+      '<h2 id="h-earn">' + rupees(e.pending + e.available + (e.paid || 0)) + ' earned</h2>' +
       '<div class="money">' +
         '<div class="stat"><b>' + rupees(e.pending) + '</b><span>Pending' + (e.nextUnlock ? ', next unlocks ' + day(e.nextUnlock) : '') + '</span></div>' +
         '<div class="stat"><b>' + rupees(e.available) + '</b><span>Available</span></div>' +
@@ -298,7 +299,9 @@ h2{font-size:17px;font-weight:800;margin-bottom:12px;text-wrap:balance}
       '</div>' +
       '<p class="sub" style="font-size:13px">Each share unlocks ' + r.unlockDays + ' days after the payment is approved. ' +
         'Withdrawals are not open yet. When they open, you can withdraw from ' + rupees(r.minWithdrawal).replace('.00', '') +
-        ', once a month, to your own UPI ID.</p>' +
+        ', once a month, to your own UPI ID.' +
+        (e.history.some(function (h) { return h.offer && h.status !== 'reversed'; })
+          ? ' Your 20% New Year shares do not wait for that: TEN sends them to your UPI ID after the ' + r.unlockDays + ' days.' : '') + '</p>' +
       (rows ? '<div class="scroll" style="margin-top:14px"><table class="table"><thead><tr><th>Friend</th><th style="text-align:right">Rate</th>' +
         '<th style="text-align:right">Amount</th><th>Status</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
         : '<p class="empty" style="margin-top:12px">Nothing yet. Your share of a friend’s payment appears here as soon as TEN approves it.</p>') +

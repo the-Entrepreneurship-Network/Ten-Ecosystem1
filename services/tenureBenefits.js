@@ -63,8 +63,11 @@ async function creditCoins(studentId, coins, reason) {
  * Returns false when the student already has one — bought or waived — so a
  * re-approval cannot stack duplicates, and so a student who already paid for
  * that certificate is not quietly given a second entitlement.
+ *
+ * `grant` says who gives it: the paid track, or the New Year offer.
  */
-async function waiveCertificateFee(student, purpose, sourceOrderId) {
+const TRACK_GRANT = { by: 'tenure_bundle', prefix: 'BUNDLE', description: 'Certificate fee included with the paid internship track' };
+async function waiveCertificateFee(student, purpose, sourceOrderId, grant = TRACK_GRANT) {
     if (!purpose) return false;
     const Payment = require('../models/Payment');
 
@@ -76,7 +79,7 @@ async function waiveCertificateFee(student, purpose, sourceOrderId) {
     if (existing) return false;
 
     await Payment.create({
-        orderId: `BUNDLE-${purpose}-${student._id}-${Date.now()}`,
+        orderId: `${grant.prefix}-${purpose}-${student._id}-${Date.now()}`,
         studentId: student._id,
         employeeId: student.employeeId || null,
         amount: 0,
@@ -85,10 +88,10 @@ async function waiveCertificateFee(student, purpose, sourceOrderId) {
         mode: 'manual',
         purpose,
         status: 'success',
-        verifiedBy: 'system:tenure-bundle',
+        verifiedBy: 'system:' + grant.by.replace(/_/g, '-'),
         verifiedAt: new Date(),
-        description: 'Certificate fee included with the paid internship track',
-        metadata: { grantedBy: 'tenure_bundle', sourceOrderId: sourceOrderId || null }
+        description: grant.description,
+        metadata: { grantedBy: grant.by, sourceOrderId: sourceOrderId || null }
     });
     return true;
 }

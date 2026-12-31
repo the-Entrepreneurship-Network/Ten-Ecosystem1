@@ -150,6 +150,7 @@
     <div class="nav-item" onclick="showSection('cert-overrides')" id="nav-cert-overrides">🛡️ Certificate Overrides <span class="nav-badge" id="overrideBadge" style="display:none">0</span></div>
     <div class="nav-item" onclick="showSection('hackathons')" id="nav-hackathons">🏆 Hackathons <span class="nav-badge" id="hackathonBadge" style="display:none">0</span></div>
     <div class="nav-item" onclick="showSection('referrals')" id="nav-referrals">🤝 Referrals <span class="nav-badge" id="referralBadge" style="display:none">0</span></div>
+    <div class="nav-item" onclick="showSection('new-year')">🎁 New Year Offer</div>
     <div class="nav-item" onclick="showSection('attendance')">🗓️ Attendance</div>
     <div class="nav-item" onclick="showSection('documents')">📄 Documents</div>
     <div class="nav-item" onclick="showSection('notifications')">📢 Notifications</div>
@@ -536,6 +537,25 @@
       <div id="referrerContent"><p style="color:#64748b;padding:16px">Loading…</p></div>
     </div>
 
+    <div class="section" id="section-new-year">
+      <div id="nyState" style="border:1px solid #2a3550;background:#0e1628;border-radius:10px;padding:14px 16px;margin-bottom:16px;color:#94a3b8;font-size:13px;line-height:1.6;">Loading…</div>
+      <div style="max-width:640px;margin-bottom:20px;">
+        <div class="form-group"><label for="nyJoin">Meeting invitation: paste the whole text Google Meet gives you (link, phone number and PIN)</label>
+          <textarea id="nyJoin" rows="4" placeholder="To join the video meeting, click this link: https://meet.google.com/..."></textarea></div>
+        <div class="form-group" style="max-width:220px;"><label for="nyTime">Meeting time every Saturday (India time)</label>
+          <input type="time" id="nyTime" value="18:00"></div>
+        <button class="btn btn-green" id="nySave" onclick="saveNewYear()">Save</button>
+        <button class="btn btn-blue" onclick="loadNewYear()">Refresh</button>
+      </div>
+      <div class="stats-grid" id="nyCounts"></div>
+      <h3 style="color:#e2e8f0;font-size:15px;margin:8px 0 4px;">Meetings</h3>
+      <div id="nyMeetings"></div>
+      <h3 style="color:#e2e8f0;font-size:15px;margin:20px 0 4px;">Won, but no Saturday picked yet</h3>
+      <div id="nyWaiting"></div>
+      <h3 style="color:#e2e8f0;font-size:15px;margin:20px 0 4px;">20% shares to pay by UPI</h3>
+      <div id="nyShares"></div>
+    </div>
+
     <div class="section" id="section-auditlog">
       <div id="auditContent"></div>
     </div>
@@ -603,6 +623,7 @@ function showSection(name) {
   if (name === 'ideas') loadIdeas(ideaFilter);
   if (name === 'schools') loadSchools();
   if (name === 'referrals') loadReferrals();
+  if (name === 'new-year') loadNewYear();
   if (name === 'linkedin' && window.TENLinkedInAgent) TENLinkedInAgent.mount(document.getElementById('linkedinAgentHost'), { role: 'admin' });
   if (name === 'overview') loadStats();
 }
@@ -1797,6 +1818,61 @@ async function settleReferrals() {
   if (!out || !out.success) { alert((out && out.error) || 'Settle failed.'); return; }
   if (out.skipped) alert('Not settled: ' + out.skipped);
   loadReferrals();
+}
+
+// ── NEW YEAR OFFER ──────────────────────────────────────────────────────────
+const nyWho = (p) => `${escIdea(p.name || '—')}<div style="color:#64748b;font-size:11px">${escIdea(p.employeeId)} · ${escIdea(p.domain)}</div>`;
+const nyContact = (p) => `${escIdea(p.email)}<div style="color:#64748b;font-size:11px">${escIdea(p.whatsapp || 'no number saved')}</div>`;
+const nyDay = (d) => new Date(d).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', timeZone: 'Asia/Kolkata' });
+const nyTable = (head, rows, empty) => rows.length
+  ? `<div class="table-wrap"><table><thead><tr>${head.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`
+  : `<p style="color:#64748b;padding:8px 0 4px;font-size:13px;">${empty}</p>`;
+
+function showNewYear(d) {
+  document.getElementById('nyState').innerHTML = d.ended
+    ? '<b style="color:#e2e8f0">The boxes are closed.</b> Places nobody booked go to other students by themselves, and those students get an email.'
+    : d.open
+      ? '<b style="color:#4ade80">The gift page is open.</b> Share <code style="color:#D4AF37">virtualinternships.entrepreneurshipnetwork.net/newyear</code>. Boxes can be opened until 7 January. Every booking is mailed to growth@.'
+      : '<b style="color:#fbbf24">The gift page is not open yet.</b> Paste the meeting invitation below and press Save. Then students can open their boxes.';
+  document.getElementById('nyJoin').value = d.joinText;
+  document.getElementById('nyTime').value = d.time;
+  const c = d.counts;
+  document.getElementById('nyCounts').innerHTML = [
+    ['Boxes opened', c.opened, 'blue'], ['Mentorships won', c.won, 'green'], ['Mentorships left', c.left, 'orange'],
+    ['Saturdays booked', c.booked, 'green'], ['Free Expert Certificates', c.certificates, '']
+  ].map(([label, value, cls]) => `<div class="stat-card ${cls}"><div class="label">${label}</div><div class="value" style="font-size:22px">${escIdea(value)}</div></div>`).join('');
+
+  document.getElementById('nyMeetings').innerHTML = d.meetings.map(m =>
+    `<div style="color:#D4AF37;font-weight:600;font-size:13px;margin:12px 0 4px;">${escIdea(m.when)} · ${m.students.length} of ${d.perMeeting} places</div>` +
+    nyTable(['Student', 'Email and WhatsApp', 'Link sent'], m.students.map(s =>
+      `<tr><td>${nyWho(s)}</td><td>${nyContact(s)}</td><td>${s.mailed ? '<span class="badge badge-green">sent</span>' : '<span class="badge badge-orange">not yet</span>'}</td></tr>`), '')
+  ).join('') || '<p style="color:#64748b;padding:8px 0 4px;font-size:13px;">Nobody has booked yet.</p>';
+  document.getElementById('nyWaiting').innerHTML = nyTable(['Student', 'Email and WhatsApp', 'Place kept until'],
+    d.waiting.map(s => `<tr><td>${nyWho(s)}</td><td>${nyContact(s)}</td><td>${nyDay(s.bookBy)}</td></tr>`), 'Nobody is waiting.');
+  document.getElementById('nyShares').innerHTML = nyTable(['Student', 'Email and WhatsApp', 'Amount', ''],
+    d.shares.map(s => `<tr><td>${nyWho(s)}</td><td>${nyContact(s)}</td><td>${rupeesAdmin(s.amount)}<div style="color:#64748b;font-size:11px">20% of ${rupeesAdmin(s.base)}</div></td><td>${
+      s.state === 'pay' ? `<button class="btn btn-green" onclick="payNewYearShare(${_arg(s.id)})">Mark as paid</button>`
+      : s.state === 'wait' ? `<span class="badge badge-orange">pay from ${nyDay(s.from)}</span>`
+      : s.state === 'paid' ? '<span class="badge badge-green">paid</span>' : '<span class="badge badge-red">refunded, do not pay</span>'}</td></tr>`),
+    'No shares yet. They appear when a friend who joined in time has paid.');
+}
+
+async function newYearCall(path, options) {
+  const d = await api('/new-year' + path, options);
+  if (!d || !d.success) { toast((d && d.error) || 'That did not work. Try again.', 'error'); return null; }
+  showNewYear(d);
+  return d;
+}
+const loadNewYear = () => newYearCall('');
+
+async function saveNewYear() {
+  const body = { joinText: document.getElementById('nyJoin').value, time: document.getElementById('nyTime').value };
+  if (await newYearCall('/settings', { method: 'POST', body: JSON.stringify(body) })) toast('Saved. The gift page uses it from now.');
+}
+
+async function payNewYearShare(id) {
+  if (!confirm('Did you already send this money by UPI? The student gets a note that it was sent.')) return;
+  if (await newYearCall('/shares/' + encodeURIComponent(id) + '/paid', { method: 'POST' })) toast('Marked as paid.');
 }
 
 async function loadAuditLog() {

@@ -98,6 +98,8 @@
 
     <!-- Actions -->
     <div class="space-y-3">
+      <!-- New Year 2027: a new student has a gift box too. Shown to students until the boxes close. -->
+      <a id="newYearGift" href="/newyear" style="display:none" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-amber-300 to-yellow-500 text-slate-900 font-bold py-3.5 px-6 rounded-xl">🎁 Open your New Year gift</a>
       <a id="loginBtn" href="/" class="w-full flex items-center justify-center gap-2 bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-600 hover:to-teal-600 text-slate-900 font-bold py-3.5 px-6 rounded-xl transition duration-300 shadow-lg shadow-emerald-500/10 hover:shadow-emerald-500/20">
         <span>Proceed to Portal Login</span>
         <i class="fa-solid fa-arrow-right"></i>
@@ -126,6 +128,7 @@
 
       const isStudent = role.toLowerCase() === "student";
       const status = isStudent ? "APPROVED" : rawStatus;
+      if (isStudent && Date.now() < Date.parse("2027-01-08T00:00:00+05:30")) document.getElementById("newYearGift").style.display = "flex";
 
       // Populate layout
       document.getElementById("displayRole").textContent = role;

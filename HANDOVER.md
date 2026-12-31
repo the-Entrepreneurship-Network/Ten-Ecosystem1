@@ -1370,6 +1370,26 @@ emailed.
   lost; it is caught up on the next settle.
 - Each decision is written to the audit log.
 
+**New Year 2027 offer (`/newyear`, 1 to 7 January 2027).** One link for the
+WhatsApp groups. Code: `services/newYearOffer.js` (every rule, with the numbers
+in `OFFER`), `routes/newYear.js`, `public/newyear.html`, and `public/newyear.js`
+(also the dashboard banner on 1 and 2 January).
+- A student types an Employee ID, WhatsApp number or email and opens one box.
+  **50** boxes, drawn at random, hold a free mentorship with the owner:
+  5 students per meeting, Saturdays only, the first on 2 January 2027.
+- **Nothing opens until the meeting invitation is saved** in `/ten-admin` → New
+  Year Offer. The invitation is kept in the database only. It goes to the
+  student's registered email and to their signed-in page, never to the page
+  someone reaches by typing an ID.
+- A winner picks a Saturday within 3 days, or the place goes to someone else.
+  Every booking is mailed to growth@.
+- No mentorship: a friend who joins within 5 days of the box and pays by
+  31 January earns the student **20%** instead of the stage's rate. The share is
+  a normal `ReferralReward` with `offer: 'newyear-2027'`. It is paid **by hand**
+  over UPI after the 15 days, from the list in `/ten-admin` (**Mark as paid**).
+- Everyone: a friend who joined from 1 January and pays by 31 January makes the
+  student's Expert Certificate free (it still opens at 30% of the course).
+
 **Not built yet.** Withdrawals (from ₹500, monthly, to the student's own UPI,
 paid by hand with a UTR) are not open, and the page says so. Nothing here pays
 out money. Ask a CA about TDS (section 194H) before building payouts (§17.3).
@@ -1779,6 +1799,8 @@ field, declare it in the schema first.
 | `StudentCoin`, `CoinRedemption`, `DaoProposal` | coins, marketplace purchases, DAO | a history entry with `refKey` is an award paid once (§7.13) |
 | `AiCoordinatorLog` (`aicoordinatorlogs`) | one thing the AI Coordinator did (§7.14) | `kind` answer / handover / reminder / summary; `key` unique and sparse, so a reminder or summary goes once; TTL 120 days |
 | `ReferralReward` (`referralrewards`) | one Refer & Earn reward (§7.13) | `key` unique (`week1:<friend>`, `paid:<friend>`, `commission:<payment>`); `kind` week1_coins / paid_coins / commission; a commission is `active` or `reversed`, and pending until `availableAt`. The student side is `Student.referralCode` (unique), `referralFrozen` and `ambassador` |
+| `NewYearGift` (`newyeargifts`) | one student's New Year 2027 gift box (§7.13) | `studentId`, `phone`, `place` (1 to 50) and `slot` (`2027-01-02#3`) are each unique: that is what limits the prizes, the seats and the boxes |
+| `NewYearSetting` (`newyearsettings`) | the offer's meeting invitation and time, one document | set in `/ten-admin`, New Year Offer |
 | `LearnProgress`, `LearnExamAttempt`, `ProctorIncident` | the LLM portal | exam answer keys stay on the server |
 | `AgentIdea`, `AuditLog`, `LoginEvent` | idea agent queue; admin actions; sign-in events (purged after 90 days) | |
 
@@ -1882,6 +1904,7 @@ server's clock, and **whether the EC2 box is on UTC is UNSURE**:
 | Hourly at :00, :20 | Certificate pipeline: escalate to HR after 24 h; issue LOC/LOR when the rules are met (or add a fine, §7.9). Finds nobody today (§17.2) | `routes/v2/certificates.js` | **none**, every process |
 | Every 30 min, and daily 09:00, 23:55, 08:00 IST | Automation crons: the offer letter HR has not sent within 24 h (`sendOfferLetter` in `routes/v2/documents.js`, the same code as HR's button); daily certificate requests; auto-approval after 24 h; auto-issue after the HR deadline; mark active students present at 23:55 (not Sundays); email-health alert at 08:00 | `services/automationCron.js` | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true` |
 | Every 30 min (IST) | Refer & Earn settle: coins for both students, shares, reversals (§7.13) | `services/referrals.js` (`startSweep`) | `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true`; worker 0 only |
+| Hourly, at :12 (IST) | New Year 2027 offer: booking mails that failed, places nobody booked, the draw after 7 January, the Friday reminder (§7.13) | `services/newYearOffer.js` (`startHourly`) | as above; nothing happens until the meeting link is saved |
 | 02:05 and 08:35 (and a minute after each start), 09:05, 10:05 and 10:20 IST | AI Coordinator: the review of waiting submissions and the certificate approvals for those who finished; the coordinators' summary; student reminders; the daily report to the team inbox (§7.14) | `services/aiCoordinatorJobs.js` (`start`) | `AI_COORDINATOR=off`, `ENABLE_AUTOMATION_CRON=false` or `DISABLE_CRON_JOBS=true`; worker 0 only |
 | 23:05 and 03:15 (`ATTENDANCE_TZ`, default IST) | Attendance report to WhatsApp; purge sign-in events older than 90 days | `services/v2/attendanceAgent.js` | `ATTENDANCE_AGENT_ENABLED=false` |
 | 02:37, 08:37, 14:37, 20:37 IST | College discovery crawl (sends nothing) | `services/collegeDiscovery.js` | `COLLEGE_AGENT_CRON=off` |

@@ -348,6 +348,7 @@ function renderCerts(d) {
     if (paid) {
       const via = paidVia === 'bundle'
         ? (planName ? `Included in your ${planName} plan` : 'Included with your paid track')
+        : paidVia === 'gift' ? 'Free with your New Year gift'
         : paidVia === 'coins' ? 'Paid with your coins' : 'Fee paid';
       ownedHtml = `<div class="cert-owned">✓ ${via} — no payment needed</div>`;
     }
