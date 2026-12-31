@@ -148,7 +148,7 @@ afterEach(async () => {
     jest.restoreAllMocks();
 });
 afterAll(async () => {
-    for (const s of made) for (const type of ['LOC', 'LOR', 'STAR']) certFile.remove(s, type);
+    for (const s of made) for (const type of ['LOC', 'LOR', 'STAR', 'OFFER']) certFile.remove(s, type);
     if (up) await mongoose.connection.db.dropDatabase();
     await mongoose.disconnect();
 });
@@ -509,6 +509,19 @@ describe('what the certificate job sent before it marked students', () => {
         await apply(s, 'LOC');
         expect(await review()).toEqual([expect.objectContaining({ ok: true, action: 'issued' })]);
         expect(mailed()).toHaveLength(1);
+    });
+
+    onDb('letters that finish together all keep their number in My Documents, though the student had no record there', async () => {
+        const { generateAndSaveCert } = require('../../routes/v2/certificates');
+        const three = await Promise.all([1, 2, 3].map(() => intern()));
+        await StudentDocument.collection.createIndex({ studentId: 1 }, { unique: true });   // the database is new for each test
+        await Promise.all(three.flatMap((s) => ['OFFER', 'LOC', 'LOR'].map((type) => generateAndSaveCert(String(s._id), type, s))));
+        for (const s of three) {
+            const sent = Object.fromEntries((await DocumentHistory.find({ studentId: s._id }).lean()).map((d) => [d.documentKey, d.documentNumber]));
+            expect(await StudentDocument.find({ studentId: s._id }).lean()).toEqual([expect.objectContaining({
+                offerLetterDocumentNumber: sent.offer, locDocumentNumber: sent.loc, lorDocumentNumber: sent.lor, uploadStatus: 'approved'
+            })]);
+        }
     });
 
     onDb('a Star award HR accepted but the portal could not make is sent once, HR\'s design', async () => {

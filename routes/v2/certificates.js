@@ -933,25 +933,18 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
   
   try {
     const StudentDocument = require("../../models/new/StudentDocument");
-    let docRec = await StudentDocument.findOne({ studentId });
-    if (!docRec) docRec = new StudentDocument({ studentId });
-
-    if (certType === 'OFFER') {
-      docRec.uploadStatus = "approved";
-      docRec.offerLetterUrl = `/uploads/offer-letters/${student.employeeId ? student.employeeId.replace(/\//g, "-") : studentId}_offer_letter.pdf`;
-      docRec.offerLetterSentAt = new Date();
-      docRec.offerLetterDocumentNumber = documentNumber;
-    } else if (certType === 'LOC') {
-      docRec.locUrl = `/uploads/certificates/${student.employeeId ? student.employeeId.replace(/\//g, "-") : studentId}_loc.pdf`;
-      docRec.locSentAt = new Date();
-      docRec.locDocumentNumber = documentNumber;
-    } else if (certType === 'LOR') {
-      docRec.lorUrl = `/uploads/certificates/${student.employeeId ? student.employeeId.replace(/\//g, "-") : studentId}_lor.pdf`;
-      docRec.lorSentAt = new Date();
-      docRec.lorDocumentNumber = documentNumber;
+    const file = student.employeeId ? student.employeeId.replace(/\//g, "-") : studentId;
+    const record = {
+      OFFER: { uploadStatus: "approved", offerLetterUrl: `/uploads/offer-letters/${file}_offer_letter.pdf`, offerLetterSentAt: new Date(), offerLetterDocumentNumber: documentNumber },
+      LOC:   { locUrl: `/uploads/certificates/${file}_loc.pdf`, locSentAt: new Date(), locDocumentNumber: documentNumber },
+      LOR:   { lorUrl: `/uploads/certificates/${file}_lor.pdf`, lorSentAt: new Date(), lorDocumentNumber: documentNumber }
+    }[certType];
+    // In one step. Two letters that finish together each found no record and each
+    // made one: the second was refused as a duplicate, and its number was lost.
+    if (record) {
+      await StudentDocument.updateOne({ studentId }, { $set: record }, { upsert: true });
+      console.log(`[CertSync] ✓ Synced ${certType} to StudentDocument for student ${studentId}`);
     }
-    await docRec.save();
-    console.log(`[CertSync] ✓ Synced ${certType} to StudentDocument for student ${studentId}`);
   } catch (docSyncErr) {
     console.error(`[CertSync] ✗ Failed to sync to StudentDocument:`, docSyncErr.message);
   }
