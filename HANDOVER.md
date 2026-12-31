@@ -1378,7 +1378,8 @@ in `OFFER`), `routes/newYear.js`, `public/newyear.html`, and `public/newyear.js`
   **50** boxes, drawn at random, hold a free mentorship with the owner:
   5 students per meeting, Saturdays only, the first on 2 January 2027.
 - **Nothing opens until the meeting invitation is saved** in `/ten-admin` → New
-  Year Offer. The invitation is kept in the database only. It goes to the
+  Year Offer (direct link: `/ten-admin#new-year`; any section opens this way).
+  The invitation is kept in the database only. It goes to the
   student's registered email and to their signed-in page, never to the page
   someone reaches by typing an ID.
 - A winner picks a Saturday within 3 days, or the place goes to someone else.

@@ -33,6 +33,7 @@ const Student = require('../../models/Student');
 const Payment = require('../../models/Payment');
 const NewYearGift = require('../../models/NewYearGift');
 const NewYearSetting = require('../../models/NewYearSetting');
+const EcosystemUser = require('../../models/EcosystemUser');
 const Notification = require('../../models/Notification');
 const ReferralReward = require('../../models/ReferralReward');
 const newYear = require('../../services/newYearOffer');
@@ -66,7 +67,7 @@ beforeAll(async () => {
 }, 30000);
 beforeEach(async () => {
     if (!up) return;
-    for (const m of [Student, Payment, NewYearGift, Notification, ReferralReward]) await m.deleteMany({});
+    for (const m of [Student, EcosystemUser, Payment, NewYearGift, Notification, ReferralReward]) await m.deleteMany({});
     await newYear.saveSetting({ joinText: JOIN, time: '18:00' }, 'test');
     mockMails.length = 0;
     mockMailDown = false;
@@ -95,6 +96,34 @@ describe('who is asking', () => {
         await expect(newYear.findStudent('9811111111')).rejects.toMatchObject({ code: 'several' });
         await expect(newYear.findStudent('.*')).rejects.toMatchObject({ code: 'not_found' });
     });
+
+    // The owner, 1 January: "if anyone already registered, they should not see: you are not registered".
+    onDb('never tells a registered student to register: every ID of theirs is found, or the answer says what to type', async () => {
+        const s = await student({ employeeId: 'TEN/WEB/17271842', employeeIdBeforeOverride: 'TEN/PY/17271111', whatsapp: '+91 90000 12345 / 90000 54321', email: 'meera.k@test-mail.org' });
+        for (const typed of ['17271842', 'ID: 17271842', 'TENWEB17271842', 'TEN/AI/17271842', 'TEN/WEB/17271842.', 'TEN/WEB/1727 1842', 'TEN/PY/17271111', '9000012345', '9000054321', 'meera.k @test-mail.org ']) {
+            expect([typed, String((await newYear.findStudent(typed))._id)]).toEqual([typed, String(s._id)]);
+        }
+        // Registered for two domains: two records, one person.
+        const first = await student({ email: 'two@test-mail.org', whatsapp: '9811111111' });
+        await student({ email: 'Two@test-mail.org', whatsapp: '98111 11111' });
+        expect(String((await newYear.findStudent('9811111111'))._id)).toBe(String(first._id));
+
+        await expect(newYear.findStudent('TEN-STU-000123')).rejects.toMatchObject({ code: 'member_id' });
+        await EcosystemUser.collection.insertOne({ email: 'half@test-mail.org', role: 'student' });
+        await expect(newYear.findStudent('Half@test-mail.org')).rejects.toMatchObject({ code: 'unfinished' });
+        await student({ employeeId: 'TEN/WEB/4321' });   // one of the first IDs; "98765 4321" is a phone number with a digit missing
+        for (const typed of ['TEN/WEB/17279999', '17279999', 'nobody@test-mail.org', '9123456789', '98765 4321', '987654321']) {
+            const err = await newYear.findStudent(typed).catch((e) => e);
+            expect([typed, err.code]).toEqual([typed, 'not_found']);
+            expect(err.message).not.toMatch(/register now|not registered/i);
+        }
+    });
+});
+
+// The glow around the box is bigger than the box. It lay over the field below and took the taps.
+it('the glow around the gift box lets taps through', () => {
+    const page = require('fs').readFileSync(require('path').join(__dirname, '../../public/newyear.html'), 'utf8');
+    expect(page).toMatch(/\.gift \.rays\{[^}]*pointer-events:none/);
 });
 
 describe('the box', () => {
@@ -336,10 +365,10 @@ describe('over HTTP', () => {
         await settled();
     });
 
-    onDb('an unknown ID is answered with the way to register, and nobody signed in is not an error', async () => {
+    onDb('an unknown ID is answered with what else to type, and nobody signed in is not an error', async () => {
         const res = await post('/newyear/find', { id: 'nobody@test-mail.org' });
         expect([res.status, res.body.code]).toEqual([404, 'not_found']);
-        expect(res.body.message).toMatch(/register now/);
+        expect(res.body.message).toMatch(/WhatsApp number or the email you registered with/);
         expect((await request(app).get('/newyear/me')).body).toEqual({ success: true, gift: null });
         expect((await post('/newyear/open', {})).status).toBe(400);
         expect((await post('/newyear/find', { id: { $gt: '' } })).status).toBe(404);
