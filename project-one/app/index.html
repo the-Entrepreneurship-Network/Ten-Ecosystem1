@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f3d3e">
+  <title>Project One</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Project One</h1>
+    <select id="lang"></select>
+    <p id="net" role="status"></p>
+  </header>
+  <main>
+    <section id="chat" role="log" aria-live="polite" tabindex="0"></section>
+    <p id="notice" role="status"></p>
+    <form id="form">
+      <button type="button" id="mic"></button>
+      <input id="text" autocomplete="off" maxlength="2000" dir="auto">
+      <button data-t="send"></button>
+    </form>
+    <details>
+      <summary data-t="settings"></summary>
+      <label><input type="checkbox" id="speak"> <span data-t="setSpeak"></span></label>
+      <label><input type="checkbox" id="cloud"> <span data-t="setCloud"></span></label>
+      <label><input type="checkbox" id="share"> <span data-t="setShare"></span></label>
+    </details>
+    <details>
+      <summary data-t="myData"></summary>
+      <h2 data-t="memory"></h2><ul id="memory"></ul>
+      <h2 data-t="notes"></h2><ul id="notes"></ul>
+      <h2 data-t="reminders"></h2><ul id="reminders"></ul>
+      <h2 data-t="log"></h2><ul id="log"></ul>
+      <button type="button" id="export" data-t="exportAll"></button>
+      <button type="button" id="wipe" data-t="deleteAll"></button>
+    </details>
+  </main>
+  <script src="/languages.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
