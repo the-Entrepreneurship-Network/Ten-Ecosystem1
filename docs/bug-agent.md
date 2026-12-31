@@ -195,6 +195,10 @@ then read the run's log.
   (HANDOVER.md 13.2), and which of them the student has earned. It only reads.
   The report reaches growth@ as "[server] letters the old copy marked". For a
   person; not part of a pass.
+- `students`: what is saved for each student (domain, plan, start and end), and
+  whether the last offer letter prints the same. It only reads. The report
+  reaches growth@ as "[server] what is saved for each student". Run it before a
+  reply says that HR has changed one of these.
 - `stop-staging`: stops that old copy, `ten-portal-staging`. For a person. If
   `status` shows it running, say so in your summary.
 
