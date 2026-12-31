@@ -37,7 +37,7 @@ const CERT_KEYS = {
  * @param {object} student a Student document or lean object
  * @param {string} type "expert" | "nano_degree" | "fellowship"
  * @returns {Promise<{covered: boolean, via: string|null, verifying: boolean}>}
- *          via is "purchase" | "bundle" | "coins", or null when it is not covered.
+ *          via is "purchase" | "bundle" | "gift" | "coins", or null when it is not covered.
  *          verifying: a UPI payment has been submitted and waits for HR.
  *
  * A submitted UPI reference is NOT a payment. Anyone can type twelve digits,
@@ -67,8 +67,9 @@ async function feeSettled(student, type) {
     ]);
 
     if (payment && payment.status === 'success') {
-        const fromBundle = !!(payment.metadata && payment.metadata.grantedBy === 'tenure_bundle');
-        return { covered: true, via: fromBundle ? 'bundle' : 'purchase', verifying: false };
+        const givenBy = (payment.metadata && payment.metadata.grantedBy) || '';
+        const via = givenBy === 'tenure_bundle' ? 'bundle' : givenBy === 'newyear_2027' ? 'gift' : 'purchase';
+        return { covered: true, via, verifying: false };
     }
     if (redemption) return { covered: true, via: 'coins', verifying: false };
     return { covered: false, via: null, verifying: !!payment };

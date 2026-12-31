@@ -1984,4 +1984,38 @@ router.post('/referrals/freeze/:id', requireAdminAPI, async (req, res) => {
   }
 });
 
+// ═════════════════════════════════════════════════
+// NEW YEAR OFFER — services/newYearOffer.js
+//
+// The meeting link (the boxes stay shut until it is saved), the bookings for
+// each Saturday, and the 20% shares TEN pays by hand.
+// ═════════════════════════════════════════════════
+
+const newYear = require('../services/newYearOffer');
+
+const newYearAnswer = (act) => async (req, res) => {
+  try {
+    await act(req);
+    res.json({ success: true, ...(await newYear.adminOverview()) });
+  } catch (err) {
+    if (err instanceof newYear.OfferError) return res.status(err.status).json({ success: false, error: err.message });
+    console.error('[admin] new year offer failed:', err.message);
+    res.status(500).json({ success: false, error: err.message });
+  }
+};
+
+router.get('/new-year', requireAdminAPI, newYearAnswer(async () => {}));
+
+router.post('/new-year/settings', requireAdminAPI, newYearAnswer(async (req) => {
+  const by = req.session.adminUser.username;
+  await newYear.saveSetting(req.body, by);
+  await AuditLog.create({ actionType: 'new_year_settings', performedBy: 'admin', description: `Admin ${by} saved the New Year offer's meeting link and time` });
+}));
+
+router.post('/new-year/shares/:id/paid', requireAdminAPI, newYearAnswer(async (req) => {
+  const by = req.session.adminUser.username;
+  const row = await newYear.markSharePaid(req.params.id, by);
+  await AuditLog.create({ userId: row.referrerId, actionType: 'new_year_share_paid', performedBy: 'admin', description: `Admin ${by} marked a New Year share of ₹${row.amount} as paid by UPI` });
+}));
+
 module.exports = router;

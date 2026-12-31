@@ -535,7 +535,9 @@ router.post("/certificates/claim/:type", requireStudent, async (req, res) => {
                 via: settled.via,
                 message: settled.via === "bundle"
                     ? "Included with your paid track — generating your certificate..."
-                    : "Payment verified! Generating certificate..."
+                    : settled.via === "gift"
+                        ? "Free with your New Year gift. Generating your certificate..."
+                        : "Payment verified! Generating certificate..."
             });
         }
         if (block.code === 402 && !block.studioFeeDue) {
