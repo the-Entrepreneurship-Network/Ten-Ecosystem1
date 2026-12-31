@@ -171,10 +171,10 @@ async function issueCoursePdf(student, type) {
     try { fs.mkdirSync(certDir, { recursive: true }); } catch (_) {}
     const outPath = path.join(certDir, `${student._id}_${type}.pdf`);
 
-    const joining  = student.joiningDate ? new Date(student.joiningDate) : new Date();
-    const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : 180;
-    const endDate  = new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
-    const fmt = d => d.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" });
+    // The same dates as on the letters. A list of plans here knew neither 1 Week
+    // nor 15 Days, and gave both an end date 180 days after the start.
+    const { derivedStart, derivedEnd } = require("../../services/certificateDates");
+    const fmt = d => d ? d.toLocaleDateString("en-IN", { day: "2-digit", month: "long", year: "numeric" }) : "";
 
     // The certificate states what it took, so it gets the real figures: the
     // share of tasks approved and, for the Fellowship, the cohort rank.
@@ -184,8 +184,8 @@ async function issueCoursePdf(student, type) {
         domain:        student.domain,
         tenure:        student.tenure,
         durationText:  student.tenure,
-        startDate:     fmt(joining),
-        endDate:       fmt(endDate),
+        startDate:     fmt(derivedStart(student)),
+        endDate:       fmt(derivedEnd(student)),
         certificateId: certRecord.certificateId,
         completionPct: status.completionPct,
         cohortRankPct: status.cohortRankPct,

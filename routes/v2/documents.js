@@ -13,7 +13,7 @@ const StudentDocument     = require("../../models/new/StudentDocument");
 const { lessonCounts }    = require("../../services/v2/taskEngine");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
 const { generateLORPDF } = require("../../services/v2/lorService");
-const { overrideFor, datesFor, nameFor, durationTextFor } = require("../../services/certificateDates");
+const { overrideFor, datesFor, derivedEnd, nameFor, durationTextFor } = require("../../services/certificateDates");
 const DocumentHistory     = require("../../models/DocumentHistory");
 const MailHistory         = require("../../models/MailHistory");
 const Notification        = require("../../models/Notification");
@@ -579,10 +579,8 @@ router.get("/documents/my-certificates", requireStudent, async (req, res) => {
         };
 
         let internshipStatus = "active";
-        if (student.joiningDate) {
-            const joining = new Date(student.joiningDate);
-            const tenureDays = student.tenure === "45 Days" ? 45 : student.tenure === "1 Month" ? 30 : student.tenure === "3 Months" ? 90 : 180;
-            const endDate = student.internshipEndDate || new Date(joining.getTime() + tenureDays * 24 * 3600 * 1000);
+        const endDate = derivedEnd(student);
+        if (endDate) {
             const daysLeft = Math.ceil((endDate - Date.now()) / (1000 * 60 * 60 * 24));
             stats.daysRemaining = Math.max(0, daysLeft);
             if (daysLeft <= 0) internshipStatus = "completed";

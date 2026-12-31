@@ -72,6 +72,7 @@ jest.mock('../../services/certificateEntitlement', () => ({
 jest.mock('../../services/v2/certificateService', () => {
     const write = async (data, outPath) => {
         mockState.made.push(outPath);
+        mockState.printed = data;
         require('fs').writeFileSync(outPath, '%PDF-1.4 test');
         return outPath;
     };
@@ -148,6 +149,31 @@ describe('a certificate earned and paid for', () => {
         const r = await request(app()).post('/api/v2/certificates/generate-pdf/expert');
         expect(r.status).toBe(200);
         expect(r.body.pdfUrl).toBe('/api/v2/certificates/course-pdf/expert');
+    });
+});
+
+describe('the dates it prints', () => {
+    const printed = async (student) => {
+        Object.assign(mockState, { student: { ...ME, ...student }, fee: { covered: true, verifying: false } });
+        expect((await request(app()).get('/api/v2/certificates/course-pdf/expert')).status).toBe(200);
+        return [mockState.printed.startDate, mockState.printed.endDate];
+    };
+
+    // 1 Week and 15 Days were missing from the list here, and ended after 180 days.
+    it.each([
+        ['1 Week', '08 October 2026'], ['15 Days', '16 October 2026'], ['1 Month', '31 October 2026'],
+        ['45 Days', '15 November 2026'], ['3 Months', '30 December 2026'], ['6 Months', '30 March 2027']
+    ])('a %s internship from 1 October ends on %s', async (tenure, end) => {
+        expect(await printed({ tenure })).toEqual(['01 October 2026', end]);
+    });
+
+    it('are the ones the team set, as on the letters', async () => {
+        expect(await printed({ internshipStartDate: '2026-10-05', internshipEndDate: '2026-10-20' }))
+            .toEqual(['05 October 2026', '20 October 2026']);
+    });
+
+    it('are never guessed: a student without a plan gets no end date', async () => {
+        expect(await printed({ tenure: '' })).toEqual(['01 October 2026', '']);
     });
 });
 
