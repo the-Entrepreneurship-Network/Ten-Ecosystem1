@@ -515,6 +515,7 @@ describe('what the certificate job sent before it marked students', () => {
         const { generateAndSaveCert } = require('../../routes/v2/certificates');
         const three = await Promise.all([1, 2, 3].map(() => intern()));
         await StudentDocument.collection.createIndex({ studentId: 1 }, { unique: true });   // the database is new for each test
+        jest.spyOn(StudentDocument, 'updateOne').mockImplementationOnce(() => Promise.reject(Object.assign(new Error('E11000 duplicate key'), { code: 11000 })));   // as MongoDB before 4.2 does
         await Promise.all(three.flatMap((s) => ['OFFER', 'LOC', 'LOR'].map((type) => generateAndSaveCert(String(s._id), type, s))));
         for (const s of three) {
             const sent = Object.fromEntries((await DocumentHistory.find({ studentId: s._id }).lean()).map((d) => [d.documentKey, d.documentNumber]));
