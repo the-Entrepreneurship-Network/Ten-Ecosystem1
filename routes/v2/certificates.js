@@ -941,8 +941,11 @@ async function generateAndSaveCert(studentId, certType, studentData = null, sent
     }[certType];
     // In one step. Two letters that finish together each found no record and each
     // made one: the second was refused as a duplicate, and its number was lost.
+    // MongoDB before 4.2 can still refuse it. The record is there by then, so the
+    // second try only updates it.
     if (record) {
-      await StudentDocument.updateOne({ studentId }, { $set: record }, { upsert: true });
+      const write = () => StudentDocument.updateOne({ studentId }, { $set: record }, { upsert: true });
+      await write().catch(err => { if (err.code === 11000) return write(); throw err; });
       console.log(`[CertSync] ✓ Synced ${certType} to StudentDocument for student ${studentId}`);
     }
   } catch (docSyncErr) {
