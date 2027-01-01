@@ -37,6 +37,7 @@ Every write path that touches one of these fields must go through
 | | `joiningDate` itself, when `internshipStartDate` moves: attendance counts from it. Never to before the account was made | **stored** |
 | | every attendance calculation | computed on read |
 | | `attendancePercentage`, `calculatedAttendance` (HR's lists); a new `tenure` moves them too | **stored**, counted again |
+| `name`, `email`, `whatsapp` | the same three on the account (`EcosystemUser`), the sign-up form (`StudentProfile`), a second internship record and the mentor bookings. Sign-in finds the internship by the account's email, so the two must not differ. HR's Users Directory starts from the account; both ways go through `services/personDetails.js` | **stored** |
 
 The **stored** rows are where bugs live. Computed-on-read state fixes itself the
 next time someone loads the page; stored state does not.
@@ -68,25 +69,29 @@ a domain left the student on their old domain's tasks permanently.
 ```js
 const { updateStudentAndPropagate } = require('./services/studentPropagation');
 
-const { student, report, error, notFound } = await updateStudentAndPropagate({
+const { student, report, error, status, notFound } = await updateStudentAndPropagate({
   studentId: req.params.id,
   patch:     { tenure: '3 Months' },   // raw values are fine; they get normalised
-  actor:     'HR — Priya'
+  actor:     'HR — Priya',
+  app:       req.app                   // knows the staff's addresses, which an intern cannot be given
 });
 
-if (error)    return res.status(400).json({ message: error });   // unknown tenure/domain
+if (error)    return res.status(status || 400).json({ message: error });   // unknown tenure/domain, an email in use
 if (notFound) return res.status(404).json({ message: 'Student not found' });
 
 res.json({ message: 'Student Updated', student, propagated: report });
 ```
 
-If you have already written the document yourself, call the second half only:
+If you write the document yourself, call the two halves around your own write:
 
 ```js
 const { propagateStudentChange } = require('./services/studentPropagation');
 
+const person  = await carryFromInternship(req.app, existing, update);   // services/personDetails.js
+if (person.error) return res.status(person.status).json({ error: person.error });
+
 const before  = { tenure: existing.tenure, domain: existing.domain };
-const student = await Student.findByIdAndUpdate(id, { $set: update }, { new: true });
+const student = await Student.findByIdAndUpdate(id, { $set: person.patch }, { new: true });
 const report  = await propagateStudentChange({ student, before, actor: 'admin' });
 ```
 

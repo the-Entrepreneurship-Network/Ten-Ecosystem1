@@ -3891,7 +3891,7 @@ async function executeDelStudent(){
 function closeConfirmDel(){document.getElementById('confirmDelModal').classList.remove('open');}
 document.getElementById('editStudentModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeEditStudent();});
 document.getElementById('confirmDelModal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeConfirmDel();});
-function showHRToast(msg,type='success'){const t=document.getElementById('hrToast');t.textContent=msg;t.className='hr-toast '+type;t.style.display='block';setTimeout(()=>{t.style.display='none';},3500);}
+function showHRToast(msg,type='success'){const t=document.getElementById('hrToast');t.textContent=msg;t.className='hr-toast '+type;t.style.display='block';clearTimeout(t.hideTimer);t.hideTimer=setTimeout(()=>{t.style.display='none';},3500);}
 
 let allSubModalData=[];
 async function openSubmissionModal(status){

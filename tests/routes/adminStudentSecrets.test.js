@@ -38,6 +38,8 @@ jest.mock('../../services/studentPropagation', () => ({
     ...jest.requireActual('../../services/studentPropagation'),
     propagateStudentChange: async () => ({ tasks: 'unchanged' })
 }));
+// Their account and sign-up form, which a correction reaches too: hrEditMember.test.js.
+jest.mock('../../services/personDetails', () => ({ carryFromInternship: async (_app, _intern, patch) => ({ patch }) }));
 jest.mock('node-cron', () => ({ schedule: () => ({ stop() {} }) }));
 
 const mongoose = require('mongoose');

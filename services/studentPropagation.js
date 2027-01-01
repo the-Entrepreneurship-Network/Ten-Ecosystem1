@@ -19,6 +19,10 @@
  *   internshipStartDate  → internshipEndDate and every attendance calculation;
  *                          a new internshipStartDate takes joiningDate with it
  *
+ *   name, email,
+ *   whatsapp             → the same three on their account, their sign-up form
+ *                          and their mentor bookings (services/personDetails.js)
+ *
  * Before this module, each write path decided for itself how much of that to
  * update. The admin panel did it thoroughly; the HR portal's PUT /students/:id
  * wrote `tenure` alone. So HR extending a student from 1 Month to 3 Months
@@ -41,6 +45,7 @@ const taskEngine = require("./v2/taskEngine");
 const certFile  = require("./certificateFile");
 const { normalizeTenure, getTenureLabel, getInternshipEndDate } = require("../utils/tenure");
 const { normalizeDomain } = require("../config/domains");
+const { carryFromInternship } = require("./personDetails");
 
 /** Fields whose change has consequences elsewhere in the product. */
 const COUPLED_FIELDS = ["tenure", "domain", "domains", "joiningDate", "internshipStartDate"];
@@ -286,8 +291,11 @@ async function notifyStudent(student, report, actor) {
  * Callers that already hold the student document can use the two functions
  * directly; this exists so a route handler does not have to remember the
  * order of operations.
+ *
+ * `app` is the Express app: it knows the staff's addresses, which an intern
+ * cannot be given.
  */
-async function updateStudentAndPropagate({ studentId, patch, actor = "system", notify = true }) {
+async function updateStudentAndPropagate({ studentId, patch, actor = "system", notify = true, app }) {
   // Validate first, load second. An unrecognised tenure is knowable without
   // the database, and answering it with a 400 rather than whatever the
   // database happened to do keeps the message useful when Mongo is degraded.
@@ -300,10 +308,13 @@ async function updateStudentAndPropagate({ studentId, patch, actor = "system", n
   const { patch: normalized, error } = normalizeCorePatch(patch, existing);
   if (error) return { student: null, report: null, error, notFound: false };
 
+  const person = await carryFromInternship(app, existing, normalized);
+  if (person.error) return { student: null, report: null, error: person.error, status: person.status, notFound: false };
+
   const before = {};
   for (const field of COUPLED_FIELDS) before[field] = existing[field];
 
-  const student = await Student.findByIdAndUpdate(studentId, { $set: normalized }, { new: true });
+  const student = await Student.findByIdAndUpdate(studentId, { $set: person.patch }, { new: true });
   const report  = await propagateStudentChange({ student, before, actor, notify });
 
   return { student, report, error: null, notFound: false, applied: normalized, before };
