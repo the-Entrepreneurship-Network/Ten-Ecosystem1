@@ -5,7 +5,7 @@ const path = require('path');
 const vm = require('vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, '../../public/js/resume-upload.js'), 'utf8');
-const SERVER = fs.readFileSync(path.join(__dirname, '../../server.js'), 'utf8');
+const SERVER = fs.readFileSync(path.join(__dirname, '../../middleware/resumeUpload.js'), 'utf8');
 
 // Load the browser module into a sandbox that looks enough like a page.
 // `fetch` is swapped per-test so the response handling can be exercised for
@@ -138,6 +138,14 @@ describe('public/js/resume-upload.js — upload', () => {
         expect(calls).toBe(2);
     });
 
+    it('goes to the sign-up address unless the page names another, on both tries', async () => {
+        const went = [];
+        const api = load((url) => { went.push(url); return Promise.reject(new TypeError('Failed to fetch')); });
+        await api.upload(good);
+        await api.upload(good, '/api/v2/documents/upload-resume');
+        expect(went).toEqual(['/api/v2/upload-resume', '/api/v2/upload-resume', '/api/v2/documents/upload-resume', '/api/v2/documents/upload-resume']);
+    });
+
     it('gives up after the second network failure, and says so', async () => {
         let calls = 0;
         const api = load(() => { calls++; return Promise.reject(new TypeError('Failed to fetch')); });
@@ -229,7 +237,7 @@ describe('public/js/resume-upload.js — the file is read once, before sending',
     });
 });
 
-describe('server.js — /api/v2/upload-resume', () => {
+describe('middleware/resumeUpload.js — /api/v2/upload-resume', () => {
     // Assert against the source with its comments stripped, so a sentence in a
     // comment cannot satisfy a test about the code.
     const code = SERVER.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');

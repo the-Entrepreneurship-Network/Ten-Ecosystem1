@@ -99,7 +99,7 @@
             { sel: ".sec-card[onclick=\"window.location.href='my-documents.html'\"]", open: home, title: "My Documents",
               why: "HR needs your ID proof and marksheet to issue your Offer Letter. Your other letters are kept here too.",
               you: "Upload your Address Proof and latest College Marksheet as PDFs. Later, apply for and download your letters.",
-              how: ["Upload Address Proof (Aadhaar, Passport or Voter ID) and Marksheet", "Tap Submit: HR reviews them and emails your Offer Letter", "Letter of Completion needs a finished internship and at least 75% attendance", "Tap Apply Now when a letter unlocks", "After your internship ends, tap Appeal if a letter has a mistake"] },
+              how: ["Upload Address Proof (Aadhaar, Passport or Voter ID) and Marksheet", "Tap Submit: HR reviews them and emails your Offer Letter", "Sent the wrong resume at sign-up? Tap Replace resume, below the two upload boxes", "Letter of Completion needs a finished internship and at least 75% attendance", "Tap Apply Now when a letter unlocks", "After your internship ends, tap Appeal if a letter has a mistake"] },
             { sel: ".sec-card[onclick=\"window.location.href='my-certificates.html'\"]", open: home, title: "My Certificates",
               why: "Course certificates you earn as your Task Journey tasks are completed.",
               you: "Track your progress. Expert unlocks at 30% done, Nano Degree at 70%, and Fellowship needs 70% plus a top-10% rank.",

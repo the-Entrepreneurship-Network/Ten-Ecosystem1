@@ -42,7 +42,7 @@
   function validate(file) {
     if (!file) return 'Choose a PDF file to upload.';
     if (!/\.pdf$/i.test(file.name || '')) {
-      return 'Registration accepts PDF files only. Rename or re-export your resume as a .pdf and try again.';
+      return 'Your resume must be a PDF file. Save or export it as a PDF and try again.';
     }
     var type = (file.type || '').toLowerCase();
     if (type && type !== 'application/pdf' && type !== 'application/octet-stream' && type !== 'binary/octet-stream') {
@@ -84,7 +84,7 @@
     return new Blob([bytes], { type: 'application/pdf' });
   }
 
-  async function send(file, name) {
+  async function send(file, name, url) {
     var body = new FormData();
     body.append('resume', file, name);
 
@@ -94,7 +94,7 @@
     var timer = controller ? setTimeout(function () { controller.abort(); }, timeoutFor(file)) : null;
 
     try {
-      var res = await fetch('/api/v2/upload-resume', {
+      var res = await fetch(url, {
         method: 'POST',
         body: body,
         signal: controller ? controller.signal : undefined
@@ -125,8 +125,10 @@
    * mid-upload, which is the ordinary condition this form is filled in under. A
    * refusal is not retried: the server has already answered and will answer the
    * same way again.
+   *
+   * `url` is for a signed-in intern who replaces theirs; a sign-up form leaves it out.
    */
-  async function upload(file) {
+  async function upload(file, url) {
     var invalid = validate(file);
     if (invalid) return { ok: false, message: invalid, rejected: true };
 
@@ -143,7 +145,7 @@
 
     for (var attempt = 0; attempt < 2; attempt++) {
       try {
-        return await send(copy, file.name);
+        return await send(copy, file.name, url || '/api/v2/upload-resume');
       } catch (err) {
         if (attempt === 0) continue;
         var aborted = err && err.name === 'AbortError';

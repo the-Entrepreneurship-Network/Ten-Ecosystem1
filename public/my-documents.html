@@ -179,6 +179,17 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
         <div id="preview-marksheet" style="display:none;"></div>
       </div>
     </div>
+
+    <!-- The resume from the sign-up form. HR does not review it, so it can be replaced at any time. -->
+    <div class="submit-section" id="resumeSection" style="display:none">
+      <div class="submit-info" style="flex:1 1 220px;line-height:1.5">
+        <strong style="font-size:15px">📄 Resume</strong><br>
+        <span id="resumeText"></span> PDF only, max 5MB.
+        <div id="resumeNote" role="status" style="font-weight:700;overflow-wrap:anywhere"></div>
+      </div>
+      <input type="file" id="file-resume" class="file-input" accept=".pdf" onchange="replaceResume(this)">
+      <button class="zone-btn" id="resumeBtn" onclick="document.getElementById('file-resume').click()"></button>
+    </div>
   </div>
 
   <!-- ════════ TAB 2: My Documents ════════ -->
@@ -240,6 +251,7 @@ body{background:var(--bg);color:var(--text);font-family:'Plus Jakarta Sans',sans
 
 </div>
 
+<script src="/js/resume-upload.js"></script>
 <script>
 const _student = JSON.parse(localStorage.getItem('student') || sessionStorage.getItem('student') || '{}');
 const EMP_ID = localStorage.getItem('employeeId') || sessionStorage.getItem('employeeId') || _student.employeeId || '';
@@ -291,6 +303,7 @@ async function loadStatus() {
     locked = ['pending', 'under_review', 'approved'].includes(d.status);
     if (locked) lockZones();
     updateSubmitBtn();
+    showResume(d.hasResume);
   } catch(e) { console.error(e); }
 }
 
@@ -930,6 +943,30 @@ async function uploadFile(type, file) {
     document.getElementById('progress-' + type).style.display = 'none';
     Swal.fire({ icon: 'error', title: 'Upload failed', text: 'Could not reach the server. Check your connection and try again.', background: '#0e1428', color: '#F0EEE8' });
   }
+}
+
+// ── Resume ──
+function showResume(has) {   // null: this account has no sign-up form for HR to open it from
+  document.getElementById('resumeSection').style.display = has == null ? 'none' : 'flex';
+  document.getElementById('resumeText').textContent = has ? 'HR has your resume. Sent the wrong file? Replace it here.' : 'HR has no resume from you yet.';
+  document.getElementById('resumeBtn').textContent = has ? 'Replace resume' : 'Upload resume';
+}
+
+async function replaceResume(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const btn = document.getElementById('resumeBtn');
+  const note = document.getElementById('resumeNote');
+  btn.disabled = true;
+  btn.textContent = 'Uploading...';
+  note.textContent = '';
+  const sent = await TENResumeUpload.upload(file, '/api/v2/documents/upload-resume');
+  input.value = '';   // so the same file can be chosen again
+  btn.disabled = false;
+  showResume(sent.ok || docData.hasResume);
+  note.style.color = sent.ok ? 'var(--green)' : 'var(--red)';
+  note.textContent = sent.ok ? '✓ HR now sees your new resume: ' + file.name : sent.message;
+  if (sent.ok) docData.hasResume = true;
 }
 
 function animateBar(type) {

@@ -9,6 +9,7 @@ const path                = require("path");
 const fs                  = require("fs");
 const nodemailer          = require("nodemailer");
 const Student             = require("../../models/Student");
+const StudentProfile      = require("../../models/StudentProfile");
 const StudentDocument     = require("../../models/new/StudentDocument");
 const { lessonCounts }    = require("../../services/v2/taskEngine");
 const { generateOfferLetterPDF } = require("../../services/v2/offerLetterService");
@@ -19,6 +20,8 @@ const MailHistory         = require("../../models/MailHistory");
 const Notification        = require("../../models/Notification");
 const { generateDocumentNumber, normalizeDocumentNumber } = require("../../utils/documentNumber");
 const { replaceStoredFile } = require("../../utils/replaceStoredFile");
+const receiveResume       = require("../../middleware/resumeUpload");
+const { exactInsensitiveRegex } = require("../../services/loginIdentity");
 
 // ── Multer storage for documents ──
 const uploadsDir = path.join(__dirname, "../../uploads/documents");
@@ -158,6 +161,21 @@ function studentDownloadLinks(doc, student) {
     };
 }
 
+/**
+ * The record HR opens an intern's resume from: the profile made at sign-up.
+ *
+ * The two are joined by email, and a later change of email moves only the
+ * Student record. So the address before that change counts as well, unless
+ * another student has it or had it: then that profile can be theirs.
+ */
+async function signUpProfile(student) {
+    const own = await StudentProfile.findOne({ email: exactInsensitiveRegex(student.email) });
+    if (own || !student.previousEmail) return own;
+    const email = exactInsensitiveRegex(student.previousEmail);
+    const shared = await Student.exists({ _id: { $ne: student._id }, $or: [{ email }, { previousEmail: email }] });
+    return shared ? null : StudentProfile.findOne({ email });
+}
+
 router.get("/documents/my-status", requireStudent, async (req, res) => {
     try {
         let doc = await StudentDocument.findOne({ studentId: req.student._id });
@@ -168,8 +186,10 @@ router.get("/documents/my-status", requireStudent, async (req, res) => {
         tryAutoGenerateLOC(req.student).catch(() => {});
 
         const links = studentDownloadLinks(doc, req.student);
+        const profile = await signUpProfile(req.student);
         res.json({
             success:         true,
+            hasResume:       profile ? !!profile.resume : null,   // null: no sign-up profile, so nowhere to keep one
             status:          doc.uploadStatus,
             addressProofUrl: doc.addressProofUrl ? `/uploads/documents/${path.basename(doc.addressProofUrl)}` : null,
             marksheetUrl:    doc.marksheetUrl    ? `/uploads/documents/${path.basename(doc.marksheetUrl)}`    : null,
@@ -339,6 +359,35 @@ router.post("/documents/upload-marksheet", requireStudent, (req, res, next) => {
     } catch (err) {
         console.error("[DOCS] upload-marksheet error:", err);
         res.status(500).json({ success: false, message: "Upload failed: " + err.message });
+    }
+});
+
+/**
+ * A new resume in place of the one sent at sign-up. It could be sent only once,
+ * on the sign-up form, so an intern who chose the wrong file there had to ask HR,
+ * and HR could not change it either.
+ */
+router.post("/documents/upload-resume", requireStudent, async (req, res, next) => {
+    try {
+        req.profile = await signUpProfile(req.student);
+        if (req.profile) return next();
+        res.status(404).json({ success: false, message: "We could not find your sign-up form, so your resume cannot be changed here. Please write to HR." });
+    } catch (err) {
+        console.error("[DOCS] upload-resume error:", err.message);
+        res.status(500).json({ success: false, message: "Your resume could not be saved. Please try again." });
+    }
+}, receiveResume, async (req, res) => {
+    try {
+        const { _id, resume: old } = req.profile;
+        // The wrong file goes too, when it is one of these uploads and no other
+        // profile opens it.
+        const remove = /^\/uploads\/documents\/resume-\d+-\d+\.pdf$/.test(old) && !(await StudentProfile.exists({ _id: { $ne: _id }, resume: old }));
+        await StudentProfile.updateOne({ _id }, { $set: { resume: req.resumePath } });
+        if (remove) fs.rm(path.join(uploadsDir, path.basename(old)), { force: true }, () => {});
+        res.json({ success: true, filePath: req.resumePath });
+    } catch (err) {
+        console.error("[DOCS] upload-resume error:", err.message);
+        res.status(500).json({ success: false, message: "Your resume could not be saved. Please try again." });
     }
 });
 
