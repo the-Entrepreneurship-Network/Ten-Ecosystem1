@@ -1,4 +1,4 @@
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/9d252de0-f8fe-4bee-867e-728db1148537" /># TEN Internship Portal
+# TEN Internship Portal
 
 Internship management platform for The Entrepreneurship Network (TEN) — student
 onboarding, task journeys, attendance, certificates, and role portals for HR,
