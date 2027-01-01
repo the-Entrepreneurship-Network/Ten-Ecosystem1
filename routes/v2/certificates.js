@@ -737,7 +737,7 @@ async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer, c
       console.warn(`[Email] ${certType} has no usable recipient address (${toEmail || 'empty'}) — skipped`);
       return { sent: false, reason: 'No usable recipient address' };
     }
-    await transporter.sendMail({
+    const mail = {
       // EMAIL_FROM, not EMAIL_USER: on an SMTP_USER-configured server that
       // interpolated to the string "undefined" and the message was refused.
       from:    EMAIL_FROM,
@@ -749,7 +749,9 @@ async function sendCertificateEmail(toEmail, studentName, certType, pdfBuffer, c
         content: pdfBuffer, 
         contentType: 'application/pdf' 
       }],
-    });
+    };
+    // A dropped connection is tried again here, as for the first offer letter (sendOfferLetter in documents.js).
+    await transporter.sendMail(mail).catch(() => transporter.sendMail(mail));
     console.log(`[Email] ✓ ${certType} sent to ${toEmail}`);
     return { sent: true };
   } catch(e) {
@@ -768,7 +770,7 @@ function buildCertEmailHTML(name, certType, corrected = false) {
   if (corrected) return renderEmail({
     heading: `✅ Your corrected ${label}`,
     name,
-    bodyHtml: `<p style="margin:0 0 14px;">Your <b style="color:#f5c542;">${escapeHtml(label)}</b> has been corrected. The new one is attached to this email as a PDF.</p>`
+    bodyHtml: `<p style="margin:0 0 14px;">Your <b style="color:#f5c542;">${escapeHtml(label)}</b> has been corrected.${typeof corrected === 'string' ? ' ' + escapeHtml(corrected) : ''} The new one is attached to this email as a PDF.</p>`
             + `<p style="margin:0 0 14px;">It replaces the one we sent you before. Please use this one, and ignore or delete the earlier email.</p>`
             + `<p style="margin:0;">You can also download it any time from <b>My Documents</b> in your portal.</p>`,
     cta: { label: 'Open My Documents', url: PORTAL_URL + '/student-dashboard.html' },
@@ -890,7 +892,7 @@ async function buildCertPDF(student, certType, { preview = false } = {}) {
   return { pdfBuffer, documentNumber };
 }
 
-/** `corrected`: this one replaces a certificate the student already has, and the email says so. */
+/** `corrected`: this one replaces a certificate the student already has, and the email says so. A sentence here tells them what was wrong. */
 async function generateAndSaveCert(studentId, certType, studentData = null, sentBy = "System", { corrected = false } = {}) {
   const student = studentData || await Student.findById(studentId);
   if (!student) {
