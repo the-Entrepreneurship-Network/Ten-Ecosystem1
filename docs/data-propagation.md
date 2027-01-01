@@ -38,6 +38,7 @@ Every write path that touches one of these fields must go through
 | | every attendance calculation | computed on read |
 | | `attendancePercentage`, `calculatedAttendance` (HR's lists); a new `tenure` moves them too | **stored**, counted again |
 | `name`, `email`, `whatsapp` | the same three on the account (`EcosystemUser`), the sign-up form (`StudentProfile`), a second internship record and the mentor bookings. Sign-in finds the internship by the account's email, so the two must not differ. HR's Users Directory starts from the account; both ways go through `services/personDetails.js` | **stored** |
+| `college` | `collegeName`: the same college, and the one letters and pages print. Whichever of the two is sent, `validateCoreValues` writes both | **stored** |
 
 The **stored** rows are where bugs live. Computed-on-read state fixes itself the
 next time someone loads the page; stored state does not.

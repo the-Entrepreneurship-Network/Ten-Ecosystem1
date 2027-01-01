@@ -32,7 +32,7 @@ const ContractorProfile = require('../../models/ContractorProfile');
 const CoinRedemption = require('../../models/new/CoinRedemption');
 const HR = require('../../models/HR');
 const { findStudentByEmail } = require('../../services/loginIdentity');
-const { repairMovedEmails } = require('../../services/personDetails');
+const { repairColleges } = require('../../services/studentPropagation');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '../..', file), 'utf8');
 const server = read('server.js');
@@ -77,7 +77,7 @@ const inAdminPortal = async ({ row }, { fullName, phone, ...typed }) => {
     const list = (await request(app).get('/admin/students').query({ search: row.employeeId })).body.data;
     const on = list.find((s) => s._id === String(row._id));
     return request(app).put(`/admin/students/${row._id}`).send({ name: fullName === undefined ? on.name : fullName, email: on.email, whatsapp: phone === undefined ? on.whatsapp || '' : phone,
-        domain: on.domain, tenure: on.tenure, gender: on.gender || '', college: on.college || on.collegeName || '', ...typed });
+        domain: on.domain, tenure: on.tenure, gender: on.gender || '', college: on.collegeName || on.college || '', ...typed });
 };
 const WINDOWS = [['the Users Directory', inUsersDirectory], ['the Students page', onStudentsPage], ['the admin portal', inAdminPortal]];
 
@@ -286,35 +286,41 @@ describe('who belongs together', () => {
         expect((await inUsersDirectory({ user }, { fullName: 'Somebody Else' })).status).toBe(200);
         for (const one of rows) expect(await now(one)).toMatchObject({ name: one.name, email: one.email });
     });
+});
 
-    onDb('interns whose email HR had changed before get it on their account at start-up, once', async () => {
-        const people = {};
-        for (const who of ['moved', 'fine', 'own', 'taken', 'waiting', 'suspended']) people[who] = await intern(`${who}@mail.test`);
-        const unfinished = await account('student', 'unfinished@mail.test');
-        const session = await booking({ studentId: people.moved.row._id, studentEmail: 'moved@mail.test' });
-        const move = (who, more) => Student.updateOne({ _id: people[who].row._id }, { $set: { email: `${who}.New@mail.test`, ...more } });
-        await move('moved');
-        await move('own', { previousEmail: 'own@mail.test' });      // by themselves, or by the admin
-        await move('taken', { email: 'fine@mail.test' });            // somebody else's
-        await move('waiting');                                       // not approved
-        await StudentProfile.updateOne({ userId: people.waiting.user._id }, { $set: { verificationStatus: 'pending' } });
-        await move('suspended');
-        await EcosystemUser.updateOne({ _id: people.suspended.user._id }, { $set: { isActive: false } });
-        const before = {};
-        for (const who of ['fine', 'own', 'taken', 'waiting', 'suspended']) before[who] = [await now(people[who].user), await form(people[who].user), await now(people[who].row)];
+describe('the college, which a record has twice', () => {
+    const colleges = async (doc) => { const { college, collegeName } = await now(doc); return [college, collegeName]; };
 
-        await repairMovedEmails();
-        expect(console.log.mock.calls).toEqual([[expect.stringMatching(/^\[emails\] 1 intern/)]]);
-        await repairMovedEmails();
-        expect([console.log.mock.calls.length, console.error.mock.calls]).toEqual([1, []]);
+    for (const [where, save] of WINDOWS.slice(1)) {
+        onDb(`corrected in ${where}, it is corrected on letters and pages`, async () => {
+            const person = await intern('kiran@mail.test', { college: 'Old College', collegeName: 'Old College' });
+            expect((await save(person, { college: ' New College ' })).status).toBe(200);
+            expect(await colleges(person.row)).toEqual(['New College', 'New College']);
+        });
+    }
 
-        const { user, row } = people.moved;
-        expect(await now(user)).toMatchObject({ email: 'moved.new@mail.test', fullName: 'Kiran Jain', phone: '9000000001', password: user.password });
-        expect(await form(user)).toMatchObject({ email: 'moved.new@mail.test', fullName: 'Kiran Jain', resume: '/uploads/documents/resume-1-1.pdf' });
-        expect(await now(row)).toMatchObject({ email: 'moved.New@mail.test', previousEmail: 'moved@mail.test', name: 'Kiran Jain', password: row.password });
-        expect(await now(session)).toMatchObject({ studentEmail: 'moved.new@mail.test', studentName: 'Kiran Jain' });
-        for (const who of Object.keys(before)) expect([await now(people[who].user), await form(people[who].user), await now(people[who].row)]).toEqual(before[who]);
-        expect((await now(unfinished)).email).toBe('unfinished@mail.test');
+    onDb('one the admin had corrected before is put right at start-up, and only that', async () => {
+        const made = async (email, college, ...saves) => {
+            const row = await internship(email, { college, collegeName: 'Old College' });
+            for (const [before, after] of saves) await AuditLog.create({ userId: row._id, actionType: 'student_updated', performedBy: 'tenadmin',
+                newState: { college: after }, ...(before !== undefined && { oldState: { college: before } }) });
+            return row;
+        };
+        const corrected = await made('a@mail.test', 'New College', ['Old College', 'Wrong College'], ['Wrong College', 'New College']);
+        const early = await made('b@mail.test', 'New College ', [undefined, 'New College ']);   // the history did not keep the old value yet
+        const left = [await made('c@mail.test', 'Other College', ['Other College', 'Other College']),   // the admin saved something else
+            await made('d@mail.test', 'Other College', ['Old College', 'New College']),                 // changed again since
+            await made('e@mail.test', 'Other College'), await made('f@mail.test', '', ['Old College', ''])];
+        const before = await Promise.all(left.map(now));
+
+        await repairColleges();
+        await repairColleges();
+
+        for (const row of [corrected, early]) expect(await colleges(row)).toEqual(['New College', 'New College']);
+        expect(await Promise.all(left.map(now))).toEqual(before);
+        expect(console.log.mock.calls).toEqual([[expect.stringMatching(/^\[colleges\] 2 student/)]]);
+        expect(console.log.mock.calls[0][0]).toContain(`(${corrected.employeeId}, ${early.employeeId})`);
+        expect(console.error).not.toHaveBeenCalled();
     });
 });
 
@@ -350,7 +356,9 @@ describe('everyone else, in the Users Directory', () => {
 test('only HR and admins reach these saves, and the repair runs at start-up', () => {
     expect(server).toContain('app.put("/api/ecosystem/users/:id", requireHROrAdminAPI, require("./controllers/editMemberController").editMember);');
     expect(server).toContain('app.put("/students/:id", requireHROrAdminAPI, ');
-    expect(server).toContain("mongoose.connection.once('open', require('./services/personDetails').repairMovedEmails);");
+    expect(server).toContain("mongoose.connection.once('open', require('./services/studentPropagation').repairColleges);");
+    // That window opens with the college the letters print, so saving something else cannot change it.
+    expect(read('public/ten-admin.html')).toContain('_arg(s.collegeName||s.college)');
 });
 
 /** The page's own Edit window code, on a small made-up page. */

@@ -165,31 +165,4 @@ async function carryFromInternship(app, intern, asked) {
   return { patch: { ...onInternship(intern, changed), ...patch, name: changed.fullName } };
 }
 
-/**
- * Interns whose email HR changed on the Students page while only the internship
- * followed: their account, sign-up form and bookings still have the old one.
- * Put right at start-up, and the old one kept as previousEmail, as a correction
- * does now. That also means nobody is done twice.
- */
-async function repairMovedEmails() {
-  try {
-    const inUse = new Set((await Student.distinct('email')).map(low));
-    const users = await EcosystemUser.find({ role: 'student', isActive: { $ne: false } }).select('role email password').lean();
-    let count = 0;
-    for (const user of users.filter((u) => !inUse.has(low(u.email)))) {
-      const internships = await Student.find({ password: user.password, previousEmail: null }).select('email password').lean();
-      const [email, another] = new Set(internships.map((s) => low(s.email)));
-      if (!email || another || await refusal(null, { user, internships }, { email })) continue;
-      // Only approved interns: this must not change whether anyone can sign in.
-      if (!await StudentProfile.exists({ userId: user._id, verificationStatus: 'approved' })) continue;
-      await saveElsewhere({ user, internships }, { email });
-      await Student.updateMany({ _id: { $in: internships.map((s) => s._id) } }, { $set: { previousEmail: user.email } });
-      count += 1;
-    }
-    if (count) console.log(`[emails] ${count} intern(s) whose email HR had changed still had the old one on their account: put right.`);
-  } catch (err) {
-    console.error('[emails] the accounts could not be checked:', err.message);
-  }
-}
-
-module.exports = { internshipsOf, accountOf, whatChanged, refusal, saveElsewhere, onAccount, carryFromInternship, repairMovedEmails };
+module.exports = { internshipsOf, accountOf, whatChanged, refusal, saveElsewhere, onAccount, carryFromInternship };
