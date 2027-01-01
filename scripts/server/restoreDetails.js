@@ -50,7 +50,7 @@ async function restore() {
         if (!modifiedCount) continue; // somebody has just typed one: the next run sees that
         await AuditLog.create({ userId: s._id, actionType: 'student_updated', performedBy: 'server', newState: back,
             description: `Put back on student ${s.employeeId} what an earlier Save had deleted: ${fields.join(', ')}` });
-        restored.push({ fields, text: `  ${s.employeeId} | ${fields.map((field) => FIELDS[field]).join(', ')}${account ? ' (number from the account)' : ''}` });
+        restored.push({ fields, text: `  ${s.employeeId} | ${fields.map((field) => FIELDS[field]).join(', ')}${account && back.whatsapp ? ' (number from the account)' : ''}` });
     }
     return { restored, without };
 }

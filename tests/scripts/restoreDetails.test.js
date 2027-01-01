@@ -47,16 +47,21 @@ it('puts back what the Saves deleted, once, and changes nothing else', async () 
         await intern(5, { ...DELETED, name: 'Ravi Nair', email: 'restore6@test-mail.org' });
         await intern(6, { whatsapp: '9000000006', gender: 'male', college: 'City College' });
         await account(6);
+        // The account has no number either.
+        await intern(7, { whatsapp: '', gender: '', college: 'City College' }, [[{ gender: 'male' }, DELETED]]);
+        await account(7, { phone: '' });
         const before = await records();
 
         expect(restore()).toEqual([
-            'PUT BACK, students: 4 (WhatsApp number 3, gender 2, college 1)',
+            'PUT BACK, students: 5 (WhatsApp number 3, gender 3, college 1)',
             '  TEN/RESTORE/1 | WhatsApp number, gender, college',
             '  TEN/RESTORE/2 | WhatsApp number',
             '  TEN/RESTORE/3 | WhatsApp number (number from the account)',
             '  TEN/RESTORE/4 | gender',
-            'STILL WITHOUT A WHATSAPP NUMBER, because none is kept anywhere: 1',
-            '  TEN/RESTORE/5'
+            '  TEN/RESTORE/7 | gender',
+            'STILL WITHOUT A WHATSAPP NUMBER, because none is kept anywhere: 2',
+            '  TEN/RESTORE/5',
+            '  TEN/RESTORE/7'
         ]);
         const after = await records();
         expect(after).toEqual({
@@ -64,7 +69,8 @@ it('puts back what the Saves deleted, once, and changes nothing else', async () 
             1: { ...before[1], whatsapp: '9111111111', gender: 'female', college: 'St. Xavier\'s College' },
             2: { ...before[2], whatsapp: '9222222222' },
             3: { ...before[3], whatsapp: '9000000003' },
-            4: { ...before[4], gender: 'male' }
+            4: { ...before[4], gender: 'male' },
+            7: { ...before[7], gender: 'male' }
         });
         // The admin history says who put it back.
         expect(await history.find({ performedBy: 'server' }).sort({ _id: 1 }).project({ _id: 0, userId: 1, newState: 1, description: 1 }).limit(1).toArray()).toEqual([{
@@ -75,7 +81,7 @@ it('puts back what the Saves deleted, once, and changes nothing else', async () 
         // A second run finds nothing to do.
         expect(restore()[0]).toBe('PUT BACK, students: 0 (WhatsApp number 0, gender 0, college 0)');
         expect(await records()).toEqual(after);
-        expect(await history.countDocuments({ performedBy: 'server' })).toBe(4);
+        expect(await history.countDocuments({ performedBy: 'server' })).toBe(5);
     } finally {
         await db.dropDatabase();
         await client.close();
