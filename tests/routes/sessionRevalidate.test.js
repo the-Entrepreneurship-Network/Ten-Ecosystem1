@@ -94,6 +94,19 @@ describe('partners', () => {
     expect(r.session.ecosystemUserId).toBe(ID);
     expect(r.user).toEqual({ role: 'stale' });
   });
+  test('an open session follows a name or email HR corrected', async () => {
+    const eco = { ...ok, role: 'mentor', email: 'new@x.test', fullName: 'New Name' };
+    const r = await run(deps({ eco, profile: { verificationStatus: 'approved' } }),
+      { ...partner(), ecosystemUserRole: 'mentor', ecosystemUserEmail: 'old@x.test', ecosystemUserName: 'Old Name' });
+    expect(r.session).toMatchObject({ ecosystemUserEmail: 'new@x.test', ecosystemUserName: 'New Name' });
+  });
+  test('a sign-in right after that correction is not given the old email again', async () => {
+    const as = (email) => ({ ...partner(), ecosystemUserRole: 'mentor', ecosystemUserEmail: email });
+    const account = (email) => deps({ eco: { ...ok, role: 'mentor', email }, profile: { verificationStatus: 'approved' } });
+    await run(account('old@x.test'), as('old@x.test'));           // remembered for 10 seconds
+    const r = await run(account('new@x.test'), as('new@x.test'));
+    expect(r.session.ecosystemUserEmail).toBe('new@x.test');
+  });
   test('a student-role session is left to the student check', async () => {
     const d = deps({ eco: null });
     const r = await run(d, { ecosystemUserId: ID, ecosystemUserRole: 'student' });

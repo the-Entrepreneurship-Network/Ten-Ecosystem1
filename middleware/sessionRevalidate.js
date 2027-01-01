@@ -112,7 +112,7 @@ function sessionRevalidate(deps) {
 
   async function ecosystemVerdict(id, role, pv) {
     if (!/^[a-f0-9]{24}$/i.test(String(id))) return { ok: false };
-    const row = await EcosystemUser.findById(id).select('role isActive password').lean();
+    const row = await EcosystemUser.findById(id).select('role isActive password email fullName').lean();
     if (!row || row.isActive === false || row.role !== role) return { ok: false };
     if (pv && passwordTag(row.password) !== pv) return { ok: false };
     if (PARTNER_ROLES.includes(role)) {
@@ -122,7 +122,7 @@ function sessionRevalidate(deps) {
       const p = Profile && await Profile.findOne({ userId: row._id }).select('verificationStatus').lean();
       if (!p || ['pending', 'rejected', 'suspended'].includes(p.verificationStatus || 'pending')) return { ok: false };
     }
-    return { ok: true };
+    return { ok: true, email: row.email, name: row.fullName };
   }
 
   // The LLM portal's learner (routes/v2/learn.js): an EcosystemUser too.
@@ -151,11 +151,14 @@ function sessionRevalidate(deps) {
         else if (v.domain && v.domain !== c.domain) c.domain = v.domain;      // HR moved them
       }
       if (eco) {
-        const v = await once(`eco:${s.ecosystemUserId}:${s.ecosystemUserRole}:${s.ecosystemPv || ''}`,
+        const v = await once(`eco:${s.ecosystemUserId}:${s.ecosystemUserRole}:${s.ecosystemPv || ''}:${s.ecosystemUserEmail || ''}`,
           () => ecosystemVerdict(s.ecosystemUserId, s.ecosystemUserRole, s.ecosystemPv));
         if (!v.ok) {
           for (const k of ['ecosystemUserId', 'ecosystemUserRole', 'ecosystemUserEmail', 'ecosystemUserName', 'ecosystemPv']) delete s[k];
           removed = true;
+        } else if (v.email) {                                                 // HR corrected them
+          s.ecosystemUserEmail = v.email;
+          s.ecosystemUserName = v.name || '';
         }
       }
       if (s.learner) {

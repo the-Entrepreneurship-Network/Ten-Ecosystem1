@@ -4591,77 +4591,7 @@ app.post("/api/ecosystem/users/:id/suspend", requireHROrAdminAPI, async(req, res
   }
 });
 
-app.put("/api/ecosystem/users/:id", requireHROrAdminAPI, async(req, res) => {
-  try {
-    const EcosystemUser     = require("./models/EcosystemUser");
-    const StudentProfile     = require("./models/StudentProfile");
-    const FounderProfile     = require("./models/FounderProfile");
-    const StartupProfile      = require("./models/StartupProfile");
-    const MentorProfile      = require("./models/MentorProfile");
-    const InvestorProfile     = require("./models/InvestorProfile");
-    const ContractorProfile   = require("./models/ContractorProfile");
-
-    const uId = req.params.id;
-    const { fullName, email, phone, roleSpecificData = {} } = req.body;
-
-    const user = await EcosystemUser.findByIdAndUpdate(uId, { fullName, email, phone }, { new: true });
-    if (!user) return res.status(404).json({ success: false, error: "User not found" });
-
-    if (user.role === 'student') {
-      await StudentProfile.findOneAndUpdate({ userId: uId }, {
-        fullName, email, mobile: phone,
-        country: roleSpecificData.country,
-        state: roleSpecificData.state,
-        city: roleSpecificData.city,
-        university: roleSpecificData.university,
-        degree: roleSpecificData.degree,
-        graduationYear: roleSpecificData.graduationYear,
-        skills: roleSpecificData.skills ? roleSpecificData.skills.split(',').map(s=>s.trim()) : [],
-        resume: roleSpecificData.resume,
-        linkedin: roleSpecificData.linkedin,
-        portfolio: roleSpecificData.portfolio
-      });
-    } else if (user.role === 'founder') {
-      await FounderProfile.findOneAndUpdate({ userId: uId }, {
-        startupName: roleSpecificData.startupName,
-        industry: roleSpecificData.industry,
-        website: roleSpecificData.website,
-        description: roleSpecificData.description
-      });
-      await StartupProfile.findOneAndUpdate({ founderId: uId }, {
-        startupName: roleSpecificData.startupName,
-        industry: roleSpecificData.industry,
-        stage: roleSpecificData.stage,
-        teamSize: roleSpecificData.teamSize,
-        website: roleSpecificData.website,
-        linkedin: roleSpecificData.linkedin,
-        revenue: roleSpecificData.revenue,
-        fundingStage: roleSpecificData.fundingStage,
-        description: roleSpecificData.description
-      });
-    } else if (user.role === 'mentor') {
-      await MentorProfile.findOneAndUpdate({ userId: uId }, {
-        linkedinUrl: roleSpecificData.linkedinUrl
-      });
-    } else if (user.role === 'investor') {
-      await InvestorProfile.findOneAndUpdate({ userId: uId }, {
-        fundName: roleSpecificData.fundName,
-        website: roleSpecificData.website
-      });
-    } else if (user.role === 'contractor') {
-      await ContractorProfile.findOneAndUpdate({ userId: uId }, {
-        skills: roleSpecificData.skills ? roleSpecificData.skills.split(',').map(s=>s.trim()) : [],
-        hourlyRate: roleSpecificData.hourlyRate,
-        availability: roleSpecificData.availability
-      });
-    }
-
-    res.json({ success: true, message: "User profile updated successfully." });
-  } catch(err) {
-    console.error(err);
-    res.status(500).json({ success: false, error: "Failed to update profile." });
-  }
-});
+app.put("/api/ecosystem/users/:id", requireHROrAdminAPI, require("./controllers/editMemberController").editMember);
 
 app.delete("/api/ecosystem/users/:id", requireHROrAdminAPI, async(req, res) => {
   try {

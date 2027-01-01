@@ -201,7 +201,7 @@ tr:last-child td{border-bottom:none;}tr:hover td{background:rgba(245,197,66,0.02
 .confirm-actions-hr{display:flex;gap:10px;}
 .btn-yes-del{flex:1;background:linear-gradient(135deg,#f43f5e,#b91c1c);border:none;border-radius:12px;color:white;padding:12px;font-size:14px;font-weight:700;cursor:pointer;font-family:'Outfit',sans-serif;}
 .btn-no-del{flex:1;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;color:var(--muted);padding:12px;font-size:14px;cursor:pointer;font-family:'Outfit',sans-serif;}
-.hr-toast{position:fixed;bottom:24px;right:24px;background:#0d1526;border:1px solid rgba(245,197,66,0.2);border-radius:14px;padding:13px 20px;font-size:14px;font-weight:600;color:white;z-index:999;display:none;}
+.hr-toast{position:fixed;bottom:76px;right:24px;background:#0d1526;border:1px solid rgba(245,197,66,0.2);border-radius:14px;padding:13px 20px;font-size:14px;font-weight:600;color:white;z-index:999;display:none;}
 .hr-toast.success{border-color:rgba(16,185,129,0.4);color:#10b981;}.hr-toast.error{border-color:rgba(244,63,94,0.4);color:var(--red);}
 .big-modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.8);backdrop-filter:blur(6px);z-index:300;align-items:flex-start;justify-content:center;padding:40px 20px;overflow-y:auto;}
 .big-modal-overlay.open{display:flex;}
@@ -6728,7 +6728,6 @@ loadPendingDocsBadge();
 
     document.getElementById('editNameHeader').textContent = user.fullName;
     document.getElementById('editRoleHeader').textContent = user.role.toUpperCase();
-    document.getElementById('editAvatarBox').textContent = getRoleEmoji(user.role);
 
     document.getElementById('modalEcoEdit').classList.add('open');
   };
@@ -6758,6 +6757,9 @@ loadPendingDocsBadge();
       if (d.success) {
         showToastHR('Profile updated successfully!', 'success');
         window.closeEcoEditModal();
+        // Found by the old name or email: keep the corrected person in the list.
+        const search = document.getElementById('ecoSearchDir');
+        if (search.value) ecoSearchQuery = (search.value = email.trim()).toLowerCase();
         window.loadEcosystem();
       } else {
         showToastHR(d.error || 'Update failed', 'error');
