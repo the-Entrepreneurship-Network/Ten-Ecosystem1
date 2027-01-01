@@ -63,6 +63,7 @@
 | Method | Path | Description | Auth |
 |--------|------|-------------|------|
 | POST | `/api/v2/upload-marksheet` | Upload marksheet | 🔒 Student |
+| POST | `/api/v2/documents/upload-resume` | Replace the resume sent at sign-up | 🔒 Student |
 | GET | `/api/v2/my-status` | Document status | 🔒 Student |
 
 ## V2 HR (`/api/v2/hr`)
