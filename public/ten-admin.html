@@ -968,7 +968,7 @@ async function loadStudents() {
             ? ' <span class="badge badge-grey" title="Waiting for the student to set their own">Reset pending</span>' : ''}</td>
         <td style="display:flex;gap:6px;flex-wrap:wrap">
           ${s.isLockedOut ? `<button class="btn btn-green" onclick="unlockStudent(${_arg(s._id)})">🔓 Unlock</button>` : ''}
-          <button class="btn btn-grey" onclick="editStudent(${_arg(s._id)},${_arg(nm)},${_arg(s.email)},${_arg(s.domain)},${_arg(s.tenure)},${_arg(s.whatsapp)},${_arg(s.gender)},${_arg(s.college||s.collegeName)})">✏️ Edit</button>
+          <button class="btn btn-grey" onclick="editStudent(${_arg(s._id)},${_arg(nm)},${_arg(s.email)},${_arg(s.domain)},${_arg(s.tenure)},${_arg(s.whatsapp)},${_arg(s.gender)},${_arg(s.collegeName||s.college)})">✏️ Edit</button>
           <button class="btn btn-grey" onclick="extendTenure(${_arg(s._id)},${_arg(s.employeeId)},${_arg(s.tenure)})">📅 Tenure</button>
           <button class="btn btn-grey" onclick="resetStudentPw(${_arg(s._id)},${_arg(nm)},${_arg(s.email)})" title="Set a working password or correct the email so they can sign in again">🔑 Sign-in</button>
           <button class="btn btn-red" onclick="deleteStudent(${_arg(s._id)},${_arg(s.employeeId)})">🗑</button>

@@ -3145,7 +3145,7 @@ try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Data
 mongoose.connection.once('open', require('./services/uniqueIndexes'));
 mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonList);
 mongoose.connection.once('open', require('./services/studentPropagation').repairDomainLists);
-mongoose.connection.once('open', require('./services/personDetails').repairMovedEmails);
+mongoose.connection.once('open', require('./services/studentPropagation').repairColleges);
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");
@@ -5844,11 +5844,6 @@ try{
     }
     if(body.firstName !== undefined || body.lastName !== undefined){
         body.name = `${body.firstName || ""} ${body.lastName || ""}`.trim();
-    }
-    if(body.collegeName !== undefined || body.college !== undefined){
-        const collegeName = String(body.collegeName || body.college || "").trim();
-        body.collegeName = collegeName;
-        body.college = collegeName;
     }
     if(Object.keys(body).length === 0){
         return res.status(400).json({ message:"No editable fields supplied" });

@@ -40,6 +40,7 @@
 
 const Student   = require("../models/Student");
 const Attendance = require("../models/Attendance");
+const AuditLog  = require("../models/AuditLog");
 const { recomputeAndSaveAttendance } = require("../utils/attendanceUtils");
 const taskEngine = require("./v2/taskEngine");
 const certFile  = require("./certificateFile");
@@ -81,6 +82,12 @@ function sameValue(a, b) {
  */
 function validateCoreValues(patch) {
   const out = { ...patch };
+
+  // One college in two fields: letters and pages print collegeName, the admin
+  // portal sends college alone.
+  if (out.college !== undefined || out.collegeName !== undefined) {
+    out.college = out.collegeName = String(out.collegeName || out.college || "").trim();
+  }
 
   if (out.domain !== undefined) {
     const canonical = normalizeDomain(out.domain);
@@ -339,11 +346,36 @@ async function repairDomainLists() {
   }
 }
 
+/**
+ * A college corrected in the admin portal was saved in `college` alone, and
+ * letters and pages went on with the old one. What the admin typed is in the
+ * history. Put right at start-up; there is nobody left after the first time.
+ */
+async function repairColleges() {
+  try {
+    const saves = await AuditLog.find({ actionType: "student_updated", "newState.college": { $nin: [null, ""] } })
+      .select("userId oldState.college newState.college").lean();
+    const done = [];
+    for (const { userId, oldState, newState: { college } } of saves) {
+      if (oldState && oldState.college === college) continue;   // saved with the rest, not corrected
+      const both = String(college).trim();
+      // Nothing when somebody has changed it again since.
+      const student = await Student.findOneAndUpdate({ _id: userId, college, collegeName: { $ne: college } },
+        { $set: { college: both, collegeName: both } }).select("employeeId").lean();
+      if (student) done.push(student.employeeId);
+    }
+    if (done.length) console.log(`[colleges] ${done.length} student(s) whose college the admin portal had corrected still had the old one on letters and pages: put right (${done.join(", ")}).`);
+  } catch (err) {
+    console.error("[colleges] the corrected ones could not be checked:", err.message);
+  }
+}
+
 module.exports = {
   COUPLED_FIELDS,
   validateCoreValues,
   normalizeCorePatch,
   propagateStudentChange,
   updateStudentAndPropagate,
-  repairDomainLists
+  repairDomainLists,
+  repairColleges
 };
