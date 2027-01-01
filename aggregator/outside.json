@@ -219,6 +219,105 @@
       "apply link": "https://vrisva.zohorecruit.in/jobs/Careers/64692000007867015/Mechanical-Engineer-Intern",
       "check": "https://vrisva.zohorecruit.in/jobs/Careers",
       "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Raptee.HV",
+      "title": "Flutter Developer Intern",
+      "domain": "Flutter Development",
+      "description": "Raptee.HV builds high-voltage electric motorcycles in Chennai.\nAs an intern you work on the Android and iOS app that riders use with their motorcycle, and can also contribute to a Flutter desktop app.\nYou follow a feature from the design through API integration to testing and release.",
+      "responsibilities": "Build app screens and reusable Flutter widgets from design mockups\nConnect the app to REST APIs and handle loading, empty and error states\nReproduce and fix bugs on emulators, simulators and real devices\nWrite basic unit and widget tests for what you build\nTake part in code reviews and check features with design and QA before release",
+      "skills": "Flutter, Dart, REST APIs, JSON, Git, Communication",
+      "location": "Chennai",
+      "eligibility": "Freshers with basic Flutter and Dart knowledge who have built at least one Flutter app; personal, academic and open-source projects count",
+      "apply link": "https://raptee.zohorecruit.in/jobs/Careers/247758000000727186/Flutter-Developer-Intern",
+      "check": "https://raptee.zohorecruit.in/jobs/Careers",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Raptee.HV",
+      "title": "Web Developer Intern",
+      "domain": "MERN Stack Development",
+      "description": "Raptee.HV builds high-voltage electric motorcycles in Chennai.\nAs an intern you help build and improve the company website, mostly on the frontend with React and Next.js.\nYou also help with the Node.js and Express backend behind it.",
+      "responsibilities": "Build responsive pages and features with React, Next.js and TypeScript\nTurn Figma designs and wireframes into working interfaces\nHelp with backend work in Node.js and Express, REST APIs and databases\nImprove page speed, responsiveness and SEO\nFind and fix interface and cross-browser bugs",
+      "skills": "HTML, CSS, JavaScript, TypeScript, React, Next.js, Tailwind CSS, Git",
+      "location": "Chennai",
+      "apply link": "https://raptee.zohorecruit.in/jobs/Careers/247758000000439314/Web-Developer-Intern",
+      "check": "https://raptee.zohorecruit.in/jobs/Careers",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Increff",
+      "title": "Information Security Intern",
+      "domain": "Cyber Security",
+      "description": "Increff makes inventory and merchandising software for retailers and brands.\nAs an intern you support its information security programme: risk management, internal audits, customers' security questionnaires and basic vulnerability testing of its applications and cloud setup.\nYou work with the security, engineering and DevOps teams, among others.",
+      "responsibilities": "Help keep security policies, procedures and the risk register up to date\nCollect evidence and track controls for ISO 27001, SOC and data protection audits\nHelp answer customers' security questionnaires and keep a library of standard answers\nRun basic vulnerability assessments of web applications and APIs under guidance, and track the fixes\nWrite security awareness guides and checklists for other teams",
+      "skills": "Information security fundamentals, OWASP Top 10, Cloud security basics, Documentation, Spreadsheets, Written and spoken English",
+      "location": "Bengaluru",
+      "openings": "1",
+      "eligibility": "A bachelor's degree in computer science or a related field; other disciplines are welcome with a demonstrable interest in information security",
+      "apply link": "https://increff.zohorecruit.com/jobs/Careers/603317000016144083",
+      "check": "https://increff.zohorecruit.com/jobs/Careers",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Philips",
+      "title": "Software Developer Intern",
+      "domain": "Web Development",
+      "description": "Philips is a health technology company.\nAs an intern in Chennai you build web applications and automations for business teams, with React on the front, Python services behind it and a PostgreSQL database.\nOffice-based teams work in person at least three days a week.",
+      "responsibilities": "Build web interfaces with React and JavaScript or TypeScript\nDevelop REST APIs and services in Python with FastAPI\nDesign PostgreSQL tables and write and check queries\nBuild Power Automate flows and Power Apps applications\nDocument, test and review the work with business and technical colleagues",
+      "skills": "React, JavaScript, TypeScript, HTML and CSS, Python, FastAPI, PostgreSQL, Git",
+      "location": "Chennai",
+      "apply link": "https://www.careers.philips.com/global/en/job/594774/Intern-Software-developer",
+      "check": "https://www.careers.philips.com/global/en/job/594774/Intern-Software-developer",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Interview Kickstart",
+      "title": "Agentic AI Intern",
+      "domain": "Artificial Intelligence",
+      "description": "Interview Kickstart runs online courses that prepare engineers for technical interviews and new fields.\nAs an intern you help its engineers build AI agents, automated workflows and tools on large language models for learning and for the company's own work.\nThe team works remotely.",
+      "responsibilities": "Help design and build AI agents and automated workflows on large language models\nCombine models, APIs and outside tools into small systems that automate everyday work\nHelp build retrieval (RAG) pipelines and prototypes\nTest and evaluate AI outputs for reliability and quality\nPresent your work in regular demos and reviews",
+      "skills": "Python, Data structures and algorithms, REST APIs, Git, LLM frameworks such as LangChain, Embeddings and vector databases, RAG, Prompt engineering",
+      "location": "Remote (India)",
+      "eligibility": "Pursuing, or recently completed, a B.Tech or B.E. in computer science or AI",
+      "apply link": "https://jobs.ashbyhq.com/interview-kickstart/129ad76d-c5fd-4190-a5d9-688cafbe1916",
+      "check": "https://api.ashbyhq.com/posting-api/job-board/interview-kickstart",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "CITIC CLSA",
+      "title": "Internship Programme 2027",
+      "domain": "Finance",
+      "description": "CITIC CLSA is the international brokerage and investment banking arm of CITIC Securities.\nIts internship programme introduces students to international finance: after a one-day induction you join one department in Mumbai and take part in its daily work and projects.\nAlongside, there are training sessions, talks by senior managers and mentoring.",
+      "responsibilities": "Take part in the daily work of the department you are placed in\nWork on real projects with support and supervision from its staff\nAttend training sessions on the industry, technical skills and teamwork\nAttend speaker events with senior management",
+      "skills": "Communication, Organisation, Resilience, Curiosity",
+      "location": "Mumbai",
+      "duration": "8 weeks",
+      "eligibility": "Students in the penultimate year of university, available for the full eight weeks",
+      "deadline": "2027-01-31",
+      "apply link": "https://citicclsa.wd3.myworkdayjobs.com/en-US/External/job/Mumbai/CITIC-Securities-International-Internship-Programme-2027_JR003566",
+      "check": "https://citicclsa.wd3.myworkdayjobs.com/en-US/External?q=JR003566",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Aereo",
+      "title": "Software Development Intern (Backend)",
+      "domain": "Python Development",
+      "description": "Aereo surveys mines and construction sites with drones and analyses the data in its cloud software.\nAs an intern you work with its engineers on the backend of live products that enterprise customers use: services, access control and sign-in.\nInterns who do well can get a pre-placement offer.",
+      "responsibilities": "Build and maintain backend services in Python with Django and FastAPI\nDevelop secure REST APIs and features as microservices\nWrite reusable, tested code and take part in code reviews\nDebug, profile and speed up backend services\nDocument designs and APIs",
+      "skills": "Python, Django or FastAPI, REST APIs, SQL databases, Object-oriented programming, React and TypeScript basics, Git",
+      "location": "Bengaluru",
+      "eligibility": "Final-year students and recent graduates with strong programming fundamentals",
+      "apply link": "https://hire.aereonauts.aereo.io/company_career/nTVWdWV4DnFJv1Quan-lXwIESVhzDMD4YAHw5shzEe4=",
+      "check": "https://hire.aereonauts.aereo.io/company_career/nTVWdWV4DnFJv1Quan-lXwIESVhzDMD4YAHw5shzEe4=",
+      "checked": "2027-01-01"
     }
   ],
   "companies": [
@@ -326,6 +425,48 @@
       "industry": "Space technology",
       "description": "Vrisva Space is a Bengaluru company developing a rocket. It sells the equipment it builds along the way, such as motion platforms and gas compressors.",
       "website": "https://www.vrisva.com"
+    },
+    {
+      "name": "Raptee.HV",
+      "status": "Upcoming",
+      "industry": "Electric motorcycles",
+      "description": "Raptee.HV is a Chennai company that designs and builds high-voltage electric motorcycles, which charge at the same public stations as electric cars.",
+      "website": "https://www.rapteehv.com"
+    },
+    {
+      "name": "Increff",
+      "status": "Upcoming",
+      "industry": "Retail software",
+      "description": "Increff is a Bengaluru company that makes software for retailers and brands to plan merchandise and manage stock across their shops, warehouses and online channels.",
+      "website": "https://www.increff.com"
+    },
+    {
+      "name": "Philips",
+      "status": "Upcoming",
+      "industry": "Health technology",
+      "description": "Philips is a health technology company that makes medical imaging and patient monitoring systems and personal health products.",
+      "website": "https://www.philips.com"
+    },
+    {
+      "name": "Interview Kickstart",
+      "status": "Upcoming",
+      "industry": "Education technology",
+      "description": "Interview Kickstart runs online courses that prepare working engineers for technical interviews and for moves into fields such as AI and data science.",
+      "website": "https://interviewkickstart.com"
+    },
+    {
+      "name": "CITIC CLSA",
+      "status": "Upcoming",
+      "industry": "Investment banking and brokerage",
+      "description": "CITIC CLSA is the international arm of CITIC Securities. It offers brokerage, investment banking and research to institutional clients from offices across Asia and beyond.",
+      "website": "https://www.clsa.com"
+    },
+    {
+      "name": "Aereo",
+      "status": "Upcoming",
+      "industry": "Drone surveying and analytics",
+      "description": "Aereo is a Bengaluru company that surveys mines and construction sites with drones and turns the data into maps, measurements and analysis in its cloud software.",
+      "website": "https://aereo.io"
     }
   ]
 }
