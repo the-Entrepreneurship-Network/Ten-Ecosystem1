@@ -318,6 +318,80 @@
       "apply link": "https://hire.aereonauts.aereo.io/company_career/nTVWdWV4DnFJv1Quan-lXwIESVhzDMD4YAHw5shzEe4=",
       "check": "https://hire.aereonauts.aereo.io/company_career/nTVWdWV4DnFJv1Quan-lXwIESVhzDMD4YAHw5shzEe4=",
       "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Zycus",
+      "title": "Software Development Intern",
+      "domain": "Java Development",
+      "description": "Zycus makes software that large companies use to manage their buying, from choosing suppliers to handling invoices.\nAs an intern in Mumbai, you help build its back-end applications in Java and Spring Boot, with senior engineers to guide you.\nYou are expected to use AI tools as you code, test and learn.",
+      "responsibilities": "Build and look after back-end applications in Java and Spring Boot\nCreate REST APIs and microservices with help from senior engineers\nWork with databases and connect applications to each other\nUse AI tools to write, debug, test and document code\nJoin code reviews and technical discussions",
+      "skills": "Java, Spring Boot, REST APIs, SQL, Data structures and algorithms, Object-oriented programming, Git, AI coding tools",
+      "location": "Mumbai",
+      "eligibility": "BE or B.Tech students graduating in 2027 in computer science, IT, electronics, AI/ML, data science or a related branch, with at least 80% (or the same in CGPA) in 10th, 12th and the degree, and no backlogs now or before",
+      "apply link": "https://zycus.sensehq.com/careers/jobs/57729",
+      "check": "https://zycus.sensehq.com/careers/jobs",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "RGA",
+      "title": "Business Development Intern",
+      "domain": "Business Development",
+      "description": "RGA (Reinsurance Group of America) is a global reinsurance company: it takes on part of the risk of insurers, mainly in life and health insurance.\nAs an intern in Mumbai, you join the team that develops and markets its products in India.\nYou study what Indian insurers already sell, so that the team can suggest new products.",
+      "responsibilities": "Learn how the life and health insurance market in India works\nResearch the products on sale now and keep an organised record of their features\nPrepare slides for colleagues and for people outside the company\nHelp the team get ready for client and industry events",
+      "skills": "Microsoft Excel, Microsoft Office, Working independently",
+      "location": "Mumbai",
+      "eligibility": "Students pursuing a bachelor's degree in actuarial science, mathematics, statistics or equivalent",
+      "deadline": "2027-01-14",
+      "apply link": "https://rgare.wd1.myworkdayjobs.com/en-US/Careers/job/Intern---Business-Development_J29838-1",
+      "check": "https://rgare.wd1.myworkdayjobs.com/en-US/Careers?q=J29838",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "KubeNine",
+      "title": "DevOps Engineer Intern",
+      "domain": "DevOps with AWS",
+      "description": "KubeNine runs cloud systems, Kubernetes and release pipelines for startups.\nThis is a paid, full-time internship from home in which you are trained on KubeNine's own systems and labs, mainly on AWS; you do not work on its clients' projects.\nInterns who do well can be offered a full-time job.",
+      "responsibilities": "Put applications on AWS and keep them running\nPackage applications with Docker and run them on Kubernetes\nBuild release pipelines with GitHub Actions\nSet up cloud systems from code with Terraform\nWatch systems and collect their logs with Prometheus, Grafana and Loki",
+      "skills": "Linux basics, APIs, Databases, Version control, Debugging, Deploying to the cloud, Communication",
+      "location": "Remote (India)",
+      "duration": "4 months",
+      "stipend": "₹15,000 a month",
+      "eligibility": "Anyone who has built a software project, put it on a cloud platform and can work full-time for four months",
+      "apply link": "https://careers.kubenine.com/jobs/apply/47157073749643768816/",
+      "check": "https://careers.kubenine.com/jobs/apply/47157073749643768816/",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Prodigal",
+      "title": "Founder's Office Intern (Talent)",
+      "domain": "HR",
+      "description": "Prodigal makes AI agents that banks and other lenders use to contact borrowers and collect payments.\nAs an intern in Mumbai, you work on hiring in the founder's office: you find good candidates, get them interested and help them through to an offer.\nInterns who do well can move into a full-time job.",
+      "responsibilities": "Find out where good candidates work now, and list them\nContact them on LinkedIn, by email and at events, and follow up\nScreen people who apply, and keep them informed\nExplain the jobs honestly to engineers, operators and consultants\nJoin offer talks, and track your hiring numbers each week",
+      "skills": "Problem solving, Resourcefulness, Initiative",
+      "location": "Mumbai",
+      "duration": "6 months",
+      "stipend": "₹30,000 a month, plus food and commute",
+      "apply link": "https://job-boards.greenhouse.io/prodigal/jobs/5334232007",
+      "check": "https://boards-api.greenhouse.io/v1/boards/prodigal/jobs/5334232007",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Digantara",
+      "title": "Optical Intern",
+      "domain": "Space Intern",
+      "description": "Digantara tracks objects in orbit with its own sensors in space and on the ground.\nAs an intern in Bengaluru, you design, build and test optics for its payloads and telescopes, five days a week in the office and lab.",
+      "responsibilities": "Do the first calculations for lenses, telescopes and laser beams\nModel optical systems in Zemax OpticStudio or a similar tool\nAssemble, align and test optical setups in the lab\nHelp measure the focus and image quality of telescopes\nFind what causes errors in the measurements, and improve the tests",
+      "skills": "Geometrical optics, Laser beam optics, Reflecting telescopes, Optical alignment, Analytical skills, Zemax OpticStudio, Python or MATLAB",
+      "location": "Bengaluru",
+      "eligibility": "Pursuing or recently completed a B.Tech, B.E., M.Tech, M.Sc. or M.S. in optics, photonics, physics, engineering physics, electronics or a related field",
+      "apply link": "https://careers.kula.ai/digantara/69813-optical-intern",
+      "check": "https://careers.kula.ai/digantara/69813-optical-intern",
+      "checked": "2027-01-01"
     }
   ],
   "companies": [
@@ -467,6 +541,41 @@
       "industry": "Drone surveying and analytics",
       "description": "Aereo is a Bengaluru company that surveys mines and construction sites with drones and turns the data into maps, measurements and analysis in its cloud software.",
       "website": "https://aereo.io"
+    },
+    {
+      "name": "Zycus",
+      "status": "Upcoming",
+      "industry": "Procurement software",
+      "description": "Zycus makes software that large companies use to manage their buying, from choosing suppliers to handling invoices.",
+      "website": "https://www.zycus.com"
+    },
+    {
+      "name": "RGA",
+      "status": "Upcoming",
+      "industry": "Reinsurance",
+      "description": "RGA (Reinsurance Group of America) is a global reinsurance company that works mainly with life and health insurers. Its team in India helps them develop new insurance products.",
+      "website": "https://www.rgare.com"
+    },
+    {
+      "name": "KubeNine",
+      "status": "Upcoming",
+      "industry": "Cloud and DevOps services",
+      "description": "KubeNine is a Bengaluru company that runs cloud systems, Kubernetes and release pipelines for the engineering teams of other companies.",
+      "website": "https://kubenine.com"
+    },
+    {
+      "name": "Prodigal",
+      "status": "Upcoming",
+      "industry": "Financial software",
+      "description": "Prodigal makes AI agents and software for banks and other lenders, who use them to contact borrowers, collect payments and run their operations.",
+      "website": "https://www.prodigaltech.com"
+    },
+    {
+      "name": "Digantara",
+      "status": "Upcoming",
+      "industry": "Space technology",
+      "description": "Digantara is a Bengaluru space company that tracks objects in orbit with its own sensors in space and on the ground. It works on space safety and defence.",
+      "website": "https://www.digantara.co.in"
     }
   ]
 }
