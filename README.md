@@ -1,4 +1,4 @@
-# TEN Internship Portal
+<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/9d252de0-f8fe-4bee-867e-728db1148537" /># TEN Internship Portal
 
 Internship management platform for The Entrepreneurship Network (TEN) — student
 onboarding, task journeys, attendance, certificates, and role portals for HR,
@@ -135,3 +135,18 @@ would do, but the flag that applies it differs from script to script:
 `--apply`, `--write`, `--fix`, `--unlock` or `--send`. The full list is in
 [HANDOVER.md §14.4](HANDOVER.md#144-scripts). Run a script without the flag
 first and read the output.
+
+
+## Contributor & Local Setup Guide
+
+To contribute to the TEN Ecosystem repository locally, follow these steps:
+
+1. **Fork & Clone the Repository:**
+   `git clone https://github.com`
+2. **Create a Feature Branch:**
+   `git checkout -b feature/your-improvement-name`
+3. **Commit & Push Changes:**
+   `git add .`
+   `git commit -m "Docs: Add local setup and contribution guidelines"`
+   `git push origin feature/your-improvement-name`
+4. **Open a Pull Request:** Submit your changes against the `main` branch with a clear summary of your updates.
