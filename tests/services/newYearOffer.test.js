@@ -19,12 +19,12 @@ const request = require('supertest');
 const mongoose = require('mongoose');
 
 const mockMails = [];
-let mockMailDown = false;
+let mockMailDown = false;                                             // true: every mail fails; an address: only mails to it
 jest.mock('node-cron', () => ({ schedule: () => ({ stop() {}, start() {} }) }));
 jest.mock('../../utils/mailer', () => ({
     ...jest.requireActual('../../utils/mailer'),
     mailerReady: () => true,
-    createEmailTransporter: () => ({ sendMail: async (mail) => { if (mockMailDown) throw new Error('mail server down'); mockMails.push(mail); } })
+    createEmailTransporter: () => ({ sendMail: async (mail) => { if (mockMailDown === true || mockMailDown === mail.to) throw new Error('mail server down'); mockMails.push(mail); } })
 }));
 
 mongoose.set('bufferCommands', false);   // before the models load, as in server.js
@@ -269,6 +269,24 @@ describe('every hour', () => {
         await newYear.runHourly(ist('2027-01-01T13:12:00'));
         await newYear.runHourly(ist('2027-01-01T14:12:00'));
         expect(to(s.email).map((m) => m.subject)).toEqual(['Your free mentorship: Saturday 9 January, 6:00 PM']);
+        expect(to(TEAM).map((m) => m.subject)).toEqual([`Mentorship booking: ${s.name}, Saturday 9 January, 6:00 PM`]);
+    });
+
+    onDb('sends a lost note to growth@ again, once, and no second one for a booking from before this was kept', async () => {
+        jest.spyOn(console, 'error').mockImplementation(() => {});
+        const older = await winner(), s = await winner();
+        await newYear.book(older, '2027-01-02', FRIDAY);
+        await settled();
+        await NewYearGift.updateOne({ studentId: older._id }, { $unset: { teamToldAt: 1 } });
+        mockMailDown = TEAM;                                            // as on 1 January 2027: the student's mail went out, ours did not
+        await newYear.book(s, '2027-01-02', FRIDAY);
+        await settled();
+        expect(to(s.email)).toHaveLength(1);
+        mockMailDown = false;
+        mockMails.length = 0;
+        for (const at of ['11:12', '12:12', '13:12']) await newYear.runHourly(ist(`2027-01-01T${at}:00`));
+        expect(mockMails.map((m) => [m.to, m.subject])).toEqual([[TEAM, `Mentorship booking: ${s.name}, Saturday 2 January, 6:00 PM`]]);
+        expect(mockMails[0].html).toContain('2 of 5 places booked');
     });
 });
 

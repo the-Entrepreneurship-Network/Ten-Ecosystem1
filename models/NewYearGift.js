@@ -25,6 +25,7 @@ const newYearGiftSchema = new mongoose.Schema({
     moves:         { type: Number, default: 0 },      // times they picked another Saturday
     toldAt:        { type: Date, default: null },     // "you won, pick your Saturday" mail
     mailedAt:      { type: Date, default: null },     // the booking mail with the meeting link
+    teamToldAt:    { type: Date },                    // the note to growth@: null from the booking until it is sent
     remindedAt:    { type: Date, default: null },     // the Friday reminder
 
     // No mentorship: from here, five days in which a friend who joins brings 20%.
