@@ -11,7 +11,7 @@ on:
       action:
         description: "status | logs (emailed to the team inbox) | restart | nginx"
         type: choice
-        options: [status, logs, restart, nginx, selftest, duplicates, old-letters, students, correct-letters, stop-staging]
+        options: [status, logs, restart, nginx, selftest, duplicates, old-letters, students, restore-details, stop-staging]
         default: status
 
 concurrency: production-server

@@ -23,10 +23,9 @@
 #   students what is saved for each student: domain, plan, dates, and whether
 #            the last offer letter prints the same
 #            (scripts/server/studentRecords.js). Read-only. Emailed, like the logs.
-#   correct-letters make the offer letters again that say 45 Days for another
-#            plan, and email them to their students
-#            (scripts/server/correctOfferLetters.js). Everything it says is
-#            emailed, errors too: they can hold a student's address.
+#   restore-details put back the WhatsApp number, gender and college that the
+#            admin portal had deleted (scripts/server/restoreDetails.js).
+#            Everything it says is emailed, errors too.
 #   stop-staging stop that old copy, ten-portal-staging, and keep it off
 set -euo pipefail
 APP=ten-portal-production
@@ -69,8 +68,8 @@ case "${1:-}" in
   students)
     node scripts/server/studentRecords.js | node scripts/server/mail-team.js "[server] what is saved for each student"
     ;;
-  correct-letters)
-    node scripts/server/correctOfferLetters.js 2>&1 | node scripts/server/mail-team.js "[server] corrected offer letters"
+  restore-details)
+    node scripts/server/restoreDetails.js 2>&1 | node scripts/server/mail-team.js "[server] details put back"
     ;;
   stop-staging)
     # delete, not stop: a stopped app is back after "pm2 restart all" or a reboot. Its files stay.
@@ -82,7 +81,7 @@ case "${1:-}" in
     if grep -q '^ten-portal-staging ' <<<"$left"; then echo "ten-portal-staging is still there." >&2; exit 1; fi
     ;;
   *)
-    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates|old-letters|students|correct-letters|stop-staging" >&2
+    echo "Usage: ops.sh status|logs|restart|nginx|selftest|duplicates|old-letters|students|restore-details|stop-staging" >&2
     exit 2
     ;;
 esac

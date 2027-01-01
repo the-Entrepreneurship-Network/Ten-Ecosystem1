@@ -192,4 +192,4 @@ async function repairMovedEmails() {
   }
 }
 
-module.exports = { internshipsOf, whatChanged, refusal, saveElsewhere, onAccount, carryFromInternship, repairMovedEmails };
+module.exports = { internshipsOf, accountOf, whatChanged, refusal, saveElsewhere, onAccount, carryFromInternship, repairMovedEmails };

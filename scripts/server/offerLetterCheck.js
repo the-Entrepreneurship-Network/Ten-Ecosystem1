@@ -69,4 +69,4 @@ async function compareIssued(students) {
     return out;
 }
 
-module.exports = { printedOn, rowsOn, checkEveryPlan, compareIssued };
+module.exports = { printedOn, checkEveryPlan, compareIssued };
