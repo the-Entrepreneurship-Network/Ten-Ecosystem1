@@ -268,12 +268,12 @@ async function book(student, date, now = new Date()) {
         try {
             const saved = await NewYearGift.findOneAndUpdate(
                 { _id: gift._id, place: gift.place, slot: gift.slot || null },      // as we read it
-                { $set: { slot: `${date}#${seat}`, bookedAt: now, mailedAt: null, remindedAt: null }, $inc: { moves: gift.slot ? 1 : 0 } },
+                { $set: { slot: `${date}#${seat}`, bookedAt: now, mailedAt: null, teamToldAt: null, remindedAt: null }, $inc: { moves: gift.slot ? 1 : 0 } },
                 { new: true }
             ).lean();
             if (saved) {
                 sendBooking(student, saved, setting).catch((err) => console.error('[new-year] booking mail failed, the hourly job tries again:', err.message));
-                tellTeam(student, saved, setting).catch((err) => console.error('[new-year] team note failed:', err.message));
+                tellTeam(student, saved, setting).catch((err) => console.error('[new-year] team note failed, the hourly job tries again:', err.message));
                 return saved;
             }
             return NewYearGift.findOne({ _id: gift._id }).lean();                   // changed by another tap
@@ -332,6 +332,7 @@ async function tellTeam(student, gift, setting) {
         cta: { label: 'See all bookings', url: PORTAL_URL + '/ten-admin' },
         footerWhy: 'Sent to the TEN team for every booking in the New Year offer.'
     });
+    await NewYearGift.updateOne({ _id: gift._id }, { $set: { teamToldAt: new Date() } });
 }
 
 /** "You won": to a winner who left without booking, and to one drawn at the end. */
@@ -414,7 +415,7 @@ async function giveCertificate(student, gift, friendName) {
 
 /** Send one mail per gift that matches, once: `field` marks it, and is cleared if the mail fails. */
 async function mailEach(filter, field, now, sendOne) {
-    for (const gift of await NewYearGift.find({ ...filter, [field]: null }).lean()) {
+    for (const gift of await NewYearGift.find({ [field]: null, ...filter }).lean()) {
         const mark = await NewYearGift.updateOne({ _id: gift._id, [field]: null }, { $set: { [field]: now } });
         if (!mark.modifiedCount) continue;
         try {
@@ -447,8 +448,11 @@ async function runHourly(now = new Date()) {
         }
     }
 
-    // A booking whose mail did not go out when it was made.
-    await mailEach({ slot: { $gt: '' }, bookedAt: { $lte: new Date(now - 10 * 60 * 1000) } }, 'mailedAt', now, (s, g) => sendBooking(s, g, setting));
+    // A booking whose mail, or whose note to growth@, did not go out when it was made.
+    const booked = { slot: { $gt: '' }, bookedAt: { $lte: new Date(now - 10 * 60 * 1000) } };
+    await mailEach(booked, 'mailedAt', now, (s, g) => sendBooking(s, g, setting));
+    // null, not missing: bookings from before teamToldAt was kept are left alone.
+    await mailEach({ ...booked, teamToldAt: { $type: 'null' } }, 'teamToldAt', now, (s, g) => tellTeam(s, g, setting));
     // A winner who left the page an hour ago without booking, or was drawn just now.
     await mailEach({ ...waiting, $or: [{ openedAt: { $lte: new Date(now - HOUR) } }, { referFrom: { $ne: null } }] }, 'toldAt', now, sendWon);
     // Friday, from 10 in the morning: tomorrow's five, unless they booked today.

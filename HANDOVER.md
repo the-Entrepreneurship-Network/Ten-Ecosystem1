@@ -1383,7 +1383,8 @@ in `OFFER`), `routes/newYear.js`, `public/newyear.html`, and `public/newyear.js`
   student's registered email and to their signed-in page, never to the page
   someone reaches by typing an ID.
 - A winner picks a Saturday within 3 days, or the place goes to someone else.
-  Every booking is mailed to growth@.
+  Every booking is mailed to growth@; a mail that fails goes out again with the
+  hourly job.
 - No mentorship: a friend who joins within 5 days of the box and pays by
   31 January earns the student **20%** instead of the stage's rate. The share is
   a normal `ReferralReward` with `offer: 'newyear-2027'`. It is paid **by hand**
