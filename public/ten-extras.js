@@ -66,6 +66,10 @@
 .ten-x-mkt-banner{display:flex;align-items:center;justify-content:space-between;background:rgba(245,197,66,0.08);border:1px solid rgba(245,197,66,0.3);border-radius:14px;padding:16px 20px;margin-bottom:16px;}
 .ten-x-mkt-coins{font-size:22px;font-weight:900;color:#f5c542;display:flex;align-items:center;gap:8px;}
 .ten-x-mkt-value{font-size:12px;color:#10b981;font-weight:700;margin-top:2px;}
+.ten-x-mkt-note{flex:1 0 100%;margin-top:14px;padding-top:14px;border-top:1px solid rgba(245,197,66,0.3);font-size:13px;line-height:1.6;color:#e8ecf7;}
+.ten-x-mkt-note p{margin:0 0 8px;}
+.ten-x-mkt-note b{color:#f5c542;}
+.ten-x-mkt-note a{display:inline-block;padding:10px 18px;border-radius:20px;background:#f5c542;color:#0c1220;font-weight:800;text-decoration:none;}
 .ten-x-mkt-sec{font-size:12px;font-weight:800;color:#8aa4c8;letter-spacing:1px;text-transform:uppercase;margin:16px 0 10px;}
 .ten-x-mkt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;}
 .ten-x-mkt-card{background:rgba(99,140,210,0.05);border:1px solid rgba(99,140,210,0.2);border-radius:14px;padding:16px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .15s,border-color .15s;}
@@ -712,10 +716,10 @@
             try { sObj = JSON.parse(localStorage.getItem("student") || "{}"); } catch(_) {}
             const canClaimBonus = !sObj.claimedWelcomeCoins;
 
-            let htmlStr = '<div class="ten-x-mkt-banner"><div>' +
+            let htmlStr = '<div class="ten-x-mkt-banner" style="flex-wrap:wrap;"><div style="flex:1 1 0;min-width:0;">' +
                           '<div style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;letter-spacing:1px;">Your Active Coin Balance</div>' +
                           '<div class="ten-x-mkt-coins">🪙 ' + cBalance + ' Coins</div>' +
-                          '<div class="ten-x-mkt-value">Equivalent to ₹' + val.toFixed(2) + ' in Marketplace Savings (Rate: 100 Coins = ₹50)</div>';
+                          '<div class="ten-x-mkt-value">Up to ₹' + val.toFixed(2) + ' off (100 Coins = ₹50 off)</div>';
             
             let boosterPills = '';
             if (sObj.activeBoosters && sObj.activeBoosters.length > 0) {
@@ -742,7 +746,12 @@
 
             htmlStr += '</div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:8px;">' +
                        '<span style="font-size:11px;color:#f5c542;background:rgba(245,197,66,0.15);padding:6px 12px;border-radius:20px;font-weight:700;border:1px solid rgba(245,197,66,0.3);">🔥 ' + (cBalance > 0 ? 'Coins Active' : '0 Coins — Earn or Pay Full Price') + '</span>' +
-                       '</div></div>';
+                       '</div>' +
+                       // Interns kept asking how to withdraw this balance.
+                       '<div class="ten-x-mkt-note"><p><b>Coins are not money.</b> You cannot withdraw them or change them into cash. ' +
+                       'Use them here for a discount on mentor sessions and certificates, or for boosters.</p>' +
+                       '<p><b>Want to earn money?</b> Refer a friend. When your friend joins with your link and buys a plan or certificate, ' +
+                       'you earn a share of what they pay.</p><a href="/refer">Refer &amp; Earn →</a></div></div>';
 
             // How to Earn Coins Section
             htmlStr += '<div style="background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);border-radius:14px;padding:16px 20px;margin-bottom:20px;">' +

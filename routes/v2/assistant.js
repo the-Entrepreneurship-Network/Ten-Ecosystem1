@@ -347,7 +347,7 @@ function renderPlan(domain, duration, rows, depth) {
 
   const head = [
     `${domain} — ${duration.label} track`,
-    `${plural(rows.length, weekly ? 'weekly task' : 'lesson')}. Task coins: ${total} (${rupees(total)} at 100 coins = Rs 50), before attendance, streaks and the daily posting task.`,
+    `${plural(rows.length, weekly ? 'weekly task' : 'lesson')}. Task coins: ${total} (${rupees(total)} off at 100 coins = Rs 50), before attendance, streaks and the daily posting task.`,
   ];
 
   const shown = atLeast(depth, 'standard') ? rows : rows.slice(0, 3);
@@ -433,6 +433,20 @@ async function domainListAnswer() {
   ].join('\n');
 }
 
+/* Interns asked how to withdraw their coins after reading here that coins
+   "convert" and that a coordinator knows their payout. Coins are never paid
+   out. Starter sees only the first two paragraphs of an answer, so these two
+   go first. */
+const NOT_MONEY = 'Coins are not money: you cannot withdraw them or change them into cash. 100 coins give Rs 50 off '
+  + 'mentor sessions and certificates, and boosters cost coins only. Use them in Extras & Badges on your dashboard.';
+const REAL_MONEY = [
+  'Money comes in two ways:',
+  '• Refer & Earn: when a friend joins with your link and buys a plan or certificate, you earn a share of what they pay. '
+    + 'Withdrawals are not open yet.',
+  '• Stipend: only on the 6 Months plan, if you clear an interview and then do very good work on a real project. '
+    + 'There is no fixed amount and it is not guaranteed.',
+].join('\n');
+
 const TOPIC_RULES = [
   /* These four sit above the coins rule on purpose. Every one of them used to
      be answered with the coin conversion table, which is a fact but not the
@@ -441,29 +455,11 @@ const TOPIC_RULES = [
      matching keywords rather than reading. */
   {
     test: /\bwhen\b.{0,30}\b(?:paid|payment|stipend|payout|money|salary|settle)\b|\b(?:payout|payment)\s+(?:date|day|cycle|schedule|timeline)\b|\bhow long.{0,20}(?:paid|payout)\b/i,
-    answer: () => [
-      'I cannot give you a payout date, and I would rather say so than guess at one.',
-      '',
-      'What I can tell you is how the amount is arrived at: coins convert at 100 coins = Rs 50, and they '
-        + 'accrue as tasks are approved, attendance is marked and the recurring bonuses land. That part is '
-        + 'published and I can quote it exactly.',
-      '',
-      'When it is actually released, and by what route, is settled per student and is not in the task '
-        + 'library I read from. Ask your coordinator for your payout schedule in writing, and keep the reply.',
-    ].join('\n'),
+    answer: () => ['There is no payout date. ' + NOT_MONEY, '', REAL_MONEY].join('\n'),
   },
   {
     test: /\b(?:is|are)\b.{0,24}\b(?:stipend|payment|money|payout)\b.{0,20}\b(?:guaranteed|assured|certain|sure|confirmed)\b|\bguaranteed\b.{0,16}\b(?:stipend|payment|money)\b|\bwill i (?:definitely |certainly )?get (?:paid|money|the stipend)\b/i,
-    answer: () => [
-      'No, and be wary of anyone who tells you otherwise.',
-      '',
-      'Coins are earned against work that is approved. The rates are fixed and published - 100 coins = Rs 50 '
-        + '- so what you can earn is knowable in advance. What is not automatic is the earning: unapproved '
-        + 'submissions, missed attendance and the daily posting task you skipped all reduce it.',
-      '',
-      'The published rate is a ceiling you work up to, not a salary that arrives regardless. For anything '
-        + 'about your own settlement, ask your coordinator and get it in writing.',
-    ].join('\n'),
+    answer: () => ['No, and be wary of anyone who tells you otherwise.', '', REAL_MONEY, '', NOT_MONEY].join('\n'),
   },
   {
     test: /\b(?:why|reason).{0,30}\b(?:rejected|declined|not approved|disapproved|failed)\b|\b(?:task|submission).{0,20}\brejected\b|\brejected\b.{0,20}\b(?:task|submission|why)\b/i,
@@ -594,9 +590,13 @@ const TOPIC_RULES = [
     ].join('\n'),
   },
   {
-    test: /\bcoin|reward|payout|stipend|money|rupee|\brs\b|salary|paid\b/i,
+    test: /payout|stipend|money|rupee|salary|paid\b|\bcash\b|(?:withdraw|redeem|convert).{0,40}\bcoin|\bcoin.{0,40}(?:withdraw|redeem|convert)/i,
+    answer: () => [NOT_MONEY, '', REAL_MONEY].join('\n'),
+  },
+  {
+    test: /\bcoin|reward|\brs\b/i,
     answer: () => [
-      'Coins convert at 100 coins = Rs 50 (1 coin = Rs 0.50).',
+      NOT_MONEY,
       '',
       '• Task: 20–100 coins by difficulty',
       '• Quiz passed first attempt: 50',
@@ -1356,7 +1356,9 @@ async function earnings(domain, duration, me) {
   const total = taskCoins + attendance + streaks + weekly + posting + course;
 
   return [
-    'Here is the honest arithmetic' + (rows.length && domain ? ' for ' + domain + ' on the ' + duration.label + ' track' : '') + '.',
+    NOT_MONEY,
+    '',
+    'Here is the honest arithmetic for coins' + (rows.length && domain ? ' for ' + domain + ' on the ' + duration.label + ' track' : '') + '.',
     '',
     (rows.length ? '• Tasks: ' + taskCoins + ' coins\n' : '') +
     '• Attendance, ' + days + ' days at 5: ' + attendance + '\n' +
@@ -1365,9 +1367,9 @@ async function earnings(domain, duration, me) {
     '• Daily posting at ten platforms: ' + posting + '\n' +
     '• Finishing the course: ' + course,
     '',
-    'That is roughly ' + total + ' coins, about Rs ' + Math.round(total * 0.5) + ', if you do everything every day.',
+    'That is roughly ' + total + ' coins, up to Rs ' + Math.round(total * 0.5) + ' off, if you do everything every day. The posting task is the largest single line, and it only pays if you actually post to ten platforms daily.',
     '',
-    'Two honest caveats. The posting task is the largest single line and it only pays if you actually post to ten platforms daily. And I can tell you the published rates, not how or when your account is settled: ask your coordinator about payout.',
+    REAL_MONEY,
   ].join('\n');
 }
 

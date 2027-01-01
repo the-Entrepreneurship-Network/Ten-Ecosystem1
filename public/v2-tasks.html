@@ -608,14 +608,19 @@ body::after {
         <span style="font-size:22px;">🪙</span>
         <div>
           <h3 style="font-size:15px;font-weight:800;color:#D4AF37;margin:0;">How to Earn Coins</h3>
-          <p style="font-size:11px;color:#9a8a6a;margin:2px 0 0;">100 Coins = ₹50 &nbsp;|&nbsp; 1 Coin = ₹0.50</p>
+          <p style="font-size:11px;color:#9a8a6a;margin:2px 0 0;">100 Coins = ₹50 off</p>
         </div>
       </div>
       <div style="background:rgba(212,175,55,0.1);border:1px solid rgba(212,175,55,0.25);border-radius:10px;padding:8px 16px;text-align:center;">
         <div style="font-size:11px;color:#9a8a6a;text-transform:uppercase;letter-spacing:1px;">Your Balance</div>
         <div style="font-size:18px;font-weight:800;color:#D4AF37;"><span id="guideCoins">—</span> coins</div>
-        <div style="font-size:12px;color:#10b981;font-weight:700;">≈ ₹<span id="guideRupees">0.00</span></div>
+        <div style="font-size:12px;color:#10b981;font-weight:700;">≈ ₹<span id="guideRupees">0.00</span> off</div>
       </div>
+    </div>
+    <div style="font-size:13px;line-height:1.6;color:#c8baa0;margin-bottom:16px;">
+      <p style="margin:0 0 8px;"><b style="color:#D4AF37;">Coins are not money.</b> You cannot withdraw them or change them into cash. Use them on your dashboard, in Extras &amp; Badges, for a discount on mentor sessions and certificates, or for boosters.</p>
+      <p style="margin:0 0 8px;"><b style="color:#D4AF37;">Want to earn money?</b> Refer a friend. When your friend joins with your link and buys a plan or certificate, you earn a share of what they pay.</p>
+      <a href="/refer" style="display:inline-block;padding:10px 18px;border-radius:20px;background:#D4AF37;color:#0c1220;font-weight:800;text-decoration:none;">Refer &amp; Earn →</a>
     </div>
     <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;">
       <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(212,175,55,0.12);border-radius:8px;padding:10px 12px;font-size:12px;color:#c8baa0;"><span style="color:#D4AF37;font-weight:700;">🪙 20–100</span> per task (by difficulty)</div>
@@ -650,8 +655,8 @@ body::after {
     <div class="amount" id="drawerCoinTotal">0</div>
     <div class="label">Total Coins Earned</div>
     <!-- FEATURE 8 — ₹ value in drawer -->
-    <div id="drawerRupeeValue" style="font-size:14px;color:#10b981;font-weight:700;margin-top:4px;">≈ ₹0.00</div>
-    <div style="font-size:11px;color:#6a7a94;margin-top:2px;">100 coins = ₹50 &nbsp;·&nbsp; 1 coin = ₹0.50</div>
+    <div id="drawerRupeeValue" style="font-size:14px;color:#10b981;font-weight:700;margin-top:4px;">≈ ₹0.00 off</div>
+    <div style="font-size:11px;color:#6a7a94;margin-top:2px;">100 coins = ₹50 off. Coins cannot be withdrawn.</div>
   </div>
   <div class="coin-history-list" id="coinHistoryList">
     <div style="text-align:center;color:var(--text-muted);padding:40px 0;font-size:14px">No coins yet. Complete tasks to earn coins!</div>
@@ -882,7 +887,7 @@ function updateStats(data) {
   const drawerTotal = document.getElementById('drawerCoinTotal');
   if (drawerTotal) drawerTotal.textContent = coins;
   const drawerRupee = document.getElementById('drawerRupeeValue');
-  if (drawerRupee) drawerRupee.textContent = '≈ ₹' + rupees;
+  if (drawerRupee) drawerRupee.textContent = '≈ ₹' + rupees + ' off';
 }
 
 // ── Onboarding ───────────────────────────────────
@@ -1188,7 +1193,7 @@ async function openCoinDrawer() {
     const rupees = (coins * 0.5).toFixed(2);
     document.getElementById('drawerCoinTotal').textContent = coins;
     const drawerRupee = document.getElementById('drawerRupeeValue');
-    if (drawerRupee) drawerRupee.textContent = '≈ ₹' + rupees;
+    if (drawerRupee) drawerRupee.textContent = '≈ ₹' + rupees + ' off';
     const list = document.getElementById('coinHistoryList');
     if (!data.history || !data.history.length) {
       list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:40px 0;font-size:14px">No coin history yet.</div>';
@@ -1201,7 +1206,7 @@ async function openCoinDrawer() {
           <div class="action">${_v2Esc(h.action)}</div>
           <span class="time">${timeAgo(h.timestamp)}</span>
         </div>
-        <div class="amount">+${_v2Esc(h.coins)} <span style="font-size:10px;color:#10b981;">(₹${(h.coins*0.5).toFixed(2)})</span></div>
+        <div class="amount">+${_v2Esc(h.coins)} <span style="font-size:10px;color:#10b981;">(₹${(h.coins*0.5).toFixed(2)} off)</span></div>
       </div>`).join('');
   } catch { /* silent */ }
 }

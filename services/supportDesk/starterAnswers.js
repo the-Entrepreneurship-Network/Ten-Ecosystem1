@@ -1002,9 +1002,9 @@ module.exports = [
             'Coins are not paid out as cash, and there is no withdrawal. They work as a discount: once you have at ' +
             'least 100 coins, you can use them to pay part of the price of some paid extras, such as certificate ' +
             'upgrades and mentor sessions (100 coins = ₹50 off).\n\n' +
-            'You can earn real cash through referrals: when someone you refer joins one of our programs, you get ' +
-            'a share of what they pay, and that money can be withdrawn. The Referral section of your portal shows ' +
-            'your link, how the rewards work and how to withdraw them.'
+            'You can earn real money through referrals: when a friend joins with your link and buys a plan or ' +
+            'certificate, you get a share of what they pay. Withdrawals are not open yet. The Refer & Earn page of ' +
+            'your portal shows your link, your share and how it works.'
     },
     {
         key: 'new-year-gift',

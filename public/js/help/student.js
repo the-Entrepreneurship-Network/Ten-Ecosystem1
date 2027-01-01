@@ -225,7 +225,7 @@
               why: "You hold more than one domain. Each is listed with its Employee ID.",
               you: "Tap a domain to switch to it. The page reloads with that domain's work." },
             { sel: "#ten-extras-mount > .ten-x-card:nth-child(1)", open: section("stu-view-leaderboard"), title: "Coin Marketplace & Rewards",
-              why: "Lets you spend the TEN Coins you earn. 100 coins give ₹50 off.",
+              why: "Lets you spend the TEN Coins you earn. 100 coins give ₹50 off. Coins are not money: they cannot be withdrawn.",
               you: "Use coins for a discount on mentor sessions and certificate upgrades, or redeem boosters with coins only.",
               how: ["Check your coin balance", "Read 'How to Earn More Coins'", "Tap Redeem Coins & Book → on an item", "See bookings in My Booked Sessions"] },
             { sel: "#ten-extras-mount > .ten-x-card:nth-child(2)", open: section("stu-view-leaderboard"), title: "TEN DAO",
