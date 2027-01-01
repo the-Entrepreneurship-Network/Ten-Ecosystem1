@@ -442,6 +442,24 @@ describe('one question cannot hold the server', () => {
     });
 });
 
+/* ── coins are not money ── */
+
+describe('a question about money', () => {
+    it.each([
+        'how to withdraw my active coin balance', 'how do i convert coins to cash', 'when will i get paid',
+        'is the stipend guaranteed', 'is this internship paid', 'how much money can i earn in 3 months'
+    ])('"%s" is told how money is earned, and never to ask for a payout', async (question) => {
+        const { app, usage } = mount(signedIn(ME));
+        usage.docs.push(row(ME));
+        // A Starter row: only the first two paragraphs of most answers reach it.
+        const { body } = await request(app).post(B + '/ask').send({ question, userId: ME });
+        expect(body.answer).toContain('a friend joins with your link and buys a plan or certificate');
+        expect(body.answer).toContain('not guaranteed');
+        expect(body.answer).not.toMatch(/coins convert|ask your coordinator/i);
+        if (!/stipend/.test(question)) expect(body.answer).toContain('Coins are not money');
+    });
+});
+
 /* ── 3. the message cap ── */
 
 describe('the message cap holds when requests arrive together', () => {

@@ -298,7 +298,7 @@
     <div class="result-desc" id="resultDesc">Great job! You passed the quiz.</div>
     <div class="result-coins" id="resultCoins" style="display:none;">
       <div class="coins-value" id="resultCoinsVal">+50 🪙</div>
-      <div class="rupee-value" id="resultRupeeVal">= ₹25.00 added to your balance</div>
+      <div class="rupee-value" id="resultRupeeVal">= ₹25.00 off in the Marketplace</div>
     </div>
     <div style="margin-top:24px;">
       <button onclick="goBack()" class="btn-back">← Back to Task Journey</button>
@@ -625,7 +625,7 @@ function showResult(correct, total, passed, coins, autoSubmit) {
   if (passed && coins > 0) {
     document.getElementById('resultCoins').style.display = 'block';
     document.getElementById('resultCoinsVal').textContent = `+${coins} 🪙 Coins Earned!`;
-    document.getElementById('resultRupeeVal').textContent = `= ₹${(coins * 0.5).toFixed(2)} added to your balance`;
+    document.getElementById('resultRupeeVal').textContent = `= ₹${(coins * 0.5).toFixed(2)} off in the Marketplace`;
   } else {
     document.getElementById('resultCoins').style.display = 'none';
   }
