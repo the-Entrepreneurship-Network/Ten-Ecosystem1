@@ -3145,6 +3145,7 @@ try { require('./services/dbHealth').watch(); } catch (e) { console.error('[Data
 mongoose.connection.once('open', require('./services/uniqueIndexes'));
 mongoose.connection.once('open', require('./services/v2/lessonVideos').applyLessonList);
 mongoose.connection.once('open', require('./services/studentPropagation').repairDomainLists);
+mongoose.connection.once('open', require('./services/personDetails').repairMovedEmails);
 
 mongoose.connection.on('connected', () => {
   console.log("MongoDB connected successfully");
@@ -5864,10 +5865,10 @@ try{
     const actor = (req.session && req.session.hr && (req.session.hr.name || req.session.hr.username))
         || (req.session && req.session.adminUser && req.session.adminUser.username)
         || "HR";
-    const { student: updated, report, error: invalid, notFound } =
-        await studentPropagation.updateStudentAndPropagate({ studentId: req.params.id, patch: body, actor });
+    const { student: updated, report, error: invalid, status, notFound } =
+        await studentPropagation.updateStudentAndPropagate({ studentId: req.params.id, patch: body, actor, app: req.app });
 
-    if(invalid){ return res.status(400).json({ message: invalid }); }
+    if(invalid){ return res.status(status || 400).json({ message: invalid }); }
     if(notFound || !updated){ return res.status(404).json({ message:"Student not found" }); }
 
     res.json({

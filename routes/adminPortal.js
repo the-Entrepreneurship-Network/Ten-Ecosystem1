@@ -8,6 +8,7 @@ const { broadcastNotification } = require('../utils/sseHub');
 const { normalizeTenure } = require('../utils/tenure');
 const { isEmployeeIdAvailable } = require('../utils/employeeId');
 const { normalizeCorePatch, propagateStudentChange } = require('../services/studentPropagation');
+const { carryFromInternship } = require('../services/personDetails');
 // A student record as staff may see it: never the password hash, a legacy
 // cleartext copy, or a reset or session token.
 const { staffStudentView } = require('../utils/studentPrivateFields');
@@ -623,7 +624,9 @@ router.get('/students', requireAdminAPI, async (req, res) => {
         // one the student has since taken back over.
         // firstName/lastName ride along so the console can fall back to them
         // for a record whose `name` was never written.
-        .select('name firstName lastName employeeId email domain tenure joiningDate locStatus lorStatus starStatus isLockedOut failedLoginAttempts createdAt mustChangePassword mustChangeEmail')
+        // Everything the Edit window shows must be here: it opens from this
+        // list and saves all its fields, so a missing one was saved empty.
+        .select('name firstName lastName employeeId email whatsapp gender college collegeName domain tenure joiningDate locStatus lorStatus starStatus isLockedOut failedLoginAttempts createdAt mustChangePassword mustChangeEmail')
         .skip(skip)
         .limit(parseInt(limit))
         .sort({ createdAt: -1 }),
@@ -694,7 +697,11 @@ router.put('/students/:id', requireAdminAPI, async (req, res) => {
     const oldState = {};
     for (const key of Object.keys(update)) oldState[key] = existing[key];
 
-    const student = await Student.findByIdAndUpdate(req.params.id, { $set: update }, { new: true });
+    // A corrected name, email or phone is on their account and sign-up form too.
+    const person = await carryFromInternship(req.app, existing, update);
+    if (person.error) return res.status(person.status).json({ error: person.error });
+
+    const student = await Student.findByIdAndUpdate(req.params.id, { $set: person.patch }, { new: true });
 
     // Task rows are assigned once at enrolment, so a tenure or domain change
     // has to be carried to the student's actual task list.
