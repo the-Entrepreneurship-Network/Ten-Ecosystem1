@@ -22,6 +22,15 @@ async function printedOn(buffer) {
     return { plan: plan && plan[1].replace(/\s+/g, ' '), domain: domain && domain[1] };
 }
 
+/** The rows of the box on a letter, { Duration: '3 Months', … }, each null if not found. The text has no space after the label: "Duration3 Months". */
+async function rowsOn(buffer) {
+    const text = String(await pdfText(buffer));
+    return Object.fromEntries(['Intern Name', 'Domain', 'Duration', 'Start Date', 'End Date', 'Mode', 'Cohort'].map((label) => {
+        const row = text.match(new RegExp(`^\\s*${label}\\s*(\\S.*?)\\s*$`, 'm'));
+        return [label, row && row[1]];
+    }));
+}
+
 /** Makes one letter for each plan and reads it back. Throws on a wrong one. */
 async function checkEveryPlan() {
     const { generateOfferLetterPDF } = require('../../services/v2/offerLetterService');
@@ -53,11 +62,11 @@ async function compareIssued(students) {
         const { plan: printed } = await printedOn(pdf).catch(() => ({}));
         if (!printed) continue;
         out.read += 1;
-        const row = { employeeId: s.employeeId, printed, expected, issuedAt: new Date(s.offerLetterGeneratedAt) };
+        const row = { _id: s._id, employeeId: s.employeeId, printed, expected, issuedAt: new Date(s.offerLetterGeneratedAt) };
         if (!out.newestRead) out.newestRead = row;
         if (printed !== expected) out.wrong.push(row);
     }
     return out;
 }
 
-module.exports = { printedOn, checkEveryPlan, compareIssued };
+module.exports = { printedOn, rowsOn, checkEveryPlan, compareIssued };

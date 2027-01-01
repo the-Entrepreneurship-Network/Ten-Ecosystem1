@@ -199,6 +199,9 @@ then read the run's log.
   whether the last offer letter prints the same. It only reads. The report
   reaches growth@ as "[server] what is saved for each student". Run it before a
   reply says that HR has changed one of these.
+- `correct-letters`: makes the offer letters again that say 45 Days for a
+  student on another plan, and emails them to the students. For a person, once.
+  The report reaches growth@ as "[server] corrected offer letters".
 - `stop-staging`: stops that old copy, `ten-portal-staging`. For a person. If
   `status` shows it running, say so in your summary.
 
