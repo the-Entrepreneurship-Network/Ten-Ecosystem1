@@ -6,17 +6,19 @@
  * to a page that was not written, a sign-up the portal cannot credit to the
  * aggregator, a domain the registration form cannot tick, a draft company made
  * public, or a page that is noindex but still in the sitemap. Then the same with
- * rows from the admin sheet, as docs/aggregator-admin.md describes them.
+ * rows from the admin sheet, as docs/aggregator-admin.md describes them, and with
+ * outside.json as it is.
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const vm = require('vm');
-const { build, parseCsv, records } = require('./build');
+const { build, loadSheet, parseCsv, records } = require('./build');
 const { SIGNUP_REF } = require('../utils/signupRef');
 const { DOMAINS, SELECTABLE_DOMAIN_NAMES } = require('../config/domains');
 const { VENTURES } = require('../config/ventures');
 const COMPANIES = require('./companies.json');
+const OUTSIDE = require('./outside.json');
 
 const SITE = 'https://aggregator.example.test';
 const PORTAL = 'https://virtualinternships.entrepreneurshipnetwork.net';
@@ -338,6 +340,11 @@ Orbit Analytics,Upcoming,Analytics,Orbit Analytics builds forecasting tools for 
         }
     });
 
+    test('it takes turns with TEN\'s own, so the first cards of a page show both', () => {
+        const companies = [...built['internships.html'].matchAll(/<li class="card"[^>]*data-company="([^"]*)"/g)].map((m) => m[1]);
+        expect(companies.slice(0, 5)).toEqual(['Orbit Analytics', 'TEN', 'Orbit Analytics', 'TEN', 'TEN']);
+    });
+
     test('the site stops saying every internship is TEN\'s, or applied for through TEN', () => {
         const card = built['internships.html'].match(/<li class="card"[^>]*data-company="Orbit Analytics"[\s\S]*?<p class="card-foot">.*/)[0];
         expect(card).toContain('<span class="badge">Apply on company site</span>');
@@ -352,6 +359,54 @@ Orbit Analytics,Upcoming,Analytics,Orbit Analytics builds forecasting tools for 
     test('every link still works, and every way into the portal is still tracked', () => {
         expect(brokenLinks(dir, built)).toEqual([]);
         expectPortalLinksTracked(built);
+    });
+});
+
+/** The file itself. The sourcing agent changes it every week, so these are the checks on its pull request. */
+describe('outside.json', () => {
+    const published = OUTSIDE.internships.filter((r) => r.status === 'Published');
+    // The day of the newest check, so these tests do not fail once the file is 14 days old.
+    const now = Date.parse(`${published.map((r) => r.checked).sort().pop()}T12:00:00+05:30`);
+    let dir;
+    let built;
+    let result;
+    beforeAll(async () => {
+        dir = fs.mkdtempSync(path.join(os.tmpdir(), 'aggregator-outside-'));
+        result = build(dir, SITE, { sheet: await loadSheet({}), now });
+        built = htmlIn(dir);
+    });
+    afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+    test('every Published entry is on the site, and the build finds nothing wrong with it', () => {
+        expect(result.problems).toEqual([]);
+        const applies = Object.values(built).flatMap((html) => [...html.matchAll(/href="([^"]+)" rel="nofollow">Apply on /g)].map((m) => text(m[1])));
+        expect(applies.sort()).toEqual(published.map((r) => r['apply link']).sort());
+        expect(brokenLinks(dir, built)).toEqual([]);
+        expectPortalLinksTracked(built);
+    });
+
+    test('an entry is Published or Rejected, says where to check it, and names a company; a company no entry names is gone', () => {
+        for (const r of OUTSIDE.internships) {
+            expect(r).toMatchObject({ status: expect.stringMatching(/^(Published|Rejected)$/), check: expect.stringMatching(/^https:\/\//) });
+        }
+        expect(OUTSIDE.companies.map((c) => c.name).sort()).toEqual([...new Set(OUTSIDE.internships.map((r) => r.company))].sort());
+    });
+
+    test('it holds nobody\'s email or phone number: the file and the site are public', () => {
+        const words = [...OUTSIDE.internships, ...OUTSIDE.companies].flatMap((r) => Object.values(r)).filter((v) => !v.includes('https://')).join('\n');
+        expect(words).not.toMatch(/\S@\S|\b[6-9]\d{4}[ -]?\d{5}\b/);
+    });
+
+    test('the admin sheet, once connected, adds its rows after the file\'s', async () => {
+        const row = 'Status,Company,Title,Domain,Description\nPublished,TEN,Campus Ambassador,HR,Tell your college about TEN.\n';
+        const fetched = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: true, text: async () => row });
+        try {
+            const sheet = await loadSheet({ SHEET_INTERNSHIPS_CSV: 'https://sheet.example.test/internships.csv' });
+            expect(sheet.internships.map((r) => r.title)).toEqual([...OUTSIDE.internships.map((r) => r.title), 'Campus Ambassador']);
+            expect(sheet.companies).toHaveLength(OUTSIDE.companies.length);
+        } finally {
+            fetched.mockRestore();
+        }
     });
 });
 

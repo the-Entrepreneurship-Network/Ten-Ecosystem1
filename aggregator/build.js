@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * TEN Internships (the aggregator): a static site built from the portal's own data
- * and from the admin sheet.
+ * TEN Internships (the aggregator): a static site built from the portal's own data,
+ * outside.json and the admin sheet.
  *
  *   node aggregator/build.js                       writes aggregator/dist/
  *   SITE_URL=https://example.com node build.js     the address it is served from
@@ -25,16 +25,18 @@
  *     applied for through the portal in the domain its row names, so it carries
  *     the same lengths, fees and certificate as that domain's internship;
  *   - unless its row has an Apply link: then it is another company's internship,
- *     found on that company's own website (docs/sourcing-agent.md). Its page says
- *     only what its row says, its Apply opens the link, and it offers a TEN
- *     internship in its domain beside it. It stays up while someone has checked
- *     it was still open within the last FRESH_DAYS days.
+ *     found on that company's own website. The sourcing agent keeps these in
+ *     outside.json, each entry a row with the sheet's columns
+ *     (docs/sourcing-agent.md). Its page says only what its row says, its Apply
+ *     opens the link, and it offers a TEN internship in its domain beside it. It
+ *     stays up while someone has checked it was still open within the last
+ *     FRESH_DAYS days.
  * A row whose Trending gives the day it was seen trending and the report that
  * shows it comes right after the featured ones, with a Trending badge, for
  * TRENDING_DAYS days after that day.
- * The companies are companies.json, the PRD's, plus or edited by the sheet's
- * Companies tab. Only companies.json's are TEN's, and the site says "TEN
- * companies" only while it lists no other. An "upcoming" one has no page until
+ * The companies are companies.json, the PRD's, plus outside.json's, plus or edited
+ * by the sheet's Companies tab. Only companies.json's are TEN's, and the site says
+ * "TEN companies" only while it lists no other. An "upcoming" one has no page until
  * it has an internship, and a "hidden" one none at all. If the sheet cannot be
  * read, the build fails and the site already live stays up. No dependencies, so
  * Pages installs nothing.
@@ -46,6 +48,7 @@ const { VENTURES } = require('../config/ventures');
 const { ABOUT, SKILLS, INDUSTRY } = require('../config/domainAbout');
 const { SITE: PORTAL } = require('../utils/seo');
 const COMPANIES = require('./companies.json');
+const OUTSIDE = require('./outside.json');
 
 const ROOT = path.join(__dirname, '..');
 const NAME = 'TEN Internships';
@@ -139,7 +142,10 @@ function records(text, tab) {
         .filter((r) => keys.some((k) => r[k]));
 }
 
-/** The admin sheet, each tab published to the web as CSV (docs/aggregator-admin.md). A tab with no address is empty. */
+/** outside.json's entries as rows. A message names each by its place in the file. */
+const entries = (list) => list.map((r, i) => ({ ...r, rowNumber: `${i + 1} of outside.json` }));
+
+/** outside.json's rows, then the admin sheet's, each tab published to the web as CSV (docs/aggregator-admin.md). A tab with no address is empty. */
 async function loadSheet(env = process.env) {
     const read = async (tab, url) => {
         if (!url) return [];
@@ -147,7 +153,10 @@ async function loadSheet(env = process.env) {
         if (!res.ok) throw new Error(`aggregator: the sheet's ${tab} tab answered ${res.status}`);
         return records(await res.text(), tab);
     };
-    return { internships: await read('Internships', env.SHEET_INTERNSHIPS_CSV), companies: await read('Companies', env.SHEET_COMPANIES_CSV) };
+    return {
+        internships: [...entries(OUTSIDE.internships), ...await read('Internships', env.SHEET_INTERNSHIPS_CSV)],
+        companies: [...entries(OUTSIDE.companies), ...await read('Companies', env.SHEET_COMPANIES_CSV)]
+    };
 }
 
 /** What an intern does in a domain's internship. A sheet row without its own Responsibilities says the same. */
@@ -297,9 +306,12 @@ function companiesAndListings({ sheet = { internships: [], companies: [] }, now 
         });
     }
 
-    // Featured internships first, then trending ones. Otherwise the sheet's, in its order, then the portal's own.
-    const listings = [...fromSheet, ...domains, ...ventures]
-        .filter((j) => j.company.status !== 'hidden')
+    // Featured internships first, then trending ones. In the rest other companies' and TEN's take turns, so the
+    // first cards of a page show both: each in its order, and among TEN's the sheet's before the portal's own.
+    const found = fromSheet.filter((j) => j.applyLink);
+    const own = [...fromSheet.filter((j) => !j.applyLink), ...domains, ...ventures];
+    const listings = Array.from({ length: Math.max(found.length, own.length) }, (_, i) => [found[i], own[i]]).flat()
+        .filter((j) => j && j.company.status !== 'hidden')
         .map((j) => ({ ...j, location: j.location || 'Remote', stipend: j.stipend || (j.applyLink ? '' : 'Unpaid') }))
         .sort((a, b) => Boolean(b.featured) - Boolean(a.featured) || Boolean(b.trending) - Boolean(a.trending));
     for (const c of companies) c.jobs = listings.filter((j) => j.company === c);
@@ -498,7 +510,7 @@ ${body}
 </div></section>
 <section class="sec"><div class="wrap">
   <div class="sec-head"><h2>Companies hiring interns</h2><a href="/companies">All ${companies.length} companies →</a></div>
-  <ul class="cards">${hiring.map(companyCard).join('\n')}</ul>
+  <ul class="cards">${hiring.slice(0, 6).map(companyCard).join('\n')}</ul>
 </div></section>
 <section class="sec alt" id="resources"><div class="wrap">
   <div class="sec-head"><h2>Career resources</h2></div>

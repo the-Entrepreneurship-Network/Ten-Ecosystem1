@@ -1,0 +1,331 @@
+{
+  "internships": [
+    {
+      "status": "Published",
+      "company": "Amazon",
+      "title": "SDE I Intern",
+      "domain": "Software Engineering",
+      "description": "Amazon runs an online store, the AWS cloud platform and other technology services.\nAs a software development intern, you write real software on a project of your own, with a manager and a mentor to guide you.\nInternships are in person and start between July and December 2027.",
+      "responsibilities": "Design and build software with experienced engineers\nWork on large distributed computing systems\nBuild storage, index and query systems that scale\nTurn loosely defined problems into working code\nDeliver good-quality software in an agile team",
+      "skills": "C/C++, Python, Java, Perl, Data structures, Algorithms, Object-oriented design, Operating systems",
+      "location": "Bengaluru, Hyderabad, New Delhi, Pune or Chennai",
+      "duration": "6 months",
+      "eligibility": "Bachelor's or master's students in computer science, computer engineering or a related field, graduating in 2028",
+      "apply link": "https://www.amazon.jobs/en/jobs/10627794/sde-i-intern-amazon-university-talent-acquisition",
+      "check": "https://www.amazon.jobs/en/search.json?base_query=10627794",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Proofpoint",
+      "title": "AI Research Intern",
+      "domain": "Artificial Intelligence",
+      "description": "Proofpoint makes security software that protects people, data and AI agents.\nAs an intern in Hyderabad, you explore new AI agent techniques and help turn them into systems that spot and respond to cyber threats.",
+      "responsibilities": "Try out new AI agent techniques and judge their use in security\nHelp design and build single-agent and multi-agent systems\nWork on how language models use tools together\nImprove reliability, speed and cost\nHelp monitor and evaluate AI pipelines",
+      "skills": "Machine learning basics, Generative AI, Large language models, AI agents, Software engineering, System design",
+      "location": "Hyderabad",
+      "eligibility": "Students of artificial intelligence, computer science, software engineering or a related technical field",
+      "deadline": "2027-04-01",
+      "apply link": "https://proofpoint.wd5.myworkdayjobs.com/en-US/ProofpointCareers/job/AI-Research-Intern_R15075",
+      "check": "https://proofpoint.wd5.myworkdayjobs.com/en-US/ProofpointCareers?q=R15075",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Richpanel",
+      "title": "Full Stack Developer Intern",
+      "domain": "Software Engineering",
+      "description": "Richpanel makes AI-powered customer support software for ecommerce brands.\nAs an intern in its Bengaluru office, you build real product features across the stack, from screens to APIs, with code reviews from its engineers.\nThe internship lasts three months, and interns who do well can be offered a full-time role.",
+      "responsibilities": "Build frontend components and backend APIs\nFind the cause of bugs and fix them\nWrite tests and act on code review\nWork with databases, third-party APIs and integrations",
+      "skills": "JavaScript, TypeScript, React, Vue.js, Node.js, MongoDB, SQL, Git",
+      "location": "Bengaluru",
+      "duration": "3 months",
+      "eligibility": "Students and recent graduates who can join immediately",
+      "apply link": "https://apply.workable.com/j/A77CD637AC",
+      "check": "https://apply.workable.com/api/v1/accounts/richpanel-1/jobs/A77CD637AC",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Labcorp",
+      "title": "Data Programming Intern",
+      "domain": "Data Science",
+      "description": "Labcorp runs medical laboratory tests and lab services for medicine development.\nAs an intern in its Bengaluru data management team, you load, check and analyse lab data and learn to present it clearly.\nThe internship runs from 15 February to 13 August 2027.",
+      "responsibilities": "Set up a repeatable way to load industry data sets\nLearn tools for MySQL database development\nAnalyse and visualise data to support decisions\nJoin professional development workshops",
+      "skills": "Logical thinking, Problem solving, Teamwork",
+      "location": "Bengaluru",
+      "duration": "6 months",
+      "stipend": "Paid (amount not stated)",
+      "eligibility": "Students pursuing a bachelor's degree in technology",
+      "deadline": "2027-01-05",
+      "apply link": "https://labcorp.wd1.myworkdayjobs.com/en-US/External/job/Intern---Data-Programming_2637605",
+      "check": "https://labcorp.wd1.myworkdayjobs.com/en-US/External?q=2637605",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "CloudSEK",
+      "title": "Security Researcher Intern",
+      "domain": "Cyber Security",
+      "description": "CloudSEK makes AI-based products that find threats to a company across the internet.\nAs an intern in its Bengaluru security team, you analyse incidents flagged by its XVigil platform and help customers understand and fix them.",
+      "responsibilities": "Analyse security incidents flagged on the XVigil platform\nHelp customers solve security problems\nUse the company's own products to find cyber and business risks\nWork with researchers, developers and customer teams",
+      "skills": "Web application penetration testing, Python, Bash, Networking, OSINT, Firewalls and IDS",
+      "location": "Bengaluru",
+      "apply link": "https://job-boards.greenhouse.io/cloudsek/jobs/6251277004",
+      "check": "https://boards-api.greenhouse.io/v1/boards/cloudsek/jobs/6251277004",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Franklin Templeton",
+      "title": "HR Intern",
+      "domain": "HR",
+      "description": "Franklin Templeton is a global asset manager.\nAs an intern in its HR team in Mumbai, you work on projects across talent management, hiring, HR shared services and HR consulting for its businesses in India.\nThe projects include policy reviews for the new labour codes, benchmarking against other employers and an HR dashboard.",
+      "responsibilities": "Support talent management projects\nReview HR policies against the labour codes\nResearch and benchmark HR practices in the market\nStudy digital and AI tools for HR\nBuild an HR insights dashboard for India",
+      "skills": "Research, Analysis, Excel, PowerPoint, Power BI, Communication",
+      "location": "Mumbai",
+      "eligibility": "Students of an MBA or postgraduate course in HR or a related subject",
+      "apply link": "https://careers.franklintempleton.com/us/en/job/870945/Intern-HR",
+      "check": "https://careers.franklintempleton.com/us/en/job/870945/Intern-HR",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "SambaNova",
+      "title": "Cloud Platform Engineer Intern",
+      "domain": "DevOps with AWS",
+      "description": "SambaNova makes AI chips and systems, and runs a cloud service that serves AI models to customers.\nAs an intern on its cloud platform team in Bengaluru, you write automation and infrastructure code that keeps that service fast and available.\nYou work with a mentor, follow the on-call team and present your project at the end.",
+      "responsibilities": "Build monitoring, alerts and dashboards\nManage infrastructure as code with Terraform and Ansible\nWork with the Kubernetes clusters that run AI workloads\nHelp automate the setup of new regions\nContribute to CI/CD pipelines",
+      "skills": "Python or Go, Linux, Docker, Kubernetes, Terraform, AWS or another public cloud, Prometheus or Grafana, CI/CD",
+      "location": "Bengaluru",
+      "duration": "12 weeks",
+      "eligibility": "Students of a bachelor's or master's degree in computer science, computer engineering or a related subject",
+      "apply link": "https://sambanova.ai/sambanova-available-positions/?gh_jid=6271382004",
+      "check": "https://boards-api.greenhouse.io/v1/boards/sambanovasystems/jobs/6271382004",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "3one4 Capital",
+      "title": "Investment Intern",
+      "domain": "Venture Capital",
+      "description": "3one4 Capital is a Bengaluru venture capital firm that backs early-stage startups.\nAs an intern you work with its investment team on research, finding startups and assessing live deals.\nThe role covers all the firm's focus areas, from consumer internet and fintech to AI and deep tech.",
+      "responsibilities": "Research new sectors, technologies and business models\nBuild market maps and lists of promising startups\nHelp with market sizing and financial analysis on live deals\nWrite parts of screening notes and investment memos\nTrack and compare how portfolio companies are doing",
+      "skills": "Research, Financial analysis, Excel, PowerPoint, Written communication",
+      "location": "Bengaluru",
+      "eligibility": "Students or recent graduates of an undergraduate or postgraduate degree in engineering, economics, finance, business or a related subject",
+      "apply link": "https://jobs.3one4capital.com/companies/3one4-capital-2/jobs/102871037-investment-intern",
+      "check": "https://jobs.3one4capital.com/companies/3one4-capital-2/jobs/102871037-investment-intern",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "AI Accountant",
+      "title": "Engineering Intern",
+      "domain": "Artificial Intelligence",
+      "description": "AI Accountant makes software that takes over routine accounting work for businesses.\nAs an intern in its Bengaluru office, you build AI agents that handle daily finance tasks, then keep them running well as more people use them.",
+      "responsibilities": "Build AI agents that carry out finance tasks in several steps\nTurn ideas into working tools quickly with AI coding tools\nConnect messaging, email, file storage and accounting software\nMonitor what you build and fix failures early\nWork with the finance team to choose what to automate next",
+      "skills": "Python, SQL, LLM APIs, AI agent frameworks, AI coding tools, APIs, Webhooks",
+      "location": "Bengaluru",
+      "eligibility": "Final-year students or recent graduates in engineering or computer science, or self-taught builders with real projects",
+      "apply link": "https://apply.workable.com/j/D99083FD95",
+      "check": "https://apply.workable.com/api/v1/accounts/ai-accountant/jobs/D99083FD95",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "TOMIA",
+      "title": "Software Engineer Intern",
+      "domain": "Software Engineering",
+      "description": "TOMIA makes software that telecom operators use to run the business between carriers, such as roaming and clearing.\nAs an intern in its R&D team in Bengaluru, you help develop and maintain a web application built with Java, Spring and React.\nYou learn the team's provisioning framework, build new features and help with issues in existing code.",
+      "responsibilities": "Develop and maintain a web application in Java, Spring and React\nLearn the provisioning infrastructure and framework\nBuild new features\nHelp resolve issues in existing code",
+      "skills": "Java, Spring, React, JavaScript, HTML, CSS, Struts, Linux",
+      "location": "Bengaluru",
+      "eligibility": "A degree in computer science",
+      "apply link": "https://luminegrp.wd3.myworkdayjobs.com/en-US/TOMIA/job/Software-Engineer-Intern_JR108244",
+      "check": "https://luminegrp.wd3.myworkdayjobs.com/en-US/TOMIA?q=JR108244",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "SPAN",
+      "title": "Finance Intern",
+      "domain": "Finance",
+      "description": "SPAN makes smart electrical panels and other products that help homes move to clean electric power.\nAs an intern in its Bengaluru finance team, you help run accounts payable: checking supplier invoices, recording them and supporting payments.\nYou also help with the month-end close and keep records ready for audit.",
+      "responsibilities": "Check supplier invoices for accuracy and approvals\nRecord invoices in Tally ERP\nHelp process payments and reconcile supplier accounts\nSupport month-end closing and ageing reports\nFollow up on invoices with suppliers and internal teams",
+      "skills": "Accounting basics, Tally ERP, MS Excel",
+      "location": "Bengaluru",
+      "eligibility": "MBA (Finance) students or recent graduates",
+      "apply link": "https://jobs.ashbyhq.com/span/74c2553f-e6c1-4f6d-a6f0-6e4ccf703739",
+      "check": "https://api.ashbyhq.com/posting-api/job-board/span",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Greenland Investment Management",
+      "title": "Software Development Engineer Intern",
+      "domain": "Software Engineering",
+      "description": "Greenland Investment Management is a Mumbai-based hedge fund manager that trades commodities and currencies with quantitative, algorithmic strategies.\nAs an SDE intern, you build internal tools, data pipelines and reporting systems for its quants, traders and operations team, mostly in Python.\nThe internship lasts six months.",
+      "responsibilities": "Build and maintain data-driven applications used in daily trading\nCreate internal tools and reports for quants, traders and operations\nWork on data pipelines for market data and trading platforms\nMake existing Python code and automated processes faster and more reliable",
+      "skills": "Python, SQL, Data structures, Algorithms, Object-oriented programming, Git, Docker, AWS",
+      "location": "Mumbai",
+      "duration": "6 months",
+      "eligibility": "BTech or BE students at a Tier 1 institute graduating in 2026 or 2027, with a CGPA of 8.0 or above",
+      "apply link": "https://job-boards.greenhouse.io/greenlandinvestmentmanagement/jobs/5498797008",
+      "check": "https://boards-api.greenhouse.io/v1/boards/greenlandinvestmentmanagement/jobs/5498797008",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Dr. Reddy's Laboratories",
+      "title": "DPEx Intern",
+      "domain": "Data Science",
+      "description": "Dr. Reddy's Laboratories is a pharmaceutical company based in Hyderabad.\nAs an intern, you help its DPEx team prepare data, build dashboards and check that reports are right, and see how analytics supports medicine manufacturing.\nThe internship is unpaid and ends with a completion certificate.",
+      "responsibilities": "Collect, clean and format data for analysis\nHelp build dashboards in Power BI or Looker\nWrite and change basic SQL queries\nTest dashboards and check their results\nKeep documents and trackers up to date",
+      "skills": "SQL, Excel, Power BI, Tableau, Looker, Data analytics basics",
+      "location": "Bachupally (Hyderabad)",
+      "stipend": "Unpaid",
+      "eligibility": "Students of engineering, data science, computer science, analytics or a related field",
+      "apply link": "https://jobs.smartrecruiters.com/drreddyslaboratorieslimited/744000165201968",
+      "check": "https://api.smartrecruiters.com/v1/companies/drreddyslaboratorieslimited/postings/744000165201968",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "OakNorth",
+      "title": "Finance Intern (Regulatory Reporting)",
+      "domain": "Finance",
+      "description": "OakNorth is a bank that lends to growing businesses in the UK and the US.\nAs an intern in its regulatory reporting and treasury team in Gurugram, you help prepare the reports on liquidity, capital and the balance sheet that the bank sends to its regulators.\nYou also help with management reports and treasury committee packs.",
+      "responsibilities": "Help produce monthly and quarterly liquidity returns\nSupport balance sheet, capital and exposure reporting\nPrepare management information when asked\nCheck reports for accuracy and flag gaps in the process\nHelp with stress testing and disclosure documents",
+      "skills": "Accounting, Financial reporting, Excel, Attention to detail",
+      "location": "Hybrid (Gurugram)",
+      "eligibility": "CA Intermediate cleared and articleship completed",
+      "apply link": "https://jobs.ashbyhq.com/oaknorth/036e2938-9cb2-4955-8cec-01189421e988",
+      "check": "https://api.ashbyhq.com/posting-api/job-board/oaknorth",
+      "checked": "2027-01-01"
+    },
+    {
+      "status": "Published",
+      "company": "Vrisva Space",
+      "title": "Mechanical Engineer Intern",
+      "domain": "Space Intern",
+      "description": "Vrisva Space is a Bengaluru company developing a rocket, and it sells the equipment it builds along the way.\nAs an intern you work on real hardware for one of its product lines, from the CAD model to the assembled and tested unit.\nInterns who do excellent work can be offered a full-time job.",
+      "responsibilities": "Create and update 3D models, assemblies and manufacturing drawings\nHelp assemble and integrate mechanisms and sub-systems\nDo component-level design calculations and checks\nBuild and test prototypes with 3D printing and supervised machining\nRecord what did not fit or work, and why",
+      "skills": "CAD, Machine design, Strength of materials, Fits and tolerances, Reading engineering drawings, Hand tools and measuring instruments",
+      "location": "Bengaluru",
+      "duration": "3 months",
+      "stipend": "Paid (amount not stated)",
+      "eligibility": "Students of a B.E. or B.Tech in mechanical engineering or a related branch, or of a diploma in mechanical, production or mechatronics, with earlier internship experience",
+      "apply link": "https://vrisva.zohorecruit.in/jobs/Careers/64692000007867015/Mechanical-Engineer-Intern",
+      "check": "https://vrisva.zohorecruit.in/jobs/Careers",
+      "checked": "2027-01-01"
+    }
+  ],
+  "companies": [
+    {
+      "name": "Amazon",
+      "status": "Upcoming",
+      "industry": "Ecommerce and cloud",
+      "description": "Amazon runs an online store, the AWS cloud platform, and services such as Prime Video and Alexa.",
+      "website": "https://www.amazon.in"
+    },
+    {
+      "name": "Proofpoint",
+      "status": "Upcoming",
+      "industry": "Cyber security",
+      "description": "Proofpoint makes security software that protects organisations' people, data and AI agents across email, cloud and collaboration tools.",
+      "website": "https://www.proofpoint.com"
+    },
+    {
+      "name": "Richpanel",
+      "status": "Upcoming",
+      "industry": "Customer support software",
+      "description": "Richpanel makes customer support software, with AI that resolves tickets, for ecommerce brands.",
+      "website": "https://www.richpanel.com"
+    },
+    {
+      "name": "Labcorp",
+      "status": "Upcoming",
+      "industry": "Laboratory services",
+      "description": "Labcorp runs medical laboratory tests for patients and doctors, and lab services that support the development of new medicines.",
+      "website": "https://www.labcorp.com"
+    },
+    {
+      "name": "CloudSEK",
+      "status": "Upcoming",
+      "industry": "Cyber security",
+      "description": "CloudSEK makes AI-based security products that watch the internet for threats to a company, such as leaked data, fake brand sites and exposed systems, and help it act on them.",
+      "website": "https://www.cloudsek.com"
+    },
+    {
+      "name": "Franklin Templeton",
+      "status": "Upcoming",
+      "industry": "Asset management",
+      "description": "Franklin Templeton is a global asset manager that runs mutual funds and other investments for individuals and institutions.",
+      "website": "https://www.franklintempleton.com"
+    },
+    {
+      "name": "SambaNova",
+      "status": "Upcoming",
+      "industry": "AI infrastructure",
+      "description": "SambaNova makes AI chips and rack-scale systems, and runs a cloud service on them that serves AI models to customers.",
+      "website": "https://sambanova.ai"
+    },
+    {
+      "name": "3one4 Capital",
+      "status": "Upcoming",
+      "industry": "Venture capital",
+      "description": "3one4 Capital is a Bengaluru venture capital firm that invests in early-stage startups in areas such as consumer internet, AI and software, fintech and deep tech.",
+      "website": "https://3one4capital.com"
+    },
+    {
+      "name": "AI Accountant",
+      "status": "Upcoming",
+      "industry": "Accounting software",
+      "description": "AI Accountant makes software for Indian businesses that reads bank statements and bills, matches them to the right ledgers and syncs them to Tally.",
+      "website": "https://www.aiaccountant.com"
+    },
+    {
+      "name": "TOMIA",
+      "status": "Upcoming",
+      "industry": "Telecom software",
+      "description": "TOMIA makes software that telecom operators use to run the business between carriers, such as roaming, clearing and interconnect.",
+      "website": "https://www.tomiaglobal.com"
+    },
+    {
+      "name": "SPAN",
+      "status": "Upcoming",
+      "industry": "Home energy technology",
+      "description": "SPAN makes smart electrical panels and other products that help homes switch to electric power and clean energy.",
+      "website": "https://www.span.io"
+    },
+    {
+      "name": "Greenland Investment Management",
+      "status": "Upcoming",
+      "industry": "Hedge fund",
+      "description": "Greenland Investment Management is a Mumbai-based hedge fund manager. Its funds trade price gaps in commodities between markets, using its own data, models and low-latency trading systems.",
+      "website": "https://greenlandim.com"
+    },
+    {
+      "name": "Dr. Reddy's Laboratories",
+      "status": "Upcoming",
+      "industry": "Pharmaceuticals",
+      "description": "Dr. Reddy's Laboratories is a pharmaceutical company based in Hyderabad that makes generic medicines, biosimilars and the active ingredients used in medicines.",
+      "website": "https://www.drreddys.com"
+    },
+    {
+      "name": "OakNorth",
+      "status": "Upcoming",
+      "industry": "Banking",
+      "description": "OakNorth is a bank that lends to growing businesses in the UK and the US and offers savings accounts. Its teams in India support the bank's finance, technology and operations.",
+      "website": "https://www.oaknorth.co.uk"
+    },
+    {
+      "name": "Vrisva Space",
+      "status": "Upcoming",
+      "industry": "Space technology",
+      "description": "Vrisva Space is a Bengaluru company developing a rocket. It sells the equipment it builds along the way, such as motion platforms and gas compressors.",
+      "website": "https://www.vrisva.com"
+    }
+  ]
+}

@@ -6,15 +6,19 @@ it reads one Google Sheet with two tabs, **Internships** and **Companies**. Each
 row of Internships marked **Published** becomes an internship page. Editing the
 sheet is the admin: there is no login to build, and it costs ₹0. Companies
 outside TEN submit internships through a Google Form, which files each one in
-the sheet for review. Each week the sourcing agent (`docs/sourcing-agent.md`)
-adds internships it found on companies' own websites, also for review.
+the sheet for review.
+
+The site works without the sheet, until someone connects it (Setting it up,
+below). The internships the sourcing agent finds on other companies' websites do
+not need it: they are in `aggregator/outside.json`, and change by a pull request
+each week (Internships the sourcing agent finds, below).
 
 | To | In the sheet |
 | --- | --- |
 | Add, edit or take down an internship | Edit its row, or change its Status |
 | Approve a listing | Set Status to Published |
 | Review an employer's internship | It arrives as a **Pending review** row. Point at its Status for the checks, then set Published or Rejected |
-| Review an internship the sourcing agent found | It arrives as a **Pending review** row with an Apply link. Check it as below, then set Published or Rejected |
+| Review an internship the sourcing agent found | Not in the sheet: merge its pull request, as below |
 | Pause employer submissions | In the form: Responses → turn off Accepting responses |
 | Import many at once | File → Import → upload a CSV or Excel file → Append to current sheet |
 | Export | File → Download → Comma-separated values |
@@ -24,9 +28,11 @@ adds internships it found on companies' own websites, also for review.
 | See who changed what | File → Version history |
 | Give someone admin access | Share, as Editor |
 
-The site rebuilds every morning, and whenever someone picks **TEN Internships →
-Publish now** in the sheet's menu. A rebuild takes a few minutes. Google can take
-up to 5 minutes to pass a sheet edit on, so if a change is missing, publish again.
+The site rebuilds on every merge to `main`. Once the sheet has its script (step 4
+of Setting it up), it also rebuilds every morning, and whenever someone picks
+**TEN Internships → Publish now** in the sheet's menu. A rebuild takes a few
+minutes. Google can take up to 5 minutes to pass a sheet edit on, so if a change
+is missing, publish again.
 
 Every cell of the two tabs, drafts included, can be read by anyone who has their
 published links, so keep private notes out of the cells. Notes on cells are not
@@ -68,9 +74,10 @@ An internship with an Apply link is the company's own: its Apply button opens
 the link, its page says TEN found it on the company's website, and it shows
 none of TEN's lengths, fees or certificate. A blank Duration, Stipend or
 Eligibility shows as "Not listed", and it needs its Location. Beside it, the
-page offers a TEN internship in its Domain. It comes off the site 14 days after
-its Checked date, so someone has to keep checking it: the sourcing agent does,
-every week.
+page offers a TEN internship in its Domain. It comes off the site at the first
+rebuild 14 days after its Checked date, so someone has to keep checking it. The
+sourcing agent does that every week for the ones in `aggregator/outside.json`,
+not for a row someone adds here.
 
 Write each description for that internship. Hundreds of pages that differ only
 in a name look like spam to Google, and it can drop the whole site.
@@ -114,29 +121,30 @@ form, Responses → ⋮ → Get email notifications for new responses.
 
 Every Wednesday the sourcing agent, a Claude scheduled task, searches
 companies' own careers pages for internships in TEN's domains, in India or
-remote. Each one it keeps arrives as a **Pending review** row with an Apply
-link and today's date in Checked, and its company, if new, as an **Upcoming**
-row on Companies. Up to three a week are internships students are talking
-about, such as a well-known company opening applications: those also have
-Trending, with a link to the news report. It never publishes. Before setting
-Published:
+remote (docs/sourcing-agent.md). It keeps the ones it found in
+`aggregator/outside.json`, which has the same columns as the two tabs here, plus
+`check`, the address that says whether the posting is still open. Each week it
+opens one pull request that adds the new ones, takes out those that closed, and
+dates the rest as checked. Up to three a week are internships students are
+talking about, such as a well-known company opening applications: those also have
+Trending, with a link to the news report.
 
-- open the Apply link. It must be the company's own posting, open now, for an
-  internship, with nothing to pay;
-- check the row says what the posting says: title, location, duration,
-  stipend, deadline;
-- read the Description: it should be in plain words of its own, not the
-  posting's;
-- read the company's row on Companies;
-- if it has Trending, open that link too. It should be a recent news report,
-  or the company's own announcement, about this internship; if not, clear
-  Trending.
+It never publishes: merging the pull request does, within a few minutes. Its text
+lists each new internship with its link. Before merging, open each link:
 
-If anything is wrong, set Rejected: the agent never adds the same posting
-again. Each week it also re-opens every Published and Pending review row with
-an Apply link: it sets Checked to that day while the posting is open, and
-Archived once it has closed. To stop it, turn the task off at
-claude.ai/code/routines.
+- it must be the company's own posting, open now, for an internship, with
+  nothing to pay;
+- the place, the length, the stipend and the last day to apply must be what the
+  pull request's file says, and its description in plain words of its own, not
+  the posting's;
+- a Trending one's second link should be a recent news report, or the company's
+  own announcement, about this internship.
+
+To leave one out, now or later, ask Claude to, or set its `status` to
+`Rejected` in the file: the agent never adds the same posting again. If a week's
+pull request is not merged, the next one continues it. Internships nobody has
+checked for 14 days go off the site at its next rebuild. To stop the agent, turn
+the task off at claude.ai/code/routines.
 
 ## When a row is not on the site
 
@@ -154,6 +162,9 @@ Each one is logged by the build, as
 `aggregator: Internships row 7 is not on the site: "Painting" is not a domain on the registration form`,
 under Cloudflare → Workers & Pages → ten-aggregator → Deployments → the build → its log.
 
+An entry of `aggregator/outside.json` is left out for the same reasons, and its
+line says `Internships row 3 of outside.json`.
+
 If a tab cannot be read at all (unpublished, deleted, or its headers renamed),
 the build fails and the site stays as it was.
 
@@ -165,8 +176,10 @@ the build fails and the site stays as it was.
    **Published content and settings** and choose just those two tabs, not
    Entire document: the employer form's answers tab holds employers' emails and
    must never be published.
-2. **Give Cloudflare the links.** Cloudflare → Workers & Pages → ten-aggregator →
-   Settings → Variables and Secrets → Production. Add:
+2. **Give Cloudflare the links.** First set every row that has an Apply link to
+   Archived: until 1 January 2027 the sourcing agent wrote its internships here,
+   and some have closed since. Then Cloudflare → Workers & Pages →
+   ten-aggregator → Settings → Variables and Secrets → Production. Add:
    - `SHEET_INTERNSHIPS_CSV`: the Internships link
    - `SHEET_COMPANIES_CSV`: the Companies link
    - `EXPIRY_GRACE_DAYS` (optional): days a listing stays up after its deadline. Default 0.
@@ -314,4 +327,4 @@ function write(sheet, values, note) {
 Each rebuild is one of Cloudflare's 500 free builds a month: about 30 for the
 daily one, plus each Publish now and each merge. The form and the script are
 free too, and so is the sourcing agent: it runs on the Claude plan, with the
-Exa and Google Sheets connectors.
+Exa connector.
