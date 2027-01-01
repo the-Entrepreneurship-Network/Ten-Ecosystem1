@@ -7,7 +7,7 @@
  * is not reported to a student as done until this passes after its deploy
  * (docs/bug-agent.md, "Before you tell a student it is fixed").
  *
- * Read-only, apart from one temporary file written to the uploads folder and
+ * Read-only, apart from a temporary file written to three uploads folders and
  * deleted again. It costs two small Gemini calls, and one small Claude call,
  * under ₹1, for each of the two jobs the admin portal has given to Claude, and
  * one free question to YouTube for each lesson video.
@@ -84,11 +84,18 @@ async function main() {
     });
 
     await check('uploads can be saved', async () => {
-        const dir = path.join(ROOT, 'uploads/documents');
-        const probe = path.join(dir, '.selftest-' + process.pid);
-        fs.writeFileSync(probe, 'ok');
-        fs.unlinkSync(probe);
-        return 'uploads/documents is writable';
+        const folders = ['documents', 'offer-letters', 'certificates'];
+        let notOurs = 0;
+        for (const folder of folders) {
+            const dir = path.join(ROOT, 'uploads', folder);
+            const probe = path.join(dir, '.selftest-' + process.pid);
+            fs.writeFileSync(probe, 'ok');
+            fs.unlinkSync(probe);
+            for (const name of fs.readdirSync(dir)) {
+                try { fs.accessSync(path.join(dir, name), fs.constants.W_OK); } catch (_) { notOurs += 1; }
+            }
+        }
+        return `${folders.join(', ')} are writable; ${notOurs} old files in them belong to another user (replaced when made again)`;
     });
 
     // What the AI Coordinator sees of an intern's GitHub link, on this public repository.

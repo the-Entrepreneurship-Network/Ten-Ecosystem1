@@ -26,6 +26,7 @@ async function generateOfferLetterPDF(data, outputPath) {
     return new Promise((resolve, reject) => {
         try {
             const doc = new PDFDocument({ size: "A4", margin: 0, info: { Title: "Internship Offer Letter — TEN" } });
+            fs.rmSync(outputPath, { force: true });   // not written into an old file: see certificateFile.save
             const stream = fs.createWriteStream(outputPath);
             doc.pipe(stream);
 

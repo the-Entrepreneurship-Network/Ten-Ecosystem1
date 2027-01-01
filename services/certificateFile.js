@@ -144,7 +144,11 @@ function save(student, type, buffer) {
     const target = pathFor(student, type);
     if (!target || !buffer || !buffer.length) return null;
     fs.mkdirSync(path.dirname(target), { recursive: true });
-    fs.writeFileSync(target, buffer);
+    // Moved into place, not written into the old file. Some old files in uploads/
+    // belong to another system user: the app may replace such a file but not
+    // write in it, so HR could not correct that letter ("EACCES: permission denied").
+    fs.writeFileSync(`${target}.new`, buffer);
+    fs.renameSync(`${target}.new`, target);
     return target;
 }
 
