@@ -153,7 +153,8 @@ describe('reading a fresher as a fresher', () => {
 
   it('takes seniority from the title and work years, not from any word', () => {
     expect(profileFromResume(FRESHER).seniority).toBe('intern');
-    expect(profileFromResume('Meena R\nSoftware Developer\nEXPERIENCE\nSoftware Developer | Infosys | Jul 2024 - Present\nInternship | Wipro | Jan 2024 - Jun 2024').seniority).toBe('entry');
+    const y = new Date().getFullYear() - 2;             // two years of work, whatever year the test runs in
+    expect(profileFromResume(`Meena R\nSoftware Developer\nEXPERIENCE\nSoftware Developer | Infosys | Jul ${y} - Present\nInternship | Wipro | Jan ${y} - Jun ${y}`).seniority).toBe('entry');
     expect(profileFromResume('Karan P\nSenior Software Engineer\nEXPERIENCE\nSenior Engineer | Flipkart | 2018 - Present\nSoftware Engineer | TCS | 2014 - 2018').seniority).toBe('senior');
   });
 });
