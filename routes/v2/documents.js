@@ -30,7 +30,9 @@ const docStorage = multer.diskStorage({
         const studentId = req.student?._id?.toString() || "unknown";
         const ext       = path.extname(file.originalname).toLowerCase();
         const type      = req.docType || "file";
-        cb(null, `${studentId}_${type}${ext}`);
+        const name      = `${studentId}_${type}${ext}`;
+        // The one sent before is removed, not written into: see certificateFile.save.
+        fs.rm(path.join(uploadsDir, name), { force: true }, (err) => cb(err, name));
     }
 });
 

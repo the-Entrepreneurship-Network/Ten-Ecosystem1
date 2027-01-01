@@ -209,6 +209,7 @@ function renderToFile(outputPath, draw) {
         const PDFDocument = require('pdfkit');
         const doc = new PDFDocument({ size: 'A4', layout: 'landscape', margin: 0, info: { Title: 'Certificate — The Entrepreneurship Network' } });
         try { require('./pdfHelpers').registerFonts(doc); } catch (_) { /* standard fonts only */ }
+        fs.rmSync(outputPath, { force: true });   // not written into an old file: see certificateFile.save
         const stream = fs.createWriteStream(outputPath);
         stream.on('finish', () => resolve(outputPath));
         stream.on('error', reject);
