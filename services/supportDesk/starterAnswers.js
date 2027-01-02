@@ -762,7 +762,8 @@ module.exports = [
             'the group is showing full', 'community group shows full cannot join', 'showing full when i try to join the community',
             'joined the main tech group but the domain groups say the community is full', 'whatsapp shows the community is full so i cannot join any domain', 'please add me to the domain group the community is full',
             'unable to join the whatsapp community because it is full', 'kindly add me to an available batch group or provide an alternative joining link',
-            'unable to join java batch community group full', 'cannot join the batch community it is full please add me to another group'
+            'unable to join java batch community group full', 'cannot join the batch community it is full please add me to another group',
+            'the whatsapp community is full could you please share an alternative onboarding link'
         ],
         answer: 'WhatsApp limits how many people a group or community can hold, and that one has reached the limit. ' +
             'It is a WhatsApp limit, not a problem with your account or with the portal.\n\n' +
@@ -1167,7 +1168,9 @@ module.exports = [
             'is the internship duration 3 months and does the stipend on unstop apply to this position',
             'what will be the software development tasks and technology stack',
             'are the employee id offer letter and certificate completely free and what is the tech stack',
-            'confirm duration stipend free certificate and technology stack before completing the onboarding'
+            'confirm duration stipend free certificate and technology stack before completing the onboarding',
+            'could you confirm the fixed stipend working hours and whether the internship is completely fee-free',
+            'shortlisted for the software internship please confirm stipend working hours and if it is free of cost'
         ],
         answer: '1. Role and offer letter: your role follows the domain you choose when you register, and you choose your ' +
             'plan (duration) then too: the free ones are 45 Days, 3 Months and 6 Months. Being shortlisted on a job site ' +
