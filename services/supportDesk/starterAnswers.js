@@ -1271,7 +1271,11 @@ module.exports = [
             'it shows free for 45 days will i get a stipend', 'is there a stipend on the free 45 days plan',
             'unstop says i will get a stipend', 'i registered on unstop and it shows i will get stipend',
             'the listing mentioned a stipend but the 45 days plan has no stipend', 'which free plan has a stipend',
-            'do i get a stipend if i choose the free 3 months plan'
+            'do i get a stipend if i choose the free 3 months plan',
+            'the unstop listing advertised a stipend of 1000 per month will i receive it on the free 3 month track',
+            'will i receive the monthly stipend advertised on unstop if i select the free 3 month internship',
+            'does the stipend depend on task completion performance or attendance',
+            'confirm whether i will get the advertised monthly stipend before i complete my registration'
         ],
         answer: '"Free" and "stipend" are two different things. Free means you pay nothing to join; a stipend is money you can earn.\n' +
             '• 45 Days or 3 Months: free to join, no stipend.\n' +
